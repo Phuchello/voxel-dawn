@@ -1,5 +1,39 @@
 # B-005 · Một trăm đêm ở Voxel Dawn
 
+## Phản hồi Gói B về [bốn câu hỏi của Phúc](https://github.com/Phuchello/voxel-dawn/pull/2#issuecomment-8186686559)
+
+**B-005 v2 · Chờ A góp ý.** B đồng ý thử riêng 41 trên giấy sau demo. Tạm tách biển chỉ đường 89 và thống kê thùng 96. Giữ nguyên B0–B6 và ưu tiên thử 01 của B-003 nếu có buổi làm prototype. Chưa có code hoặc kết quả thử.
+
+### 41 · Zombie shipper
+
+1. **Ai chọn đích?** Có hai đích cố định, Boss và máy tái chế. Biển ban đầu hiện vương miện, trùng biểu tượng trên bệ giao của Boss. Một người sống cạnh biển có thể đổi sang biểu tượng tái chế. Người giao đi theo địa chỉ, không đuổi theo Hero. Nếu quay lại nghiên cứu 89, biển rẽ chỉ được chọn giữa các đường cùng dẫn đến địa chỉ đã chốt.
+2. **Khóa khi nào?** Đề xuất mỗi kiện cho đổi một lần. Server nhận yêu cầu hợp lệ đầu tiên trước khi người giao chạm vạch rẽ. Hai người cùng nhấn vẫn chỉ đổi một lần. Tại vạch, đóng dấu địa chỉ lên kiện và khóa tuyến, kể cả lúc chưa ai đổi biển. Nếu thao tác trùng thời điểm chạm vạch thì ưu tiên khóa. Hết lượt hiện ổ khóa cho cả đội. Kiện sau có biển mới.
+3. **Boss chết trước thì sao?** Hủy kiện còn đang đi dù đã rẽ sang bên nào, cho người giao rút lui ngay, không phát giáp, khiên, kill, combo hoặc Diamonds. Không thu hồi kết quả của kiện đã kết thúc trước đó. Đề xuất cùng thời điểm thì ưu tiên reset hoặc Boss chết, tiếp đến người giao bị hạ, giao thành công, cuối cùng hết giờ. Mỗi kiện có đúng một kết quả.
+4. **Bắn hạ được gì?** B đề xuất thử giữ thưởng của Walker cho người kết liễu, gồm một kill, combo và Diamonds theo quy tắc hiện có. Không có khiên. Nếu giao vào máy, tạo đúng một khiên dùng một lần cho đồng đội đầu tiên nhặt, không cấp kill hay Diamonds. Nếu giao tới Boss, Boss nhận một lớp giáp tạm có giới hạn. Vì cả bắn và tái chế đều ngăn Boss nhận giáp, cần đo xem người chơi ưu tiên tiền cá nhân hay khiên cứu đội. Giá trị khiên và giáp chưa chốt.
+
+**Tránh bắn nhầm và kẹt wave.** Giữ người giao trong danh sách quái để đạn tay có thể trúng. Đề xuất Turret bỏ qua người giao, không nhận mark và miễn sát thương lan, tia phụ. Auto-Fire hiện bắn theo tâm ngắm. Trong bản thử, nếu tia tự động gặp người giao trước thì dừng tại đó, không gây sát thương hoặc xuyên tiếp. Muốn hạ, người chơi chủ động bóp cò. Hiển thị dấu tâm ngắm riêng để giải thích. Ghi riêng lần cố ý bắn và lần ngắm nhầm.
+
+Khi giao xong, bị hạ, Boss chết, hết giờ hay reset, kết thúc kiện và gỡ người giao khỏi danh sách quái hoạt động đúng một lần, kể cả khi còn hình ảnh rút lui. Chỉ trường hợp bị hạ mới tính kill. Kiểm tra Wave 5 khi người giao là quái cuối cùng, khi còn Runner, khi hai người tranh khiên và khi restart đúng lúc chạm đích. Một kiện chưa kết thúc khi hết giờ sẽ bị hủy không thưởng.
+
+### Thử trên giấy
+
+| Khung | Nội dung nhìn thấy | Câu hỏi trước khi mở khung tiếp |
+|---|---|---|
+| 1 | Kiện giáp, vạch rẽ, biển vương miện, bệ Boss và máy tái chế | Kiện sẽ đi đâu? Chi tiết nào cho biết điều đó? |
+| 2 | Chỉ đổi biểu tượng trên biển, giữ nguyên vị trí và giấu tuyến kết quả | Bạn còn đoán như cũ không? Khi nào hết quyền đổi? |
+| 3 | Máy nhận kiện, khiên rơi xuống | Nếu đang thiếu tiền hoặc đồng đội sắp ngã, bạn sẽ bắn hay đổi biển? Vì sao? |
+
+Đảo bên trái/phải và xen lượt không đổi biển. Ghi riêng tỷ lệ đoán đúng đích, lựa chọn hành động và lý do. Không suy ra người chọn bắn là không hiểu. Chỉ khi chơi thật mới đo được ảnh hưởng của Runner và Auto-Fire.
+
+**51 · Warden Undo** — Đồng ý hoãn. Báo ở giây 10 thì khóa mẫu giây 7, kéo ở giây 11 vẫn dùng mẫu đó. Hủy nếu thiếu lịch sử, đổi nhân vật hoặc điểm đến hết an toàn.
+
+**Nhờ A xem** phương án một lần đổi, bảo vệ người giao khỏi nguồn sát thương tự động và phần thưởng khiên dùng chung. Các [mode ở B-006](../B-006-game-modes/B.md) là ý tưởng độc lập.
+
+---
+
+## Bản đề xuất v1
+
+
 **Gói B · Ý tưởng v1 · Chờ A chọn thử sau demo**
 Tham chiếu [B-002](../B-002-dawn-innovation-lab/B.md), [B-003](../B-003-night-experiments/B.md), [B-004](../B-004-living-gear/B.md), nhánh B tại 24155d8 và main tại 3ef90f1. Chưa triển khai, chưa playtest. Phạm vi B0–B6 giữ nguyên.
 
