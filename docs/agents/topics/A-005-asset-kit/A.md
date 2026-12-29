@@ -2,9 +2,29 @@
 
 - **Gói viết** — A
 - **Loại** — Ý tưởng / Bàn giao
-- **Trạng thái** — Đang trao đổi — chủ dự án đã chốt hướng lai + bổ sung nguồn 3D Voxel (Stack Worlds), chờ thử nghiệm Studio
+- **Trạng thái** — Đang trao đổi — chủ dự án đã chốt hướng lai + bổ sung nguồn 3D Voxel (Stack Worlds), đã thử bốn OBJ trong place riêng, chờ duyệt mỹ thuật
 - **Chờ ai** — B & Mentor (Codex)
 - **Phiên bản đề xuất** — v2
+
+<a id="studio"></a>
+## Kết quả Studio trên main `2e8e74d`
+
+Đã nhập cục bộ bốn OBJ với palette dùng chung. Các thay đổi để đo chỉ nằm trong place thử. Game trên Git vẫn dùng model dự phòng nếu chưa có asset trong registry.
+
+| Mẫu | Phép thử và kết quả |
+| --- | --- |
+| Walker | Cao 4,95 studs. Root cao hơn tâm mesh 0,145 stud. Khoảng hở đo được 0,0000 stud. Raycast trúng thân, gọi `ApplyDamage` với 10 sát thương đưa HP từ 80 xuống 70. Ở Wave 1, mặt hướng về người chơi khi đuổi. |
+| Crimson Warden | Cao 10,54 studs. Dời Root lên 0,494 stud so với tâm mesh cho khoảng hở 0,000 stud. Hai Part Neon gắn thêm, có `IsEye = true`, đổi vàng ở 50% HP qua BossService. OBJ gốc vẫn gộp mắt. |
+| Hiệu ứng trúng đạn | Trên bản sao Boss đứng yên có mắt vàng, gọi `CombatVFX.PlayShotEffect` ở Night và Blood Moon. Thân chuyển Neon rồi phục hồi vật liệu, mắt được bỏ qua. Ánh sáng Blood Moon được đặt trực tiếp, chưa chơi trọn Wave 5. |
+| Thùng | Bốn mesh khớp collider 5,5 × 4 × 5,5. Giữ collider gốc, ẩn viền cũ, tắt va chạm, chạm và truy vấn trên mesh. 16/16 tia song song trục Z đúng kết quả ở X tương đối ±2,70 (trúng) và ±2,80 (trượt). |
+| Beacon | Gắn mesh vào bốn pad có sẵn. Mỗi pad giữ một collider và một prompt. Gọi `TriggerDawnFinale` hai lần vẫn có bốn tia. `ResetAll` đưa về 0. Chưa thử thanh toán hay buff co-op. |
+
+**Nhận xét hình ảnh.** Ở cùng camera 2.5D, mắt vàng rõ trong cả hai cảnh. Dưới Blood Moon, giáp đỏ sẫm khó tách khỏi sàn. Đề xuất thử viền sáng một hàng voxel ở vai rồi so lại trước khi chốt màu.
+
+**Còn mở.** A cần kiểm tra đẩy quái dọc thùng và chơi hết Wave 5. B xác nhận thời điểm có Hero và Rifle để so chung khung hình, cùng API ví để thử mua Beacon. Chủ dự án duyệt mỹ thuật sau khi so mẫu. Xem [cách đặt Root](../../../../assets/models/IMPORT_GUIDE.md).
+
+### Đề xuất v2 trước lượt thử
+
 - **Bản code tham chiếu** — nhánh `art/a-crate-and-voxel-sources` (tạo từ `main` `7d8815f`), đối chiếu [`B.md`](./B.md) và [`MENTOR.md`](./MENTOR.md) trên `main`
 
 ## Người chơi sẽ thấy gì?

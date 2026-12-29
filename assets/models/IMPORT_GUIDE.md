@@ -10,11 +10,12 @@ Bắt đầu bằng Walker. Giữ nguyên camera và ánh sáng để so với m
 
 1. Mở **Roblox Studio** → tab **Trang chủ (Home)** → bấm **Nhập 3D (Import 3D)** → chọn file `<id>/<id>.obj`.
    - *(Nếu muốn chỉnh sửa màu hoặc thêm chi tiết trước, mở `.obj` + `voxel_palette.png` trên https://web.blockbench.net rồi xuất lại `.glb`.)*
-2. Kiểm tra trong bảng xem trước → bấm **Import**.
+2. Trong place thử cục bộ, bỏ chọn **Tải lên Roblox** ở từng lần nhập. Giữ **Thêm vào Workspace**, kiểm tra màu và kích thước rồi bấm **Import**.
    - Nếu `MeshPart` hiển thị màu xám (chưa tự gắn texture), thêm **`SurfaceAppearance`** vào `MeshPart` và gán `voxel_palette.png` vào thuộc tính **`ColorMap`**.
 3. Đặt `Model` đúng tên và kéo vào đúng thư mục:
    - **Gói A — Enemies** (`ReplicatedStorage/Assets/Enemies/`): `mob_walker`, `mob_runner`, `mob_boss_crimson_warden`
-     - Đặt `PrimaryPart` = `Root` (chính `MeshPart` quái, hướng `-Z`).
+     - Đặt thân là `Body`. Tạo Part trong suốt `Root` làm `PrimaryPart` và giữ thân làm con trực tiếp của Model. Đặt Root cao `2.62 × Scale` so với đáy chân. Với mẫu nhập 1:1, tâm Root cao hơn tâm thân Walker 0,145 stud và Boss 0,494 stud. Đừng dùng tâm mesh làm gốc cho hai mẫu này.
+     - Kiểm tra mặt trước so với `Root.CFrame.LookVector` (trục cục bộ `-Z`). Trong lần thử với preset Studio mặc định, cần xoay thân quanh Y thêm 180° so với Root. Bỏ bước xoay nếu công cụ nhập đã chỉnh hướng. Kiểm tra khi quái đuổi theo người chơi.
      - OBJ hiện gộp mắt và thân. Khi thử Boss đổi màu mắt, tách mắt thành một hoặc hai `BasePart` có vật liệu `Neon` và attribute boolean `IsEye = true`. Đặt thân và mắt làm con trực tiếp của model quái. Kiểm tra lại trong Explorer sau khi nhập vì [CombatVFX](../../src/client/CombatVFX.luau) chỉ duyệt con trực tiếp.
    - **Đạo cụ Gói A** — Trong place thử, để riêng `dawn_beacon` và `env_prop_crate` trong `ReplicatedStorage/Assets/Environment` trước khi ghép. Game chưa tự thay đạo cụ từ thư mục này. Xem phần kiểm tra sân bên dưới.
    - **Slot Gói B *(không nằm sẵn trong nhánh này — ghi để đối chiếu hợp đồng tên)***:
@@ -23,6 +24,8 @@ Bắt đầu bằng Walker. Giữ nguyên camera và ánh sáng để so với m
      - `ReplicatedStorage/Assets/Turrets/`: `turret_sentry` (`PrimaryPart` = `Root`, `Muzzle` tại đầu nòng).
 
 ## Kiểm tra trong Play
+
+[Xem phép đo và giới hạn của lần thử A-005](../../docs/agents/topics/A-005-asset-kit/A.md#studio). Các mục dưới đây dùng để kiểm tra lại mỗi lần đổi model hoặc preset.
 
 - [ ] **Walker** — Kiểm tra mặt trước khi đuổi người chơi, chân chạm sàn, màu dưới ánh sáng đêm, hiệu ứng chớp khi bắn liên tục và màu phục hồi sau đó.
 - [ ] **Boss** — Kiểm tra chân và hướng quay. Khi HP xuống 50%, mắt phải đổi vàng và giữ màu trong lúc thân chớp trắng. Thử lại dưới Blood Moon.

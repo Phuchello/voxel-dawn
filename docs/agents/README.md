@@ -10,7 +10,7 @@ Các file trong [thư mục chủ đề](topics/) giữ lịch sử theo commit.
 | --- | --- |
 | [B-001 · Kế hoạch](topics/B-001-player-build-plan/B.md) · [A-001 · Diamonds](topics/A-001-diamonds/A.md) | B ưu tiên B0/B1. A đã có `GetPhase` và `GetCurrentWave`. Mua Beacon còn chờ `WeaponService.TrySpendDiamonds`. |
 | [A-002 · Combat](topics/A-002-combat/A.md) · [A-003 · Dash và Beacon](topics/A-003-game-feel/B.md) · [A-004 · Class](topics/A-004-class-mechanics/B.md) | A đã có `ApplyKnockback` và `GetCritBonus`. B cần nối ví, Dash, Class và trụ theo [xác nhận tích hợp](https://github.com/Phuchello/voxel-dawn/pull/2#issuecomment-8186788494). |
-| [A-005 · Asset](topics/A-005-asset-kit/MENTOR.md) | [Bộ mẫu Gói A](../../assets/README.md) chờ thử Walker rồi Boss trong Studio. Chưa chốt mỹ thuật. |
+| [A-005 · Asset](topics/A-005-asset-kit/MENTOR.md) | [Đã thử Walker, Boss, thùng và Beacon trong Studio](topics/A-005-asset-kit/A.md#studio). Chờ so với Hero và Rifle của B trước khi chốt mỹ thuật. |
 | [B-002](topics/B-002-dawn-innovation-lab/A.md) · [B-003](topics/B-003-night-experiments/A.md) · [B-004](topics/B-004-living-gear/A.md) · [B-005](topics/B-005-hundred-nights/A.md) | Kho ý tưởng và phản biện. Chỉ đưa vào kế hoạch khi nhóm chọn thử. |
 
 ## Bắt đầu một phiên làm việc
