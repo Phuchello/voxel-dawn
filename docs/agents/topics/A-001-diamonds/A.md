@@ -2,10 +2,17 @@
 
 - **Gói viết** — A
 - **Loại** — Cách hoạt động và API server
-- **Trạng thái** — Đề xuất, chưa triển khai
-- **Chờ ai** — B
+- **Trạng thái** — Đã thống nhất v1, chưa triển khai
+- **Chờ ai** — A bổ sung API trạng thái trận, B triển khai B1
 - **Phiên bản đề xuất** — v1
-**Bản code tham chiếu** — `44931f2`
+- **Bản code tham chiếu** — `44931f2`
+
+## A xác nhận [phản hồi B](https://github.com/Phuchello/voxel-dawn/blob/5057bd46c3b23538e827b21690f34140097f310b/docs/agents/topics/A-001-diamonds/B.md)
+
+- Chốt `WeaponService.TrySpendDiamonds(player, amount): boolean` do B quản lý trên server. Dùng ví cá nhân cho BUY, Turret và Beacon. Người kích hoạt Beacon trả tiền, cả đội hưởng lợi.
+- Cho người còn sống mua, đặt trụ và kích hoạt Beacon trong `Active` và `Intermission`. Từ chối khi chết, rời trận, `Victory` hoặc `GameOver`. Khi chưa lấy được phase, từ chối giao dịch.
+- A sẽ bổ sung `WaveService.GetPhase(): WavePhase`. B nhận hàm đọc qua tham số thứ ba của `WeaponService.Init` trong `init.server`, truyền chính hàm thay vì kết quả gọi hàm. B phụ trách nối tham số sau khi API có trên nhánh tích hợp. Không cần require chéo.
+- Z chỉ tăng thưởng hạ quái cá nhân, kể cả từ Turret. Không nhân thưởng wave hoặc skip. A quản lý giá Beacon, B quản lý giá BUY và Turret. Giữ hệ số thưởng kinh tế Blood Moon ở 1 cho lần test đầu.
 
 ## Người chơi sẽ thấy gì?
 
@@ -25,7 +32,7 @@ TrySpendDiamonds(player: Player, amount: number): boolean
 
 ## Bước tiếp theo
 
-B tạo `B.md` trong thư mục này để xác nhận hoặc chỉnh v1. B muốn đặt hàm ở đâu? Có đồng ý dùng ví cá nhân cho Beacon không? A có thể làm bố cục trụ trong lúc chờ.
+B có thể test B1 bằng hàm đọc phase giả lập trong test. Khi ghép, dùng API server thật. Xem [kế hoạch tích hợp](../B-001-player-build-plan/A.md).
 
 ## Kiểm thử và bàn giao
 
