@@ -23,7 +23,6 @@ local function makeFloorCircle(
 ): Part
 	local part = Instance.new("Part")
 	part.Shape = Enum.PartType.Cylinder
-	-- Rotate cylinder 90 deg around Z so its circular face lies flat on the ground plane
 	part.Size = Vector3.new(0.08, radius * 2, radius * 2)
 	part.CFrame = CFrame.new(center.X, 1.06, center.Z) * CFrame.Angles(0, 0, math.rad(90))
 	part.Color = color
@@ -38,11 +37,92 @@ local function makeFloorCircle(
 	return part
 end
 
+local function spawnScorchMark(center: Vector3, radius: number)
+	if not vfxFolder then
+		return
+	end
+	local scar = makeFloorCircle(
+		Vector3.new(center.X, 1.03, center.Z),
+		radius * 0.85,
+		Color3.fromRGB(22, 16, 20),
+		0.35
+	)
+	scar.Material = Enum.Material.SmoothPlastic
+	scar.CFrame = CFrame.new(center.X, 1.03, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+
+	local startTime = os.clock()
+	local duration = 5.0
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local t = (os.clock() - startTime) / duration
+		if t >= 1 then
+			conn:Disconnect()
+			scar:Destroy()
+			return
+		end
+		scar.Transparency = 0.35 + t * 0.65
+	end)
+end
+
+local function playBossDefeatBurst(center: Vector3, radius: number, duration: number)
+	if not vfxFolder then
+		return
+	end
+	if cameraApi then
+		cameraApi.AddShake(1.1)
+	end
+
+	local flash = makeFloorCircle(center, 1.0, Color3.fromRGB(255, 248, 220), 0.05)
+	local rays: { { Part: Part, Angle: number } } = {}
+	for i = 1, 8 do
+		local angle = (i - 1) * (math.pi / 4)
+		local ray = Instance.new("Part")
+		ray.Size = Vector3.new(0.45, 0.25, 4)
+		ray.Color = Color3.fromRGB(255, 232, 150)
+		ray.Material = Enum.Material.Neon
+		ray.Transparency = 0.05
+		ray.Anchored = true
+		ray.CanCollide = false
+		ray.CanQuery = false
+		ray.CanTouch = false
+		ray.CastShadow = false
+		ray.Parent = vfxFolder
+		table.insert(rays, { Part = ray, Angle = angle })
+	end
+
+	local startTime = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local t = math.clamp((os.clock() - startTime) / duration, 0, 1)
+		local d = math.max(1, radius * 2 * t)
+		flash.Size = Vector3.new(0.12, d, d)
+		flash.Transparency = 0.05 + t * 0.95
+
+		for _, item in ipairs(rays) do
+			local dist = 2 + radius * 1.15 * t
+			local dir = Vector3.new(math.cos(item.Angle), 0, math.sin(item.Angle))
+			local pos = Vector3.new(center.X, 2.2, center.Z) + dir * dist
+			item.Part.CFrame = CFrame.lookAt(pos, pos + dir)
+			item.Part.Size = Vector3.new(0.45 * (1 - t * 0.5), 0.25, 4 + 6 * t)
+			item.Part.Transparency = t
+		end
+
+		if t >= 1 then
+			conn:Disconnect()
+			flash:Destroy()
+			for _, item in ipairs(rays) do
+				item.Part:Destroy()
+			end
+		end
+	end)
+end
+
 local function playCircleTelegraph(
 	center: Vector3,
 	radius: number,
 	duration: number,
-	isPhaseShift: boolean
+	isPhaseShift: boolean,
+	leaveScorch: boolean
 )
 	if not vfxFolder then
 		return
@@ -74,6 +154,9 @@ local function playCircleTelegraph(
 			inner.Color = Color3.fromRGB(255, 232, 180)
 			if cameraApi then
 				cameraApi.AddShake(if isPhaseShift then 0.9 else 0.7)
+			end
+			if leaveScorch then
+				spawnScorchMark(center, radius)
 			end
 			task.delay(0.14, function()
 				outer:Destroy()
@@ -167,9 +250,11 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 	event.OnClientEvent:Connect(function(payload: any)
 		local attackType = payload.AttackType
 		if attackType == "Slam" then
-			playCircleTelegraph(payload.Center, payload.Radius, payload.Duration, false)
+			playCircleTelegraph(payload.Center, payload.Radius, payload.Duration, false, true)
 		elseif attackType == "PhaseShift" then
-			playCircleTelegraph(payload.Center, payload.Radius, payload.Duration, true)
+			playCircleTelegraph(payload.Center, payload.Radius, payload.Duration, true, false)
+		elseif attackType == "BossDefeat" then
+			playBossDefeatBurst(payload.Center, payload.Radius or 18, payload.Duration or 0.55)
 		elseif attackType == "Charge" then
 			playChargeTelegraph(
 				payload.Origin,
@@ -183,7 +268,7 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 			local stagger = payload.Stagger or 0.18
 			for i, spot in ipairs(positions) do
 				task.delay((i - 1) * stagger, function()
-					playCircleTelegraph(spot, payload.Radius, payload.Duration, false)
+					playCircleTelegraph(spot, payload.Radius, payload.Duration, false, false)
 				end)
 			end
 		end

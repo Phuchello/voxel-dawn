@@ -15,6 +15,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local VoxelAssetRegistry = require(Assets:WaitForChild("VoxelAssetRegistry"))
 
 local ArenaBootstrap = require(script:WaitForChild("ArenaBootstrap"))
+local BeaconService = require(script:WaitForChild("BeaconService"))
 local BossService = require(script:WaitForChild("BossService"))
 local CharacterAppearanceService = require(script:WaitForChild("CharacterAppearanceService"))
 local DummyTargetService = require(script:WaitForChild("DummyTargetService"))
@@ -34,6 +35,7 @@ local CORE_EVENTS = {
 	"EnemyBatchUpdate",
 	"BossStateChanged",
 	"BossTelegraph",
+	"BeaconNotice",
 }
 
 local function countEntries(tbl: { [string]: any }): number
@@ -51,14 +53,16 @@ end
 VoxelAssetRegistry.EnsureFolders()
 ArenaBootstrap.Init()
 CharacterAppearanceService.Init()
+BeaconService.Init(WaveService.GetPhase, (WeaponService :: any).TrySpendDiamonds)
 DummyTargetService.Init()
 BossService.Init(DummyTargetService)
 WeaponService.Init(DummyTargetService, CharacterAppearanceService)
-WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap, BossService)
+DummyTargetService.SetBeaconQuery(BeaconService.IsPointInActiveBeacon)
+WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap, BossService, BeaconService)
 
 print(
 	string.format(
-		"[VoxelDawn][Server] Ready v%s (A1 Separation AI + A2 Crimson Warden Boss) | Weapons=%d Classes=%d Fatebounds=%d Enemies=%d | FallbackArena=%s",
+		"[VoxelDawn][Server] Ready v%s (A1-A5 + B APIs) | Weapons=%d Classes=%d Fatebounds=%d Enemies=%d | FallbackArena=%s",
 		GameConfig.VERSION,
 		countEntries(Weapons),
 		countEntries(Classes),

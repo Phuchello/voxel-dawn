@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -34,6 +35,7 @@ local BossService = {}
 
 local BOSS_KIND = "CrimsonWarden"
 local FLOOR_EFFECT_Y = 1.06
+local RECOVERY_WINDOW_SECONDS = 0.8
 
 local enemyApi: EnemyServiceApi? = nil
 local bossStateEvent: RemoteEvent
@@ -41,10 +43,19 @@ local bossTelegraphEvent: RemoteEvent
 local playerDamagedEvent: RemoteEvent
 
 local activeBossId: number? = nil
+local lastKnownBossPos = Vector3.new(0, FLOOR_EFFECT_Y, 0)
 local currentPhase = 1
 local sessionToken = 0
 local lastAttackIndex = 0
 local rng = Random.new()
+
+local function isPlayerDashInvulnerable(character: Model): boolean
+	local untilTime = character:GetAttribute("DashInvulnerableUntil")
+	if typeof(untilTime) == "number" then
+		return Workspace:GetServerTimeNow() < untilTime
+	end
+	return false
+end
 
 local function getNearestAlivePlayer(): (Player?, BasePart?, Humanoid?)
 	local bossId = activeBossId
@@ -85,6 +96,9 @@ local function damagePlayersInRadius(center: Vector3, radius: number, amount: nu
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if hrp and hrp:IsA("BasePart") and hum and hum.Health > 0 then
+			if isPlayerDashInvulnerable(char) then
+				continue
+			end
 			local dx = hrp.Position.X - center.X
 			local dz = hrp.Position.Z - center.Z
 			if dx * dx + dz * dz <= radius * radius then
@@ -116,7 +130,6 @@ local function triggerPhase2(bossId: number)
 		return
 	end
 
-	-- Recolor Boss glowing eyes/accents to blazing gold-crimson
 	for _, desc in ipairs(snap.Model:GetDescendants()) do
 		if desc:IsA("BasePart") and desc:GetAttribute("IsEye") == true then
 			desc.Color = Color3.fromRGB(255, 224, 64)
@@ -130,7 +143,6 @@ local function triggerPhase2(bossId: number)
 		Duration = 0.7,
 	})
 
-	-- Summon 4 Runners around the arena
 	for _ = 1, 4 do
 		enemyApi.SpawnEnemy("Runner")
 	end
@@ -163,6 +175,9 @@ local function performCrimsonSlam(token: number, bossId: number)
 		return
 	end
 	damagePlayersInRadius(center, radius, 34)
+
+	-- Brief punish / recovery window after heavy slam
+	task.wait(RECOVERY_WINDOW_SECONDS)
 end
 
 local function performBloodCharge(token: number, bossId: number)
@@ -225,6 +240,7 @@ local function performBloodCharge(token: number, bossId: number)
 			cur.Position.Y,
 			math.clamp(nextPos.Z, -halfBound, halfBound)
 		)
+		lastKnownBossPos = Vector3.new(nextPos.X, FLOOR_EFFECT_Y, nextPos.Z)
 		enemyApi.SetEnemyTransform(bossId, nextPos, yaw)
 
 		for _, player in ipairs(Players:GetPlayers()) do
@@ -233,6 +249,9 @@ local function performBloodCharge(token: number, bossId: number)
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				if hrp and hrp:IsA("BasePart") and hum and hum.Health > 0 then
+					if isPlayerDashInvulnerable(char) then
+						continue
+					end
 					local dx = hrp.Position.X - nextPos.X
 					local dz = hrp.Position.Z - nextPos.Z
 					if dx * dx + dz * dz <= 3.6 * 3.6 then
@@ -244,6 +263,9 @@ local function performBloodCharge(token: number, bossId: number)
 			end
 		end
 	end
+
+	-- Brief punish / recovery window after charge
+	task.wait(RECOVERY_WINDOW_SECONDS)
 end
 
 local function performBloodRain(token: number, bossId: number)
@@ -330,6 +352,8 @@ local function runBossAI(token: number, bossId: number)
 			break
 		end
 
+		lastKnownBossPos = Vector3.new(snap.Position.X, FLOOR_EFFECT_Y, snap.Position.Z)
+
 		local targetPlayer, targetHrp, targetHum = getNearestAlivePlayer()
 		if targetPlayer and targetHrp and targetHum then
 			local toTarget = Vector3.new(
@@ -359,9 +383,12 @@ local function runBossAI(token: number, bossId: number)
 
 			local now = os.clock()
 			if dist <= 5.8 and now - lastMeleeTime >= 1.2 then
-				lastMeleeTime = now
-				targetHum:TakeDamage(22)
-				playerDamagedEvent:FireClient(targetPlayer, 22)
+				local targetChar = targetPlayer.Character
+				if not targetChar or not isPlayerDashInvulnerable(targetChar) then
+					lastMeleeTime = now
+					targetHum:TakeDamage(22)
+					playerDamagedEvent:FireClient(targetPlayer, 22)
+				end
 			end
 
 			local attackCd = if currentPhase == 2 then 2.2 else 3.3
@@ -391,8 +418,15 @@ function BossService.Init(targetApi: EnemyServiceApi)
 			return
 		end
 		if hp <= 0 then
+			local defeatPos = lastKnownBossPos
 			activeBossId = nil
 			sessionToken += 1
+			bossTelegraphEvent:FireAllClients({
+				AttackType = "BossDefeat",
+				Center = defeatPos,
+				Radius = 18,
+				Duration = 0.55,
+			})
 			broadcastBossState(0, maxHp)
 			return
 		end
@@ -422,6 +456,7 @@ function BossService.SpawnBoss(): boolean
 	end
 
 	activeBossId = id
+	lastKnownBossPos = Vector3.new(0, FLOOR_EFFECT_Y, -34)
 	currentPhase = 1
 	lastAttackIndex = 0
 	sessionToken += 1

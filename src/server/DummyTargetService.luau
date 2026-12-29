@@ -59,11 +59,14 @@ local ATTACK_RANGE = 4.0
 local ATTACK_COOLDOWN = 1.0
 local STOP_DISTANCE = 2.9
 
--- A1: Spatial hash grid separation steering
 local CELL_SIZE = 5.0
 local SEPARATION_RADIUS = 3.2
 local SEPARATION_STRENGTH = 7.5
 local OBSTACLE_MARGIN = 1.4
+local MAX_KNOCKBACK_STUDS = 24.0
+
+local BEACON_SLOW_MULT = 0.80
+local BEACON_VULN_MULT = 1.15
 
 local enemiesFolder: Folder? = nil
 local activeById: { [number]: EnemyEntry } = {}
@@ -74,11 +77,44 @@ local rng = Random.new()
 
 local onEnemyKilledCallback: ((string, number) -> ())? = nil
 local onEnemyDamagedCallback: ((number, string, number, number) -> ())? = nil
+local beaconQueryFn: ((Vector3) -> boolean)? = nil
 local playerDamagedEvent: RemoteEvent? = nil
 
--- Rolling telemetry (written to Workspace.VoxelDawnEnemies attributes every 20 ticks)
+local mutatorSpeedMult = 1.0
+local mutatorRewardMult = 1.0
+
 local telemetrySumMs = 0
 local telemetryTicks = 0
+
+local function isFiniteNumber(n: number): boolean
+	return n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function isPlayerDashInvulnerable(character: Model): boolean
+	local untilTime = character:GetAttribute("DashInvulnerableUntil")
+	if typeof(untilTime) == "number" then
+		return Workspace:GetServerTimeNow() < untilTime
+	end
+	return false
+end
+
+local function cacheObstacle(part: BasePart)
+	-- Project rotated parts onto the arena axes before adding enemy clearance.
+	local cf = part.CFrame
+	local extent = (
+		cf.RightVector:Abs() * part.Size.X
+		+ cf.UpVector:Abs() * part.Size.Y
+		+ cf.LookVector:Abs() * part.Size.Z
+	) * 0.5
+	local halfX = extent.X + OBSTACLE_MARGIN
+	local halfZ = extent.Z + OBSTACLE_MARGIN
+	table.insert(cachedObstacles, {
+		MinX = part.Position.X - halfX,
+		MaxX = part.Position.X + halfX,
+		MinZ = part.Position.Z - halfZ,
+		MaxZ = part.Position.Z + halfZ,
+	})
+end
 
 local function refreshObstacles()
 	table.clear(cachedObstacles)
@@ -94,17 +130,54 @@ local function refreshObstacles()
 			local isCurb = string.find(nameLower, "curb") ~= nil
 			local isCover = string.find(nameLower, "cover") ~= nil
 			if isCover or (not isFloor and not isCurb and desc.Position.Y > 1.2) then
-				local halfX = desc.Size.X * 0.5 + OBSTACLE_MARGIN
-				local halfZ = desc.Size.Z * 0.5 + OBSTACLE_MARGIN
-				table.insert(cachedObstacles, {
-					MinX = desc.Position.X - halfX,
-					MaxX = desc.Position.X + halfX,
-					MinZ = desc.Position.Z - halfZ,
-					MaxZ = desc.Position.Z + halfZ,
-				})
+				cacheObstacle(desc)
 			end
 		end
 	end
+	local pads = Workspace:FindFirstChild("VoxelDawnBeacons")
+	if pads then
+		for _, part in ipairs(pads:GetDescendants()) do
+			if part:IsA("BasePart") and part.Anchored and part.CanCollide then
+				cacheObstacle(part)
+			end
+		end
+	end
+end
+
+-- Clip the entire displacement against expanded obstacle boxes, including thin cover.
+local function axisInterval(
+	origin: number,
+	delta: number,
+	low: number,
+	high: number
+): (number, number)
+	if delta == 0 then
+		if origin <= low or origin >= high then
+			return math.huge, -math.huge
+		end
+		return -math.huge, math.huge
+	end
+	local a, b = (low - origin) / delta, (high - origin) / delta
+	return math.min(a, b), math.max(a, b)
+end
+
+local function travelFraction(x: number, z: number, dx: number, dz: number, limit: number): number
+	local stop = 1
+	if dx ~= 0 then
+		stop = math.min(stop, ((if dx > 0 then limit else -limit) - x) / dx)
+	end
+	if dz ~= 0 then
+		stop = math.min(stop, ((if dz > 0 then limit else -limit) - z) / dz)
+	end
+	for _, box in ipairs(cachedObstacles) do
+		local x0, x1 = axisInterval(x, dx, box.MinX, box.MaxX)
+		local z0, z1 = axisInterval(z, dz, box.MinZ, box.MaxZ)
+		local enter, leave = math.max(x0, z0, 0), math.min(x1, z1, stop)
+		if enter < leave then
+			stop = enter
+		end
+	end
+	return math.max(0, stop)
 end
 
 local function pushOutOfObstacles(pos: Vector3): Vector3
@@ -249,7 +322,6 @@ local function prepareEnemyParts(
 end
 
 local function cellKey(cx: number, cz: number): number
-	-- Encode integer grid coordinates into a compact numeric key (safe for +/- 5000 cells)
 	return (cx + 5000) * 10000 + (cz + 5000)
 end
 
@@ -259,6 +331,64 @@ function DummyTargetService.GetAliveCount(): number
 		count += 1
 	end
 	return count
+end
+
+function DummyTargetService.SetBeaconQuery(fn: (Vector3) -> boolean)
+	beaconQueryFn = fn
+end
+
+function DummyTargetService.SetMutatorModifiers(speedMult: number, rewardMult: number)
+	mutatorSpeedMult = if isFiniteNumber(speedMult) and speedMult > 0 then speedMult else 1.0
+	mutatorRewardMult = if isFiniteNumber(rewardMult) and rewardMult > 0 then rewardMult else 1.0
+end
+
+-- Exact contract agreed in A-002 for Blast Tier 3 knockback.
+function DummyTargetService.ApplyKnockback(
+	enemyId: number,
+	direction: Vector3,
+	distanceStuds: number
+): boolean
+	if
+		typeof(enemyId) ~= "number"
+		or typeof(direction) ~= "Vector3"
+		or typeof(distanceStuds) ~= "number"
+	then
+		return false
+	end
+	if not isFiniteNumber(distanceStuds) or distanceStuds <= 0 then
+		return false
+	end
+	local entry = activeById[enemyId]
+	if not entry or entry.Def.IsBoss then
+		return false
+	end
+
+	local flatDir = Vector3.new(direction.X, 0, direction.Z)
+	if
+		not isFiniteNumber(flatDir.X)
+		or not isFiniteNumber(flatDir.Z)
+		or not isFiniteNumber(flatDir.Magnitude)
+		or flatDir.Magnitude < 0.001
+	then
+		return false
+	end
+
+	local unitDir = flatDir.Unit
+	local clampedDist = math.min(distanceStuds, MAX_KNOCKBACK_STUDS)
+	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 4
+	local delta = unitDir * clampedDist
+	local fraction = travelFraction(entry.Position.X, entry.Position.Z, delta.X, delta.Z, halfBound)
+	local finalPos = entry.Position + delta * fraction
+
+	local movedXZ =
+		Vector3.new(finalPos.X - entry.Position.X, 0, finalPos.Z - entry.Position.Z).Magnitude
+	if movedXZ <= 0.05 then
+		return false
+	end
+
+	entry.Position = finalPos
+	updateModelCFrame(entry)
+	return true
 end
 
 function DummyTargetService.SpawnEnemy(kind: string, options: SpawnOptions?): number?
@@ -297,7 +427,6 @@ function DummyTargetService.SpawnEnemy(kind: string, options: SpawnOptions?): nu
 	local cachedParts = prepareEnemyParts(model, root)
 	local hpFill = createHpBillboard(root, def.Scale, def.DisplayName)
 	if def.IsBoss then
-		-- Hide tiny overhead bar for Boss since BossHUD renders the dedicated bar
 		local bb = root:FindFirstChild("HpBar")
 		if bb and bb:IsA("BillboardGui") then
 			bb.Enabled = false
@@ -409,7 +538,6 @@ local function stepSimulation(dt: number)
 	local startClock = os.clock()
 	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 4
 
-	-- Rebuild 2D spatial hash grid for O(N) separation queries
 	local grid: { [number]: { EnemyEntry } } = {}
 	local aliveCount = 0
 	for _, entry in pairs(activeById) do
@@ -439,7 +567,6 @@ local function stepSimulation(dt: number)
 				Vector3.new(targetPos.X - entry.Position.X, 0, targetPos.Z - entry.Position.Z)
 			local dist = toTarget.Magnitude
 
-			-- Compute separation force from neighboring zombies in adjacent grid cells
 			local sepX = 0
 			local sepZ = 0
 			local cx = math.floor(entry.Position.X / CELL_SIZE)
@@ -474,12 +601,17 @@ local function stepSimulation(dt: number)
 			local moveX = sepX * SEPARATION_STRENGTH
 			local moveZ = sepZ * SEPARATION_STRENGTH
 
+			local effectiveSpeed = entry.Def.WalkSpeed * mutatorSpeedMult
+			if beaconQueryFn and beaconQueryFn(entry.Position) then
+				effectiveSpeed *= BEACON_SLOW_MULT
+			end
+
 			if dist > 0.05 then
 				local dir = toTarget / dist
 				entry.Yaw = math.atan2(-dir.X, -dir.Z)
 				if dist > STOP_DISTANCE then
-					moveX += dir.X * entry.Def.WalkSpeed
-					moveZ += dir.Z * entry.Def.WalkSpeed
+					moveX += dir.X * effectiveSpeed
+					moveZ += dir.Z * effectiveSpeed
 				end
 			end
 
@@ -492,10 +624,13 @@ local function stepSimulation(dt: number)
 			)
 
 			if dist <= ATTACK_RANGE and startClock - entry.LastAttackTime >= ATTACK_COOLDOWN then
-				entry.LastAttackTime = startClock
-				targetHumanoid:TakeDamage(entry.Def.Damage)
-				if playerDamagedEvent then
-					playerDamagedEvent:FireClient(targetPlayer, entry.Def.Damage)
+				local targetChar = targetPlayer.Character
+				if not targetChar or not isPlayerDashInvulnerable(targetChar) then
+					entry.LastAttackTime = startClock
+					targetHumanoid:TakeDamage(entry.Def.Damage)
+					if playerDamagedEvent then
+						playerDamagedEvent:FireClient(targetPlayer, entry.Def.Damage)
+					end
 				end
 			end
 		else
@@ -506,7 +641,6 @@ local function stepSimulation(dt: number)
 		updateModelCFrame(entry)
 	end
 
-	-- Rolling perf telemetry on Workspace.VoxelDawnEnemies
 	local elapsedMs = (os.clock() - startClock) * 1000
 	telemetrySumMs += elapsedMs
 	telemetryTicks += 1
@@ -562,7 +696,12 @@ function DummyTargetService.ApplyDamage(
 		return false, false, Vector3.zero, Color3.new(1, 1, 1), 0
 	end
 
-	entry.HP = math.max(0, entry.HP - amount)
+	local finalAmount = amount
+	if beaconQueryFn and beaconQueryFn(entry.Position) then
+		finalAmount = math.floor(finalAmount * BEACON_VULN_MULT + 0.5)
+	end
+
+	entry.HP = math.max(0, entry.HP - finalAmount)
 	entry.Model:SetAttribute("HP", entry.HP)
 
 	local ratio = if entry.MaxHP > 0 then entry.HP / entry.MaxHP else 0
@@ -575,7 +714,10 @@ function DummyTargetService.ApplyDamage(
 
 	local hitPos = entry.Position + Vector3.new(0, 1.0 * entry.Def.Scale, 0)
 	local bodyColor = entry.Def.BodyColor
-	local reward = entry.Def.RewardCurrency
+	local baseReward = entry.Def.RewardCurrency
+	local reward = if entry.Def.IsBoss
+		then baseReward
+		else math.floor(baseReward * mutatorRewardMult + 0.5)
 
 	if onEnemyDamagedCallback then
 		onEnemyDamagedCallback(entry.Id, entry.Kind, entry.HP, entry.MaxHP)
