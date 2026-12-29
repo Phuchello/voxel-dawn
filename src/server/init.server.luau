@@ -12,9 +12,16 @@ local Fatebounds = require(Config:WaitForChild("Fatebounds"))
 local Enemies = require(Config:WaitForChild("Enemies"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+local ArenaBootstrap = require(script:WaitForChild("ArenaBootstrap"))
+local DummyTargetService = require(script:WaitForChild("DummyTargetService"))
+local WeaponService = require(script:WaitForChild("WeaponService"))
+
 local CORE_EVENTS = {
 	"FireWeapon",
 	"WeaponEffect",
+	"SwitchWeapon",
+	"ReloadWeapon",
+	"PlayerStateUpdate",
 	"WaveStateChanged",
 	"EnemyBatchUpdate",
 }
@@ -31,9 +38,13 @@ for _, eventName in ipairs(CORE_EVENTS) do
 	Remotes.GetEvent(eventName)
 end
 
+ArenaBootstrap.Init()
+DummyTargetService.Init()
+WeaponService.Init(DummyTargetService)
+
 print(
 	string.format(
-		"[VoxelDawn][Server] Ready v%s | Weapons=%d Classes=%d Fatebounds=%d Enemies=%d | SimHz=%d",
+		"[VoxelDawn][Server] Ready v%s (Top-Down 2.5D Prototype) | Weapons=%d Classes=%d Fatebounds=%d Enemies=%d | SimHz=%d",
 		GameConfig.VERSION,
 		countEntries(Weapons),
 		countEntries(Classes),

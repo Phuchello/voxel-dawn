@@ -1,0 +1,129 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+
+local CombatHUD = require(script.Parent:WaitForChild("CombatHUD"))
+local CombatVFX = require(script.Parent:WaitForChild("CombatVFX"))
+local TopDownCamera = require(script.Parent:WaitForChild("TopDownCamera"))
+
+local WeaponController = {}
+
+local localPlayer = Players.LocalPlayer
+
+local equippedWeaponId = "VoxelRifle"
+local ammo = WeaponsConfig.VoxelRifle.MagazineSize
+local isReloading = false
+local isHoldingFire = false
+local autoFireEnabled = false
+local lastLocalFireTime = 0
+
+local fireEvent: RemoteEvent
+local switchEvent: RemoteEvent
+local reloadEvent: RemoteEvent
+
+local function toggleAutoFire()
+	autoFireEnabled = not autoFireEnabled
+	CombatHUD.SetAutoFire(autoFireEnabled)
+end
+
+local function selectWeapon(weaponId: string)
+	if not WeaponsConfig[weaponId] or equippedWeaponId == weaponId then
+		return
+	end
+	equippedWeaponId = weaponId
+	switchEvent:FireServer(weaponId)
+end
+
+local function requestReload()
+	if not isReloading then
+		reloadEvent:FireServer()
+	end
+end
+
+function WeaponController.Init()
+	fireEvent = Remotes.GetEvent("FireWeapon")
+	switchEvent = Remotes.GetEvent("SwitchWeapon")
+	reloadEvent = Remotes.GetEvent("ReloadWeapon")
+	local effectEvent = Remotes.GetEvent("WeaponEffect")
+	local stateEvent = Remotes.GetEvent("PlayerStateUpdate")
+
+	CombatHUD.Init(toggleAutoFire, selectWeapon, TopDownCamera.GetDashCooldownAlpha)
+	CombatHUD.SetAutoFire(false)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+		if gameProcessed then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			isHoldingFire = true
+		elseif input.KeyCode == Enum.KeyCode.X then
+			toggleAutoFire()
+		elseif input.KeyCode == Enum.KeyCode.R then
+			requestReload()
+		elseif input.KeyCode == Enum.KeyCode.One then
+			selectWeapon("VoxelRifle")
+		elseif input.KeyCode == Enum.KeyCode.Two then
+			selectWeapon("PixelShotgun")
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			isHoldingFire = false
+		end
+	end)
+
+	effectEvent.OnClientEvent:Connect(function(payload: any)
+		local anyHit, anyCrit, anyKill = CombatVFX.PlayShotEffect(payload)
+		if payload.ShooterUserId == localPlayer.UserId then
+			local def = WeaponsConfig[payload.WeaponId]
+			if def then
+				TopDownCamera.AddShake(def.CameraShake)
+				CombatHUD.AddCrosshairBloom(if payload.WeaponId == "PixelShotgun" then 10 else 4.5)
+			end
+			if anyHit then
+				CombatHUD.TriggerHitmarker(anyCrit, anyKill)
+			end
+		end
+	end)
+
+	stateEvent.OnClientEvent:Connect(function(state: any)
+		equippedWeaponId = state.WeaponId
+		ammo = state.Ammo
+		isReloading = state.IsReloading
+		CombatHUD.UpdatePlayerState(state)
+	end)
+
+	RunService.Heartbeat:Connect(function()
+		if not isHoldingFire and not autoFireEnabled then
+			return
+		end
+		if isReloading or ammo <= 0 then
+			return
+		end
+		local character = localPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 then
+			return
+		end
+
+		local def = WeaponsConfig[equippedWeaponId]
+		if not def then
+			return
+		end
+		local now = os.clock()
+		if now - lastLocalFireTime < 1 / def.FireRate then
+			return
+		end
+		lastLocalFireTime = now
+		fireEvent:FireServer(equippedWeaponId, TopDownCamera.GetAimPosition())
+	end)
+end
+
+return table.freeze(WeaponController)
