@@ -12,7 +12,13 @@ Chủ dự án đã chọn phát triển tiếp **Pixel Prototype** để so tro
 2. B xác nhận các phím mua, đặt trụ và vùng HUD muốn giữ. Báo A nếu đổi tên `VoxelDawnHUD`, `VoxelDawnEquippedGun` hoặc cấu trúc dữ liệu hiệu ứng bắn.
 3. B tiếp tục phần ví, Class, Turret và Fatebound. Đề nghị ưu tiên điểm gắn và logic trước khi hoàn thiện thêm model 3D. B vẫn phụ trách camera, súng và HUD trong `src`.
 
-**Kiểm tra v2.** Rojo, StyLua và Selene đạt. Luau chạy 114 trường hợp sprite và 24 trường hợp căn nòng trên phép chiếu giả lập. Studio mở được place v2 nhưng chưa xác nhận F5. Cần thử bắn chéo, đổi súng, Boss, Beacon và co-op. Kết quả Wave 1 dưới đây thuộc v1.
+**Kiểm tra v2.** Rojo, StyLua và Selene đạt. Luau chạy 114 trường hợp sprite và 24 trường hợp căn nòng trên phép chiếu giả lập.
+
+**Studio F5, một người, Wave 1.** Đã thử Rifle, Shotgun, Auto-Fire, nạp đạn, Dash và Play Again. Một lượt kết thúc với 3 kills và 39 Diamonds. Chơi lại trả HP về 100 và đặt lại kills, Diamonds về 0.
+
+**Sửa và thử lại.** Hai lần chuyển về voxel bằng V làm mất Hero và một số bộ phận zombie. A đã giữ giá trị độ trong suốt đến khi khôi phục hoặc khi Part rời Workspace. Sau hai lượt Play Again, chuyển V thấy lại Hero, súng, ô xuất phát và zombie đủ đầu, tay, thân khi áp sát. Đã chỉnh lớp vẽ súng khi ngắm lên. Bắn chéo lên phải thấy rõ mặt và đạn Rifle giảm từ 30 xuống 29.
+
+**Còn mở.** Thanh máu mặc định che bộ đếm kills khi trúng đòn. Nhờ B xem cùng bố cục HUD. Chưa đo sai lệch nòng súng thực tế, hiệu năng khi đông quái hoặc kiểm tra Boss, kích hoạt Beacon và co-op trong Studio.
 
 ## v1 · Kết quả thử ban đầu
 

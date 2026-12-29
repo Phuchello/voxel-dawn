@@ -115,7 +115,16 @@ local function start()
 	end
 	local entries = {}
 	local pixel = true
-	local hidden = setmetatable({}, { __mode = "k" })
+	-- A live Part can lose its Luau wrapper when it is only a weak key.
+	-- Keep its original modifier until it leaves the world (including respawns).
+	local hidden = {}
+	workspace.DescendantRemoving:Connect(function(part)
+		local saved = hidden[part]
+		if saved ~= nil then
+			hidden[part] = nil
+			part.LocalTransparencyModifier = saved
+		end
+	end)
 	local function hide(part)
 		if part:IsA("BasePart") and hidden[part] == nil then
 			hidden[part] = part.LocalTransparencyModifier
@@ -253,16 +262,19 @@ local function start()
 			(tip.X - frame.Position.X.Offset) / scale - math.cos(angle) * 8,
 			(tip.Y - frame.Position.Y.Offset) / scale - math.sin(angle) * 8
 		)
-		e.gun.ZIndex = dir.Z < -0.6 and 2 or 5
+		-- Keep the barrel tip on Muzzle, but draw behind the face when aiming up.
+		e.gun.ZIndex = dir.Z < -0.08 and 2 or 5
 	end
+	local originalStroke = {}
 	local function toggle(on)
 		local hud = me.PlayerGui:FindFirstChild("VoxelDawnHUD")
 		if hud then
 			for _, v in ipairs(hud:GetDescendants()) do
 				if v:IsA("UIStroke") and v.Parent:IsA("TextButton") then
+					originalStroke[v] = originalStroke[v] or v.ApplyStrokeMode
 					v.ApplyStrokeMode = if on
 						then Enum.ApplyStrokeMode.Border
-						else Enum.ApplyStrokeMode.Contextual
+						else originalStroke[v]
 				elseif v:IsA("UICorner") then
 					if not v:GetAttribute("SavedRadius") then
 						v:SetAttribute("SavedRadius", v.CornerRadius)
