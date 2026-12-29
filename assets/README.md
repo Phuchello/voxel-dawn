@@ -1,5 +1,7 @@
 # Assets
 
+**Mẫu thử Gói A** gồm 5 model OBJ, 4 hiệu ứng âm thanh và 2 icon. Các file này chưa được nghiệm thu trong Roblox Studio. Xem [hướng dẫn thử mẫu](models/IMPORT_GUIDE.md) và [cách tạo lại file](../docs/ASSET_SOURCES.md). Lệnh tạo lại ghi đè các file cùng tên, nên lưu riêng bản chỉnh tay trước khi chạy.
+
 Thư mục lưu **file nguồn nhẹ** để quản lý phiên bản bằng Git (`.bbmodel`, `.vox`, `.png`, `.ogg`/`.wav` ngắn).
 
 ## Cấu trúc thư mục

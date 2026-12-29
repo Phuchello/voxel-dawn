@@ -1,12 +1,12 @@
 # Voxel Dawn — Danh mục nguồn Asset CC0 & Tự build
 
-Tài liệu tổng hợp toàn bộ nguồn asset miễn phí bản quyền sạch (**CC0**) đã kiểm chứng trực tiếp + hướng dẫn tự build bằng **Python Generator** (`tools/`) và **Blockbench** / **MagicaVoxel**.
+Các liên kết dưới đây là nguồn tham khảo. Bộ mẫu Gói A trong repo được tạo bằng mã Python trong `tools/`. Trước khi thêm tài nguyên bên ngoài, kiểm tra giấy phép của đúng gói và lưu thông tin nguồn cùng file.
 
 ---
 
-## 1. Kho có sẵn — 100% CC0 (Kenney — `kenney.nl`)
+## 1. Các gói Kenney để đối chiếu
 
-Toàn bộ pack dưới đây miễn phí thương mại, không cần ghi công; 3D có sẵn `.glb`/`.fbx`/`.obj` + `.png`, âm thanh `.ogg`, UI `.png`/`.svg`.
+Kiểm tra định dạng có sẵn trên trang của từng gói trước khi chọn mẫu cho Studio.
 
 ### Nhân vật & Zombie
 - [Blocky Characters](https://kenney.nl/assets/blocky-characters) *(ưu tiên số 1)* — 20 nhân vật khối vuông kiểu voxel (lính, robot, zombie).

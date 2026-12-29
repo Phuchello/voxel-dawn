@@ -4,7 +4,9 @@ Tất cả model có sẵn trong thư mục này thuộc **phạm vi Gói A** v�
 
 > **Lưu ý sở hữu:** Các slot của Gói B (`hero_*`, `wpn_*`, `turret_sentry`) **không** lưu sẵn trên nhánh này để Gói B tự quyết định. Nếu muốn sinh bản nháp tham khảo cho cả Gói B, chạy `python tools/generate_all_assets.py --all`.
 
-## Các bước nhập vào game (mất 30 giây / món)
+## Thử một mẫu trong place riêng
+
+Bắt đầu bằng Walker. Giữ nguyên camera và ánh sáng để so với model tạm. Chỉ thử Boss sau khi Walker đứng đúng mặt sàn và nhận đạn đúng thân. Việc thử mẫu chưa chốt định dạng cuối cho cả bộ.
 
 1. Mở **Roblox Studio** → tab **Trang chủ (Home)** → bấm **Nhập 3D (Import 3D)** → chọn file `<id>/<id>.obj`.
    - *(Nếu muốn chỉnh sửa màu hoặc thêm chi tiết trước, mở `.obj` + `voxel_palette.png` trên https://web.blockbench.net rồi xuất lại `.glb`.)*
@@ -13,9 +15,22 @@ Tất cả model có sẵn trong thư mục này thuộc **phạm vi Gói A** v�
 3. Đặt `Model` đúng tên và kéo vào đúng thư mục:
    - **Gói A — Enemies** (`ReplicatedStorage/Assets/Enemies/`): `mob_walker`, `mob_runner`, `mob_boss_crimson_warden`
      - Đặt `PrimaryPart` = `Root` (chính `MeshPart` quái, hướng `-Z`).
-     - *(Tùy chọn / bản Blockbench `.glb`)* Đặt part mắt `Neon` riêng có attribute `IsEye = true` để mắt phát sáng và không chớp trắng khi trúng đạn. (Bản `.obj` hiện gộp 1 mesh duy nhất.)
-   - **Gói A — Environment / Props**: `dawn_beacon`, `env_prop_crate` — kéo thẳng vào `Workspace/VoxelDawnArena` để trang trí map (`Anchored = true`).
+     - OBJ hiện gộp mắt và thân. Khi thử Boss đổi màu mắt, tách mắt thành một hoặc hai `BasePart` có vật liệu `Neon` và attribute boolean `IsEye = true`. Đặt thân và mắt làm con trực tiếp của model quái. Kiểm tra lại trong Explorer sau khi nhập vì [CombatVFX](../../src/client/CombatVFX.luau) chỉ duyệt con trực tiếp.
+   - **Đạo cụ Gói A** — Trong place thử, để riêng `dawn_beacon` và `env_prop_crate` trong `ReplicatedStorage/Assets/Environment` trước khi ghép. Game chưa tự thay đạo cụ từ thư mục này. Xem phần kiểm tra sân bên dưới.
    - **Slot Gói B *(không nằm sẵn trong nhánh này — ghi để đối chiếu hợp đồng tên)***:
      - `ReplicatedStorage/Assets/Heroes/`: `hero_marksman`, `hero_engineer`, `hero_mech_gunner` (`PrimaryPart`, `WeaponMount` ở tay phải hướng `-Z`).
      - `ReplicatedStorage/Assets/Weapons/`: `wpn_voxel_rifle`, `wpn_pixel_shotgun` (`PrimaryPart` = `Body`, `Muzzle` tại đầu nòng hướng `-Z`).
      - `ReplicatedStorage/Assets/Turrets/`: `turret_sentry` (`PrimaryPart` = `Root`, `Muzzle` tại đầu nòng).
+
+## Kiểm tra trong Play
+
+- [ ] **Walker** — Kiểm tra mặt trước khi đuổi người chơi, chân chạm sàn, màu dưới ánh sáng đêm, hiệu ứng chớp khi bắn liên tục và màu phục hồi sau đó.
+- [ ] **Boss** — Kiểm tra chân và hướng quay. Khi HP xuống 50%, mắt phải đổi vàng và giữ màu trong lúc thân chớp trắng. Thử lại dưới Blood Moon.
+- [ ] **Tỉ lệ** — Ghi chiều cao thật sau import và khoảng cách từ đáy model đến sàn. [DummyTargetService](../../src/server/DummyTargetService.luau) đặt tâm Root cao `2.62 × Scale` trên mặt sàn. Nếu nhập 1:1 và Root nằm giữa hộp bao, chân Boss có thể cao hơn sàn khoảng 0,49 stud. Đo trước khi chỉnh offset.
+
+## Kiểm tra sân trước khi ghép đạo cụ
+
+**Không tạo riêng Folder `Workspace/VoxelDawnArena` chỉ để chứa đạo cụ.** [ArenaBootstrap](../../src/server/ArenaBootstrap.luau) thấy Folder này sẽ bỏ qua bước dựng sân mẫu, gồm sàn, tường, điểm spawn và ánh sáng. Chỉ dùng Folder đó khi đã có sân tùy chỉnh hoàn chỉnh.
+
+- [ ] **Thùng** — Mesh nguồn rộng 3,5 studs, thùng mẫu rộng 5,5. Khớp phần nhìn với khối va chạm, tránh giữ cả hai collider. Bắn sát hai mép và thử đẩy quái qua vị trí thùng.
+- [ ] **Beacon** — [BeaconService](../../src/server/BeaconService.luau) tạo bốn pad ở `Workspace/VoxelDawnBeacons`. Khi tích hợp, gắn phần nhìn vào pad tương ứng. Mỗi trụ chỉ có một khối va chạm, một prompt và một vùng buff. Kiểm tra bốn tia khi Victory và trạng thái sau restart.
