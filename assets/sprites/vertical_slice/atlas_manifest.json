@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "topic": "A-007-vertical-slice",
+  "texelDensityPxPerStud": 12,
+  "gutterPx": 1,
+  "resampleMode": "Pixelated",
+  "totalFrames": 23,
+  "assets": {
+    "mob_walker": {
+      "file": "atlas_walker_vs.png",
+      "atlasSize": [
+        512,
+        128
+      ],
+      "cellSize": [
+        48,
+        48
+      ],
+      "groundBaselineY": 45,
+      "animations": {
+        "Walk": {
+          "fps": 10,
+          "loop": true,
+          "flipXAllowed": true,
+          "frames": [
+            {
+              "x": 1,
+              "y": 1,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 51,
+              "y": 1,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 101,
+              "y": 1,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 151,
+              "y": 1,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 201,
+              "y": 1,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 251,
+              "y": 1,
+              "w": 48,
+              "h": 48
+            }
+          ]
+        },
+        "Attack": {
+          "fps": 12,
+          "loop": false,
+          "flipXAllowed": true,
+          "frames": [
+            {
+              "x": 1,
+              "y": 51,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 51,
+              "y": 51,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 101,
+              "y": 51,
+              "w": 48,
+              "h": 48
+            },
+            {
+              "x": 151,
+              "y": 51,
+              "w": 48,
+              "h": 48
+            }
+          ]
+        }
+      }
+    },
+    "mob_boss_crimson_warden": {
+      "file": "atlas_boss_vs.png",
+      "atlasSize": [
+        1024,
+        512
+      ],
+      "cellSize": [
+        128,
+        128
+      ],
+      "groundBaselineY": 122,
+      "animations": {
+        "IntroSlam": {
+          "fps": 12,
+          "loop": false,
+          "flipXAllowed": false,
+          "syncNote": "Plays across 0.4-0.9s of 1.8s server-synced Boss Entrance at (0, 1, -34)",
+          "frames": [
+            {
+              "x": 1,
+              "y": 1,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 131,
+              "y": 1,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 261,
+              "y": 1,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 391,
+              "y": 1,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 521,
+              "y": 1,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 651,
+              "y": 1,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        "CrimsonSlam": {
+          "fps": 10,
+          "loop": false,
+          "flipXAllowed": true,
+          "syncNote": "Hold F1 for 1.1s / Phase 2 0.9s telegraph; F3 triggers damage + 40-60ms local hitstop",
+          "frames": [
+            {
+              "x": 1,
+              "y": 131,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 131,
+              "y": 131,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 261,
+              "y": 131,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 391,
+              "y": 131,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 521,
+              "y": 131,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "x": 651,
+              "y": 131,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      }
+    },
+    "impact_crimson_slam": {
+      "file": "impact_crimson_slam.png",
+      "atlasSize": [
+        128,
+        128
+      ],
+      "cellSize": [
+        128,
+        128
+      ],
+      "durationSec": 0.05,
+      "reduceFlashesSafe": true,
+      "note": "Local burst around Boss only; disable when ReduceFlashes is enabled"
+    }
+  }
+}
