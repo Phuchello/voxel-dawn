@@ -30,6 +30,8 @@ local function makePart(
 	part.Material = material
 	part.Anchored = true
 	part.CanCollide = canCollide
+	part.CanQuery = canCollide
+	part.CanTouch = canCollide
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Parent = parent

@@ -32,5 +32,5 @@ Bắt đầu bằng Walker. Giữ nguyên camera và ánh sáng để so với m
 
 **Không tạo riêng Folder `Workspace/VoxelDawnArena` chỉ để chứa đạo cụ.** [ArenaBootstrap](../../src/server/ArenaBootstrap.luau) thấy Folder này sẽ bỏ qua bước dựng sân mẫu, gồm sàn, tường, điểm spawn và ánh sáng. Chỉ dùng Folder đó khi đã có sân tùy chỉnh hoàn chỉnh.
 
-- [ ] **Thùng** — Mesh nguồn rộng 3,5 studs, thùng mẫu rộng 5,5. Khớp phần nhìn với khối va chạm, tránh giữ cả hai collider. Bắn sát hai mép và thử đẩy quái qua vị trí thùng.
+- [ ] **Thùng** — `env_prop_crate.obj` đã được chỉnh đúng `5,5 × 4,0 × 5,5` studs khớp `CoverCrate` trong `ArenaBootstrap`. Nếu thay bằng model ngoài, giữ khối va chạm trùng kích thước hình (tránh giữ hai collider trùng nhau), tắt `CanQuery`/`CanCollide` cho phần trang trí thừa, rồi thử bắn sát hai mép và đẩy quái dọc thùng.
 - [ ] **Beacon** — [BeaconService](../../src/server/BeaconService.luau) tạo bốn pad ở `Workspace/VoxelDawnBeacons`. Khi tích hợp, gắn phần nhìn vào pad tương ứng. Mỗi trụ chỉ có một khối va chạm, một prompt và một vùng buff. Kiểm tra bốn tia khi Victory và trạng thái sau restart.

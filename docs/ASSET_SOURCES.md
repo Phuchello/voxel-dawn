@@ -38,11 +38,44 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 2. Nguồn mở rộng (mở trực tiếp trên trình duyệt)
+## 2. Nguồn 3D Voxel tuyển chọn từ YouTube, GitHub & Cộng đồng (đã lọc bỏ smooth low-poly)
+
+> **Quy tắc ghi công (`CREDITS.md`):** Mọi tài nguyên yêu cầu ghi công (`CC BY 4.0` hoặc creator credit) **bắt buộc** được ghi rõ tên tác giả, link và giấy phép trong `CREDITS.md` (và mục Credits trong game) trước khi chốt bản phát hành. Kiểm tra lại giấy phép ở từng trang tải trước khi nhập vào Studio.
+
+- **Stack Worlds (PlayDrop)** — *(ưu tiên hàng đầu)*
+  - Xem trước 3D: https://playdrop-ai.github.io/stack-worlds/
+  - Repo tải: https://github.com/playdrop-ai/stack-worlds
+  - Video YouTube: https://www.youtube.com/watch?v=_cgMQmkbHUo
+  - Nội dung: **5,615+ model 3D voxel** (`.GLB`, `.VOX`, `.PNG`), 150 rig chỉnh được và 548 icon UI.
+  - Giấy phép: **CC BY 4.0** cho artwork · **MIT** cho công cụ/code trên GitHub.
+  - Mẫu credit bắt buộc: `Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.` *(bổ sung mô tả thay đổi nếu team chỉnh sửa model).*
+- **Max Parata (`monogon`)** — *⚠️ hạn chế chỉnh sửa (`CC BY-ND 4.0`)*
+  - Zombies: https://maxparata.itch.io/voxelzombieapocalypse (*Voxel Apocalypse : Zombies*)
+  - Robots/Mechas: https://maxparata.itch.io/voxel-mechas (*Voxel Robot / Mechas*)
+  - Giấy phép: **`CC BY-ND 4.0` ([NoDerivatives](https://creativecommons.org/licenses/by-nd/4.0/))** — hạn chế phân phối tác phẩm đã chỉnh sửa. Vì Voxel Dawn cần đổi palette, tách mắt (`IsEye`) và chỉnh hình khối đồng bộ, **không ưu tiên** nguồn này cho asset cần tùy biến nếu chưa có quyền bổ sung.
+- **PixelForge 3D** — *8 bộ micro-voxel starter kit `$0.00`*
+  - Kho tải: https://pixelforge3d.itch.io/ · Video YouTube: https://www.youtube.com/watch?v=0DOWmc968bA
+  - Kiểm tra điều khoản bản quyền từng kit trước khi đưa vào bản cuối.
+- **Voxel Assets** — *70 props & vũ khí 3D voxel RPG*
+  - Kho tải: https://voxel-assets.itch.io/3d-rpg-asset-pack-1 · Video YouTube: https://www.youtube.com/watch?v=SzkVP_GHdSU
+  - *(Mô tả video chưa nêu rõ giấy phép — cần kiểm tra lại trên trang itch.io trước khi dùng.)*
+- **Cộng đồng Roblox *(chỉ tham khảo & bắt buộc lọc script lạ)***:
+  - **VantaSystems** (YouTube: https://www.youtube.com/watch?v=h8n6qCZWVz8) — tham khảo cơ chế tường voxel phá hủy cho v0.5.
+  - **Aldrenis studio** (YouTube: https://www.youtube.com/watch?v=5i81D8KaLwA) — 20 sân voxel `.rbxm` (credit `@Sspeki`, miễn phí dùng cho game Roblox, không bán lại pack).
+  - **Roblox DevForum — *Shatterbox*** — thư viện Client-Server Voxel Destruction mã nguồn mở (để dành tham khảo v0.5).
+  - **Cảnh báo bảo mật:** Nếu tải `.rbxm` từ nguồn ngoài/Discord, **xóa sạch mọi `Script`/`LocalScript`/`ModuleScript` lạ** trước khi ghép vào place chính.
+- **Âm thanh Pixel bổ sung:**
+  - **Kronbits — 200 Free SFX** (https://kronbits.itch.io/freesfx) — **CC0 đã xác nhận**, SFX arcade 8-bit/retro.
+  - **JDSherbert — Pixel UI SFX** (https://jdsherbert.itch.io/pixel-ui-sfx-pack) — *(chưa đủ căn cứ ghi CC0)* có file giấy phép riêng theo từng phiên bản; kiểm tra đúng file license trước khi dùng.
+  - **Alkakrab — Castle Tales Free Pixel Fantasy Music Pack** (https://alkakrab.itch.io/castle-tales-free-pixel-fantasy-music-pack) — cho phép sử dụng thương mại đối với pack được dẫn; kiểm tra điều khoản riêng nếu dùng pack khác.
+
+---
+
+## 3. Nguồn mở rộng (mở trực tiếp trên trình duyệt)
 
 - **itch.io (nhớ bỏ tag `CC0` cứng, lọc **`3D` + `Voxel` + `Free`** để không chỉ thấy sprite 2D):**
   - https://itch.io/game-assets/free/tag-3d/tag-voxel
-  - Tìm **`zaddyfi`** (*Voxel Zombie Apocalypse* — kiểm tra bản sampler CC0) & **`maxparata`** (https://maxparata.itch.io — Robot/Dungeon/Character 3D; nhớ đọc kỹ CC0 vs CC-BY trên từng pack).
+  - Tìm **`zaddyfi`** (*Voxel Zombie Apocalypse* — kiểm tra bản sampler CC0). Lưu ý các gói của **`maxparata`** nêu ở mục 2 dùng **`CC BY-ND 4.0`** (không ưu tiên cho model cần chỉnh sửa).
 - **Quaternius (CC0, `.glb`/`.fbx`):** https://quaternius.com (*Zombie Apocalypse Kit*, *Ultimate Guns Pack*, *Sci-Fi Essentials*).
 - **Poly Pizza (lọc CC0):** https://poly.pizza
 - **GitHub CC0 Voxel:** [tommyettinger/PixVoxelAssets](https://github.com/tommyettinger/PixVoxelAssets), [enkisoftware/voxel-models](https://github.com/enkisoftware/voxel-models).
@@ -50,7 +83,7 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 3. Tự build nhanh ngay trong repo (`tools/`)
+## 4. Tự build nhanh ngay trong repo (`tools/`)
 
 Dự án đi kèm bộ script Python 3.12 thuần (không cần cài thêm thư viện ngoài). Mặc định script **chỉ sinh asset thuộc phạm vi Gói A** để không đụng vào phần sở hữu của Gói B:
 
