@@ -42,16 +42,17 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 > **Quy tắc ghi công (`CREDITS.md`):** Mọi tài nguyên yêu cầu ghi công (`CC BY 4.0` hoặc creator credit) **bắt buộc** được ghi rõ tên tác giả, link và giấy phép trong `CREDITS.md` (và mục Credits trong game) trước khi chốt bản phát hành. Kiểm tra lại giấy phép ở từng trang tải trước khi nhập vào Studio.
 
-- **Stack Worlds (PlayDrop)** — *(ưu tiên kiểm tra trước)*
+- **Stack Worlds (PlayDrop)** — *(ưu tiên hàng đầu)*
   - Xem trước 3D: https://playdrop-ai.github.io/stack-worlds/
   - Repo tải: https://github.com/playdrop-ai/stack-worlds
   - Video YouTube: https://www.youtube.com/watch?v=_cgMQmkbHUo
   - Nội dung: **5,615+ model 3D voxel** (`.GLB`, `.VOX`, `.PNG`), 150 rig chỉnh được và 548 icon UI.
-  - Giấy phép: **CC BY 4.0** cho art (ghi credit `PlayDrop / Stack Worlds`) · **MIT** cho code.
-- **Max Parata (`monogon`)** — *chuyên zombie & mecha voxel*
+  - Giấy phép: **CC BY 4.0** cho artwork · **MIT** cho công cụ/code trên GitHub.
+  - Mẫu credit bắt buộc: `Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.` *(bổ sung mô tả thay đổi nếu team chỉnh sửa model).*
+- **Max Parata (`monogon`)** — *⚠️ hạn chế chỉnh sửa (`CC BY-ND 4.0`)*
   - Zombies: https://maxparata.itch.io/voxelzombieapocalypse (*Voxel Apocalypse : Zombies*)
   - Robots/Mechas: https://maxparata.itch.io/voxel-mechas (*Voxel Robot / Mechas*)
-  - Tải miễn phí (`$0` / *Name your own price*); ghi credit **`Max Parata (monogon)`** và kiểm tra điều khoản cụ thể ở từng trang pack.
+  - Giấy phép: **`CC BY-ND 4.0` ([NoDerivatives](https://creativecommons.org/licenses/by-nd/4.0/))** — hạn chế phân phối tác phẩm đã chỉnh sửa. Vì Voxel Dawn cần đổi palette, tách mắt (`IsEye`) và chỉnh hình khối đồng bộ, **không ưu tiên** nguồn này cho asset cần tùy biến nếu chưa có quyền bổ sung.
 - **PixelForge 3D** — *8 bộ micro-voxel starter kit `$0.00`*
   - Kho tải: https://pixelforge3d.itch.io/ · Video YouTube: https://www.youtube.com/watch?v=0DOWmc968bA
   - Kiểm tra điều khoản bản quyền từng kit trước khi đưa vào bản cuối.
@@ -64,9 +65,9 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
   - **Roblox DevForum — *Shatterbox*** — thư viện Client-Server Voxel Destruction mã nguồn mở (để dành tham khảo v0.5).
   - **Cảnh báo bảo mật:** Nếu tải `.rbxm` từ nguồn ngoài/Discord, **xóa sạch mọi `Script`/`LocalScript`/`ModuleScript` lạ** trước khi ghép vào place chính.
 - **Âm thanh Pixel bổ sung:**
-  - **Kronbits — 200 Free SFX** (itch.io, **CC0**) — SFX arcade 8-bit/retro.
-  - **JDSherbert — Pixel UI & Retro SFX** (itch.io, **CC0**) — âm click UI, nâng cấp, thưởng.
-  - **Alkakrab — Free 30 Pixel Fantasy RPG Tracks** (itch.io, miễn phí, No AI) — nhạc nền đêm tối & Boss.
+  - **Kronbits — 200 Free SFX** (https://kronbits.itch.io/freesfx) — **CC0 đã xác nhận**, SFX arcade 8-bit/retro.
+  - **JDSherbert — Pixel UI SFX** (https://jdsherbert.itch.io/pixel-ui-sfx-pack) — *(chưa đủ căn cứ ghi CC0)* có file giấy phép riêng theo từng phiên bản; kiểm tra đúng file license trước khi dùng.
+  - **Alkakrab — Castle Tales Free Pixel Fantasy Music Pack** (https://alkakrab.itch.io/castle-tales-free-pixel-fantasy-music-pack) — cho phép sử dụng thương mại đối với pack được dẫn; kiểm tra điều khoản riêng nếu dùng pack khác.
 
 ---
 
@@ -74,7 +75,7 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 - **itch.io (nhớ bỏ tag `CC0` cứng, lọc **`3D` + `Voxel` + `Free`** để không chỉ thấy sprite 2D):**
   - https://itch.io/game-assets/free/tag-3d/tag-voxel
-  - Tìm **`zaddyfi`** (*Voxel Zombie Apocalypse* — kiểm tra bản sampler CC0) & **`maxparata`** (https://maxparata.itch.io — Robot/Dungeon/Character 3D; nhớ đọc kỹ CC0 vs CC-BY trên từng pack).
+  - Tìm **`zaddyfi`** (*Voxel Zombie Apocalypse* — kiểm tra bản sampler CC0). Lưu ý các gói của **`maxparata`** nêu ở mục 2 dùng **`CC BY-ND 4.0`** (không ưu tiên cho model cần chỉnh sửa).
 - **Quaternius (CC0, `.glb`/`.fbx`):** https://quaternius.com (*Zombie Apocalypse Kit*, *Ultimate Guns Pack*, *Sci-Fi Essentials*).
 - **Poly Pizza (lọc CC0):** https://poly.pizza
 - **GitHub CC0 Voxel:** [tommyettinger/PixVoxelAssets](https://github.com/tommyettinger/PixVoxelAssets), [enkisoftware/voxel-models](https://github.com/enkisoftware/voxel-models).

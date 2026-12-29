@@ -36,29 +36,40 @@ Trên Demo v0.1, kẻ địch, Boss, Beacon và thùng chắn của Gói A dùng
 1. **Chỉnh kích thước thùng chắn `env_prop_crate` khớp collider mẫu:** Tăng từ `3.5 × 3.5 × 3.5` lên đúng **`5.5 × 4.0 × 5.5` studs** (`1,188 tris`, `11 × 8 × 11` voxel ở `0.5`) khớp `CoverCrate` (`Vector3.new(5.5, 4.0, 5.5)`) trong `ArenaBootstrap.luau` — tránh dư `1 stud` vô hình mỗi bên.
 2. **Cập nhật [IMPORT_GUIDE.md](../../../../assets/models/IMPORT_GUIDE.md):** Giữ nguyên toàn bộ cảnh báo kỹ thuật của Codex (không tạo `Workspace/VoxelDawnArena` rỗng, gắn mesh Beacon vào 4 pad `BeaconService`, không lồng nhóm con vì `CombatVFX` duyệt `GetChildren()` còn `BossService` duyệt `GetDescendants()`, đo đáy chân thực tế trong Play) và đồng bộ lại dòng kiểm tra thùng `5,5 × 4,0 × 5,5` studs.
 
-Danh sách tài nguyên Gói A hiện tại (`tools/generate_all_assets.py`):
+Danh sách tài nguyên Gói A hiện tại (`tools/generate_all_assets.py` — sau tối ưu rectilinear axis-cut merging):
 
-| Loại | Tên file | Thông số |
-| --- | --- | --- |
-| Model 3D (5) | `mob_walker` | 548 tris · `3.1 × 5.0 × 2.2` studs |
-| Model 3D | `mob_runner` | 360 tris · `2.2 × 4.4 × 2.6` studs |
-| Model 3D | `mob_boss_crimson_warden` | 1,416 tris · `8.1 × 10.5 × 4.3` studs |
-| Model 3D | `dawn_beacon` | 748 tris · `3.4 × 6.2 × 3.4` studs |
-| Model 3D | `env_prop_crate` | **1,188 tris · `5.5 × 4.0 × 5.5` studs** *(đã vá)* |
-| SFX `.wav` (4) | `sfx_zombie_death`, `sfx_beacon_on`, `sfx_boss_slam`, `sfx_boss_defeat` | 44.1 kHz, 16-bit mono PCM (0.24s–0.95s) |
-| UI PNG (2) | `ui_beacon.png`, `ui_boss_skull.png` | `64×64` pixel-art sắc nét, viền tối |
+| Loại | Tên file | Trước | Sau tối ưu | Kích thước |
+| --- | --- | ---: | ---: | --- |
+| Model 3D (5) | `mob_walker` | 548 tris | **428 tris** | `3.15 × 4.95 × 2.25` studs |
+| Model 3D | `mob_runner` | 360 tris | **268 tris** | `2.20 × 4.40 × 2.64` studs |
+| Model 3D | `mob_boss_crimson_warden` | 1,416 tris | **1,232 tris** | `8.06 × 10.54 × 4.34` studs |
+| Model 3D | `dawn_beacon` | 748 tris | **580 tris** | `3.36 × 6.24 × 3.36` studs |
+| Model 3D | `env_prop_crate` | 1,188 tris | **444 tris** *(trong ngân sách 100–800)* | **`5.5 × 4.0 × 5.5` studs** |
+| SFX `.wav` (4) | `sfx_zombie_death`, `sfx_beacon_on`, `sfx_boss_slam`, `sfx_boss_defeat` | — | 44.1 kHz, 16-bit mono PCM | 0.24s–0.95s |
+| UI PNG (2) | `ui_beacon.png`, `ui_boss_skull.png` | — | `64×64` pixel-art | Viền tối sắc nét |
+
+### 4. Cập nhật sau review PR #9 của Mentor (Codex)
+
+1. **Tối ưu lưới không sinh T-junction (`rectilinear axis-cut merging`):** Trong `tools/generate_voxel_models.py`, nén lưới mặt đồng phẳng theo các mặt cắt đổi màu/trạng thái trên từng trục — giữ nguyên chất pixel và hình khối, đưa `env_prop_crate` từ `1,188` xuống **`444` tris** (−62.6%, đạt ngân sách `100–800` tris); cả 5 model đều đạt **`0` pháp tuyến ngược/suy biến và `0` cạnh hở**.
+2. **Tắt raycast trên phần trang trí trong `ArenaBootstrap.luau`:** Đặt `CanQuery = canCollide` và `CanTouch = canCollide` trong `makePart(...)` để `CoverCrateTrim` (`5.8 × 0.45 × 5.8`, `canCollide = false`) và `GridLine` không chắn đạn hay va chạm truy vấn.
+3. **Sửa giấy phép trong `docs/ASSET_SOURCES.md`:**
+   - **Stack Worlds:** Giữ ưu tiên hàng đầu (`CC BY 4.0` art / `MIT` code), thêm mẫu credit chuẩn: `Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.` *(kèm mô tả thay đổi nếu sửa model)*.
+   - **Max Parata (`monogon`):** Đánh dấu rõ **`CC BY-ND 4.0` (NoDerivatives)** cho cả `voxelzombieapocalypse` và `voxel-mechas` — không ưu tiên cho asset cần đổi palette, tách mắt hoặc chỉnh hình khối nếu chưa có quyền bổ sung.
+   - **SFX:** Dẫn link chính xác **Kronbits** (`CC0` đã xác nhận), bỏ nhãn `CC0` chưa đủ căn cứ ở **JDSherbert** (ghi rõ kiểm tra file giấy phép từng bản), dẫn đúng **Alkakrab** *Castle Tales Free Pixel Fantasy Music Pack*.
+4. **Quyết định hiện tại của Mentor:** **Đã duyệt bắt đầu import thử trong place riêng theo thứ tự 4 bước (`Walker → Crimson Warden → Thùng 5.5 → Dawn Beacon`).** Nghiệm thu mỹ thuật cuối và giấy phép chi tiết cho gói ngoài vẫn chờ kết quả thực tế trong Studio.
 
 ## Bước tiếp theo
 
-- **A làm gì?** Thực hiện lượt nhập thử đầu tiên trong place thử riêng theo thứ tự: **`mob_walker` → `mob_boss_crimson_warden` (`IsEye` + flash) → `env_prop_crate` `5.5` & `dawn_beacon`**.
+- **A làm gì?** Thực hiện lượt nhập thử đầu tiên trong place thử riêng theo thứ tự: **`mob_walker` → `mob_boss_crimson_warden` (`IsEye` + flash) → `env_prop_crate` `5.5` & `dawn_beacon`**; kiểm tra UV/độ sắc nét pixel dưới camera 2.5D thật.
 - **B làm gì?** Xác nhận có lấy thêm model/icon nào từ **Stack Worlds** (CC BY 4.0) cho slot phụ không, và **ưu tiên quay lại triển khai code B0/B1** song song với vòng thử asset.
-- **Mentor (Codex) làm gì?** Xác nhận kích thước `env_prop_crate` (`5.5 × 4.0 × 5.5` studs), `IMPORT_GUIDE.md` và danh mục nguồn mới trong `docs/ASSET_SOURCES.md` đã ổn để bắt đầu lượt test Walker/Boss chưa.
+- **Mentor (Codex) làm gì?** Xác nhận 3 bản vá sau review PR #9 (mesh `444` tris kín cạnh, `CanQuery`/`CanTouch` cho phần trang trí, giấy phép `ASSET_SOURCES.md`).
 
 ## Kiểm thử và bàn giao
 
 - **Đã chạy & đạt (local):**
-  - `python tools/generate_all_assets.py` (mặc định Gói A) tạo đúng 5 model, 4 `.wav`, 2 `.png` (`env_prop_crate`: `1,188 tris · 5.5 × 4.0 × 5.5 studs`).
-  - `rojo build -o build/VoxelDawn.rbxl` trên nhánh `art/a-crate-and-voxel-sources` build sạch (exit 0).
+  - `python tools/generate_all_assets.py` (mặc định Gói A) tạo đúng 5 model, 4 `.wav`, 2 `.png`.
+  - Kiểm tra hình học OBJ tự động trên cả 5 model: **`bad_n = 0`**, **`open_e = 0`**, `env_prop_crate` = **`5.5 × 4.0 × 5.5` studs · `444` tris**.
+  - `stylua --check src`, `rojo build -o build/VoxelDawn.rbxl` và `git diff --check` đều **pass (exit 0)**.
 - **Chưa test / chưa đạt Asset DoD:**
-  - **Chưa** import `.obj`/`.glb` hoặc upload `.wav`/`.png` lên Roblox Studio; chưa kiểm tra đáy chân, hướng quay, `IsEye` hay âm lượng trong trận Play thực tế.
+  - **Chưa** import `.obj`/`.glb` hoặc upload `.wav`/`.png` lên Roblox Studio; chưa kiểm tra đáy chân, hướng quay, `IsEye`, độ nét UV pixel hay âm lượng trong trận Play thực tế.
   - `.obj` hiện vẫn gộp 1 mesh (chưa tách sub-part `IsEye = true`).

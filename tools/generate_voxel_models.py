@@ -145,22 +145,65 @@ class VoxelGrid:
         normals_lines = [f"vn {n[0]} {n[1]} {n[2]}" for n, _ in FACES]
         tri_count = 0
 
-        for (vx, vy, vz), color in self.voxels.items():
+        # T-junction-free rectilinear axis-cut merging (preserves exact voxel look & watertight topology)
+        xs_set = {min_x, max_x + 1}
+        ys_set = {min_y, max_y + 1}
+        zs_set = {min_z, max_z + 1}
+        for x in range(min_x + 1, max_x + 1):
+            if any(
+                self.voxels.get((x - 1, y, z)) != self.voxels.get((x, y, z))
+                for y in range(min_y, max_y + 1)
+                for z in range(min_z, max_z + 1)
+            ):
+                xs_set.add(x)
+        for y in range(min_y + 1, max_y + 1):
+            if any(
+                self.voxels.get((x, y - 1, z)) != self.voxels.get((x, y, z))
+                for x in range(min_x, max_x + 1)
+                for z in range(min_z, max_z + 1)
+            ):
+                ys_set.add(y)
+        for z in range(min_z + 1, max_z + 1):
+            if any(
+                self.voxels.get((x, y, z - 1)) != self.voxels.get((x, y, z))
+                for x in range(min_x, max_x + 1)
+                for y in range(min_y, max_y + 1)
+            ):
+                zs_set.add(z)
+
+        xs_cuts = sorted(xs_set)
+        ys_cuts = sorted(ys_set)
+        zs_cuts = sorted(zs_set)
+
+        cells: dict[tuple[int, int, int], str] = {}
+        for ix in range(len(xs_cuts) - 1):
+            sx = xs_cuts[ix]
+            for iy in range(len(ys_cuts) - 1):
+                sy = ys_cuts[iy]
+                for iz in range(len(zs_cuts) - 1):
+                    color = self.voxels.get((sx, sy, zs_cuts[iz]))
+                    if color is not None:
+                        cells[(ix, iy, iz)] = color
+
+        for (ix, iy, iz), color in cells.items():
             if color not in uv_map:
                 uvs.append(color_uv(color))
                 uv_map[color] = len(uvs)
             vt_idx = uv_map[color]
 
             for ni, (normal, corners) in enumerate(FACES, start=1):
-                nx, ny, nz = vx + normal[0], vy + normal[1], vz + normal[2]
-                if (nx, ny, nz) in self.voxels:
+                nx, ny, nz = ix + normal[0], iy + normal[1], iz + normal[2]
+                if (nx, ny, nz) in cells:
                     continue  # Hidden-face culling!
                 idxs: list[int] = []
                 for cx, cy, cz in corners:
+                    wx = xs_cuts[ix + cx]
+                    wy = ys_cuts[iy + cy]
+                    wz = zs_cuts[iz + cz]
                     world_v = (
-                        round((vx + cx - center_x) * s, 4),
-                        round((vy + cy - base_y) * s, 4),
-                        round((vz + cz - center_z) * s, 4),
+                        round((wx - center_x) * s, 4),
+                        round((wy - base_y) * s, 4),
+                        round((wz - center_z) * s, 4),
                     )
                     vi = v_map.get(world_v)
                     if vi is None:
