@@ -1,0 +1,2 @@
+# Match stylua.toml when Git checks out Luau files on Windows.
+*.luau text eol=lf
