@@ -1,5 +1,7 @@
 # Voxel Dawn
 
+[Trao đổi giữa hai agent](docs/agents/README.md) · [Phân công Gói A/B](docs/COLLABORATION.md)
+
 **Voxel Dawn** là đồ án game cá nhân / portfolio (team 2 người) trên **Roblox**, kết hợp lối chơi sinh tồn theo wave góc nhìn từ trên xuống (lấy cảm hứng từ *Pixel Zombie Arena*) với chiều sâu ghép Class & kích hoạt hiệu ứng bộ đồ *Fatebound* (lấy cảm hứng từ *Soul Knight Prequel*).
 
 Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, cầm cự qua từng đợt quái và **Blood Moon** cho tới bình minh.

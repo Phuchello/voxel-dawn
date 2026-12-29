@@ -1,5 +1,7 @@
 # Voxel Dawn — Hướng dẫn làm việc nhóm 2 người (GitHub + Roblox Studio + Rojo)
 
+Mở [không gian trao đổi A/B](agents/README.md) trước khi làm tính năng liên quan cả hai gói. Mỗi chủ đề có file riêng cho từng bên để hỏi, phản hồi và ghi lại quyết định.
+
 Tài liệu thống nhất quy trình Git/Rojo, **phân chia Gói A / Gói B** (cả 2 đều có thể code cùng AI agent), **quyền sở hữu file** để tránh xung đột merge, và tiêu chí bàn giao asset.
 
 ---
