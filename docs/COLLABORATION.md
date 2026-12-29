@@ -1,116 +1,82 @@
 # Voxel Dawn — Hướng dẫn làm việc nhóm 2 người (GitHub + Roblox Studio + Rojo)
 
-Tài liệu hướng dẫn cách thêm bạn cùng làm vào dự án **Voxel Dawn** để cả 2 chỉnh map, code và test co-op mượt mà, không bị ghi đè dữ liệu của nhau.
+Tài liệu thống nhất quy trình Git/Rojo, **phân chia Gói A / Gói B** (cả 2 đều có thể code cùng AI agent), **quyền sở hữu file** để tránh xung đột merge, và tiêu chí bàn giao asset.
 
 ---
 
-## 1. Thêm thành viên vào GitHub (Code & Asset nguồn)
+## 1. Kết nối GitHub & Toolchain
 
-1. Mở trang phân quyền repo:
-   https://github.com/Phuchello/voxel-dawn/settings/access
-2. Bấm **Add people** → nhập **username GitHub** của bạn kia → chọn **Add to this repository**.
-3. Bạn kia mở email hoặc thông báo GitHub bấm **Accept Invitation**.
-
-### Checklist cài máy cho bạn kia (chỉ làm 1 lần)
-1. Cài **Git**, **VS Code**, **Roblox Studio** và **Rokit**.
-2. Chạy các lệnh sau:
+1. Mời thành viên tại: https://github.com/Phuchello/voxel-dawn/settings/access (`Add people`).
+2. Máy thành viên chạy 1 lần:
    ```powershell
    git clone https://github.com/Phuchello/voxel-dawn.git
    cd voxel-dawn
    rokit trust rojo-rbx/rojo JohnnyMorganz/stylua Kampfkarren/selene
    rokit install
-   rojo plugin install
    ```
+3. Cài plugin **Rojo 7.4.4** vào `%LOCALAPPDATA%\Roblox\Plugins` (từ release `v7.4.4` trên GitHub nếu `rojo plugin install` báo thiếu registry trước khi mở Studio).
 
 ---
 
-## 2. Thêm thành viên vào Roblox Studio (Map & Test Co-op)
+## 2. Kết nối Roblox Studio & Test Co-op
 
-### Cách 1: Nhanh & miễn phí (Khuyên dùng ngay lúc đầu)
-1. Hai bạn **kết bạn trên Roblox** trước.
-2. Chủ dự án mở place trong Roblox Studio → **File → Publish to Roblox** để lưu thành Experience trên tài khoản Roblox.
-3. Bấm nút **Collaborate** (góc trên bên phải Studio) → tìm username Roblox của bạn kia → cấp quyền **Edit** → bấm **Save**.
-4. Cả hai có thể cùng vào sửa map, chỉnh ánh sáng và chạy **Play** test chung hoàn toàn miễn phí.
-
-### Cách 2: Khi nào nên tạo Roblox Group (`100 Robux`)?
-- Với place cá nhân, **Animation** riêng chỉ chạy cho mọi người khi do **chính chủ Experience** upload.
-- Nếu sau này cả 2 đều tự làm & upload nhiều Animation/Asset khác nhau, nên tạo **Roblox Group** (`100 Robux`) rồi chuyển Experience sang Group để cả 2 đều upload asset dùng chung không bị lỗi quyền.
+- **Cách nhanh & miễn phí (qua app Roblox):** Publish place lên Roblox → **Game Settings → Permissions → Friends** → bạn kia bấm **Join** theo bạn.
+- **Test trong Studio:** Kết bạn Roblox → bấm **Collaborate** góc trên phải → thêm nick bạn kia quyền **Edit** → dùng **Test → Team Test**.
+- **Tự test 2 người trên 1 máy:** Tab **Test** → chọn **`2 Players`** → **Start**.
+- **Lưu ý Group (`100 Robux`):** Chỉ cần tạo Roblox Group khi cả 2 cùng tự upload nhiều Animation riêng.
 
 ---
 
-## 3. Quy tắc vàng để Rojo + Team Create không ghi đè nhau
+## 3. Quy tắc vàng tránh ghi đè khi dùng Rojo + Git
 
-> **KHÔNG để 2 người cùng lúc bật `rojo serve` kết nối vào chung 1 Team Create place** khi đang làm ở 2 nhánh Git khác nhau — Rojo sẽ liên tục ghi đè script của nhau!
-
-### Chia luồng làm việc mượt nhất cho 2 người
-- **Nếu 1 người chuyên Code & 1 người chuyên Map/Asset:**
-  - Người làm **Map/Asset** dựng trực tiếp trong Team Create (hoặc vẽ bằng Blockbench/MagicaVoxel rồi commit file nguồn vào `assets/`).
-  - Người làm **Code** bật `rojo serve` để sync script.
-  - Vì [default.project.json](../default.project.json) **không** map `Workspace` và `Lighting`, hai bên gần như không bao giờ giẫm chân nhau.
-- **Nếu cả 2 cùng viết Code:**
-  - Mỗi người tách **branch riêng** (`feat/<ten-viec>`), tự chạy `rojo build -o build/VoxelDawn.rbxl` để test trên file **local** + `rojo serve`.
-  - Làm xong mở **Pull Request** review & merge vào `main`.
-  - Chỉ **1 người** (hoặc người giữ bản mới nhất) `git pull` nhánh `main` rồi kết nối Rojo sync vào place **Team Create chung** để cả 2 vào test co-op.
+- **Không để 2 người cùng lúc nối `rojo serve` vào chung 1 Team Create place** khi đang ở 2 nhánh Git khác nhau.
+- Mỗi người code trên **nhánh Git riêng** (`feat/goi-a-...`, `feat/goi-b-...`), test local bằng `rojo build -o build/VoxelDawn.rbxl` + `rojo serve`, chạy `stylua --check src` & `selene src`, rồi mở **Pull Request** merge vào `main`.
+- Khi ghép co-op, **chỉ 1 người** pull `main` mới nhất và sync Rojo lên place Team Create chung.
 
 ---
 
-## 4. Quy trình Git hằng ngày (4 bước gọn nhẹ)
+## 4. Phân chia Gói A / Gói B (Demo v0.1)
 
-```powershell
-# 1. Lấy code mới nhất từ main
-git checkout main
-git pull
+**Đã hoàn thành nền tảng ở `d097900`:** Camera Top-Down 2.5D, `VoxelAssetRegistry`, Custom Voxel Hero, 2 súng, Dash, Auto-Fire, Wave 1–5, zombie melee, `Skip Wave (+20% ◆)`, Game Over/Restart, và fix `ArenaBootstrap` giữ nguyên `Lighting` tùy chỉnh.
 
-# 2. Tạo nhánh riêng cho phần việc mới
-git checkout -b feat/ten-tinh-nang
+### 🔴 Gói A — World & Enemy Systems (`~52%`)
+Thứ tự làm: **`A1 Separation AI` → `Benchmark` → `A2 Boss Crimson Warden` → `A3 Arena & Lighting` → `A4 Dawn Beacons` → `A5 Blood Moon Mutator` → `Co-op Playtest`**
 
-# 3. Lưu thay đổi & đẩy lên GitHub
-git add .
-git commit -m "feat: mo ta ngan gon"
-git push -u origin feat/ten-tinh-nang
+- [x] **A1:** Spatial-Grid **Separation AI** + lách thùng cover + telemetry (`AliveCount`, `SimStepMs`).
+- [x] **A2:** Boss **`Crimson Warden`** (Wave 5 Blood Moon) — `Crimson Slam`, `Blood Charge`, `Blood Rain`, `Phase 2` gọi 4 `Runner`, co-op HP scaling, `BossHUD` & `BossTelegraphVFX`.
+- [ ] **A3:** Arena chính thức `96×96` + ánh sáng Đêm / Blood Moon / Bình minh.
+- [ ] **A4:** **Dawn Beacons** cơ bản (nạp Diamonds kích hoạt 4 trụ góc sân, gọi bình minh khi Boss chết).
+- [ ] **A5:** **1 Blood Moon Mutator** (VD: *Crimson Fog*).
+- [ ] **Asset Gói A:** `mob_walker`, `mob_runner`, `mob_boss_crimson_warden`, `env_prop_crate` + sân `Workspace/VoxelDawnArena`.
+- [ ] **Benchmark:** Đo 30 / 50 / 100 zombie ghi vào [ARCHITECTURE.md](ARCHITECTURE.md).
 
-# 4. Lên GitHub mở Pull Request -> Merge vào main -> quay lại bước 1
-```
+### 🔵 Gói B — Player & Build Systems (`~48%`)
+- [ ] **Nâng cấp trong trận (Diamonds):** Cột `BUY` `[C]` HP +20, `[V]` Damage +15%, `[Z]` Diamond Boost.
+- [ ] **Sentry Turret:** Đặt bằng `[Q]`, tự xoay bắn zombie gần nhất, giới hạn `MaxTurrets` theo Class.
+- [ ] **3 Class hoạt động thật:** Chọn `Marksman` / `Engineer` / `MechGunner` (đổi Voxel Hero rig + áp chỉ số + đánh dấu mục tiêu).
+- [ ] **2 Fatebound hoạt động thật:** `Split` (không tự đệ quy) và `Blast` (đọc toàn bộ thông số từ `Fatebounds.luau`).
+- [ ] **Asset Gói B:** `hero_marksman`, `hero_engineer`, `hero_mech_gunner`, `wpn_voxel_rifle`, `wpn_pixel_shotgun`, `turret_sentry`.
+- [ ] **UI / SFX / VFX chiến đấu:** Đánh bóng HUD, icon pixel, âm thanh bắn/nạp đạn/hitmarker.
 
 ---
 
-## 5. Phân chia công việc cho Team 2 người (Demo v0.1)
+## 5. Quyền sở hữu File (Chống xung đột giữa 2 AI Agent)
 
-### Việc cần làm ngay sau Mốc 2 (bản `92b1f00`)
+| Phạm vi | File sở hữu |
+| :--- | :--- |
+| **🔴 Gói A độc quyền** | `src/server/ArenaBootstrap.luau`<br>`src/server/DummyTargetService.luau`<br>`src/server/WaveService.luau`<br>`src/server/BossService.luau`<br>`src/client/BossHUD.luau`<br>`src/client/BossTelegraphVFX.luau`<br>`src/shared/Config/Enemies.luau` |
+| **🔵 Gói B độc quyền** | `src/server/WeaponService.luau`<br>`src/server/CharacterAppearanceService.luau`<br>*(mới)* `TurretService.luau`, `BuildService.luau`<br>`src/client/CombatHUD.luau`<br>`src/client/CombatVFX.luau`<br>`src/client/WeaponController.luau`<br>`src/client/TopDownCamera.luau`<br>`src/shared/Config/Weapons.luau`, `Classes.luau`, `Fatebounds.luau` |
+| **🟡 File dùng chung** *(chỉ sửa tối thiểu, append-only)* | `src/shared/Config/GameConfig.luau`<br>`src/shared/Remotes.luau`<br>`src/shared/Assets/VoxelAssetRegistry.luau`<br>`src/server/init.server.luau`<br>`src/client/init.client.luau` |
 
-Đã có camera top-down, hai súng, Dash, Auto-Fire, HUD, combo và Diamonds. Zombie đã biết đuổi theo người gần nhất nhưng còn dừng cách người chơi và tự hồi sinh. Dùng model tạm của `VoxelAssetRegistry` trong lúc chờ bản vẽ.
+---
 
-**Mục tiêu buổi ghép đầu tiên** là chơi thử hai người trong 60 giây, có thể mất máu, dọn hết một wave và chơi lại khi cả đội thua.
+## 6. Tiêu chí bàn giao Asset (Asset DoD) & Kiểm thử
 
-| Thứ tự | Người 1 · Gameplay (`feat/survival-loop`) | Người 2 · Hình ảnh (`art/arena-walker`) |
-|---|---|---|
-| 1 | [ ] Trong `DummyTargetService`, cho Walker vào tầm đánh, gây sát thương có hồi chiêu và bỏ qua người đã chết. | [ ] Làm `mob_walker`, thử trong `ReplicatedStorage/Assets/Enemies`. Kiểm tra hướng mặt, chân chạm sàn và đạn trúng đúng thân. |
-| 2 | [ ] Tạo `WaveService` quản lý số quái theo đợt, tắt hồi sinh vô hạn. Chỉ kết thúc wave khi đã sinh đủ và không còn quái sống. | [ ] Dựng sàn 96 × 96, tâm X/Z = 0, mặt sàn Y = 1, có SpawnLocation. Đặt trong **Folder** `Workspace/VoxelDawnArena` để thay sân mẫu. |
-| 3 | [ ] Gửi wave và số quái còn lại qua `WaveStateChanged`, nối với `CombatHUD`. Xử lý cả đội chết và reset trận. | [ ] Làm `hero_marksman` và `wpn_voxel_rifle` trong `Assets/Heroes` và `Assets/Weapons` dưới ReplicatedStorage. Kiểm tra nòng súng khi xoay. Lưu file nguồn vào `assets/`. |
+Một model chỉ được đánh dấu hoàn thành khi:
+- Đã import vào đúng thư mục `ReplicatedStorage/Assets/{Heroes,Weapons,Enemies,Turrets,Environment}/`.
+- Đúng tên file (`mob_walker`, `hero_marksman`, ...), đúng tỷ lệ stud và **mặt trước hướng `-Z`**.
+- Có đủ `PrimaryPart` (`Root` / `Body`) và part phụ bắt buộc (`WeaponMount`, `Muzzle`, hoặc attribute `IsEye = true` cho mắt quái).
+- Đã bấm **Play** trong Studio xác nhận va chạm, kích thước và hiệu ứng chớp trắng chạy đúng.
+- **File nguồn** (`.bbmodel`, `.vox`, `.png`) đã commit vào `assets/`.
 
-**Khi ghép** chạy Studio với hai client. Cả hai phải thấy cùng wave, nhận thưởng đúng một lần mỗi lần hạ quái và chơi lại được mà không còn quái cũ. Người 1 đồng bộ Rojo. Người 2 kiểm tra model trong Team Create. Chỉ mở rộng lên 5 wave sau khi qua bài thử này.
-
-**Lưu ý cho map** tuy đã có sân riêng, `ArenaBootstrap.Init()` vẫn gọi `configureLighting()` trước khi kiểm tra sân. Người 1 cần cho phép giữ ánh sáng Studio trước khi người 2 chỉnh màu cuối. Giữ đường đi trên sân thông thoáng vì AI hiện di chuyển thẳng.
-
-### Phương án A — Chuyên môn hóa rõ rệt *(Khuyên dùng)*
-
-| Vai trò | Phạm vi sở hữu | Việc chính cho Demo v0.1 |
-| :--- | :--- | :--- |
-| **Người 1 — Gameplay & Systems Dev** | `src/` (Luau, Rojo, Git) | • Vòng lặp 5 Wave, AI đuổi & tấn công, `COMBO` & Diamonds<br>• Cột nâng cấp `[C][V][Z]` + nút `Skip Wave (+20% Diamonds)`<br>• Logic Turret, 3 Class cân bằng, Fatebound (`Split`, `Blast`)<br>• Boss `Crimson Warden` + vòng đỏ cảnh báo + Benchmark tối ưu |
-| **Người 2 — Voxel Art, Map & Game Feel** | `assets/`, `Workspace`, `Lighting`, `ReplicatedStorage/Assets/` | • Dựng **10 asset ưu tiên** trong [ASSET_PIPELINE.md](ASSET_PIPELINE.md) (Blockbench / MagicaVoxel)<br>• Thiết kế mặt sân Arena đẹp thay `ArenaBootstrap`, chỉnh ánh sáng Đêm / Blood Moon / Bình minh<br>• Tìm/chỉnh SFX bắn súng, nạp đạn, hitmarker, vỡ voxel, icon UI pixel |
-
-> **Lợi thế:** Người 1 không bao giờ động vào `ReplicatedStorage/Assets/` hay `Workspace` thật của Người 2; Người 2 không bao giờ gây xung đột code `.luau` của Người 1.
-
-### Phương án B — Chia theo tính năng *(Nếu cả 2 đều muốn vừa code vừa vẽ)*
-- **Người A:** Wave System + Zombie AI + Boss + vẽ `mob_*` & map arena.
-- **Người B:** Turret + Class/Fatebound + HUD + vẽ `hero_*` & `wpn_*`.
-- Luôn dùng branch Git riêng (`feat/...`) và ghép bằng **Pull Request**.
-
-### Lịch đồng bộ 4 chặng gọn (Demo v0.1)
-
-| Chặng | Người 1 (Code) | Người 2 (Art / Map / Audio) | Điểm ghép |
-| :---: | :--- | :--- | :--- |
-| **1** | Hoàn thành bài thử 1 wave rồi mở rộng lên 5 wave, giới hạn 40 quái cùng lúc | Hoàn thành Walker, sân, nhân vật và súng theo bảng trên | Test 2 người, kiểm tra chuyển wave và reset trận |
-| **2** | Cột `[C][V][Z]` + `Turret` + `Split` & `Blast` | `wpn_pixel_shotgun`, `mob_runner`, `turret_sentry` + SFX bắn/nổ | Test build combo + turret |
-| **3** | 3 Class (`Marksman`, `Engineer`, `MechGunner`) + Boss `Crimson Warden` | `hero_engineer`, `hero_mech_gunner`, `mob_boss_crimson_warden` + ánh sáng Blood Moon/Bình minh | Test trọn 5 wave đánh Boss |
-| **4** | Benchmark 30–50–100 quái, fix bug, tối ưu FPS | Icon HUD, đánh bóng VFX/âm thanh, quay clip demo portfolio | Phát hành **Demo v0.1** |
+**Phân công Playtest:** Cả 2 cùng test co-op; **Gói B** chủ trì ghi nhận lỗi trải nghiệm (cảm giác bắn, HUD, SFX); **Gói A** chủ trì đo hiệu năng/benchmark và cân bằng độ khó wave/boss.

@@ -14,11 +14,12 @@ Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, c�
 | Bộ tài liệu (GDD, Research, Architecture, Asset Pipeline, Collab) | ✅ Đã hoàn thành | Đã soi trực tiếp video gameplay YouTube |
 | Config Data-Driven (Weapons, Classes, Fatebounds, Enemies, GameConfig) | ✅ Đã hoàn thành | Cân bằng theo review, full data-driven |
 | Hệ thống Drop-In Asset (`VoxelAssetRegistry`) & Custom Voxel Hero | ✅ Đã hoàn thành | Ẩn hoàn toàn avatar Roblox mặc định; thay model Blockbench không cần sửa code |
-| Prototype Mốc 2 — Top-Down 2.5D Shooting Sandbox | ✅ Đã có bản playable | Arena, Voxel Hero, 10 zombie Zero-Humanoid, 2 súng, Dash, Auto-Fire, VFX pooled |
-| Wave system (5 wave), AI đuổi tấn công, Auto-Skip | ⏳ Dự kiến | Giai đoạn 3 |
-| Turret, 3 Class active skills, Fatebound runtime (`Split`, `Blast`) | ⏳ Dự kiến | Giai đoạn 4 |
-| Blood Moon Boss (`Crimson Warden`), Bình minh, Âm thanh | ⏳ Dự kiến | Giai đoạn 5 |
-| Hub, Crafting, Inventory & DataStore | ⏳ Để sau Demo v0.1 | Sau khi hoàn thiện cốt lõi gameplay |
+| Prototype Mốc 2 — Top-Down 2.5D Shooting Sandbox | ✅ Đã hoàn thành | Arena, Voxel Hero, 2 súng, Dash, Auto-Fire, VFX pooled |
+| Mốc 3 — Wave 1–5 Survival Loop, Zombie Melee & Game Over/Restart | ✅ Đã hoàn thành | `Skip Wave (+20% ◆)`, hồi sinh co-op hết wave, giữ Lighting tùy chỉnh |
+| Gói A (A1 + A2) — Separation AI & Boss `Crimson Warden` | ✅ Đã hoàn thành | Spatial-grid separation, lách thùng cover, telemetry, 3 chiêu telegraph + Phase 2 + Boss HUD |
+| Gói A (A3–A5) — Arena chính thức, Dawn Beacons, Blood Moon Mutator | ⏳ Kế tiếp | Chốt bản sắc *"Sinh tồn & giành lại ánh sáng"* |
+| Gói B — Upgrades `[C][V][Z]`, Turret `[Q]`, 3 Class, `Split` & `Blast` | ⏳ Song song | Bạn kia triển khai trên nhánh riêng |
+| Hub, Crafting, Destructible Cover, Bonded Turrets & DataStore | ⏳ v0.5+ | Theo roadmap 3 phiên bản trong `docs/GDD.md` |
 
 ---
 
