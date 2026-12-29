@@ -18,7 +18,15 @@ local hitmarkerLines: { Frame } = {}
 local hitmarkerRemaining = 0
 local bloomAmount = 0
 
+local banner: Frame
+local bannerStroke: UIStroke
+local bannerTitle: TextLabel
 local aliveLabel: TextLabel
+local skipWaveBtn: TextButton
+local downedBanner: Frame
+local damageVignette: Frame
+local damageFlashRemaining = 0
+
 local killsLabel: TextLabel
 local comboBadge: Frame
 local comboLabel: TextLabel
@@ -37,13 +45,27 @@ local dashFill: Frame
 local dashLabel: TextLabel
 local autoFireBtn: TextButton
 
+local endModalBackdrop: Frame
+local endModalTitle: TextLabel
+local endModalStats: TextLabel
+local endModalStroke: UIStroke
+
 local onAutoFireToggle: (() -> ())? = nil
 local onWeaponSelect: ((string) -> ())? = nil
+local onSkipWave: (() -> ())? = nil
+local onRestart: (() -> ())? = nil
 local getDashAlphaFn: (() -> number)? = nil
 
 local reloadActive = false
 local reloadStartTime = 0
 local reloadDuration = 1
+
+local currentPhase = "Intermission"
+local currentWave = 1
+local currentMaxWaves = 5
+local lastKills = 0
+local lastDiamonds = 0
+local canSkipCurrent = false
 
 local function addCorner(parent: Instance, radius: number)
 	local corner = Instance.new("UICorner")
@@ -51,11 +73,12 @@ local function addCorner(parent: Instance, radius: number)
 	corner.Parent = parent
 end
 
-local function addStroke(parent: Instance, color: Color3, thickness: number)
+local function addStroke(parent: Instance, color: Color3, thickness: number): UIStroke
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = color
 	stroke.Thickness = thickness
 	stroke.Parent = parent
+	return stroke
 end
 
 local function makeFrame(
@@ -83,10 +106,9 @@ local function buildCrosshair()
 	crosshairRoot.Size = UDim2.fromOffset(40, 40)
 	crosshairRoot.AnchorPoint = Vector2.new(0.5, 0.5)
 	crosshairRoot.BackgroundTransparency = 1
-	crosshairRoot.ZIndex = 20
+	crosshairRoot.ZIndex = 40
 	crosshairRoot.Parent = screenGui
 
-	-- Center dot
 	local dot = makeFrame(
 		"Dot",
 		UDim2.fromOffset(4, 4),
@@ -96,14 +118,14 @@ local function buildCrosshair()
 		crosshairRoot
 	)
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.ZIndex = 40
 	addStroke(dot, Color3.new(0, 0, 0), 1)
 
-	-- 4 outer pixel ticks
 	local tickSizes = {
-		UDim2.fromOffset(3, 9), -- top
-		UDim2.fromOffset(3, 9), -- bottom
-		UDim2.fromOffset(9, 3), -- left
-		UDim2.fromOffset(9, 3), -- right
+		UDim2.fromOffset(3, 9),
+		UDim2.fromOffset(3, 9),
+		UDim2.fromOffset(9, 3),
+		UDim2.fromOffset(9, 3),
 	}
 	for i, sz in ipairs(tickSizes) do
 		local tick = makeFrame(
@@ -115,11 +137,11 @@ local function buildCrosshair()
 			crosshairRoot
 		)
 		tick.AnchorPoint = Vector2.new(0.5, 0.5)
+		tick.ZIndex = 40
 		addStroke(tick, Color3.new(0, 0, 0), 1)
 		table.insert(crosshairTicks, tick)
 	end
 
-	-- Diagonal hitmarker X
 	local angles = { 45, -45, 135, -135 }
 	for i, deg in ipairs(angles) do
 		local line = makeFrame(
@@ -132,18 +154,92 @@ local function buildCrosshair()
 		)
 		line.AnchorPoint = Vector2.new(0.5, 0.5)
 		line.Rotation = deg
+		line.ZIndex = 40
 		table.insert(hitmarkerLines, line)
 	end
+end
+
+local function buildEndModal()
+	endModalBackdrop = makeFrame(
+		"EndModalBackdrop",
+		UDim2.fromScale(1, 1),
+		UDim2.new(),
+		Color3.fromRGB(8, 10, 16),
+		0.35,
+		screenGui
+	)
+	endModalBackdrop.Visible = false
+	endModalBackdrop.ZIndex = 30
+
+	local card = makeFrame(
+		"Card",
+		UDim2.fromOffset(420, 230),
+		UDim2.fromScale(0.5, 0.5),
+		Color3.fromRGB(18, 22, 32),
+		0.05,
+		endModalBackdrop
+	)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.ZIndex = 31
+	addCorner(card, 12)
+	endModalStroke = addStroke(card, Color3.fromRGB(240, 82, 82), 3)
+
+	endModalTitle = Instance.new("TextLabel")
+	endModalTitle.Size = UDim2.new(1, -32, 0, 46)
+	endModalTitle.Position = UDim2.fromOffset(16, 20)
+	endModalTitle.BackgroundTransparency = 1
+	endModalTitle.Text = "GAME OVER"
+	endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
+	endModalTitle.Font = Enum.Font.GothamBlack
+	endModalTitle.TextSize = 30
+	endModalTitle.ZIndex = 32
+	endModalTitle.Parent = card
+
+	endModalStats = Instance.new("TextLabel")
+	endModalStats.Size = UDim2.new(1, -32, 0, 62)
+	endModalStats.Position = UDim2.fromOffset(16, 74)
+	endModalStats.BackgroundTransparency = 1
+	endModalStats.Text = "Wave 1 / 5\nKills: 0  •  ◆ 0"
+	endModalStats.TextColor3 = Color3.fromRGB(224, 232, 245)
+	endModalStats.Font = Enum.Font.GothamBold
+	endModalStats.TextSize = 18
+	endModalStats.ZIndex = 32
+	endModalStats.Parent = card
+
+	local restartBtn = Instance.new("TextButton")
+	restartBtn.Name = "RestartBtn"
+	restartBtn.Size = UDim2.fromOffset(220, 46)
+	restartBtn.Position = UDim2.new(0.5, 0, 1, -24)
+	restartBtn.AnchorPoint = Vector2.new(0.5, 1)
+	restartBtn.BackgroundColor3 = Color3.fromRGB(52, 168, 96)
+	restartBtn.Text = "PLAY AGAIN"
+	restartBtn.TextColor3 = Color3.new(1, 1, 1)
+	restartBtn.Font = Enum.Font.GothamBlack
+	restartBtn.TextSize = 18
+	restartBtn.BorderSizePixel = 0
+	restartBtn.ZIndex = 32
+	restartBtn.Parent = card
+	addCorner(restartBtn, 8)
+	addStroke(restartBtn, Color3.fromRGB(168, 255, 198), 2)
+	restartBtn.Activated:Connect(function()
+		if onRestart then
+			onRestart()
+		end
+	end)
 end
 
 function CombatHUD.Init(
 	autoFireToggleCb: () -> (),
 	weaponSelectCb: (string) -> (),
-	dashAlphaGetter: () -> number
+	dashAlphaGetter: () -> number,
+	skipWaveCb: () -> (),
+	restartCb: () -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
 	getDashAlphaFn = dashAlphaGetter
+	onSkipWave = skipWaveCb
+	onRestart = restartCb
 
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local existing = playerGui:FindFirstChild("VoxelDawnHUD")
@@ -159,40 +255,95 @@ function CombatHUD.Init(
 
 	UserInputService.MouseIconEnabled = false
 
+	-- Damage flash border overlay
+	damageVignette = makeFrame(
+		"DamageVignette",
+		UDim2.fromScale(1, 1),
+		UDim2.new(),
+		Color3.fromRGB(220, 32, 32),
+		1,
+		screenGui
+	)
+	damageVignette.ZIndex = 10
+
 	buildCrosshair()
 
-	-- Top-center banner (Wave / Sandbox)
-	local banner = makeFrame(
+	-- Top-center Wave banner
+	banner = makeFrame(
 		"TopBanner",
-		UDim2.fromOffset(330, 56),
+		UDim2.fromOffset(320, 58),
 		UDim2.new(0.5, 0, 0, 14),
 		Color3.fromRGB(20, 24, 34),
-		0.15,
+		0.14,
 		screenGui
 	)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	addCorner(banner, 8)
-	addStroke(banner, Color3.fromRGB(92, 200, 255), 2)
+	bannerStroke = addStroke(banner, Color3.fromRGB(92, 200, 255), 2)
 
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -16, 0, 26)
-	title.Position = UDim2.fromOffset(8, 5)
-	title.BackgroundTransparency = 1
-	title.Text = "VOXEL DAWN • SANDBOX"
-	title.TextColor3 = Color3.fromRGB(255, 224, 110)
-	title.Font = Enum.Font.GothamBlack
-	title.TextSize = 18
-	title.Parent = banner
+	bannerTitle = Instance.new("TextLabel")
+	bannerTitle.Size = UDim2.new(1, -16, 0, 26)
+	bannerTitle.Position = UDim2.fromOffset(8, 5)
+	bannerTitle.BackgroundTransparency = 1
+	bannerTitle.Text = "WAVE 1 / 5"
+	bannerTitle.TextColor3 = Color3.fromRGB(255, 224, 110)
+	bannerTitle.Font = Enum.Font.GothamBlack
+	bannerTitle.TextSize = 19
+	bannerTitle.Parent = banner
 
 	aliveLabel = Instance.new("TextLabel")
 	aliveLabel.Size = UDim2.new(1, -16, 0, 20)
-	aliveLabel.Position = UDim2.fromOffset(8, 30)
+	aliveLabel.Position = UDim2.fromOffset(8, 32)
 	aliveLabel.BackgroundTransparency = 1
-	aliveLabel.Text = "Targets: 10  |  [1/2] Guns  [R] Reload  [Shift] Dash"
+	aliveLabel.Text = "Preparing..."
 	aliveLabel.TextColor3 = Color3.fromRGB(205, 218, 236)
-	aliveLabel.Font = Enum.Font.GothamMedium
-	aliveLabel.TextSize = 12
+	aliveLabel.Font = Enum.Font.GothamBold
+	aliveLabel.TextSize = 13
 	aliveLabel.Parent = banner
+
+	-- Yellow Skip Wave (+20% Diamonds) button next to Wave Banner
+	skipWaveBtn = Instance.new("TextButton")
+	skipWaveBtn.Name = "SkipWaveBtn"
+	skipWaveBtn.Size = UDim2.fromOffset(146, 46)
+	skipWaveBtn.Position = UDim2.new(0.5, 174, 0, 20)
+	skipWaveBtn.BackgroundColor3 = Color3.fromRGB(242, 188, 48)
+	skipWaveBtn.Text = "[G] SKIP\n+20% ◆"
+	skipWaveBtn.TextColor3 = Color3.fromRGB(28, 20, 8)
+	skipWaveBtn.Font = Enum.Font.GothamBlack
+	skipWaveBtn.TextSize = 13
+	skipWaveBtn.BorderSizePixel = 0
+	skipWaveBtn.Visible = false
+	skipWaveBtn.Parent = screenGui
+	addCorner(skipWaveBtn, 8)
+	addStroke(skipWaveBtn, Color3.fromRGB(64, 42, 8), 2)
+	skipWaveBtn.Activated:Connect(function()
+		if onSkipWave then
+			onSkipWave()
+		end
+	end)
+
+	-- Co-op downed banner
+	downedBanner = makeFrame(
+		"DownedBanner",
+		UDim2.fromOffset(360, 38),
+		UDim2.new(0.5, 0, 0, 82),
+		Color3.fromRGB(142, 32, 38),
+		0.1,
+		screenGui
+	)
+	downedBanner.AnchorPoint = Vector2.new(0.5, 0)
+	downedBanner.Visible = false
+	addCorner(downedBanner, 7)
+	addStroke(downedBanner, Color3.fromRGB(255, 148, 148), 2)
+
+	local downedLabel = Instance.new("TextLabel")
+	downedLabel.Size = UDim2.fromScale(1, 1)
+	downedLabel.BackgroundTransparency = 1
+	downedLabel.Text = "YOU ARE DOWN — Respawning next wave..."
+	downedLabel.TextColor3 = Color3.new(1, 1, 1)
+	downedLabel.Font = Enum.Font.GothamBlack
+	downedLabel.TextSize = 14
+	downedLabel.Parent = downedBanner
 
 	-- Top-right Kills & Combo
 	local killsCard = makeFrame(
@@ -273,7 +424,6 @@ function CombatHUD.Init(
 	addCorner(centerPanel, 10)
 	addStroke(centerPanel, Color3.fromRGB(70, 82, 104), 2)
 
-	-- HP bar
 	local hpBg = makeFrame(
 		"HpBg",
 		UDim2.new(1, -20, 0, 20),
@@ -302,7 +452,6 @@ function CombatHUD.Init(
 	hpText.TextSize = 12
 	hpText.Parent = hpBg
 
-	-- Active weapon & ammo
 	weaponNameLabel = Instance.new("TextLabel")
 	weaponNameLabel.Size = UDim2.new(0.55, -10, 0, 22)
 	weaponNameLabel.Position = UDim2.fromOffset(12, 34)
@@ -419,9 +568,15 @@ function CombatHUD.Init(
 		end
 	end)
 
+	buildEndModal()
+
 	RunService.RenderStepped:Connect(function(dt: number)
 		local mousePos = UserInputService:GetMouseLocation()
 		crosshairRoot.Position = UDim2.fromOffset(mousePos.X, mousePos.Y)
+
+		local modalOpen = currentPhase == "GameOver" or currentPhase == "Victory"
+		crosshairRoot.Visible = not modalOpen
+		UserInputService.MouseIconEnabled = modalOpen
 
 		bloomAmount = math.max(0, bloomAmount - dt * 28)
 		local spread = 9 + bloomAmount
@@ -438,6 +593,14 @@ function CombatHUD.Init(
 			end
 		end
 
+		if damageFlashRemaining > 0 then
+			damageFlashRemaining -= dt
+			local ratio = math.clamp(damageFlashRemaining / 0.24, 0, 1)
+			damageVignette.BackgroundTransparency = 1 - ratio * 0.36
+		else
+			damageVignette.BackgroundTransparency = 1
+		end
+
 		if reloadActive then
 			local progress = math.clamp((os.clock() - reloadStartTime) / reloadDuration, 0, 1)
 			reloadFill.Size = UDim2.fromScale(progress, 1)
@@ -451,18 +614,33 @@ function CombatHUD.Init(
 
 		local character = localPlayer.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local isDowned = false
 		if humanoid then
 			local ratio = if humanoid.MaxHealth > 0
 				then math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
 				else 0
 			hpFill.Size = UDim2.fromScale(ratio, 1)
+			hpFill.BackgroundColor3 = if ratio < 0.35
+				then Color3.fromRGB(240, 74, 74)
+				else Color3.fromRGB(76, 222, 114)
 			hpText.Text = string.format(
 				"HP %d / %d",
 				math.floor(humanoid.Health + 0.5),
 				math.floor(humanoid.MaxHealth + 0.5)
 			)
+			isDowned = humanoid.Health <= 0
 		end
+		downedBanner.Visible = isDowned
+			and (currentPhase == "Active" or currentPhase == "Intermission")
 	end)
+end
+
+function CombatHUD.CanSkipWave(): boolean
+	return canSkipCurrent
+end
+
+function CombatHUD.FlashDamage()
+	damageFlashRemaining = 0.24
 end
 
 function CombatHUD.AddCrosshairBloom(amount: number)
@@ -487,6 +665,70 @@ function CombatHUD.SetAutoFire(enabled: boolean)
 		autoFireBtn.Text = "[X] AUTO FIRE: OFF"
 		autoFireBtn.BackgroundColor3 = Color3.fromRGB(68, 42, 48)
 		autoFireBtn.TextColor3 = Color3.fromRGB(255, 220, 220)
+	end
+end
+
+function CombatHUD.UpdateWaveState(waveState: any)
+	currentPhase = waveState.Phase or "Intermission"
+	currentWave = waveState.Wave or 1
+	currentMaxWaves = waveState.MaxWaves or 5
+	canSkipCurrent = waveState.CanSkip == true
+	local isBloodMoon = waveState.IsBloodMoon == true
+
+	skipWaveBtn.Visible = canSkipCurrent
+
+	if currentPhase == "Intermission" then
+		bannerStroke.Color = if isBloodMoon
+			then Color3.fromRGB(240, 68, 82)
+			else Color3.fromRGB(92, 200, 255)
+		bannerTitle.Text = if isBloodMoon
+			then string.format("BLOOD MOON • WAVE %d / %d", currentWave, currentMaxWaves)
+			else string.format("WAVE %d / %d INCOMING", currentWave, currentMaxWaves)
+		bannerTitle.TextColor3 = if isBloodMoon
+			then Color3.fromRGB(255, 110, 110)
+			else Color3.fromRGB(255, 224, 110)
+		aliveLabel.Text = string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
+		endModalBackdrop.Visible = false
+	elseif currentPhase == "Active" then
+		bannerStroke.Color = if isBloodMoon
+			then Color3.fromRGB(255, 58, 72)
+			else Color3.fromRGB(255, 184, 72)
+		bannerTitle.Text = if isBloodMoon
+			then string.format("BLOOD MOON • WAVE %d / %d", currentWave, currentMaxWaves)
+			else string.format("WAVE %d / %d", currentWave, currentMaxWaves)
+		bannerTitle.TextColor3 = if isBloodMoon
+			then Color3.fromRGB(255, 92, 92)
+			else Color3.fromRGB(255, 224, 110)
+		aliveLabel.Text = string.format("%d zombies left", waveState.EnemiesRemaining or 0)
+		endModalBackdrop.Visible = false
+	elseif currentPhase == "Victory" then
+		bannerTitle.Text = "DAWN REACHED"
+		aliveLabel.Text = "All waves cleared!"
+		endModalBackdrop.Visible = true
+		endModalTitle.Text = "DAWN REACHED — VICTORY!"
+		endModalTitle.TextColor3 = Color3.fromRGB(255, 218, 96)
+		endModalStroke.Color = Color3.fromRGB(255, 206, 82)
+		endModalStats.Text = string.format(
+			"Waves Cleared: %d / %d\nKills: %d  •  ◆ %d",
+			currentWave,
+			currentMaxWaves,
+			lastKills,
+			lastDiamonds
+		)
+	elseif currentPhase == "GameOver" then
+		bannerTitle.Text = "GAME OVER"
+		aliveLabel.Text = "Squad defeated"
+		endModalBackdrop.Visible = true
+		endModalTitle.Text = "GAME OVER"
+		endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
+		endModalStroke.Color = Color3.fromRGB(240, 82, 82)
+		endModalStats.Text = string.format(
+			"Reached Wave: %d / %d\nKills: %d  •  ◆ %d",
+			currentWave,
+			currentMaxWaves,
+			lastKills,
+			lastDiamonds
+		)
 	end
 end
 
@@ -515,12 +757,10 @@ function CombatHUD.UpdatePlayerState(state: any)
 		then Color3.fromRGB(168, 92, 48)
 		else Color3.fromRGB(36, 42, 56)
 
-	diamondsLabel.Text = string.format("◆  %d", state.Diamonds or 0)
-	killsLabel.Text = string.format("KILLS: %d", state.Kills or 0)
-	aliveLabel.Text = string.format(
-		"Targets: %d  |  [1/2] Guns  [R] Reload  [Shift] Dash",
-		state.AliveEnemies or 0
-	)
+	lastDiamonds = state.Diamonds or 0
+	lastKills = state.Kills or 0
+	diamondsLabel.Text = string.format("◆  %d", lastDiamonds)
+	killsLabel.Text = string.format("KILLS: %d", lastKills)
 
 	local combo = state.Combo or 0
 	if combo >= 2 then
@@ -528,6 +768,18 @@ function CombatHUD.UpdatePlayerState(state: any)
 		comboLabel.Text = string.format("COMBO x%d", combo)
 	else
 		comboBadge.Visible = false
+	end
+
+	if endModalBackdrop.Visible then
+		local prefix = if currentPhase == "Victory" then "Waves Cleared" else "Reached Wave"
+		endModalStats.Text = string.format(
+			"%s: %d / %d\nKills: %d  •  ◆ %d",
+			prefix,
+			currentWave,
+			currentMaxWaves,
+			lastKills,
+			lastDiamonds
+		)
 	end
 end
 

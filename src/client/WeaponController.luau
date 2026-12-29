@@ -26,6 +26,8 @@ local lastLocalFireTime = 0
 local fireEvent: RemoteEvent
 local switchEvent: RemoteEvent
 local reloadEvent: RemoteEvent
+local skipWaveEvent: RemoteEvent
+local restartEvent: RemoteEvent
 
 local function toggleAutoFire()
 	autoFireEnabled = not autoFireEnabled
@@ -46,14 +48,35 @@ local function requestReload()
 	end
 end
 
+local function requestSkipWave()
+	if CombatHUD.CanSkipWave() then
+		skipWaveEvent:FireServer()
+	end
+end
+
+local function requestRestart()
+	restartEvent:FireServer()
+end
+
 function WeaponController.Init()
 	fireEvent = Remotes.GetEvent("FireWeapon")
 	switchEvent = Remotes.GetEvent("SwitchWeapon")
 	reloadEvent = Remotes.GetEvent("ReloadWeapon")
+	skipWaveEvent = Remotes.GetEvent("SkipWave")
+	restartEvent = Remotes.GetEvent("RestartMatch")
+
 	local effectEvent = Remotes.GetEvent("WeaponEffect")
 	local stateEvent = Remotes.GetEvent("PlayerStateUpdate")
+	local waveEvent = Remotes.GetEvent("WaveStateChanged")
+	local damagedEvent = Remotes.GetEvent("PlayerDamaged")
 
-	CombatHUD.Init(toggleAutoFire, selectWeapon, TopDownCamera.GetDashCooldownAlpha)
+	CombatHUD.Init(
+		toggleAutoFire,
+		selectWeapon,
+		TopDownCamera.GetDashCooldownAlpha,
+		requestSkipWave,
+		requestRestart
+	)
 	CombatHUD.SetAutoFire(false)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
@@ -66,6 +89,8 @@ function WeaponController.Init()
 			toggleAutoFire()
 		elseif input.KeyCode == Enum.KeyCode.R then
 			requestReload()
+		elseif input.KeyCode == Enum.KeyCode.G then
+			requestSkipWave()
 		elseif input.KeyCode == Enum.KeyCode.One then
 			selectWeapon("VoxelRifle")
 		elseif input.KeyCode == Enum.KeyCode.Two then
@@ -98,6 +123,15 @@ function WeaponController.Init()
 		ammo = state.Ammo
 		isReloading = state.IsReloading
 		CombatHUD.UpdatePlayerState(state)
+	end)
+
+	waveEvent.OnClientEvent:Connect(function(waveState: any)
+		CombatHUD.UpdateWaveState(waveState)
+	end)
+
+	damagedEvent.OnClientEvent:Connect(function(_damage: any)
+		CombatHUD.FlashDamage()
+		TopDownCamera.AddShake(0.45)
 	end)
 
 	RunService.Heartbeat:Connect(function()

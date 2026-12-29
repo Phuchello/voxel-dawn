@@ -6,9 +6,12 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
+export type LightingPhase = "Night" | "BloodMoon" | "Dawn"
+
 local ArenaBootstrap = {}
 
 local ARENA_NAME = "VoxelDawnArena"
+local usingFallbackArena = false
 
 local function makePart(
 	name: string,
@@ -33,15 +36,7 @@ local function makePart(
 	return part
 end
 
-local function configureLighting()
-	Lighting.ClockTime = 0.5
-	Lighting.Brightness = 2.1
-	Lighting.Ambient = Color3.fromRGB(58, 68, 96)
-	Lighting.OutdoorAmbient = Color3.fromRGB(70, 82, 114)
-	Lighting.ColorShift_Top = Color3.fromRGB(115, 138, 195)
-	Lighting.EnvironmentDiffuseScale = 0.5
-	Lighting.EnvironmentSpecularScale = 0.3
-
+local function ensureEffects()
 	local existingBloom = Lighting:FindFirstChild("VoxelDawnBloom")
 	if not existingBloom then
 		local bloom = Instance.new("BloomEffect")
@@ -66,13 +61,69 @@ local function configureLighting()
 	end
 end
 
-function ArenaBootstrap.Init(): Folder
-	configureLighting()
+local function applyLightingPhase(phase: LightingPhase)
+	ensureEffects()
+	local atmo = Lighting:FindFirstChild("VoxelDawnAtmosphere")
 
+	if phase == "BloodMoon" then
+		Lighting.ClockTime = 0.0
+		Lighting.Brightness = 1.8
+		Lighting.Ambient = Color3.fromRGB(92, 34, 44)
+		Lighting.OutdoorAmbient = Color3.fromRGB(118, 38, 52)
+		Lighting.ColorShift_Top = Color3.fromRGB(196, 62, 74)
+		if atmo and atmo:IsA("Atmosphere") then
+			atmo.Density = 0.36
+			atmo.Color = Color3.fromRGB(108, 28, 42)
+			atmo.Decay = Color3.fromRGB(64, 18, 28)
+		end
+	elseif phase == "Dawn" then
+		Lighting.ClockTime = 6.3
+		Lighting.Brightness = 2.6
+		Lighting.Ambient = Color3.fromRGB(132, 108, 98)
+		Lighting.OutdoorAmbient = Color3.fromRGB(186, 146, 118)
+		Lighting.ColorShift_Top = Color3.fromRGB(252, 198, 142)
+		if atmo and atmo:IsA("Atmosphere") then
+			atmo.Density = 0.18
+			atmo.Color = Color3.fromRGB(242, 184, 134)
+			atmo.Decay = Color3.fromRGB(186, 128, 98)
+		end
+	else
+		Lighting.ClockTime = 0.5
+		Lighting.Brightness = 2.1
+		Lighting.Ambient = Color3.fromRGB(58, 68, 96)
+		Lighting.OutdoorAmbient = Color3.fromRGB(70, 82, 114)
+		Lighting.ColorShift_Top = Color3.fromRGB(115, 138, 195)
+		Lighting.EnvironmentDiffuseScale = 0.5
+		Lighting.EnvironmentSpecularScale = 0.3
+		if atmo and atmo:IsA("Atmosphere") then
+			atmo.Density = 0.25
+			atmo.Color = Color3.fromRGB(32, 42, 68)
+			atmo.Decay = Color3.fromRGB(22, 26, 44)
+		end
+	end
+end
+
+function ArenaBootstrap.IsUsingFallbackArena(): boolean
+	return usingFallbackArena
+end
+
+function ArenaBootstrap.SetLightingPhase(phase: LightingPhase)
+	-- Preserve custom Studio lighting if the artist built their own Workspace/VoxelDawnArena.
+	if not usingFallbackArena then
+		return
+	end
+	applyLightingPhase(phase)
+end
+
+function ArenaBootstrap.Init(): Folder
 	local existing = Workspace:FindFirstChild(ARENA_NAME)
 	if existing and existing:IsA("Folder") then
+		usingFallbackArena = false
 		return existing
 	end
+
+	usingFallbackArena = true
+	applyLightingPhase("Night")
 
 	local arena = Instance.new("Folder")
 	arena.Name = ARENA_NAME
@@ -81,7 +132,6 @@ function ArenaBootstrap.Init(): Folder
 	local size = GameConfig.ARENA_SIZE
 	local half = size * 0.5
 
-	-- Main voxel combat deck slightly above baseplate (Y = 0)
 	local deck = makePart(
 		"ArenaFloor",
 		Vector3.new(size, 1, size),
@@ -92,7 +142,6 @@ function ArenaBootstrap.Init(): Folder
 		true
 	)
 
-	-- Crisp subtle tile texture using a built-in checkerboard look via grid strips
 	local tileStep = 8
 	for x = -half + tileStep, half - tileStep, tileStep do
 		makePart(
@@ -117,7 +166,6 @@ function ArenaBootstrap.Init(): Folder
 		)
 	end
 
-	-- Outer perimeter curbs
 	local curbHeight = 2.6
 	local curbThick = 2.5
 	local curbColor = Color3.fromRGB(36, 42, 54)
@@ -158,7 +206,6 @@ function ArenaBootstrap.Init(): Folder
 		true
 	)
 
-	-- 4 glowing corner beacon pillars (reads beautifully from top-down angle)
 	local beaconOffset = half + 1.2
 	local beaconCoords = {
 		Vector3.new(-beaconOffset, 0, -beaconOffset),
@@ -192,7 +239,6 @@ function ArenaBootstrap.Init(): Folder
 		light.Parent = lamp
 	end
 
-	-- 4 low voxel cover crates (collision-enabled)
 	local cratePositions = {
 		Vector3.new(-18, 3.0, -14),
 		Vector3.new(18, 3.0, -14),
@@ -220,7 +266,6 @@ function ArenaBootstrap.Init(): Folder
 		)
 	end
 
-	-- SpawnLocation centered safely on top of the deck
 	local spawnLoc = Instance.new("SpawnLocation")
 	spawnLoc.Name = "ArenaSpawn"
 	spawnLoc.Size = Vector3.new(6, 0.5, 6)

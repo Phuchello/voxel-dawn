@@ -18,6 +18,7 @@ local ArenaBootstrap = require(script:WaitForChild("ArenaBootstrap"))
 local CharacterAppearanceService = require(script:WaitForChild("CharacterAppearanceService"))
 local DummyTargetService = require(script:WaitForChild("DummyTargetService"))
 local WeaponService = require(script:WaitForChild("WeaponService"))
+local WaveService = require(script:WaitForChild("WaveService"))
 
 local CORE_EVENTS = {
 	"FireWeapon",
@@ -25,7 +26,10 @@ local CORE_EVENTS = {
 	"SwitchWeapon",
 	"ReloadWeapon",
 	"PlayerStateUpdate",
+	"PlayerDamaged",
 	"WaveStateChanged",
+	"SkipWave",
+	"RestartMatch",
 	"EnemyBatchUpdate",
 }
 
@@ -46,15 +50,16 @@ ArenaBootstrap.Init()
 CharacterAppearanceService.Init()
 DummyTargetService.Init()
 WeaponService.Init(DummyTargetService, CharacterAppearanceService)
+WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap)
 
 print(
 	string.format(
-		"[VoxelDawn][Server] Ready v%s (Top-Down 2.5D + Custom Voxel Hero) | Weapons=%d Classes=%d Fatebounds=%d Enemies=%d | SimHz=%d",
+		"[VoxelDawn][Server] Ready v%s (Wave 1-5 Survival Loop) | Weapons=%d Classes=%d Fatebounds=%d Enemies=%d | FallbackArena=%s",
 		GameConfig.VERSION,
 		countEntries(Weapons),
 		countEntries(Classes),
 		countEntries(Fatebounds),
 		countEntries(Enemies),
-		GameConfig.SERVER_SIM_HZ
+		tostring(ArenaBootstrap.IsUsingFallbackArena())
 	)
 )

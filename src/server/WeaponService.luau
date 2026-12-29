@@ -75,6 +75,30 @@ local function sendPlayerState(player: Player, state: PlayerCombatState)
 	})
 end
 
+function WeaponService.AwardDiamondsToAll(amount: number)
+	if amount <= 0 then
+		return
+	end
+	for player, state in pairs(playerStates) do
+		state.Diamonds += amount
+		sendPlayerState(player, state)
+	end
+end
+
+function WeaponService.ResetAllPlayers()
+	for player, state in pairs(playerStates) do
+		local def = WeaponsConfig[state.WeaponId]
+		state.Ammo = def.MagazineSize
+		state.IsReloading = false
+		state.ReloadEndTime = 0
+		state.Diamonds = 0
+		state.Kills = 0
+		state.Combo = 0
+		state.LastKillTime = 0
+		sendPlayerState(player, state)
+	end
+end
+
 local function attachGunModel(character: Model, weaponId: string)
 	local existing = character:FindFirstChild(GUN_MODEL_NAME)
 	if existing then
@@ -197,6 +221,20 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 		return
 	end
 
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if
+		not character
+		or not hrp
+		or not hrp:IsA("BasePart")
+		or not humanoid
+		or humanoid.Health <= 0
+		or not dummyApi
+	then
+		return
+	end
+
 	local now = os.clock()
 	local minInterval = (1 / def.FireRate) * 0.82
 	if now - state.LastFireTime < minInterval then
@@ -205,12 +243,6 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 
 	if state.Ammo <= 0 then
 		startReload(player, state)
-		return
-	end
-
-	local character = player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart")
-	if not character or not hrp or not hrp:IsA("BasePart") or not dummyApi then
 		return
 	end
 
@@ -329,7 +361,6 @@ local function onPlayerAdded(player: Player)
 
 	local function onCharacterAdded(character: Model)
 		task.defer(function()
-			-- Wait briefly for CharacterAppearanceService to attach the Voxel Hero rig
 			character:WaitForChild("VoxelDawnHeroRig", 2)
 			if character.Parent then
 				attachGunModel(character, state.WeaponId)

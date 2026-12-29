@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 local EnemiesConfig = require(ReplicatedStorage.Shared.Config.Enemies)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local DummyTargetService = {}
 
@@ -24,19 +25,22 @@ type EnemyEntry = {
 	Position: Vector3,
 	Yaw: number,
 	PatrolAngle: number,
+	LastAttackTime: number,
 }
 
 local ENEMIES_FOLDER_NAME = "VoxelDawnEnemies"
-local TARGET_ACTIVE_COUNT = 10
-local RESPAWN_DELAY = 1.6
-local SAFE_BUFFER_DIST = 7.5
 local FLOOR_TOP_Y = 1.0
+local ATTACK_RANGE = 4.0
+local ATTACK_COOLDOWN = 1.0
+local STOP_DISTANCE = 2.9
 
 local enemiesFolder: Folder? = nil
 local activeById: { [number]: EnemyEntry } = {}
 local activeByModel: { [Model]: EnemyEntry } = {}
 local nextEnemyId = 1
 local rng = Random.new()
+local onEnemyKilledCallback: ((string) -> ())? = nil
+local playerDamagedEvent: RemoteEvent? = nil
 
 local function createHpBillboard(root: BasePart, scale: number, displayName: string): Frame
 	local billboard = Instance.new("BillboardGui")
@@ -92,29 +96,43 @@ local function updateModelCFrame(entry: EnemyEntry)
 end
 
 local function pickSpawnPosition(): Vector3
-	local half = GameConfig.ARENA_SIZE * 0.5 - 6
-	for _ = 1, 12 do
-		local x = rng:NextNumber(-half, half)
-		local z = rng:NextNumber(-half, half)
-		if math.abs(x) > 16 or math.abs(z) > 16 then
-			local tooClose = false
-			for _, player in ipairs(Players:GetPlayers()) do
-				local character = player.Character
-				local hrp = character and character:FindFirstChild("HumanoidRootPart")
-				if hrp and hrp:IsA("BasePart") then
-					local d = (Vector3.new(x, hrp.Position.Y, z) - hrp.Position).Magnitude
-					if d < 18 then
-						tooClose = true
-						break
-					end
+	local half = GameConfig.ARENA_SIZE * 0.5 - 5
+	for _ = 1, 14 do
+		local side = rng:NextInteger(1, 4)
+		local x: number
+		local z: number
+		if side == 1 then
+			x = rng:NextNumber(-half, half)
+			z = -half
+		elseif side == 2 then
+			x = rng:NextNumber(-half, half)
+			z = half
+		elseif side == 3 then
+			x = -half
+			z = rng:NextNumber(-half, half)
+		else
+			x = half
+			z = rng:NextNumber(-half, half)
+		end
+
+		local tooClose = false
+		for _, player in ipairs(Players:GetPlayers()) do
+			local character = player.Character
+			local hrp = character and character:FindFirstChild("HumanoidRootPart")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if hrp and hrp:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+				local d = (Vector3.new(x, hrp.Position.Y, z) - hrp.Position).Magnitude
+				if d < 16 then
+					tooClose = true
+					break
 				end
 			end
-			if not tooClose then
-				return Vector3.new(x, FLOOR_TOP_Y, z)
-			end
+		end
+		if not tooClose then
+			return Vector3.new(x, FLOOR_TOP_Y, z)
 		end
 	end
-	return Vector3.new(half - 4, FLOOR_TOP_Y, 0)
+	return Vector3.new(half - 2, FLOOR_TOP_Y, 0)
 end
 
 local function prepareEnemyParts(
@@ -141,14 +159,25 @@ local function prepareEnemyParts(
 	return parts
 end
 
-local function spawnEnemy(kind: string)
+function DummyTargetService.GetAliveCount(): number
+	local count = 0
+	for _ in pairs(activeById) do
+		count += 1
+	end
+	return count
+end
+
+function DummyTargetService.SpawnEnemy(kind: string): boolean
 	local folder = enemiesFolder
 	if not folder then
-		return
+		return false
+	end
+	if DummyTargetService.GetAliveCount() >= GameConfig.DEMO_MAX_ACTIVE_ENEMIES then
+		return false
 	end
 	local def = EnemiesConfig[kind]
 	if not def then
-		return
+		return false
 	end
 
 	local id = nextEnemyId
@@ -159,7 +188,7 @@ local function spawnEnemy(kind: string)
 	local root = model.PrimaryPart or model:FindFirstChild("Root")
 	if not root or not root:IsA("BasePart") then
 		model:Destroy()
-		return
+		return false
 	end
 
 	local groundPos = pickSpawnPosition()
@@ -189,44 +218,72 @@ local function spawnEnemy(kind: string)
 		Position = spawnPos,
 		Yaw = rng:NextNumber(0, math.pi * 2),
 		PatrolAngle = rng:NextNumber(0, math.pi * 2),
+		LastAttackTime = 0,
 	}
 
 	activeById[id] = entry
 	activeByModel[model] = entry
 	updateModelCFrame(entry)
+	return true
 end
 
-local function getNearestPlayerPos(pos: Vector3): Vector3?
-	local bestPos: Vector3? = nil
+function DummyTargetService.ClearAll()
+	for id, entry in pairs(activeById) do
+		activeById[id] = nil
+		activeByModel[entry.Model] = nil
+		if entry.Model.Parent then
+			entry.Model:Destroy()
+		end
+	end
+end
+
+function DummyTargetService.SetOnEnemyKilled(callback: (string) -> ())
+	onEnemyKilledCallback = callback
+end
+
+local function getNearestAlivePlayer(pos: Vector3): (Player?, BasePart?, Humanoid?)
+	local bestPlayer: Player? = nil
+	local bestHrp: BasePart? = nil
+	local bestHumanoid: Humanoid? = nil
 	local bestDist = math.huge
+
 	for _, player in ipairs(Players:GetPlayers()) do
 		local character = player.Character
-		local hrp = character and character:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
-			local d = (hrp.Position - pos).Magnitude
-			if d < bestDist then
-				bestDist = d
-				bestPos = hrp.Position
+		if character then
+			local hrp = character:FindFirstChild("HumanoidRootPart")
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if hrp and hrp:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+				local d = (hrp.Position - pos).Magnitude
+				if d < bestDist then
+					bestDist = d
+					bestPlayer = player
+					bestHrp = hrp
+					bestHumanoid = humanoid
+				end
 			end
 		end
 	end
-	return bestPos
+
+	return bestPlayer, bestHrp, bestHumanoid
 end
 
 local function stepSimulation(dt: number)
+	local now = os.clock()
 	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 4
+
 	for _, entry in pairs(activeById) do
-		local targetPos = getNearestPlayerPos(entry.Position)
-		if targetPos then
+		local targetPlayer, targetHrp, targetHumanoid = getNearestAlivePlayer(entry.Position)
+		if targetPlayer and targetHrp and targetHumanoid then
+			local targetPos = targetHrp.Position
 			local toTarget =
 				Vector3.new(targetPos.X - entry.Position.X, 0, targetPos.Z - entry.Position.Z)
 			local dist = toTarget.Magnitude
+
 			if dist > 0.05 then
 				local dir = toTarget / dist
 				entry.Yaw = math.atan2(-dir.X, -dir.Z)
-				if dist > SAFE_BUFFER_DIST then
-					local moveSpeed = entry.Def.WalkSpeed * 0.55
-					local nextPos = entry.Position + dir * (moveSpeed * dt)
+				if dist > STOP_DISTANCE then
+					local nextPos = entry.Position + dir * (entry.Def.WalkSpeed * dt)
 					entry.Position = Vector3.new(
 						math.clamp(nextPos.X, -halfBound, halfBound),
 						entry.Position.Y,
@@ -234,15 +291,26 @@ local function stepSimulation(dt: number)
 					)
 				end
 			end
+
+			if dist <= ATTACK_RANGE and now - entry.LastAttackTime >= ATTACK_COOLDOWN then
+				entry.LastAttackTime = now
+				targetHumanoid:TakeDamage(entry.Def.Damage)
+				if playerDamagedEvent then
+					playerDamagedEvent:FireClient(targetPlayer, entry.Def.Damage)
+				end
+			end
 		else
 			entry.PatrolAngle += dt * 0.4
 			entry.Yaw = entry.PatrolAngle
 		end
+
 		updateModelCFrame(entry)
 	end
 end
 
 function DummyTargetService.Init()
+	playerDamagedEvent = Remotes.GetEvent("PlayerDamaged")
+
 	local existing = Workspace:FindFirstChild(ENEMIES_FOLDER_NAME)
 	if existing and existing:IsA("Folder") then
 		existing:Destroy()
@@ -252,11 +320,6 @@ function DummyTargetService.Init()
 	folder.Name = ENEMIES_FOLDER_NAME
 	folder.Parent = Workspace
 	enemiesFolder = folder
-
-	for i = 1, TARGET_ACTIVE_COUNT do
-		local kind = if i % 3 == 0 then "Runner" else "Walker"
-		spawnEnemy(kind)
-	end
 
 	local accumulator = 0
 	local stepInterval = 1 / GameConfig.SERVER_SIM_HZ
@@ -273,14 +336,6 @@ end
 function DummyTargetService.GetEnemiesFolder(): Folder
 	assert(enemiesFolder ~= nil, "DummyTargetService.Init() must be called first")
 	return enemiesFolder
-end
-
-function DummyTargetService.GetAliveCount(): number
-	local count = 0
-	for _ in pairs(activeById) do
-		count += 1
-	end
-	return count
 end
 
 function DummyTargetService.ApplyDamage(
@@ -309,13 +364,13 @@ function DummyTargetService.ApplyDamage(
 
 	if entry.HP <= 0 then
 		local kind = entry.Kind
+		-- Remove synchronously before notifying listeners so co-op hits never double-reward.
 		activeById[entry.Id] = nil
 		activeByModel[entry.Model] = nil
 		entry.Model:Destroy()
-
-		task.delay(RESPAWN_DELAY, function()
-			spawnEnemy(kind)
-		end)
+		if onEnemyKilledCallback then
+			onEnemyKilledCallback(kind)
+		end
 		return true, true, hitPos, bodyColor, reward
 	end
 
