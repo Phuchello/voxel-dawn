@@ -4,7 +4,7 @@
 
 **Voxel Dawn** là đồ án game cá nhân / portfolio (team 2 người) trên **Roblox**, kết hợp lối chơi sinh tồn theo wave góc nhìn từ trên xuống (lấy cảm hứng từ *Pixel Zombie Arena*) với chiều sâu ghép Class & kích hoạt hiệu ứng bộ đồ *Fatebound* (lấy cảm hứng từ *Soul Knight Prequel*).
 
-Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, cầm cự qua từng đợt quái và **Blood Moon** cho tới bình minh.
+Người chơi sử dụng góc nhìn **Top-Down / 2.5D Overhead** trên nền mô phỏng 3D phía server (cách dựng hình đang nghiêng về **2.5D Pixel Art** trong [A-006](docs/agents/topics/A-006-pixel-view/A.md), đối chiếu cùng bản 3D Voxel hiện tại), cầm cự qua từng đợt quái và **Blood Moon** cho tới bình minh.
 
 ---
 
@@ -28,7 +28,7 @@ Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, c�
 
 ## Điểm nhấn kỹ thuật & thiết kế
 
-- **3D Voxel Top-Down / 2.5D Overhead (1–4 người):** Ngắm tự do bằng con trỏ chuột, `[X] Auto-Fire`, `[Shift] Dash` và nhìn bao quát bầy quái / vòng đỏ Boss giống cả *Pixel Zombie Arena* lẫn *Soul Knight Prequel*.
+- **Top-Down / 2.5D Overhead (1–4 người):** Ngắm tự do bằng con trỏ chuột, `[X] Auto-Fire`, `[Shift] Dash` và nhìn bao quát bầy quái / vòng đỏ Boss giống cả *Pixel Zombie Arena* lẫn *Soul Knight Prequel*.
 - **Hybrid Class & Fatebound (Data-Driven):** Ghép 2 class cơ bản (`Marksman` + `Engineer`) thành class lai (`MechGunner`); hệ thống `Fatebound` (`Split`, `Twinfire`, `Blast`, `Vampiric`) thay đổi trực tiếp hành vi đạn.
 - **Kiến trúc Client–Server rõ ràng:** Server quản lý logic, máu, va chạm raycast, sát thương và zombie **Zero-Humanoid**; Client đảm nhận camera 2.5D, VFX Object Pooling (tracer, vỏ đạn, mảnh vỡ voxel) và UI.
 - **Tối ưu hiệu năng ngay từ đầu:** Hướng tới Custom Enemy Simulation (không dùng `Humanoid` cho 100 zombie), Raycast/Shapecast kết hợp Object Pooling và batching dữ liệu mạng.
