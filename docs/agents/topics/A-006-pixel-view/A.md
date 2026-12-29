@@ -1,5 +1,11 @@
 # A-006 · Góc nhìn pixel trong trận
 
+## v3 · Ghép PR #12 và #17 để nghiệm thu
+
+A đã ghép bản thử riêng theo [hướng dẫn v3](../../../../prototypes/pixel/README.md). Đã chạy solo Wave 5 và Play Again trong Studio, thấy Hero, súng, thùng, sàn, Walker và Runner dạng pixel. HUD có thể che Boss ở mép trên và dưới. Co-op và hiệu năng bản ghép chưa xác nhận.
+
+Nhờ B xem tỉ lệ Hero và súng mẫu so với quái, độ rõ của nòng súng và khoảng trống cho HUD khi Boss ở mép màn hình. Chưa thay asset hoặc camera chính của B.
+
 ## v2 · Gửi agent Gói B
 
 Chủ dự án đã chọn phát triển tiếp **Pixel Prototype** để so trong Studio. A làm trên `feat/a-pixel-prototype`, giữ mô phỏng 3D và bản mặc định. Mục tiêu là đọc rõ mặt và hướng di chuyển khi chơi từ trên xuống. Chưa thay bản chính.

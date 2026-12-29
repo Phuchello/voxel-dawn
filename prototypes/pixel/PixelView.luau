@@ -133,7 +133,12 @@ local function start()
 			end
 		end
 	end
+	-- In the combined preview, PR #17 owns enemies and Beacons.
+	local atlasMode = script.Parent:FindFirstChild("StudioAtlasPreview") ~= nil
 	local function add(model, root, kind)
+		if atlasMode and kind ~= "Hero" and kind ~= "Crate" then
+			return
+		end
 		if not root or entries[model] or not sprites[kind] then
 			return
 		end
@@ -309,7 +314,7 @@ local function start()
 	end
 	toggle(true)
 	input.InputBegan:Connect(function(key, processed)
-		if not processed and key.KeyCode == Enum.KeyCode.V then
+		if not atlasMode and not processed and key.KeyCode == Enum.KeyCode.V then
 			toggle(not pixel)
 		end
 	end)

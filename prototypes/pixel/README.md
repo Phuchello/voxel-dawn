@@ -1,4 +1,18 @@
-# Voxel Dawn · Pixel Prototype v2
+# Voxel Dawn · Pixel Prototype
+
+## v3 · Test 2.5D trong Studio
+
+Dùng Git, Python 3 có Pillow và Rojo. Nếu thiếu commit `51de924`, chạy `git fetch origin feat/a-boss01-intro-and-sprite-kit`. Từ gốc repo chạy `python -B prototypes/pixel/build_v3.py`.
+
+Mở một file trong `build/Pixel-v3/` rồi bấm **F5**. Camera và sprite chỉ bật trong Play. Không cần bấm V.
+
+- `VoxelDawn-2D-Pixel.rbxlx` bắt đầu từ Wave 1.
+- `VoxelDawn-2D-Boss.rbxlx` vào Wave 5.
+- `VoxelDawn-2D-Stress.rbxlx` đo hiệu năng với 50 Walker và Boss.
+
+Bản thử dùng camera, Hero, súng, thùng và sàn của v2 cùng atlas và combat từ PR #17. Va chạm vẫn chạy trong thế giới 3D. Atlas nhúng chỉ dùng để thử cục bộ trong Studio. Không publish bản QA.
+
+## v2 · So sánh góc nhìn
 
 Từ gốc repo, chạy với Python 3 và Rojo trong PATH hoặc Rokit.
 
