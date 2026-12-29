@@ -411,25 +411,33 @@ def make_env_prop_crate() -> VoxelGrid:
     return g
 
 
-MODEL_BUILDERS = {
+PACKAGE_A_MODELS = {
     "mob_walker": make_mob_walker,
     "mob_runner": make_mob_runner,
     "mob_boss_crimson_warden": make_mob_boss_crimson_warden,
+    "dawn_beacon": make_dawn_beacon,
+    "env_prop_crate": make_env_prop_crate,
+}
+
+PACKAGE_B_MODELS = {
     "hero_marksman": make_hero_marksman,
     "hero_engineer": make_hero_engineer,
     "hero_mech_gunner": make_hero_mech_gunner,
     "wpn_voxel_rifle": make_wpn_voxel_rifle,
     "wpn_pixel_shotgun": make_wpn_pixel_shotgun,
     "turret_sentry": make_turret_sentry,
-    "dawn_beacon": make_dawn_beacon,
-    "env_prop_crate": make_env_prop_crate,
 }
 
+MODEL_BUILDERS = {**PACKAGE_A_MODELS, **PACKAGE_B_MODELS}
 
-def generate_all_models(root_dir: Path) -> list[tuple[str, int, tuple[float, float, float]]]:
+
+def generate_all_models(
+    root_dir: Path, include_all: bool = False
+) -> list[tuple[str, int, tuple[float, float, float]]]:
     models_root = root_dir / "assets" / "models"
+    selected = MODEL_BUILDERS if include_all else PACKAGE_A_MODELS
     results: list[tuple[str, int, tuple[float, float, float]]] = []
-    for name, builder in MODEL_BUILDERS.items():
+    for name, builder in selected.items():
         grid = builder()
         tris, dims = grid.export_obj(models_root / name, name)
         results.append((name, tris, dims))
@@ -437,6 +445,9 @@ def generate_all_models(root_dir: Path) -> list[tuple[str, int, tuple[float, flo
 
 
 if __name__ == "__main__":
+    import sys
+
     base = Path(__file__).resolve().parent.parent
-    for model_name, tris, dims in generate_all_models(base):
+    include_all = "--all" in sys.argv[1:]
+    for model_name, tris, dims in generate_all_models(base, include_all=include_all):
         print(f"{model_name:24s} | {tris:4d} tris | size {dims[0]:.1f} x {dims[1]:.1f} x {dims[2]:.1f} studs")

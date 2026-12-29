@@ -173,10 +173,18 @@ SPRITES: dict[str, list[str]] = {
 }
 
 
-def generate_all_icons(root_dir: Path) -> list[tuple[str, int]]:
+PACKAGE_A_ICON_NAMES = ("ui_beacon", "ui_boss_skull")
+
+
+def generate_all_icons(root_dir: Path, include_all: bool = False) -> list[tuple[str, int]]:
     ui_dir = root_dir / "assets" / "ui"
+    selected_items = (
+        SPRITES.items()
+        if include_all
+        else ((name, SPRITES[name]) for name in PACKAGE_A_ICON_NAMES)
+    )
     results: list[tuple[str, int]] = []
-    for name, rows in SPRITES.items():
+    for name, rows in selected_items:
         grid: list[list[RGBA]] = []
         for r_idx in range(16):
             row_str = rows[r_idx]
@@ -190,6 +198,9 @@ def generate_all_icons(root_dir: Path) -> list[tuple[str, int]]:
 
 
 if __name__ == "__main__":
+    import sys
+
     base = Path(__file__).resolve().parent.parent
-    for fname, size in generate_all_icons(base):
+    include_all = "--all" in sys.argv[1:]
+    for fname, size in generate_all_icons(base, include_all=include_all):
         print(f"{fname:24s} | 64x64 | {size:5d} bytes")

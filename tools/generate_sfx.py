@@ -206,24 +206,30 @@ def make_boss_defeat() -> list[float]:
     return out
 
 
-SFX_BUILDERS = {
-    "sfx_rifle": make_rifle,
-    "sfx_shotgun": make_shotgun,
-    "sfx_reload": make_reload,
-    "sfx_hit": make_hit,
-    "sfx_crit": make_crit,
-    "sfx_dash": make_dash,
+PACKAGE_A_SFX = {
     "sfx_zombie_death": make_zombie_death,
     "sfx_beacon_on": make_beacon_on,
     "sfx_boss_slam": make_boss_slam,
     "sfx_boss_defeat": make_boss_defeat,
 }
 
+PACKAGE_B_SFX = {
+    "sfx_rifle": make_rifle,
+    "sfx_shotgun": make_shotgun,
+    "sfx_reload": make_reload,
+    "sfx_hit": make_hit,
+    "sfx_crit": make_crit,
+    "sfx_dash": make_dash,
+}
 
-def generate_all_sfx(root_dir: Path) -> list[tuple[str, float, int]]:
+SFX_BUILDERS = {**PACKAGE_A_SFX, **PACKAGE_B_SFX}
+
+
+def generate_all_sfx(root_dir: Path, include_all: bool = False) -> list[tuple[str, float, int]]:
     audio_dir = root_dir / "assets" / "audio"
+    selected = SFX_BUILDERS if include_all else PACKAGE_A_SFX
     results: list[tuple[str, float, int]] = []
-    for name, builder in SFX_BUILDERS.items():
+    for name, builder in selected.items():
         path = audio_dir / f"{name}.wav"
         dur = _write_wav(path, builder())
         results.append((path.name, dur, path.stat().st_size))
@@ -231,6 +237,9 @@ def generate_all_sfx(root_dir: Path) -> list[tuple[str, float, int]]:
 
 
 if __name__ == "__main__":
+    import sys
+
     base = Path(__file__).resolve().parent.parent
-    for fname, dur, size in generate_all_sfx(base):
+    include_all = "--all" in sys.argv[1:]
+    for fname, dur, size in generate_all_sfx(base, include_all=include_all):
         print(f"{fname:24s} | {dur:.2f}s | {size:6d} bytes")

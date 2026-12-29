@@ -52,17 +52,23 @@ Toàn bộ pack dưới đây miễn phí thương mại, không cần ghi công
 
 ## 3. Tự build nhanh ngay trong repo (`tools/`)
 
-Dự án đi kèm bộ script Python 3.12 thuần (không cần cài thêm thư viện ngoài):
+Dự án đi kèm bộ script Python 3.12 thuần (không cần cài thêm thư viện ngoài). Mặc định script **chỉ sinh asset thuộc phạm vi Gói A** để không đụng vào phần sở hữu của Gói B:
 
 ```powershell
+# Mặc định: chỉ sinh asset Gói A
 python tools/generate_all_assets.py
+
+# Tùy chọn (nếu Gói B muốn sinh thêm mẫu tham khảo để xem trước)
+python tools/generate_all_assets.py --all
 ```
 
-Kết quả tạo ra ngay trong `assets/`:
-- `assets/models/<id>/<id>.obj` (+ `.mtl` + `voxel_palette.png`) — **11 model Voxel 3D** đã cắt mặt ẩn (hidden-face culling).
-- `assets/audio/*.wav` — **10 SFX retro** (44.1 kHz, 16-bit mono PCM).
-- `assets/ui/*.png` — **8 icon pixel `64×64`** sắc nét có viền tối.
+Kết quả mặc định trong `assets/` trên nhánh `art/voxel-asset-kit` (**chỉ Gói A**):
+- `assets/models/<id>/<id>.obj` (+ `.mtl` + `voxel_palette.png`) — **5 model Voxel 3D Gói A** (`mob_walker`, `mob_runner`, `mob_boss_crimson_warden`, `dawn_beacon`, `env_prop_crate`) đã cắt mặt ẩn (hidden-face culling).
+- `assets/audio/*.wav` — **4 SFX retro Gói A** (`sfx_zombie_death`, `sfx_beacon_on`, `sfx_boss_slam`, `sfx_boss_defeat`, 44.1 kHz, 16-bit mono PCM).
+- `assets/ui/*.png` — **2 icon pixel `64×64` Gói A** (`ui_beacon`, `ui_boss_skull`) sắc nét có viền tối.
 
+> **Lưu ý sở hữu:** Các file mẫu cho Gói B (`hero_*`, `wpn_*`, `turret_sentry`, SFX/icon của Player & Build) không commit trong `assets/` của nhánh này; Gói B toàn quyền chọn Kenney CC0, Blockbench hoặc chạy `--all` nếu muốn dùng làm bản nháp.
+>
 > **Quy trình Blockbench → Roblox Studio:**
 > 1. Chỉnh model trực tiếp trên web tại https://web.blockbench.net (hoặc mở `.obj` có sẵn để tô/sửa thêm).
 > 2. Xuất **`.glb`** cho model tĩnh/nhúng sẵn texture (dùng `.fbx` nếu có rig/xương qua Blender).
