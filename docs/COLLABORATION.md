@@ -71,3 +71,32 @@ git push -u origin feat/ten-tinh-nang
 
 # 4. Lên GitHub mở Pull Request -> Merge vào main -> quay lại bước 1
 ```
+
+---
+
+## 5. Phân chia công việc cho Team 2 người (Demo v0.1)
+
+Nhờ hệ thống **Drop-In Asset (`VoxelAssetRegistry`)**, hai bạn làm việc **song song hoàn toàn** mà không cần chờ nhau!
+
+### Phương án A — Chuyên môn hóa rõ rệt *(Khuyên dùng)*
+
+| Vai trò | Phạm vi sở hữu | Việc chính cho Demo v0.1 |
+| :--- | :--- | :--- |
+| **Người 1 — Gameplay & Systems Dev** | `src/` (Luau, Rojo, Git) | • Vòng lặp 5 Wave, AI đuổi & tấn công, `COMBO` & Diamonds<br>• Cột nâng cấp `[C][V][Z]` + nút `Skip Wave (+20% Diamonds)`<br>• Logic Turret, 3 Class cân bằng, Fatebound (`Split`, `Blast`)<br>• Boss `Crimson Warden` + vòng đỏ cảnh báo + Benchmark tối ưu |
+| **Người 2 — Voxel Art, Map & Game Feel** | `assets/`, `Workspace`, `Lighting`, `ReplicatedStorage/Assets/` | • Dựng **10 asset ưu tiên** trong [ASSET_PIPELINE.md](ASSET_PIPELINE.md) (Blockbench / MagicaVoxel)<br>• Thiết kế mặt sân Arena đẹp thay `ArenaBootstrap`, chỉnh ánh sáng Đêm / Blood Moon / Bình minh<br>• Tìm/chỉnh SFX bắn súng, nạp đạn, hitmarker, vỡ voxel, icon UI pixel |
+
+> **Lợi thế:** Người 1 không bao giờ động vào `ReplicatedStorage/Assets/` hay `Workspace` thật của Người 2; Người 2 không bao giờ gây xung đột code `.luau` của Người 1.
+
+### Phương án B — Chia theo tính năng *(Nếu cả 2 đều muốn vừa code vừa vẽ)*
+- **Người A:** Wave System + Zombie AI + Boss + vẽ `mob_*` & map arena.
+- **Người B:** Turret + Class/Fatebound + HUD + vẽ `hero_*` & `wpn_*`.
+- Luôn dùng branch Git riêng (`feat/...`) và ghép bằng **Pull Request**.
+
+### Lịch đồng bộ 4 chặng gọn (Demo v0.1)
+
+| Chặng | Người 1 (Code) | Người 2 (Art / Map / Audio) | Điểm ghép |
+| :---: | :--- | :--- | :--- |
+| **1** | Wave 1–5 + Zombie AI đuổi đánh thật + HP nhân vật | Đợt 1 (4 món): `hero_marksman`, `wpn_voxel_rifle`, `mob_walker`, sàn & thùng arena | Test 60s sinh tồn với asset thật |
+| **2** | Cột `[C][V][Z]` + `Turret` + `Split` & `Blast` | `wpn_pixel_shotgun`, `mob_runner`, `turret_sentry` + SFX bắn/nổ | Test build combo + turret |
+| **3** | 3 Class (`Marksman`, `Engineer`, `MechGunner`) + Boss `Crimson Warden` | `hero_engineer`, `hero_mech_gunner`, `mob_boss_crimson_warden` + ánh sáng Blood Moon/Bình minh | Test trọn 5 wave đánh Boss |
+| **4** | Benchmark 30–50–100 quái, fix bug, tối ưu FPS | Icon HUD, đánh bóng VFX/âm thanh, quay clip demo portfolio | Phát hành **Demo v0.1** |

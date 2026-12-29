@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -28,21 +29,22 @@ type DummyServiceApi = {
 	ApplyDamage: (Model, number) -> (boolean, boolean, Vector3, Color3, number),
 }
 
+type AppearanceServiceApi = {
+	GetWeaponMount: (Model) -> BasePart?,
+}
+
 local GUN_MODEL_NAME = "VoxelDawnEquippedGun"
 
 local playerStates: { [Player]: PlayerCombatState } = {}
 local dummyApi: DummyServiceApi? = nil
+local appearanceApi: AppearanceServiceApi? = nil
 local rng = Random.new()
 
 local weaponEffectEvent: RemoteEvent
 local playerStateEvent: RemoteEvent
 
-local function getDefaultWeaponId(): string
-	return "VoxelRifle"
-end
-
 local function createPlayerState(): PlayerCombatState
-	local defaultId = getDefaultWeaponId()
+	local defaultId = "VoxelRifle"
 	local def = WeaponsConfig[defaultId]
 	return {
 		WeaponId = defaultId,
@@ -79,72 +81,53 @@ local function attachGunModel(character: Model, weaponId: string)
 		existing:Destroy()
 	end
 
-	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
-	if not hand or not hand:IsA("BasePart") then
+	local mount: BasePart? = if appearanceApi then appearanceApi.GetWeaponMount(character) else nil
+	if not mount then
+		local hrp = character:FindFirstChild("HumanoidRootPart")
+		if hrp and hrp:IsA("BasePart") then
+			mount = hrp
+		end
+	end
+	if not mount then
 		return
 	end
 
-	local gun = Instance.new("Model")
+	local assetId = VoxelAssetRegistry.GetAssetIdForWeapon(weaponId)
+	local gun = VoxelAssetRegistry.CloneModel(assetId)
 	gun.Name = GUN_MODEL_NAME
 
-	local isShotgun = weaponId == "PixelShotgun"
-	local bodySize = if isShotgun then Vector3.new(0.5, 0.62, 2.3) else Vector3.new(0.42, 0.55, 2.8)
-	local bodyColor = if isShotgun then Color3.fromRGB(145, 76, 52) else Color3.fromRGB(48, 54, 68)
-	local accentColor = if isShotgun
-		then Color3.fromRGB(255, 168, 72)
-		else Color3.fromRGB(92, 200, 255)
-
-	local body = Instance.new("Part")
-	body.Name = "Body"
-	body.Size = bodySize
-	body.Color = bodyColor
-	body.Material = Enum.Material.SmoothPlastic
-	body.CanCollide = false
-	body.CanQuery = false
-	body.Massless = true
-	body.CFrame = hand.CFrame * CFrame.new(0, -0.1, -1.1)
-	body.Parent = gun
-
-	local stripe = Instance.new("Part")
-	stripe.Name = "Accent"
-	stripe.Size = Vector3.new(bodySize.X + 0.04, 0.16, bodySize.Z * 0.55)
-	stripe.Color = accentColor
-	stripe.Material = Enum.Material.Neon
-	stripe.CanCollide = false
-	stripe.CanQuery = false
-	stripe.Massless = true
-	stripe.CFrame = body.CFrame * CFrame.new(0, 0.14, -0.2)
-	stripe.Parent = gun
-
-	local muzzle = Instance.new("Part")
-	muzzle.Name = "Muzzle"
-	muzzle.Size = Vector3.new(0.24, 0.24, 0.24)
-	muzzle.Transparency = 1
-	muzzle.CanCollide = false
-	muzzle.CanQuery = false
-	muzzle.Massless = true
-	muzzle.CFrame = body.CFrame * CFrame.new(0, 0.08, -bodySize.Z * 0.5 - 0.15)
-	muzzle.Parent = gun
-
-	local function weldTo(part0: BasePart, part1: BasePart)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = part0
-		weld.Part1 = part1
-		weld.Parent = part1
+	local body = gun.PrimaryPart or gun:FindFirstChild("Body")
+	if not body or not body:IsA("BasePart") then
+		gun:Destroy()
+		return
 	end
 
-	weldTo(hand, body)
-	weldTo(body, stripe)
-	weldTo(body, muzzle)
+	for _, desc in ipairs(gun:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			desc.Anchored = false
+			desc.CanCollide = false
+			desc.CanQuery = false
+			desc.CanTouch = false
+			desc.Massless = true
+		end
+	end
 
-	gun.PrimaryPart = body
+	local mountCF = if mount.Name == "WeaponMount"
+		then mount.CFrame * CFrame.new(0, 0, -0.55)
+		else mount.CFrame * CFrame.new(1.15, 0.1, -1.2)
+	gun:PivotTo(mountCF)
 	gun.Parent = character
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = mount
+	weld.Part1 = body
+	weld.Parent = body
 end
 
 local function getMuzzleOrigin(character: Model): Vector3
 	local gun = character:FindFirstChild(GUN_MODEL_NAME)
 	if gun then
-		local muzzle = gun:FindFirstChild("Muzzle")
+		local muzzle = gun:FindFirstChild("Muzzle", true)
 		if muzzle and muzzle:IsA("BasePart") then
 			return muzzle.Position
 		end
@@ -215,7 +198,7 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 	end
 
 	local now = os.clock()
-	local minInterval = (1 / def.FireRate) * 0.82 -- small jitter tolerance
+	local minInterval = (1 / def.FireRate) * 0.82
 	if now - state.LastFireTime < minInterval then
 		return
 	end
@@ -346,8 +329,12 @@ local function onPlayerAdded(player: Player)
 
 	local function onCharacterAdded(character: Model)
 		task.defer(function()
-			attachGunModel(character, state.WeaponId)
-			sendPlayerState(player, state)
+			-- Wait briefly for CharacterAppearanceService to attach the Voxel Hero rig
+			character:WaitForChild("VoxelDawnHeroRig", 2)
+			if character.Parent then
+				attachGunModel(character, state.WeaponId)
+				sendPlayerState(player, state)
+			end
 		end)
 	end
 
@@ -357,8 +344,9 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
-function WeaponService.Init(targetApi: DummyServiceApi)
+function WeaponService.Init(targetApi: DummyServiceApi, heroAppearanceApi: AppearanceServiceApi)
 	dummyApi = targetApi
+	appearanceApi = heroAppearanceApi
 
 	weaponEffectEvent = Remotes.GetEvent("WeaponEffect")
 	playerStateEvent = Remotes.GetEvent("PlayerStateUpdate")
@@ -379,7 +367,6 @@ function WeaponService.Init(targetApi: DummyServiceApi)
 		onPlayerAdded(player)
 	end
 
-	-- Keep alive-enemy count & combo decay synced quietly every second
 	task.spawn(function()
 		while true do
 			task.wait(0.8)

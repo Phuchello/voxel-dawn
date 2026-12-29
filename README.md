@@ -13,7 +13,8 @@ Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, c�
 | Repo, Rokit, Rojo 7, StyLua, Selene | ✅ Đã hoàn thành | Đã verify build & lint |
 | Bộ tài liệu (GDD, Research, Architecture, Asset Pipeline, Collab) | ✅ Đã hoàn thành | Đã soi trực tiếp video gameplay YouTube |
 | Config Data-Driven (Weapons, Classes, Fatebounds, Enemies, GameConfig) | ✅ Đã hoàn thành | Cân bằng theo review, full data-driven |
-| Prototype Mốc 2 — Top-Down 2.5D Shooting Sandbox | 🚧 Đã có bản playable đầu tiên | Arena, 10 zombie Zero-Humanoid, 2 súng, Dash, Auto-Fire, VFX pooled |
+| Hệ thống Drop-In Asset (`VoxelAssetRegistry`) & Custom Voxel Hero | ✅ Đã hoàn thành | Ẩn hoàn toàn avatar Roblox mặc định; thay model Blockbench không cần sửa code |
+| Prototype Mốc 2 — Top-Down 2.5D Shooting Sandbox | ✅ Đã có bản playable | Arena, Voxel Hero, 10 zombie Zero-Humanoid, 2 súng, Dash, Auto-Fire, VFX pooled |
 | Wave system (5 wave), AI đuổi tấn công, Auto-Skip | ⏳ Dự kiến | Giai đoạn 3 |
 | Turret, 3 Class active skills, Fatebound runtime (`Split`, `Blast`) | ⏳ Dự kiến | Giai đoạn 4 |
 | Blood Moon Boss (`Crimson Warden`), Bình minh, Âm thanh | ⏳ Dự kiến | Giai đoạn 5 |

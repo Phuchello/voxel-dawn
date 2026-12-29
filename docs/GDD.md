@@ -6,7 +6,7 @@
 
 | Trụ cột | Mô tả ngắn |
 | :--- | :--- |
-| **Top-Down Voxel Combat** | Góc nhìn từ trên xuống hơi nghiêng (2.5D) chuẩn cả *Pixel Zombie Arena* lẫn *Soul Knight Prequel*: nhìn bao quát bầy quái, né vòng đỏ Boss bằng `Dash` và đặt phòng thủ nhanh gọn. |
+| **Top-Down Voxel Combat** | Góc nhìn từ trên xuống hơi nghiêng (2.5D) chuẩn cả *Pixel Zombie Arena* lẫn *Soul Knight Prequel*: nhìn bao quát bầy quái, né vòng đỏ Boss bằng `Dash` và đặt phòng thủ nhanh gọn. **Sử dụng Custom Voxel Hero riêng theo từng Class (không dùng avatar Roblox mặc định).** |
 | **Deep Buildcraft** | Ghép 2 class cơ bản thành 1 class lai và kích hoạt hiệu ứng `Fatebound` (2 món / 3 món) biến đổi hẳn cách bắn — hướng tới cơ chế đặc trưng *Bonded Turrets*. |
 | **High Performance** | Mesh voxel ít mặt, mô phỏng zombie **Zero-Humanoid**, Raycast + Object Pooling cho tracer, vỏ đạn, mảnh vỡ và số damage nổi. |
 

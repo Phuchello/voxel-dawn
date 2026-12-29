@@ -1,71 +1,97 @@
-# Voxel Dawn — Asset Pipeline & Art Direction
+# Voxel Dawn — Asset Pipeline & Hệ thống Drop-In Asset
 
-Tài liệu hướng dẫn quy chuẩn thẩm mỹ Voxel/Pixel, tỷ lệ trong Roblox, ngân sách hiệu năng và quy trình xuất model từ **Blockbench** / **MagicaVoxel** sang **Roblox Studio**.
+Tài liệu hướng dẫn quy chuẩn thẩm mỹ Voxel/Pixel, quy tắc **không dùng avatar Roblox mặc định**, kiến trúc nạp asset tự động (`VoxelAssetRegistry`), và danh sách **10 asset ưu tiên cho Demo v0.1**.
 
 ---
 
-## 1. Định hướng thẩm mỹ (Visual Direction)
+## 1. Quy tắc thẩm mỹ cốt lõi
 
-- **Phong cách:** 3D Voxel/Pixel sạch, khối rõ nét, đọc hình bóng (silhouette) tốt ở góc nhìn TPS khi có nhiều quái.
+- **KHÔNG dùng avatar Roblox mặc định:** Mọi người chơi đều dùng **Custom Voxel Hero** (`CharacterAppearanceService.luau` tự ẩn/xóa body & accessory mặc định của Roblox) để giữ chất Voxel/Pixel đồng bộ tuyệt đối khi nhìn từ góc Top-Down 2.5D.
+- **Phong cách:** Khối Voxel sạch, đọc hình bóng (silhouette) rõ từ góc nhìn trên cao.
 - **Bảng màu & Ánh sáng theo chu kỳ trận:**
-  - **Đêm thường (Night Wave):** Tông xanh tím đậm lạnh (`#1B243B` – `#2B3A5E`), điểm nhấn đèn đường/đèn pin vàng ấm.
-  - **Blood Moon (Boss Wave):** Bầu trời/sương mù đỏ thẫm (`#5C1622` – `#A3243B`), mắt quái và vết nứt phát sáng **Neon/Bloom**.
-  - **Bình minh (Dawn / Hub):** Ánh sáng cam hồng dịu (`#F2A65A` – `#FCE1B6`), tạo cảm giác an toàn & "đã qua cơn bão".
-- **Điểm nhấn Neon vừa đủ:** Chỉ dùng `Neon` cho các chi tiết cần hút mắt (mắt zombie, lõi năng lượng súng, tia đạn, nòng turret, yếu điểm Boss) để hình đẹp mà không chói.
+  - **Đêm thường (Wave 1–4):** Xanh tím đậm lạnh (`#1B243B` – `#2B3A5E`), trụ đèn góc cam ấm.
+  - **Blood Moon (Wave 5):** Sương mù & ánh sáng đỏ thẫm (`#5C1622` – `#A3243B`), mắt quái và vòng báo hiệu Boss phát sáng `Neon`.
+  - **Bình minh (Victory):** Ánh sáng cam hồng dịu (`#F2A65A` – `#FCE1B6`).
 
 ---
 
-## 2. Quy chuẩn tỷ lệ (Roblox Stud Reference)
+## 2. Hệ thống Drop-In Asset (`VoxelAssetRegistry`)
 
-| Đối tượng | Kích thước tham khảo (studs) | Ghi chú |
-| :--- | :---: | :--- |
-| Nhân vật người chơi (R15) | Cao ~`5.0` studs | Chuẩn tham chiếu để căn tất cả model khác |
-| Zombie thường (`Walker` / `Runner`) | Cao `4.8 – 5.2` studs | `Runner` hơi gầy/cúi người để dễ phân biệt |
-| Zombie to (`Brute`) | Cao `6.8 – 7.5` studs | Vai rộng, hình bóng nổi bật giữa đám đông |
-| Boss (`Crimson Warden`) | Cao `11 – 13` studs | Dễ nhìn thấy từ xa trong Blood Moon |
-| Súng trường (`Voxel Rifle`) | Dài `3.2 – 3.8` studs | Vừa tay nhân vật, không xuyên vai ở góc TPS |
-| Ô gạch sàn (Arena Tile) | `4 × 4` hoặc `8 × 8` studs | Dễ xếp modular để dựng map |
+Code game gọi asset qua module [src/shared/Assets/VoxelAssetRegistry.luau](../src/shared/Assets/VoxelAssetRegistry.luau). **Bạn vẽ xong chỉ cần thả model đúng tên vào đúng thư mục trong Roblox Studio — game tự nhận ngay, KHÔNG cần sửa 1 dòng code nào!**
+
+```text
+ReplicatedStorage/
+└── Assets/                     (Rojo KHÔNG ghi đè thư mục này!)
+    ├── Heroes/
+    │   ├── hero_marksman
+    │   ├── hero_engineer
+    │   └── hero_mech_gunner
+    ├── Weapons/
+    │   ├── wpn_voxel_rifle
+    │   └── wpn_pixel_shotgun
+    ├── Enemies/
+    │   ├── mob_walker
+    │   ├── mob_runner
+    │   ├── mob_brute
+    │   └── mob_boss_crimson_warden
+    ├── Turrets/
+    │   └── turret_sentry
+    └── Environment/
+        └── env_prop_crate
+```
+
+> Nếu một slot chưa có model thật từ artist, `VoxelAssetRegistry` tự sinh **Voxel Placeholder** đúng tỉ lệ để bên lập trình vẫn test mượt không bị chờ nhau.
+
+### Quy chuẩn part bắt buộc khi import Model vào `ReplicatedStorage/Assets/`
+
+| Nhóm | Hướng mặt trước | `PrimaryPart` bắt buộc | Part / Attribute phụ bắt buộc |
+| :--- | :---: | :---: | :--- |
+| **Heroes** (`hero_*`) | `-Z` | `Root` | 1 part trong suốt tên **`WeaponMount`** đặt tại tay phải (hướng `-Z`) để game tự gắn súng |
+| **Weapons** (`wpn_*`) | `-Z` | `Body` | 1 part trong suốt tên **`Muzzle`** đặt tại đầu nòng súng để bắn tia đạn & vỏ đạn |
+| **Enemies** (`mob_*`) | `-Z` | `Root` | Gắn attribute **`IsEye = true`** cho các part mắt phát sáng (tránh bị chớp trắng khi trúng đạn) |
+| **Turrets** (`turret_*`) | `-Z` | `Root` | 1 part tên **`Muzzle`** tại đầu nòng trụ súng |
 
 ---
 
-## 3. Ngân sách hiệu năng (Performance Budgets)
+## 3. Quy chuẩn tỷ lệ & Ngân sách hiệu năng
 
-> **Quy tắc vàng:** Tuyệt đối **không** xếp hàng trăm `Part` nhỏ trong Roblox Studio để tạo 1 khẩu súng hay 1 con zombie. Hãy dựng thành mesh tối ưu rồi nhập dưới dạng `MeshPart`.
+> **Quy tắc vàng:** Không xếp hàng trăm `Part` nhỏ để tạo súng/zombie. Dựng bằng **Blockbench** / **MagicaVoxel** rồi xuất thành `MeshPart`.
 
-| Loại asset | Ngân sách tam giác (tris) khuyến nghị | Texture |
-| :--- | :---: | :--- |
-| Vũ khí (`wpn_*`) | `300 – 1,200` tris | Bảng màu `16×16` – `32×32` px (nearest / sắc nét) |
-| Zombie thường (`mob_*`) | `400 – 1,000` tris | Palette texture chung hoặc `32×32` – `64×64` px |
-| Turret (`turret_*`) | `600 – 1,500` tris | `32×32` – `64×64` px |
-| Boss (`mob_boss_*`) | `1,500 – 3,500` tris | `64×64` – `128×128` px |
-| Đạo cụ môi trường (`env_*`) | `100 – 800` tris | Dùng chung palette texture cho cả bộ map |
+| Loại asset | Chiều cao / dài (studs) | Ngân sách tam giác (tris) | Texture |
+| :--- | :---: | :---: | :---: |
+| Hero (`hero_*`) | Cao `4.8 – 5.2` | `500 – 1,200` tris | Palette `32×32` – `64×64` px |
+| Vũ khí (`wpn_*`) | Dài `2.2 – 3.5` | `300 – 1,000` tris | Palette `16×16` – `32×32` px |
+| Zombie thường (`mob_*`) | Cao `4.5 – 5.2` | `400 – 1,000` tris | Palette `32×32` – `64×64` px |
+| Boss (`mob_boss_*`) | Cao `10 – 13` | `1,500 – 3,500` tris | `64×64` – `128×128` px |
+| Turret (`turret_*`) | Cao `3.2 – 4.0` | `600 – 1,500` tris | `32×32` – `64×64` px |
+| Đạo cụ (`env_*`) | Theo module `4×4` / `8×8` | `100 – 800` tris | Palette dùng chung |
 
 ---
 
 ## 4. Workflow xuất Asset
 
-### A. Nhân vật, Zombie, Vũ khí, Turret — Dùng **Blockbench** *(Khuyên dùng)*
-1. Tạo project (Generic Model hoặc Bedrock/Blockbench format phù hợp voxel/low-poly).
-2. Lưu file nguồn `.bbmodel` vào `assets/models/` để Git theo dõi.
-3. Gắn khớp (bone/group) rõ ràng (ví dụ: `Root`, `Torso`, `Head`, `LeftArm`, `RightArm`, `Barrel`).
-4. Vẽ texture pixel gọn nhẹ (dùng chung bảng màu nếu có thể), lưu `.png` vào `assets/textures/`.
-5. Xuất file `.fbx` hoặc `.glb` (chỉ import vào Roblox Studio qua **Asset Manager / 3D Importer**).
-6. Trong Roblox Studio:
-   - Đặt `CollisionFidelity` thành `Box` hoặc `Hull` cho model động/súng (không dùng `PreciseConvexDecomposition` cho zombie).
-   - Tắt `CanCollide` và `CastShadow` cho phụ kiện nhỏ/chi tiết trang trí không cần thiết.
-
-### B. Map, Nhà cửa, Đạo cụ tĩnh — Dùng **MagicaVoxel**
-1. Dựng khối modular (tường, cột, thùng gỗ, hàng rào, mặt đường), lưu file `.vox` vào `assets/models/`.
-2. Export sang `.obj` (ưu tiên xuất dạng đã tối ưu mặt ẩn / greedy mesh để giảm mạnh số tam giác).
-3. Nhập vào Roblox Studio, gom theo nhóm module, đặt `Anchored = true` và chọn va chạm đơn giản (`Box`).
+- **Nhân vật, Zombie, Vũ khí, Turret — Dùng Blockbench *(Khuyên dùng)*:**
+  1. Lưu file nguồn `.bbmodel` vào `assets/models/` và texture `.png` vào `assets/textures/` để quản lý bằng Git.
+  2. Xuất `.fbx` hoặc `.glb` → Import vào Roblox Studio bằng **3D Importer**.
+  3. Đặt đúng tên, `PrimaryPart`, part `WeaponMount` / `Muzzle` (nếu có), sau đó kéo vào `ReplicatedStorage/Assets/<Nhóm>/`.
+- **Map & Đạo cụ tĩnh — Dùng MagicaVoxel:**
+  1. Lưu `.vox` vào `assets/models/`.
+  2. Export `.obj` dạng đã tối ưu mặt ẩn → Import vào Studio, đặt `Anchored = true` và `CollisionFidelity = Box`.
 
 ---
 
-## 5. Checklist Asset khởi động cho Mốc 1
+## 5. Checklist 10 Asset ưu tiên cho Demo v0.1
 
-Để bắt đầu nhẹ nhàng, bạn chỉ cần làm đúng **4 món nhỏ** này trước:
+### Đợt 1 — 4 món thay Placeholder ngay (thấy game "lột xác" liền)
+- [ ] `hero_marksman` — Nhân vật Voxel đầu tiên (mũ trùm/khăn choàng, kính ngắm Neon, có `WeaponMount`).
+- [ ] `wpn_voxel_rifle` — Súng trường voxel sắc nét (có `Muzzle`).
+- [ ] `mob_walker` — Zombie thường màu xanh rêu, mắt đỏ Neon (`IsEye = true`).
+- [ ] `env_arena_floor` + `env_prop_crate` — Gạch sàn & thùng che chắn trong MagicaVoxel.
 
-- [ ] `env_arena_floor.vox` — 1–2 mẫu ô gạch sàn tối giản để ghép thử sân arena.
-- [ ] `env_prop_crate.vox` — 1 thùng gỗ / chướng ngại vật để căn tỷ lệ nhân vật.
-- [ ] `wpn_voxel_rifle.bbmodel` — 1 khẩu súng trường voxel đầu tiên.
-- [ ] `mob_zombie_walker.bbmodel` — 1 con zombie `Walker` (gắn khung đầu/thân/tay/chân đơn giản).
+### Đợt 2 — 6 món hoàn thiện toàn bộ Demo v0.1
+- [ ] `wpn_pixel_shotgun` — Shotgun nòng đôi/cỡ to màu gỗ–cam.
+- [ ] `mob_runner` — Zombie gầy chạy nhanh, tông đỏ tím, mắt vàng.
+- [ ] `turret_sentry` — Trụ súng tự động 3 chân.
+- [ ] `hero_engineer` — Mũ bảo hộ + balo năng lượng.
+- [ ] `hero_mech_gunner` — Giáp vai cơ khí + lõi ngực Neon.
+- [ ] `mob_boss_crimson_warden` — Boss Blood Moon khổng lồ có điểm nhấn phát sáng đỏ/vàng.

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 local EnemiesConfig = require(ReplicatedStorage.Shared.Config.Enemies)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
@@ -15,7 +16,8 @@ type EnemyEntry = {
 	Kind: string,
 	Def: EnemiesConfig.EnemyDef,
 	Model: Model,
-	Root: Part,
+	Root: BasePart,
+	Parts: { { Part: BasePart, Offset: CFrame } },
 	HpFill: Frame,
 	HP: number,
 	MaxHP: number,
@@ -36,34 +38,7 @@ local activeByModel: { [Model]: EnemyEntry } = {}
 local nextEnemyId = 1
 local rng = Random.new()
 
-local function makeVoxelPart(
-	name: string,
-	size: Vector3,
-	localOffset: CFrame,
-	color: Color3,
-	material: Enum.Material,
-	root: Part,
-	model: Model,
-	isEye: boolean
-): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.Color = color
-	part.Material = material
-	part.Anchored = true
-	part.CanCollide = false
-	part.CastShadow = not isEye
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.CFrame = root.CFrame * localOffset
-	part:SetAttribute("IsEye", isEye)
-	part:SetAttribute("BaseOffset", localOffset)
-	part.Parent = model
-	return part
-end
-
-local function createHpBillboard(root: Part, scale: number, displayName: string): Frame
+local function createHpBillboard(root: BasePart, scale: number, displayName: string): Frame
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "HpBar"
 	billboard.Size = UDim2.new(3.2 * scale, 0, 0.45, 0)
@@ -108,117 +83,11 @@ local function createHpBillboard(root: Part, scale: number, displayName: string)
 	return fill
 end
 
-local function buildZombieModel(
-	kind: string,
-	def: EnemiesConfig.EnemyDef,
-	spawnPos: Vector3
-): (Model, Part, Frame)
-	local s = def.Scale
-	local model = Instance.new("Model")
-	model.Name = `Zombie_{kind}_{nextEnemyId}`
-
-	local root = Instance.new("Part")
-	root.Name = "Root"
-	root.Size = Vector3.new(2.2 * s, 2.4 * s, 1.3 * s)
-	root.Color = def.AccentColor
-	root.Material = Enum.Material.SmoothPlastic
-	root.Anchored = true
-	root.CanCollide = false
-	root.CanQuery = true
-	root.CFrame = CFrame.new(spawnPos)
-	root:SetAttribute("IsEye", false)
-	root.Parent = model
-	model.PrimaryPart = root
-
-	-- Head
-	makeVoxelPart(
-		"Head",
-		Vector3.new(1.9 * s, 1.9 * s, 1.9 * s),
-		CFrame.new(0, 2.1 * s, 0),
-		def.BodyColor,
-		Enum.Material.SmoothPlastic,
-		root,
-		model,
-		false
-	)
-	-- Glowing Neon Eyes (front face = -Z)
-	makeVoxelPart(
-		"EyeL",
-		Vector3.new(0.42 * s, 0.28 * s, 0.14 * s),
-		CFrame.new(-0.42 * s, 2.2 * s, -0.95 * s),
-		def.EyeColor,
-		Enum.Material.Neon,
-		root,
-		model,
-		true
-	)
-	makeVoxelPart(
-		"EyeR",
-		Vector3.new(0.42 * s, 0.28 * s, 0.14 * s),
-		CFrame.new(0.42 * s, 2.2 * s, -0.95 * s),
-		def.EyeColor,
-		Enum.Material.Neon,
-		root,
-		model,
-		true
-	)
-	-- Outstretched zombie arms
-	makeVoxelPart(
-		"ArmL",
-		Vector3.new(0.75 * s, 0.75 * s, 2.0 * s),
-		CFrame.new(-1.45 * s, 0.65 * s, -0.95 * s),
-		def.BodyColor,
-		Enum.Material.SmoothPlastic,
-		root,
-		model,
-		false
-	)
-	makeVoxelPart(
-		"ArmR",
-		Vector3.new(0.75 * s, 0.75 * s, 2.0 * s),
-		CFrame.new(1.45 * s, 0.65 * s, -0.95 * s),
-		def.BodyColor,
-		Enum.Material.SmoothPlastic,
-		root,
-		model,
-		false
-	)
-	-- Legs
-	makeVoxelPart(
-		"LegL",
-		Vector3.new(0.82 * s, 1.45 * s, 0.9 * s),
-		CFrame.new(-0.55 * s, -1.9 * s, 0),
-		def.AccentColor,
-		Enum.Material.SmoothPlastic,
-		root,
-		model,
-		false
-	)
-	makeVoxelPart(
-		"LegR",
-		Vector3.new(0.82 * s, 1.45 * s, 0.9 * s),
-		CFrame.new(0.55 * s, -1.9 * s, 0),
-		def.AccentColor,
-		Enum.Material.SmoothPlastic,
-		root,
-		model,
-		false
-	)
-
-	local hpFill = createHpBillboard(root, s, def.DisplayName)
-	return model, root, hpFill
-end
-
 local function updateModelCFrame(entry: EnemyEntry)
 	local baseCF = CFrame.new(entry.Position) * CFrame.Angles(0, entry.Yaw, 0)
 	entry.Root.CFrame = baseCF
-	for _, child in ipairs(entry.Model:GetChildren()) do
-		if child:IsA("BasePart") and child ~= entry.Root then
-			local offset = child:GetAttribute("BaseOffset")
-			if typeof(offset) == "CFrame" then
-				child.CFrame = baseCF * offset
-			end
-		end
+	for _, item in ipairs(entry.Parts) do
+		item.Part.CFrame = baseCF * item.Offset
 	end
 end
 
@@ -227,7 +96,6 @@ local function pickSpawnPosition(): Vector3
 	for _ = 1, 12 do
 		local x = rng:NextNumber(-half, half)
 		local z = rng:NextNumber(-half, half)
-		-- Prefer outer ring so zombies don't pop directly onto center spawn
 		if math.abs(x) > 16 or math.abs(z) > 16 then
 			local tooClose = false
 			for _, player in ipairs(Players:GetPlayers()) do
@@ -249,6 +117,30 @@ local function pickSpawnPosition(): Vector3
 	return Vector3.new(half - 4, FLOOR_TOP_Y, 0)
 end
 
+local function prepareEnemyParts(
+	model: Model,
+	root: BasePart
+): { { Part: BasePart, Offset: CFrame } }
+	local parts: { { Part: BasePart, Offset: CFrame } } = {}
+	for _, desc in ipairs(model:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			desc.Anchored = true
+			desc.CanCollide = false
+			desc.CanQuery = true
+			desc.CanTouch = false
+			if desc ~= root then
+				local attrOffset = desc:GetAttribute("BaseOffset")
+				local offset = if typeof(attrOffset) == "CFrame"
+					then attrOffset
+					else root.CFrame:ToObjectSpace(desc.CFrame)
+				desc:SetAttribute("BaseOffset", offset)
+				table.insert(parts, { Part = desc, Offset = offset })
+			end
+		end
+	end
+	return parts
+end
+
 local function spawnEnemy(kind: string)
 	local folder = enemiesFolder
 	if not folder then
@@ -262,11 +154,22 @@ local function spawnEnemy(kind: string)
 	local id = nextEnemyId
 	nextEnemyId += 1
 
+	local assetId = VoxelAssetRegistry.GetAssetIdForEnemy(kind)
+	local model = VoxelAssetRegistry.CloneModel(assetId)
+	local root = model.PrimaryPart or model:FindFirstChild("Root")
+	if not root or not root:IsA("BasePart") then
+		model:Destroy()
+		return
+	end
+
 	local groundPos = pickSpawnPosition()
 	local centerY = FLOOR_TOP_Y + 2.62 * def.Scale
 	local spawnPos = Vector3.new(groundPos.X, centerY, groundPos.Z)
 
-	local model, root, hpFill = buildZombieModel(kind, def, spawnPos)
+	local cachedParts = prepareEnemyParts(model, root)
+	local hpFill = createHpBillboard(root, def.Scale, def.DisplayName)
+
+	model.Name = `Zombie_{kind}_{id}`
 	model:SetAttribute("EnemyId", id)
 	model:SetAttribute("EnemyKind", kind)
 	model:SetAttribute("HP", def.MaxHealth)
@@ -279,6 +182,7 @@ local function spawnEnemy(kind: string)
 		Def = def,
 		Model = model,
 		Root = root,
+		Parts = cachedParts,
 		HpFill = hpFill,
 		HP = def.MaxHealth,
 		MaxHP = def.MaxHealth,
@@ -319,10 +223,8 @@ local function stepSimulation(dt: number)
 			local dist = toTarget.Magnitude
 			if dist > 0.05 then
 				local dir = toTarget / dist
-				-- Face player smoothly (-Z forward in model space)
 				entry.Yaw = math.atan2(-dir.X, -dir.Z)
 				if dist > SAFE_BUFFER_DIST then
-					-- Gentle drift toward player while keeping safe sandbox buffer
 					local moveSpeed = entry.Def.WalkSpeed * 0.55
 					local nextPos = entry.Position + dir * (moveSpeed * dt)
 					entry.Position = Vector3.new(
