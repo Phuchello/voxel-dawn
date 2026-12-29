@@ -1,16 +1,31 @@
 # Voxel Dawn
 
-**Voxel Dawn** là đồ án game cá nhân / portfolio trên **Roblox**, kết hợp cảm giác bắn súng sinh tồn theo wave co-op (lấy cảm hứng từ *Pixel Zombie Arena*) với chiều sâu ghép Class & kích hoạt hiệu ứng bộ đồ *Fatebound* (lấy cảm hứng từ *Soul Knight Prequel*).
+**Voxel Dawn** là đồ án game cá nhân / portfolio (team 2 người) trên **Roblox**, kết hợp lối chơi sinh tồn theo wave góc nhìn từ trên xuống (lấy cảm hứng từ *Pixel Zombie Arena*) với chiều sâu ghép Class & kích hoạt hiệu ứng bộ đồ *Fatebound* (lấy cảm hứng từ *Soul Knight Prequel*).
 
-Người chơi cầm cự qua từng đợt quái và **Blood Moon** trong phong cách 3D Voxel/Pixel tối giản, rèn đồ từ nguyên liệu Boss và sống sót cho tới bình minh.
+Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, cầm cự qua từng đợt quái và **Blood Moon** cho tới bình minh.
+
+---
+
+## Trạng thái hiện tại (Implemented vs Planned)
+
+| Hệ thống | Trạng thái | Ghi chú |
+| :--- | :---: | :--- |
+| Repo, Rokit, Rojo 7, StyLua, Selene | ✅ Đã hoàn thành | Đã verify build & lint |
+| Bộ tài liệu (GDD, Research, Architecture, Asset Pipeline, Collab) | ✅ Đã hoàn thành | Đã soi trực tiếp video gameplay YouTube |
+| Config Data-Driven (Weapons, Classes, Fatebounds, Enemies, GameConfig) | ✅ Đã hoàn thành | Cân bằng theo review, full data-driven |
+| Prototype Mốc 2 — Top-Down 2.5D Shooting Sandbox | 🚧 Đã có bản playable đầu tiên | Arena, 10 zombie Zero-Humanoid, 2 súng, Dash, Auto-Fire, VFX pooled |
+| Wave system (5 wave), AI đuổi tấn công, Auto-Skip | ⏳ Dự kiến | Giai đoạn 3 |
+| Turret, 3 Class active skills, Fatebound runtime (`Split`, `Blast`) | ⏳ Dự kiến | Giai đoạn 4 |
+| Blood Moon Boss (`Crimson Warden`), Bình minh, Âm thanh | ⏳ Dự kiến | Giai đoạn 5 |
+| Hub, Crafting, Inventory & DataStore | ⏳ Để sau Demo v0.1 | Sau khi hoàn thiện cốt lõi gameplay |
 
 ---
 
 ## Điểm nhấn kỹ thuật & thiết kế
 
-- **TPS Voxel Co-op (1–4 người):** Góc nhìn thứ ba sau vai (shift-lock style), đặt turret phòng thủ và phối hợp đánh Boss.
+- **3D Voxel Top-Down / 2.5D Overhead (1–4 người):** Ngắm tự do bằng con trỏ chuột, `[X] Auto-Fire`, `[Shift] Dash` và nhìn bao quát bầy quái / vòng đỏ Boss giống cả *Pixel Zombie Arena* lẫn *Soul Knight Prequel*.
 - **Hybrid Class & Fatebound (Data-Driven):** Ghép 2 class cơ bản (`Marksman` + `Engineer`) thành class lai (`MechGunner`); hệ thống `Fatebound` (`Split`, `Twinfire`, `Blast`, `Vampiric`) thay đổi trực tiếp hành vi đạn.
-- **Kiến trúc Client–Server rõ ràng:** Server quản lý logic, máu, wave, rớt đồ; Client đảm nhận camera, render tia đạn, hiệu ứng nổ và animation mượt 60 FPS.
+- **Kiến trúc Client–Server rõ ràng:** Server quản lý logic, máu, va chạm raycast, sát thương và zombie **Zero-Humanoid**; Client đảm nhận camera 2.5D, VFX Object Pooling (tracer, vỏ đạn, mảnh vỡ voxel) và UI.
 - **Tối ưu hiệu năng ngay từ đầu:** Hướng tới Custom Enemy Simulation (không dùng `Humanoid` cho 100 zombie), Raycast/Shapecast kết hợp Object Pooling và batching dữ liệu mạng.
 - **Quản lý mã nguồn chuyên nghiệp:** Tách code Luau (`--!strict`) qua **Rojo**, định dạng bằng **StyLua** và lint bằng **Selene**.
 
@@ -79,13 +94,13 @@ Sử dụng **Conventional Commits** để lịch sử Git rõ ràng, dễ theo 
 
 ---
 
-## Roadmap 5 mốc (MVP Vertical Slice)
+## Roadmap Demo v0.1
 
-- [ ] **Mốc 1 — Visual Lookdev & Asset Test:** Sàn arena nhỏ, 1 súng voxel, 1 zombie voxel, ánh sáng Đêm/Blood Moon & Bình minh.
-- [ ] **Mốc 2 — TPS Combat Core:** Camera sau vai, ngắm bắn raycast, recoil, tracer, hitmarker và số damage.
-- [ ] **Mốc 3 — Wave Loop & Tối ưu:** Spawn wave 50–100 zombie mượt (benchmark trước/sau), tiền trong trận và đặt thử 1 Turret.
-- [ ] **Mốc 4 — Chất ARPG (MVP):** 2 Class cơ bản + 1 Hybrid Class (`MechGunner`) và 4 Fatebound (`Split`, `Twinfire`, `Blast`, `Vampiric`).
-- [ ] **Mốc 5 — Hub, Blood Moon Boss & Data:** Boss `Crimson Warden` rớt nguyên liệu, sảnh rèn vũ khí, UI pixel đồng bộ và lưu dữ liệu người chơi.
+- [x] **Mốc 1 (Khung) — Repo, Docs & Research:** Thiết kế Data-Driven, soi trực tiếp gameplay YouTube, chốt góc nhìn Top-Down 2.5D.
+- [x] **Mốc 2 (Prototype) — Top-Down Shooting Sandbox:** Arena mẫu, 2 súng cân bằng, zombie Zero-Humanoid, recoil/shake, tracer vàng, vỏ đạn đồng, chớp trắng, vỡ voxel, số damage nổi, `Dash`, `Auto-Fire`.
+- [ ] **Mốc 3 — Wave Loop & Tối ưu:** 5 wave, AI đuổi & tấn công, 30–50 zombie mượt + benchmark trước/sau.
+- [ ] **Mốc 4 — Turret, Class & Fatebound:** 1 Turret, 3 Class cân bằng (`Marksman`, `Engineer`, `MechGunner`), `Split` + `Blast`.
+- [ ] **Mốc 5 — Blood Moon Boss & Đánh bóng:** Boss `Crimson Warden` + vòng đỏ cảnh báo, ánh sáng bình minh, âm thanh & UI hoàn chỉnh.
 
 ---
 

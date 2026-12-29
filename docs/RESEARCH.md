@@ -1,110 +1,88 @@
 # Voxel Dawn — Deep Gameplay Research
 
-Tài liệu tổng hợp nghiên cứu chuyên sâu về **Pixel Zombie Arena** (Roblox — *OMG / One More Games*) và **Soul Knight Prequel** (*ChillyRoom*) từ các hướng dẫn gameplay, wiki cộng đồng và video phân tích, nhằm rút ra công thức kết hợp tối ưu cho **Voxel Dawn**.
+Tài liệu tổng hợp nghiên cứu trực tiếp từ **video gameplay thực tế trên YouTube**, hướng dẫn gameplay và wiki cộng đồng của **Pixel Zombie Arena** (Roblox — *OMG / One More Games*) và **Soul Knight Prequel** (*ChillyRoom*).
 
 ---
 
-## 1. Phân tích Pixel Zombie Arena (Roblox — OMG / One More Games)
+## 1. Phân tích *Pixel Zombie Arena* (Quan sát trực tiếp trên YouTube)
 
-### 1.1. Core Loop & Nhịp độ Wave
-- **Chế độ chơi:** Solo hoặc co-op đội hình tối đa **4 người chơi** phòng thủ trước từng đợt zombie pixel.
-- **Mốc leo độ khó:** Vượt qua các wave tăng dần; đạt **Wave 20** sẽ mở **Hard Mode** và các **Blood Moon Bosses** với hiệu ứng môi trường áp lực hơn.
-- **Tối ưu nhịp farm (`Auto-Skip Wave`):** Khi đội hình phòng thủ đã vững, người chơi có thể bật **Auto-Skip** để bỏ qua thời gian nghỉ giữa wave, giúp trận đấu dồn dập và tăng tốc cày tài nguyên.
+**Nguồn video đã soi trực tiếp:**
+- *Pixel Zombie Arena Roblox Best Way to Get high Wave and Money Faster For Beginners!* — `Ricoko Tutorial & Showcase` (`https://www.youtube.com/watch?v=4cRefxalxIk`)
+- *The new Strategy to Survive 500+ Waves! (FULL GUIDE)* — `UmbyOP | Pixel Zombie Arena` (`https://www.youtube.com/watch?v=ypRuw6V5_q8`)
+- *Pixel Zombie Arena Guide! (Codes, Best Classes & Best Weapons, Best Strategy) ROBLOX* — `ItzVexo` (`https://www.youtube.com/watch?v=ysPSrHu-S-8`)
 
-### 1.2. Chiến thuật phòng thủ (Choke Points & Deployables)
-- Ở wave cao, chỉ chạy bắn thôi sẽ nhanh bị áp đảo. Người chơi giỏi tận dụng **điểm nghẽn (choke points)** để xây **2 hàng Turret** (hàng trước bào máu bầy quái, hàng sau dự phòng hỏa lực).
-- **Landmines** và chướng ngại vật được dùng để xóa cụm quái chạy nhanh hoặc kìm chân Boss khi tuyến trước lung lay.
-- Tài nguyên trong trận luôn cần dự phòng một phần để **dựng lại nhanh turret** ngay khi bị Boss phá hủy.
+### 1.1. Góc nhìn & Điều khiển thật
+- **Camera:** Góc nhìn **từ trên xuống hơi nghiêng (Steep Top-Down / 2.5D Overhead)** cố định nhìn xuống mặt sân lát gạch vuông — **không** phải TPS sau vai.
+- **Ngắm & Bắn:** Di chuyển `WASD` + **con trỏ chuột ngắm tự do** với tâm ngắm pixel `+` (có 4 vạch ngoài), kết hợp nút bật/tắt **`[X] ON/OFF AUTO FIRE`** ở góc dưới phải và **`[Shift] DASH`** để né.
 
-### 1.3. Kinh tế 2 tầng
-| Tầng | Tiền tệ | Cách kiếm | Mục đích sử dụng |
-| :--- | :--- | :--- | :--- |
-| **Trong trận (In-Match)** | **Diamonds** | Nhặt trực tiếp từ zombie chết (có hỗ trợ *Diamond Boost*) | Mua/nâng cấp súng mid-match (VD: *Syringe Pistol*, *Shrink Ray*, *Landfall*), đặt/thay turret, nâng máu tối đa |
-| **Ngoài trận (Meta / Lobby)** | **Cash**, Clan Tokens | Hoàn thành wave, daily/weekly quest, raid, codes | Mở class mới, nâng cấp chỉ số vĩnh viễn, mở crate / pet tăng sát thương kỹ năng |
+### 1.2. Cảm giác bắn & Phản hồi hình ảnh (Game Feel)
+- **Tia đạn & hiệu ứng nòng:** Tia đạn vàng sáng kéo dài bay về phía con trỏ, chớp nòng tròn trắng và **vỏ đạn đồng nhỏ văng ra bên cạnh** nhân vật. Các trụ/súng nặng có thêm tia **laser đỏ** hoặc đạn plasma trắng–xanh.
+- **Trúng đạn & nổ:** Zombie bị trúng **chớp trắng ngắn** (bị đốt thì phủ cam), vụ nổ rocket/lựu đạn tạo vòng tròn pixel cam–vàng đồng tâm kèm sóng xung kích.
+- **Số damage & Combo:** Số pixel viền đen bật to ngay trên mục tiêu (đỏ/cam cho đòn thường, vàng sáng cho chí mạng), kèm bộ đếm **`COMBO` (`x28`, `x951`)** bên phải và popup xanh dương `+Diamonds`.
+- **Thanh máu:** Thanh xanh lá nhỏ nổi trên đầu zombie thường; Boss (như *Wrecker*) có thanh máu đỏ kèm icon đầu lâu ngay dưới thanh Wave trên giữa màn hình.
 
-### 1.4. Class, Skill, Ultimate & Raids
-- **Vai trò rõ rệt:** Từ class khởi đầu (*Survivor*) vẫn đủ sức leo mid-game nếu đặt turret khéo, tới các class chuyên biệt như **Marksman** (sát thương tầm xa), **Engineer / Mechanist / Technician** (chủ lực turret & buff team), **Dragon Slayer** (DPS dồn boss) và **Titan** (robot tank với bộ kỹ năng *Jump Jet*, *Swarm*, biến hình Ultimate).
-- **Overclock & Combo:** Canh nhịp kích hoạt **Ultimate / Overclock** cùng đồng đội là chìa khóa hạ nhanh Boss máu dày.
-- **Raids & Clan Bosses:** Tách riêng khỏi wave thường (VD: *Rotten Forest – Thornhorn*, *Overseer*), đòi hỏi phối hợp đội hình support + DPS trong thời gian giới hạn để săn vật phẩm/crate hiếm.
-
-### 1.5. Thiết kế Map tiêu biểu
-- **Rooftops:** Sân mái nhà mở vừa phải, dễ đọc hướng quái và tập làm quen xếp đội hình 2 hàng turret.
-- **Cargo Ship:** Bố cục tuyến tính với các container tạo hành lang hẹp → cực kỳ phát huy hiệu quả của mìn & phễu hỏa lực turret.
-- **Subway:** Tầm nhìn ngắn, zombie áp sát từ nhiều góc → ép người chơi chọn vũ khí khống chế và phối hợp chặt với đồng đội.
-
-### 1.6. Camera, Điều khiển & HUD
-- **Góc nhìn & Điều khiển:** TPS / hơi nghiêng trên vai; PC dùng `WASD` + chuột ngắm & `Left-Click` bắn (giữ chuột phải xoay camera / hoặc shift-lock); Mobile dùng joystick ảo + nút bắn hoặc auto-fire.
-- **HUD tinh gọn:** Gồm **Wave Counter / Timer**, **HP / Shield**, **Cash / Diamonds**, **ô Cooldown kỹ năng**, nút **Auto-Skip** và menu Quest / Settings / Codes gọn ở góc.
-
----
-
-## 2. Phân tích Soul Knight Prequel (ChillyRoom)
-
-### 2.1. Hệ thống Dual-Class → Hybrid (Prestige) Class
-- Người chơi khởi đầu với **1 class cơ bản**.
-- Đến mốc level sớm (**Lv 5**) chọn thêm **class phụ**, và tại **Lv 8** hai class hợp nhất thành **Hybrid Class** (VD: *Warrior + Thief → Assassin*).
-- Khi hợp nhất sẽ mở khóa **cả 2 cây kỹ năng gốc cộng thêm nhánh kỹ năng lai độc quyền**, tạo chiều sâu build nhân vật rất lớn. *(Trong bản gốc lựa chọn này là vĩnh viễn trên mỗi nhân vật; trên Roblox mình nên cho đổi lại ở Hub với chi phí hợp lý để người chơi thích thử nghiệm build).*
-
-### 2.2. Ba chỉ số cốt lõi (`STR / DEX / INT`)
-- **STR (Strength):** Tăng máu tối đa và sát thương vật lý (hợp tanker / cận chiến).
-- **DEX (Dexterity):** Tăng sát thương vật lý, độ chính xác, né tránh và chí mạng (rất hợp xạ thủ / súng).
-- **INT (Intelligence):** Tăng năng lượng, hồi năng lượng và sát thương kỹ năng / triệu hồi (rất hợp build turret / phép).
-
-### 2.3. Hệ thống Fatebound & Các Combo "phá đảo"
-Mỗi món trang bị (vũ khí, giáp, phụ kiện) mang các **Fatebound node**; gom đủ mốc (2 món / 3 món) sẽ kích hoạt hiệu ứng thay đổi hẳn lối chơi. Gồm **Fatebound thường** và **Boss Spirit** (từ bộ đồ riêng của từng Boss).
-
-| Phong cách build | Combo Fatebound tiêu biểu | Cơ chế tương tác |
-| :--- | :--- | :--- |
-| **Xạ thủ / Đạn đạo** | **Multishot + Split + Backlash** | Bắn thêm nhiều viên cùng lúc → đạn trúng tách tia phủ kín màn hình → có xác suất lặp lại đòn/kỹ năng |
-| **Cận chiến / AoE** | **Twin Novae + Blowout** | Mở rộng mạnh bán kính sóng/chiêu vòng → mỗi cú trúng gây thêm nổ lan xóa quái cực nhanh |
-| **Triệu hồi / Turret** *(Rất đáng học)* | **Bonded Summons + Field Marshal** | **Bonded Summons** cho turret/minion **kế thừa Fatebound của vũ khí đang cầm lúc đặt** (tận dụng được mẹo *snapshotting* buff trước khi đặt); **Field Marshal** tăng số lượng turret tối đa & sức mạnh |
-
-### 2.4. Boss Cards, Rèn đồ & Endgame Loop
-- **Boss Cards:** Đánh Boss ngoài rớt đồ đặc trưng còn có tỉ lệ rớt **Boss Card** để về làng rèn đúng món đồ/set mong muốn → **giảm ức chế RNG** và giữ động lực săn Boss lặp lại.
-- **Valkyrie Tower (Endgame):** Leo tầng tính giờ để kiếm lông vũ và **Boons** gắn trực tiếp vào kỹ năng chủ động, biến đổi thêm cách đánh ở cuối game.
+### 1.3. Kinh tế trong trận, Nâng cấp & Đặt Turret (HUD-driven)
+Không cần chạy về sạp đồ giữa wave — mọi thao tác mua/đặt đều gắn phím tắt trực tiếp trên HUD:
+- **Cột `BUY` bên trái (dùng Diamonds):**
+  - `[C]` **HP +20** (tăng dần tới max level)
+  - `[V]` **Damage +15%**
+  - `[Z]` **Diamond Boost** (cộng dồn để farm nhanh hơn)
+- **Cột `SKILLS` bên phải (dùng Diamonds):**
+  - Loadout phòng thủ cơ bản: `[Q]` **Barricade**, `[E]` **Landmine**, `[R]` **Auto Turret** (giá tăng dần theo số lượng đã đặt).
+  - Loadout theo class (VD: *Titan*): `[Q]` **Jump Jet**, `[E]` **Rocket Swarm**, `[R]` **Titan**.
+- **Ultimate `[T]`:** Vòng tròn sạc phần trăm (`100%`) ngay trên thanh máu dưới giữa màn hình.
+- **Thanh Wave (trên giữa):** Hiện `WAVE`, số zombie còn lại + đồng hồ đếm ngược, kèm nút vàng **`Skipping (+20% Diamonds)`** thưởng thêm kim cương khi bỏ qua thời gian nghỉ.
+- **Chiến thuật wave cao:** Xây 2 hàng turret ở điểm nghẽn, dùng mìn chặn cụm quái nhanh và giữ sẵn Diamonds để thay nhanh trụ bị Boss phá.
+- **Map tiêu biểu:** *Rooftops* (mở, dễ học xếp turret), *Cargo Ship* (hành lang container hẹp, cực hợp mìn & phễu hỏa lực), *Subway* (tầm nhìn ngắn, áp sát nhiều hướng).
 
 ---
 
-## 3. Chiến lược kết hợp vào Voxel Dawn & Giải quyết xung đột thiết kế
+## 2. Phân tích *Soul Knight Prequel* (Quan sát trực tiếp trên YouTube)
 
-### Xung đột 1 — Mua súng trong trận (PZA) vs Mang đồ cày được từ Hub (SKP)
-- **Vấn đề:** Nếu vào trận ai cũng mua lại súng từ đầu bằng Diamonds như PZA thì việc cày **Boss Card** và rèn súng có **Fatebound** ở Hub sẽ mất ý nghĩa. Ngược lại, nếu không có gì để mua bằng Diamonds thì mất chất phòng thủ kinh tế sôi động của PZA.
-- **Giải pháp cho Voxel Dawn:**
-  - **Tầng vĩnh viễn (Hub):** Người chơi mang **Hybrid Class**, **Vũ khí chính**, **Giáp** và **Phụ kiện** (chứa **Fatebound**) vào trận.
-  - **Tầng trong trận (Diamonds):** Diamonds rớt từ zombie dùng để:
-    1. Đặt, sửa chữa và nâng cấp **Sentry Turret** & **Landmines**.
-    2. Mua **Field Overclock** (nâng bậc tạm thời trong trận cho vũ khí đang cầm: +sát thương, +tốc bắn, +tốc nạp).
-    3. Nâng cấp **HP tối đa / Giáp tạm** để bám trụ các wave Blood Moon.
+**Nguồn video đã soi trực tiếp:**
+- *Soul Knight Prequel Ss5 Awakening Vindicator Build 200B Overall Damage* — `KsoulToknightS` (`https://www.youtube.com/watch?v=3FMMtE82svo`)
+- *Fatebound Tutorial: Learn how to play and build your character!* — `Thanatos` (`https://www.youtube.com/watch?v=tj_Itre6FZI`)
+- *How to Build Ranger for End Game NOW!!* — `Soulbomer` (`https://www.youtube.com/watch?v=d0ZQkUJ0MKQ`)
+- *RANGER CLASS BUILD GUIDE // SOUL KNIGHT PREQUEL* — `Kosh` (`https://www.youtube.com/watch?v=Cz-HsKswJjQ`)
 
-### Xung đột 2 — "Át chủ bài" tạo bản sắc riêng (*Bonded Turrets*)
-- Kết hợp trực tiếp trụ súng của *Pixel Zombie Arena* với *Bonded Summons* của *Soul Knight Prequel*:
-  - Khi người chơi dùng **MechGunner** (hoặc kích hoạt dòng Fatebound **Bonded Turrets** ở bản mở rộng sau MVP), **Sentry Turret kế thừa luôn hiệu ứng đạn** (`Split`, `Blast`, `Vampiric`, ...) của vũ khí đang trang bị tại thời điểm đặt trụ.
-  - Đứng giữa bầy zombie nhìn 2 hàng turret đồng loạt bắn ra đạn tách tia & nổ lan chính là khoảnh khắc "signature" khiến **Voxel Dawn** khác biệt hẳn với các game wave survival thường trên Roblox.
+### 2.1. Góc nhìn & Phản hồi chiến đấu
+- **Góc nhìn:** Cũng là **Top-Down / 2.5D Overhead** — trùng khớp hoàn toàn với *Pixel Zombie Arena*.
+- **Số damage:** Chữ pixel viền đen đậm; đòn **chí mạng có icon ngọn lửa đỏ** bên trái số; hồi máu hiện chữ đỏ `+HP`; tiêu diệt hiện `EXP` xanh dương & vàng `+Gold`.
+- **Cảnh báo đòn Boss (Telegraphing):** Rất rõ ràng trên mặt đất bằng **vòng tròn đỏ bán trong suốt** và **vạch laser đỏ cảnh báo** trước khi sát thương nổ ra — phối hợp cực hợp với nút `[Shift] DASH`.
+- **Đồ rớt trên sân:** Sprite trang bị kèm **cột ánh sáng theo độ hiếm** (xanh lá, xanh dương, vàng…), sao lấp lánh và bảng tên đồ nổi trên mặt đất.
 
-### Xung đột 3 — Hiệu năng khi gom Đông quái + Đạn tách tia + Nhiều Turret
-- **Quy tắc chống nổ đệ quy:** Tia phụ sinh ra từ `Split` **không bao giờ** kích hoạt lại `Split` (hoặc giới hạn tối đa 1 bậc tách).
-- **Giới hạn & Pooling:** Tất cả tracer, muzzle flash, hạt nổ, số damage bay đều tái sử dụng qua **Object Pooling** và có trần số hiệu ứng hiển thị mỗi frame.
-- **Tối ưu mạng:** Gom cập nhật zombie thành 1 batch (`EnemyBatchUpdate`) ở `SERVER_SIM_HZ = 20`; không gửi riêng lẻ từng tia phụ từ server nếu client có thể tự dựng lại từ dữ liệu gọn.
-
----
-
-## 4. Đặc tả kỹ thuật áp dụng ngay cho Mốc 2 (TPS Combat Core)
-
-Những điểm nghiên cứu trên ảnh hưởng trực tiếp tới cách dựng **Mốc 2** để sau này cắm Mốc 3 & Mốc 4 không phải đập đi viết lại:
-
-1. **Camera TPS & Parallax Correction:**
-   - Camera lệch vai phải gọn gàng, hỗ trợ bật/tắt khóa chuột (shift-lock style) mượt.
-   - Bắn chuẩn ở cự ly gần: **raycast bước 1 từ tâm camera** để tìm điểm ngắm 3D thực tế (`aimPoint`), rồi **raycast bước 2 từ đầu nòng súng tới `aimPoint`** để tính va chạm & vẽ tia đạn đúng hướng.
-2. **Game Feel ("bắn đã tay"):**
-   - Camera kick / độ giật nhẹ khi xả súng + tâm ngắm nở nhẹ theo độ tản (`SpreadDeg`).
-   - Tia đạn (**tracer** pooled), chớp nòng (**muzzle flash**), **hitmarker** đổi màu khi chí mạng hoặc hạ gục, **số damage nổi** rõ ràng, âm thanh bắn & nạp đạn đúng nhịp.
-3. **Hook sẵn cho Fatebound ở lõi bắn súng:**
-   - Pipeline bắn tách thành hàm sinh danh sách tia (`pellets`, `spreadDeg`, `isEcho`, `splitDepth`) và hàm xử lý trúng đích (`onHit` trả về damage/crit/kill).
-   - Ở Mốc 2 chỉ chạy `isEcho = false`, `splitDepth = 0`; tới **Mốc 4** chỉ cần cắm `Multishot` / `Split` / `Twinfire` / `Blast` / `Vampiric` vào đúng hook này là chạy ngay.
+### 2.2. Hệ thống Class lai & Fatebound UI
+- **Dual-Class → Hybrid Class:** Chọn 1 class gốc → chọn class phụ (Lv 5) → hợp nhất thành **Hybrid Class** (Lv 8), mở khóa cả 2 nhánh kỹ năng gốc lẫn nhánh kỹ năng lai.
+- **UI cây kỹ năng Hybrid (rất đáng học):** 3 tab màu ở trên (**Class gốc 1 | Class lai ở giữa | Class gốc 2**), mỗi kỹ năng có 4 ô nhỏ bên dưới (`0/4`–`4/4`, xanh cho passive, cam/đỏ cho active).
+- **UI Fatebound:** Danh sách `Active` bên phải có icon + **thanh 3 nấc (`1/3`, `2/3`, `3/3`)**, rê chuột vào hiện rõ từng mốc `(1)/(2)/(3)-Piece Set`, và hiện thông báo ngay khi kích hoạt đủ bộ.
+- **Combo Fatebound nổi bật:**
+  - *Xạ thủ / Đạn đạo:* **Multishot + Split + Backlash**
+  - *Cận chiến / AoE:* **Twin Novae + Blowout**
+  - *Triệu hồi / Turret:* **Bonded Summons** (turret kế thừa Fatebound của vũ khí đang cầm lúc đặt) + **Field Marshal** (tăng số lượng & sức mạnh turret).
+- **Boss Cards & Valkyrie Tower:** Đánh Boss rớt thẻ về làng rèn đúng bộ đồ mong muốn (giảm RNG); leo tháp mở Boons cường hóa kỹ năng.
 
 ---
 
-## 5. Nguồn tham khảo chính
+## 3. Chiến lược kết hợp vào *Voxel Dawn* (Chốt Phương án A)
 
-- *Pixel Zombie Arena* — Roblox Game Page, Wiki cộng đồng (`pixelzombiearena.wiki`, `pixel-zombie-arena.wiki`, `pixelzombiearena.com`), hướng dẫn trên Pro Game Guides & Games.gg, và video review/gameplay về class *Titan*, *Engineer/Mechanist*, chiến thuật turret *Rooftops / Cargo Ship / Subway* và raid *Rotten Forest / Overseer*.
-- *Soul Knight Prequel* — Fandom Wiki (Stats, Fatebounds, Boss Cards, Valkyrie Tower, *Bonded Summons*), DotGG guide, Gameplay.tips và thảo luận build cộng đồng trên Reddit (*Multishot + Split + Backlash*, *Twin Novae + Blowout*, *Field Marshal + Bonded Summons snapshotting*).
+- **Góc nhìn thống nhất:** **3D Voxel Top-Down / 2.5D Overhead** trên Roblox — vừa đúng chất cả 2 game gốc, vừa dễ đọc 30–50 zombie, dễ đặt turret/mìn bằng `[Q][E][R]` và dễ né vòng đỏ Boss bằng `[Shift] DASH`.
+- **Kinh tế 2 tầng (tránh xung đột PZA × SKP):**
+  - **Vĩnh viễn (Hub — sau Demo v0.1):** Mang **Hybrid Class**, **Vũ khí**, **Giáp/Phụ kiện (Fatebound)** và rèn đồ bằng **Boss Card**.
+  - **Trong trận (Diamonds):** Dùng đặt/sửa **Barricade, Landmine, Auto Turret**, mua nâng cấp tạm (`[C]` HP, `[V]` Damage, `[Z]` Diamond Boost) và **Field Overclock**.
+- **Cơ chế signature dự kiến (*Bonded Turrets*):** Turret kế thừa hiệu ứng Fatebound từ vũ khí của người chơi (`Split`, `Blast`, `Vampiric`).
+- **Quy tắc hiệu năng bắt buộc:** Tia phụ từ `Split` **không** tự kích hoạt đệ quy; tracer, vỏ đạn, mảnh voxel chết và số damage đều dùng **Object Pooling**; zombie chạy dạng **Zero-Humanoid** (mô phỏng nhẹ + CFrame).
+
+---
+
+## 4. Đặc tả kỹ thuật áp dụng ngay cho Mốc 2 (Top-Down Prototype)
+
+1. **Camera Top-Down 2.5D (`TopDownCamera.luau`):**
+   - Góc nhìn cao ổn định (`CAMERA_HEIGHT = 38`, `CAMERA_BACK_OFFSET = 22`, `CAMERA_FOV = 45`), trượt nhẹ theo hướng trỏ chuột (`CAMERA_LOOK_AHEAD`), có **camera shake/recoil** mượt.
+   - Tính điểm ngắm chuẩn trên mặt phẳng ngang tầm thân nhân vật; tắt `AutoRotate` để nhân vật xoay mặt mượt theo con trỏ chuột.
+   - Tích hợp **`[Shift] DASH`** có hồi chiêu rõ ràng.
+2. **Game Feel ("60 giây bắn đã tay" — `CombatVFX.luau` & `CombatHUD.luau`):**
+   - **Tâm ngắm pixel `+`** chạy theo chuột có hiệu ứng nở tâm khi bắn + **hitmarker X** đổi màu vàng khi chí mạng/hạ gục.
+   - **Tia đạn vàng pooled**, **chớp nòng**, **vỏ đạn đồng văng**, **zombie chớp trắng** khi trúng đạn (lưu màu gốc an toàn), **vỡ khối voxel** khi chết, **số damage nổi** đậm viền đen (chí mạng nổi bật vàng) và **`COMBO xN`**.
+   - Hỗ trợ **`[X] AUTO FIRE`**, **`[1]/[2]` đổi súng**, **`[R]` nạp đạn** và tự động nạp khi hết băng.
+3. **Hook sẵn cho Fatebound:**
+   - Pipeline bắn (`computeShotRays`) nhận sẵn `pellets`, `spreadDeg`, `splitDepth` để ở Mốc 4 cắm `Split` / `Blast` / `Twinfire` / `Vampiric` trực tiếp từ config mà không hardcode.
