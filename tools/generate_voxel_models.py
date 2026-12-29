@@ -393,21 +393,27 @@ def make_dawn_beacon() -> VoxelGrid:
 
 
 def make_env_prop_crate() -> VoxelGrid:
-    g = VoxelGrid(0.5)  # 8x8x8 -> 4.0 studs cube
+    g = VoxelGrid(0.5)  # 11x8x11 -> exact 5.5 x 4.0 x 5.5 studs matching ArenaBootstrap CoverCrate
     # Solid wooden core
-    g.box(-3, 0, -3, 3, 6, 3, "wood")
-    # Lighter plank highlights
-    for y in (1, 3, 5):
-        g.box(-2, y, -3, 2, y, -3, "wood_light")
-        g.box(-2, y, 3, 2, y, 3, "wood_light")
-        g.box(-3, y, -2, -3, y, 2, "wood_light")
-        g.box(3, y, -2, 3, y, 2, "wood_light")
-    # Dark wood & iron corner framing
-    for x in (-3, 3):
-        for z in (-3, 3):
-            g.box(x, 0, z, x, 6, z, "wood_dark")
-        g.box(x, 0, -3, x, 0, 3, "iron")
-        g.box(x, 6, -3, x, 6, 3, "iron")
+    g.box(-5, 0, -5, 5, 7, 5, "wood")
+    # Lighter plank highlights on all 4 vertical faces & top slats (readable from Top-Down)
+    for y in (2, 5):
+        g.box(-4, y, -5, 4, y, -5, "wood_light")
+        g.box(-4, y, 5, 4, y, 5, "wood_light")
+        g.box(-5, y, -4, -5, y, 4, "wood_light")
+        g.box(5, y, -4, 5, y, 4, "wood_light")
+    for z in (-3, 0, 3):
+        g.box(-4, 7, z, 4, 7, z, "wood_light")
+    # Dark wood vertical corner posts
+    for x in (-5, 5):
+        for z in (-5, 5):
+            g.box(x, 1, z, x, 6, z, "wood_dark")
+    # Full top & bottom iron perimeter framing
+    for y in (0, 7):
+        g.box(-5, y, -5, 5, y, -5, "iron")
+        g.box(-5, y, 5, 5, y, 5, "iron")
+        g.box(-5, y, -5, -5, y, 5, "iron")
+        g.box(5, y, -5, 5, y, 5, "iron")
     return g
 
 

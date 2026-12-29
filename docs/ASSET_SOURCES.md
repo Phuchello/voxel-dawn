@@ -38,7 +38,39 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 2. Nguồn mở rộng (mở trực tiếp trên trình duyệt)
+## 2. Nguồn 3D Voxel tuyển chọn từ YouTube, GitHub & Cộng đồng (đã lọc bỏ smooth low-poly)
+
+> **Quy tắc ghi công (`CREDITS.md`):** Mọi tài nguyên yêu cầu ghi công (`CC BY 4.0` hoặc creator credit) **bắt buộc** được ghi rõ tên tác giả, link và giấy phép trong `CREDITS.md` (và mục Credits trong game) trước khi chốt bản phát hành. Kiểm tra lại giấy phép ở từng trang tải trước khi nhập vào Studio.
+
+- **Stack Worlds (PlayDrop)** — *(ưu tiên kiểm tra trước)*
+  - Xem trước 3D: https://playdrop-ai.github.io/stack-worlds/
+  - Repo tải: https://github.com/playdrop-ai/stack-worlds
+  - Video YouTube: https://www.youtube.com/watch?v=_cgMQmkbHUo
+  - Nội dung: **5,615+ model 3D voxel** (`.GLB`, `.VOX`, `.PNG`), 150 rig chỉnh được và 548 icon UI.
+  - Giấy phép: **CC BY 4.0** cho art (ghi credit `PlayDrop / Stack Worlds`) · **MIT** cho code.
+- **Max Parata (`monogon`)** — *chuyên zombie & mecha voxel*
+  - Zombies: https://maxparata.itch.io/voxelzombieapocalypse (*Voxel Apocalypse : Zombies*)
+  - Robots/Mechas: https://maxparata.itch.io/voxel-mechas (*Voxel Robot / Mechas*)
+  - Tải miễn phí (`$0` / *Name your own price*); ghi credit **`Max Parata (monogon)`** và kiểm tra điều khoản cụ thể ở từng trang pack.
+- **PixelForge 3D** — *8 bộ micro-voxel starter kit `$0.00`*
+  - Kho tải: https://pixelforge3d.itch.io/ · Video YouTube: https://www.youtube.com/watch?v=0DOWmc968bA
+  - Kiểm tra điều khoản bản quyền từng kit trước khi đưa vào bản cuối.
+- **Voxel Assets** — *70 props & vũ khí 3D voxel RPG*
+  - Kho tải: https://voxel-assets.itch.io/3d-rpg-asset-pack-1 · Video YouTube: https://www.youtube.com/watch?v=SzkVP_GHdSU
+  - *(Mô tả video chưa nêu rõ giấy phép — cần kiểm tra lại trên trang itch.io trước khi dùng.)*
+- **Cộng đồng Roblox *(chỉ tham khảo & bắt buộc lọc script lạ)***:
+  - **VantaSystems** (YouTube: https://www.youtube.com/watch?v=h8n6qCZWVz8) — tham khảo cơ chế tường voxel phá hủy cho v0.5.
+  - **Aldrenis studio** (YouTube: https://www.youtube.com/watch?v=5i81D8KaLwA) — 20 sân voxel `.rbxm` (credit `@Sspeki`, miễn phí dùng cho game Roblox, không bán lại pack).
+  - **Roblox DevForum — *Shatterbox*** — thư viện Client-Server Voxel Destruction mã nguồn mở (để dành tham khảo v0.5).
+  - **Cảnh báo bảo mật:** Nếu tải `.rbxm` từ nguồn ngoài/Discord, **xóa sạch mọi `Script`/`LocalScript`/`ModuleScript` lạ** trước khi ghép vào place chính.
+- **Âm thanh Pixel bổ sung:**
+  - **Kronbits — 200 Free SFX** (itch.io, **CC0**) — SFX arcade 8-bit/retro.
+  - **JDSherbert — Pixel UI & Retro SFX** (itch.io, **CC0**) — âm click UI, nâng cấp, thưởng.
+  - **Alkakrab — Free 30 Pixel Fantasy RPG Tracks** (itch.io, miễn phí, No AI) — nhạc nền đêm tối & Boss.
+
+---
+
+## 3. Nguồn mở rộng (mở trực tiếp trên trình duyệt)
 
 - **itch.io (nhớ bỏ tag `CC0` cứng, lọc **`3D` + `Voxel` + `Free`** để không chỉ thấy sprite 2D):**
   - https://itch.io/game-assets/free/tag-3d/tag-voxel
@@ -50,7 +82,7 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 3. Tự build nhanh ngay trong repo (`tools/`)
+## 4. Tự build nhanh ngay trong repo (`tools/`)
 
 Dự án đi kèm bộ script Python 3.12 thuần (không cần cài thêm thư viện ngoài). Mặc định script **chỉ sinh asset thuộc phạm vi Gói A** để không đụng vào phần sở hữu của Gói B:
 

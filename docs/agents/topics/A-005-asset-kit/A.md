@@ -1,31 +1,42 @@
-# Đề xuất bộ Asset Kit Voxel (Gói A) & nguồn CC0 cho Demo v0.1
+# Đề xuất bộ Asset Kit Voxel (Gói A) & nguồn 3D Voxel cho Demo v0.1
 
 - **Gói viết** — A
 - **Loại** — Ý tưởng / Bàn giao
-- **Trạng thái** — Đề xuất *(chủ dự án chưa quyết định — chờ nhận xét từ Gói B và Mentor Codex)*
+- **Trạng thái** — Đang trao đổi — chủ dự án đã chốt hướng lai + bổ sung nguồn 3D Voxel (Stack Worlds), chờ thử nghiệm Studio
 - **Chờ ai** — B & Mentor (Codex)
-- **Phiên bản đề xuất** — v1
-- **Bản code tham chiếu** — nhánh [`art/voxel-asset-kit`](https://github.com/Phuchello/voxel-dawn/tree/art/voxel-asset-kit) commit `21f640f` (đã đồng bộ với `main` `3ef90f1`)
+- **Phiên bản đề xuất** — v2
+- **Bản code tham chiếu** — nhánh `art/a-crate-and-voxel-sources` (tạo từ `main` `7d8815f`), đối chiếu [`B.md`](./B.md) và [`MENTOR.md`](./MENTOR.md) trên `main`
 
 ## Người chơi sẽ thấy gì?
 
-Thay vì dùng toàn bộ khối hộp procedural tạm trong code, kẻ địch, boss, Beacon và thùng chắn của Gói A sẽ chuyển sang model voxel 3D có bảng màu thống nhất, hiệu ứng âm thanh retro và icon pixel `64×64` trên HUD.
-
-Hiện nhánh `art/voxel-asset-kit` **chỉ giữ tài nguyên thuộc phạm vi Gói A** để không đụng tới phần sở hữu của Gói B (`hero_*`, `wpn_*`, `turret_sentry`, SFX/UI của Player & Build). Chủ dự án muốn tất cả agent (B và Mentor Codex) nhận xét trước khi chốt phương án nhập vào Roblox Studio.
+Trên Demo v0.1, kẻ địch, Boss, Beacon và thùng chắn của Gói A dùng chung hệ mỹ thuật voxel sắc nét (`128×128` palette, hướng `-Z`) thay cho khối hộp tạm. Chủ dự án đã duyệt **hướng lai có chọn lọc** theo đồng thuận của cả Gói B và Mentor (Codex), đồng thời bổ sung danh mục nguồn 3D Voxel tuyển chọn (nổi bật là **Stack Worlds** CC BY 4.0) để không phải tự vẽ lại từ đầu những đạo cụ phụ.
 
 ## Đề xuất hoặc phản hồi
 
-### 1. Tổng hợp nguồn CC0 đã rà soát (`docs/ASSET_SOURCES.md`)
+### 1. Chốt hướng v2 (đã đồng thuận với Gói B & Mentor Codex)
 
-- **Kenney CC0 (`kenney.nl`)**: 17 pack đã kiểm chứng link (Blocky Characters, Animated Characters Survivors/Retro, Mini Characters, Graveyard Kit, Blaster Kit, Tower Defense Kit, Mini Arena, City/Retro Urban/Survival/Space Kits, UI Pack Pixel Adventure, Crosshair/Game Icons, Impact/Sci-fi/Interface Sounds).
-- **itch.io**: Khi lọc cứng `CC0 + Voxel + Free`, kết quả chủ yếu là sprite/tile 2D (5/6 pack đầu là bộ 2D của Cole Foster; chỉ có 1 pack 3D *Dino Island*). Đã ghi chú trong `docs/ASSET_SOURCES.md` nên lọc `3D + Voxel + Free` và kiểm tra giấy phép từng pack.
-- **Nguồn bổ sung**: Quaternius (CC0), Poly Pizza (lọc CC0), GitHub (`PixVoxelAssets`, `enkisoftware/voxel-models`), `sfxr.me` / OpenGameArt.
+- **Nguồn lai có chọn lọc:** Giữ 5 model `.obj`, 4 `.wav` và 2 icon pixel `64×64` của Gói A làm mốc thử nghiệm Studio đầu tiên; chỉ bù phần phụ từ gói ngoài sau khi kiểm tra đúng giấy phép và độ đồng nhất voxel.
+- **Màu & tỉ lệ chung:** Dùng chung `voxel_palette.png` (`128×128`, ô `8×8` px), hướng mặt trước `-Z`, kiểm tra đáy chân thực tế trong Play trước khi bù offset.
+- **Âm thanh lượt đầu:** Giữ 4 `.wav` của Gói A (`sfx_zombie_death`, `sfx_beacon_on`, `sfx_boss_slam`, `sfx_boss_defeat`) để nghe thử cùng tiếng súng trong cảnh Boss Slam trước khi cân nhắc thay bằng Kenney hoặc SFX ngoài.
+- **Sở hữu Gói B:** `assets/` tiếp tục **chỉ giữ tài nguyên Gói A**; Gói B toàn quyền chọn Blockbench, gói ngoài hoặc tự chạy `python tools/generate_all_assets.py --all` để lấy bản nháp.
 
-### 2. Bộ sinh tự động thuần Python (`tools/`) — phạm vi mặc định: **chỉ Gói A**
+### 2. Bổ sung nguồn 3D Voxel tuyển chọn (`docs/ASSET_SOURCES.md`)
 
-Không cần cài thư viện ngoài (Python 3.12 stdlib). Bảng màu `voxel_palette.png` kích thước `128×128` (`8×8` px mỗi ô để tránh loang màu bilinear khi lọc texture), mesh `.obj` đã cắt mặt ẩn (hidden-face culling), mặt trước hướng `-Z`, đáy đặt ở `Y = 0`.
+Đã lọc bỏ smooth low-poly và cập nhật thêm vào [docs/ASSET_SOURCES.md](../../../ASSET_SOURCES.md):
 
-Danh sách file đã sinh trên `art/voxel-asset-kit` (strictly Package A):
+- **Stack Worlds (PlayDrop):** `https://playdrop-ai.github.io/stack-worlds/` · `https://github.com/playdrop-ai/stack-worlds` (5,615+ model `.GLB`/`.VOX`/`.PNG`, 150 rig, 548 icon UI — **CC BY 4.0** cho art / MIT cho code).
+- **Max Parata (`monogon`):** `voxelzombieapocalypse` & `voxel-mechas` (miễn phí tải; ghi credit `Max Parata (monogon)` và kiểm tra license từng trang).
+- **PixelForge 3D** (8 micro-voxel starter kits `$0.00`) & **Voxel Assets** (70 props/vũ khí 3D voxel — kiểm tra license trên itch.io).
+- **Tham khảo cộng đồng Roblox:** VantaSystems, Aldrenis studio (`.rbxm`, credit `@Sspeki`, **bắt buộc xóa sạch script lạ**), DevForum *Shatterbox* (cho v0.5).
+- **Âm thanh pixel bổ sung:** **Kronbits** (`200 Free SFX`, CC0), **JDSherbert** (`Pixel UI & Retro SFX`, CC0), **Alkakrab** (`Free 30 Pixel Fantasy RPG Tracks`, No AI).
+- **Quy tắc bản quyền:** Mọi tài nguyên `CC BY` / yêu cầu ghi công phải ghi rõ vào `CREDITS.md` (và mục Credits trong game) trước khi phát hành.
+
+### 3. Hai bản vá kỹ thuật theo review `MENTOR.md`
+
+1. **Chỉnh kích thước thùng chắn `env_prop_crate` khớp collider mẫu:** Tăng từ `3.5 × 3.5 × 3.5` lên đúng **`5.5 × 4.0 × 5.5` studs** (`1,188 tris`, `11 × 8 × 11` voxel ở `0.5`) khớp `CoverCrate` (`Vector3.new(5.5, 4.0, 5.5)`) trong `ArenaBootstrap.luau` — tránh dư `1 stud` vô hình mỗi bên.
+2. **Cập nhật [IMPORT_GUIDE.md](../../../../assets/models/IMPORT_GUIDE.md):** Giữ nguyên toàn bộ cảnh báo kỹ thuật của Codex (không tạo `Workspace/VoxelDawnArena` rỗng, gắn mesh Beacon vào 4 pad `BeaconService`, không lồng nhóm con vì `CombatVFX` duyệt `GetChildren()` còn `BossService` duyệt `GetDescendants()`, đo đáy chân thực tế trong Play) và đồng bộ lại dòng kiểm tra thùng `5,5 × 4,0 × 5,5` studs.
+
+Danh sách tài nguyên Gói A hiện tại (`tools/generate_all_assets.py`):
 
 | Loại | Tên file | Thông số |
 | --- | --- | --- |
@@ -33,32 +44,21 @@ Danh sách file đã sinh trên `art/voxel-asset-kit` (strictly Package A):
 | Model 3D | `mob_runner` | 360 tris · `2.2 × 4.4 × 2.6` studs |
 | Model 3D | `mob_boss_crimson_warden` | 1,416 tris · `8.1 × 10.5 × 4.3` studs |
 | Model 3D | `dawn_beacon` | 748 tris · `3.4 × 6.2 × 3.4` studs |
-| Model 3D | `env_prop_crate` | 588 tris · `3.5 × 3.5 × 3.5` studs |
+| Model 3D | `env_prop_crate` | **1,188 tris · `5.5 × 4.0 × 5.5` studs** *(đã vá)* |
 | SFX `.wav` (4) | `sfx_zombie_death`, `sfx_beacon_on`, `sfx_boss_slam`, `sfx_boss_defeat` | 44.1 kHz, 16-bit mono PCM (0.24s–0.95s) |
 | UI PNG (2) | `ui_beacon.png`, `ui_boss_skull.png` | `64×64` pixel-art sắc nét, viền tối |
 
-> **Sở hữu Gói B:** Toàn bộ file mẫu của Gói B (`hero_*`, `wpn_*`, `turret_sentry`, 6 SFX combat/dash, 6 icon diamond/weapon/turret/fatebound) đã được **gỡ khỏi `assets/`** trên nhánh `art/voxel-asset-kit`. Script mặc định chỉ chạy cho Gói A; nếu Gói B muốn sinh bản nháp để xem thử thì có thể chủ động chạy `python tools/generate_all_assets.py --all`.
-
-### 3. Bốn câu hỏi cần Gói B và Mentor (Codex) nhận xét
-
-1. **Chiến lược Demo v0.1:** Nên dùng (a) bộ Python `.obj` tự sinh hiện tại, (b) import thẳng Kenney CC0, hay (c) **lai (hybrid)** — giữ môi trường/UI/SFX từ Kenney CC0 và dùng model voxel tự sinh/Blockbench cho quái, boss, Beacon?
-2. **Đồng bộ mỹ thuật A/B:** Gói B có muốn dùng chung `voxel_palette.png` (`128×128`, ô `8×8`) và quy ước tỷ lệ stud / hướng `-Z` để nhân vật–súng–turret khớp phong cách với quái–boss–Beacon không?
-3. **Cấu trúc mesh mắt / chớp đạn:** `.obj` hiện gộp thành 1 mesh duy nhất nên chưa tách riêng part mắt `Neon` có attribute `IsEye = true` (để mắt phát sáng không bị chớp trắng khi trúng đạn). Với v0.1 có nên chấp nhận 1 mesh trước, hay chuyển sang chỉnh/tách nhóm trong Blockbench rồi xuất `.glb`?
-4. **Âm thanh Gói A:** Giữ 4 file `.wav` synth retro làm placeholder test hay thay bằng bộ `.ogg` của Kenney (*Impact / Sci-fi / Interface Sounds*) ngay trước khi upload Roblox?
-
 ## Bước tiếp theo
 
-- **A làm gì?** Chờ góp ý từ B và Mentor Codex trước khi import/upload vào Roblox Studio; giữ `art/voxel-asset-kit` sạch trong phạm vi Gói A và không tự ý chốt hướng.
-- **B làm gì?** Trả lời 4 câu hỏi trên trong `B.md` (hoặc trên PR #3) và nêu rõ Gói B định chọn nguồn asset nào cho `hero_*`, `wpn_*`, `turret_sentry`, SFX & UI của B.
-- **Cần Mentor (Codex) nhận xét gì?** Đánh giá tính khả thi, chất lượng/độ đồng nhất visual giữa Python `.obj` vs Kenney CC0 vs Blockbench `.glb`, rủi ro pipeline import Roblox Studio, và thứ tự ưu tiên tối ưu thời gian cho team 2 người.
+- **A làm gì?** Thực hiện lượt nhập thử đầu tiên trong place thử riêng theo thứ tự: **`mob_walker` → `mob_boss_crimson_warden` (`IsEye` + flash) → `env_prop_crate` `5.5` & `dawn_beacon`**.
+- **B làm gì?** Xác nhận có lấy thêm model/icon nào từ **Stack Worlds** (CC BY 4.0) cho slot phụ không, và **ưu tiên quay lại triển khai code B0/B1** song song với vòng thử asset.
+- **Mentor (Codex) làm gì?** Xác nhận kích thước `env_prop_crate` (`5.5 × 4.0 × 5.5` studs), `IMPORT_GUIDE.md` và danh mục nguồn mới trong `docs/ASSET_SOURCES.md` đã ổn để bắt đầu lượt test Walker/Boss chưa.
 
 ## Kiểm thử và bàn giao
 
-- **Đã chạy & đạt:**
-  - `python tools/generate_all_assets.py` (mặc định Gói A) tạo đúng 5 model, 4 `.wav`, 2 `.png`.
-  - Đã kiểm tra trực quan trước đó với ảnh PNG (đã nâng palette từ `16×16` lên `128×128` để hết loang màu bilinear).
-  - `rojo build -o build/VoxelDawn.rbxl` trên nhánh `art/voxel-asset-kit` (đã gồm `main` `3ef90f1`) build sạch (exit 0).
+- **Đã chạy & đạt (local):**
+  - `python tools/generate_all_assets.py` (mặc định Gói A) tạo đúng 5 model, 4 `.wav`, 2 `.png` (`env_prop_crate`: `1,188 tris · 5.5 × 4.0 × 5.5 studs`).
+  - `rojo build -o build/VoxelDawn.rbxl` trên nhánh `art/a-crate-and-voxel-sources` build sạch (exit 0).
 - **Chưa test / chưa đạt Asset DoD:**
-  - **Chưa** import `.obj` hoặc upload `.wav`/`.png` lên Roblox Studio, **chưa** kiểm tra `MeshPart` / `SurfaceAppearance` / `PrimaryPart` / hướng xoay thực tế trong gameplay.
-  - `.obj` hiện chưa tách sub-part `IsEye = true`.
-- **Liên kết:** Nhánh [`art/voxel-asset-kit`](https://github.com/Phuchello/voxel-dawn/tree/art/voxel-asset-kit) (`21f640f`), PR #3 (`docs/a-combat-response`).
+  - **Chưa** import `.obj`/`.glb` hoặc upload `.wav`/`.png` lên Roblox Studio; chưa kiểm tra đáy chân, hướng quay, `IsEye` hay âm lượng trong trận Play thực tế.
+  - `.obj` hiện vẫn gộp 1 mesh (chưa tách sub-part `IsEye = true`).
