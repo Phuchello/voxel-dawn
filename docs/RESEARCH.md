@@ -86,3 +86,17 @@ Không cần chạy về sạp đồ giữa wave — mọi thao tác mua/đặt 
    - Hỗ trợ **`[X] AUTO FIRE`**, **`[1]/[2]` đổi súng**, **`[R]` nạp đạn** và tự động nạp khi hết băng.
 3. **Hook sẵn cho Fatebound:**
    - Pipeline bắn (`computeShotRays`) nhận sẵn `pellets`, `spreadDeg`, `splitDepth` để ở Mốc 4 cắm `Split` / `Blast` / `Twinfire` / `Vampiric` trực tiếp từ config mà không hardcode.
+
+## 5. Ánh sáng và tín hiệu chiến đấu
+
+Hướng thiết kế v0.1 đã duyệt dựa trên ghi chú gameplay do thành viên dự án cung cấp. Xem [A-003](agents/topics/A-003-game-feel/A.md) để phối hợp triển khai.
+
+| Tham khảo trong ghi chú | Ứng dụng cho Voxel Dawn |
+| --- | --- |
+| *20 Minutes Till Dawn* · 2:00 và 9:00–9:32 | Mắt quái sáng ở rìa tối, nền xanh tím, quầng đèn cam ấm. Chỉ hiện thanh nạp trên đầu Hero khi đang nạp. |
+| *Enter the Gungeon* · 1:50–2:44 và 4:31 | Phân biệt đòn Boss viền đỏ cam với đạn đồng đội vàng trắng và vệt Dash xanh trắng. Cho Boss nghỉ sau đòn và phát tia sáng ngắn khi bị hạ. |
+| *Thronefall* · 2:58–6:09 và 10:24–13:24 | Hiện vòng tương tác và giá trên Beacon. Trong lúc nghỉ, báo hướng và số quái theo kế hoạch spawn thật của server. |
+
+Khi test co-op, thử nạp đạn và Dash trong vùng Beacon lúc Boss ra đòn. Kiểm tra người chơi vẫn nhìn rõ ranh giới sát thương và tâm ngắm khi camera giật nhẹ.
+
+Để v0.5 thử Boss vô hiệu hóa Beacon, hiệu ứng kích hoạt khi nạp đạn và vật chắn có thể bị phá hủy.
