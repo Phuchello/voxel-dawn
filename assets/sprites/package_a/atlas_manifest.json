@@ -1,11 +1,13 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "package": "A",
   "sourceRepo": "https://github.com/open-duelyst/duelyst",
   "sourceLicense": "CC0-1.0",
   "resampleMode": "Pixelated",
   "gutterPx": 1,
   "targetTexelDensityPxPerStud": 12,
+  "referenceHeroHeightPx": 48,
+  "arenaBackgroundHex": "#1C2130",
   "atlases": {
     "atlas_boss_crimson_warden_combat.png": {
       "size": [
@@ -55,7 +57,11 @@
       "frameCount": 46,
       "emptyFrames": [
         "blood_burst_big_14"
-      ]
+      ],
+      "intentionalEmptyFrames": [
+        "blood_burst_big_14"
+      ],
+      "emptyFrameNote": "Frame 14 is an intentional transparent fade-out frame from the original Duelyst fx_bloodbig sheet."
     }
   },
   "entities": {
@@ -80,9 +86,29 @@
         124
       ],
       "nativeBodyHeightPx": 69,
-      "recommendedDisplayScale": 1.85,
-      "recommendedWorldHeightStuds": 10.64,
-      "note": "In-game scale ~1.85-2.0x over native 12 px/stud keeps Boss ~2.0-2.2x taller than Walker/Hero per A-007.",
+      "targetDisplayHeightPx": 106,
+      "recommendedDisplayScale": 1.53,
+      "recommendedWorldHeightStuds": 8.8,
+      "runContrastPctAt2to1OnArenaBg": 38.7,
+      "studioComparisonScales": {
+        "default": {
+          "scale": 1.53,
+          "displayHeightPx": 105.57,
+          "worldHeightStuds": 8.8,
+          "vsHero48": 2.2,
+          "vsWalker48Scaled": 2.2,
+          "vsWalker57Raw": 1.85
+        },
+        "imposingTest": {
+          "scale": 1.85,
+          "displayHeightPx": 127.65,
+          "worldHeightStuds": 10.64,
+          "vsHero48": 2.66,
+          "vsWalker48Scaled": 2.66,
+          "vsWalker57Raw": 2.24
+        }
+      },
+      "note": "Default 1.53x = 105.57px (8.80 studs, 2.20x Hero 48px / 1.85x raw Walker 57px). Test 1.85x (127.65px / 10.64 studs) in Studio to compare intimidation vs player occlusion & mixel jitter.",
       "clips": {
         "idle": {
           "atlas": "atlas_boss_crimson_warden_states.png",
@@ -285,6 +311,84 @@
           "fps": 16,
           "loop": false,
           "flipXAllowed": true,
+          "totalDurationSecAtBaseFps": 2.44,
+          "markers": {
+            "windupRange": [
+              0,
+              17
+            ],
+            "cleaveImpactFrame": 19,
+            "pillarChargeRange": [
+              21,
+              26
+            ],
+            "pillarImpactFrame": 27,
+            "pillarActiveRange": [
+              27,
+              36
+            ],
+            "reduceFlashesSafePillarFrames": [
+              29,
+              32,
+              35,
+              36
+            ],
+            "recoveryRange": [
+              37,
+              38
+            ]
+          },
+          "combatSubClips": {
+            "crimsonSlam": {
+              "windupFrames": [
+                0,
+                17
+              ],
+              "impactFrame": 19,
+              "followThroughFrames": [
+                20,
+                38
+              ],
+              "phase1TelegraphSec": 1.1,
+              "phase1WindupFps": 16.36,
+              "phase2TelegraphSec": 0.9,
+              "phase2WindupFps": 20.0,
+              "recoverySec": 0.8
+            },
+            "bloodCharge": {
+              "windupFrames": [
+                0,
+                8
+              ],
+              "dashArcFrames": [
+                9,
+                10
+              ],
+              "endCleaveFrame": 19,
+              "phase1TelegraphSec": 0.9,
+              "phase2TelegraphSec": 0.75,
+              "dashSec": 0.42
+            },
+            "bloodRainCast": {
+              "castFrames": [
+                6,
+                15
+              ],
+              "phase1TelegraphSec": 1.05,
+              "phase2TelegraphSec": 0.9,
+              "staggerSec": 0.18
+            },
+            "introPillarDrop": {
+              "frames": [
+                27,
+                36
+              ],
+              "windowSec": [
+                0.4,
+                0.9
+              ]
+            }
+          },
           "frames": [
             {
               "offset": [
@@ -879,7 +983,10 @@
         64
       ],
       "nativeBodyHeightPx": 57,
-      "recommendedWorldHeightStuds": 4.75,
+      "targetDisplayHeightPx": 48,
+      "recommendedDisplayScale": 0.84,
+      "recommendedWorldHeightStuds": 3.99,
+      "runContrastPctAt2to1OnArenaBg": 55.9,
       "clips": {
         "idle": {
           "atlas": "atlas_walker_nightfiend.png",
@@ -1575,6 +1682,8 @@
     },
     "mob_runner": {
       "sourceSheet": "units_f4_crawler",
+      "recolored": true,
+      "recolorNote": "HSV shift dark purple -> high-contrast crimson-coral (preserves V<0.14 outlines); run-clip >=2:1 contrast on #1C2130 raised 10.8% -> 73.8%",
       "sourceSize": [
         80,
         80
@@ -1594,7 +1703,10 @@
         35
       ],
       "nativeBodyHeightPx": 32,
-      "recommendedWorldHeightStuds": 2.67,
+      "targetDisplayHeightPx": 42,
+      "recommendedDisplayScale": 1.31,
+      "recommendedWorldHeightStuds": 3.49,
+      "runContrastPctAt2to1OnArenaBg": 73.8,
       "clips": {
         "idle": {
           "atlas": "atlas_runner_crawler.png",
@@ -2049,6 +2161,8 @@
         65
       ],
       "nativeBodyHeightPx": 50,
+      "targetDisplayHeightPx": 50,
+      "recommendedDisplayScale": 1.0,
       "recommendedWorldHeightStuds": 4.17,
       "clips": {
         "idle": {
@@ -2765,6 +2879,10 @@
             42,
             48
           ],
+          "intentionalEmptyFrames": [
+            "blood_burst_big_14"
+          ],
+          "emptyFrameNote": "Frame 14 is an intentional transparent fade-out frame from the original Duelyst fx_bloodbig sheet.",
           "frames": [
             {
               "offset": [

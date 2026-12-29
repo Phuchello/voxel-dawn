@@ -44,11 +44,11 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ### ✅ Đã tải & đóng gói sẵn cho Gói A (`CC0-1.0` Public Domain)
 - **[Duelyst Open-Source Art — Counterplay Games](https://github.com/open-duelyst/duelyst)** (**CC0-1.0**, đã xác minh qua GitHub API) — sprite vẽ tay AAA kèm smear arc & VFX sắc nét:
-  - `mob_boss_crimson_warden` ← `units_boss_chaosknight` (`atlas_boss_crimson_warden_combat.png` + `atlas_boss_crimson_warden_states.png`, 73 frames)
-  - `mob_walker` ← `units_f4_nightfiend` (đã chuyển tông xanh zombie HSV, `atlas_walker_nightfiend.png`, 65 frames)
-  - `mob_runner` ← `units_f4_crawler` (`atlas_runner_crawler.png`, 39 frames)
-  - `dawn_beacon` ← `units_f3_obelyskgoldenflame` (`atlas_dawn_beacon_obelysk.png`, 46 frames)
-  - VFX Gói A ← `fx_impactred`, `fx_blood_explosion`, `fx_fireslash` (`atlas_vfx_package_a.png`, 46 frames)
+  - `mob_boss_crimson_warden` ← `units_boss_chaosknight` (`atlas_boss_crimson_warden_combat.png` + `atlas_boss_crimson_warden_states.png`, 73 frames; mặc định `1.53×` = `8.80` studs, kèm mốc thử `1.85×` trong Studio; marker `cleaveImpactFrame: 19`, `pillarImpactFrame: 27`)
+  - `mob_walker` ← `units_f4_nightfiend` (chuyển tông xanh zombie HSV, `atlas_walker_nightfiend.png`, 65 frames; mục tiêu `48 px @ 0.84×`)
+  - `mob_runner` ← `units_f4_crawler` (chuyển tông crimson-coral tương phản cao, giữ viền tối 1px, nâng tỷ lệ `>=2:1` trên `#1C2130` từ `10.8%` → `73.8%`, `atlas_runner_crawler.png`, 39 frames; mục tiêu `42 px @ 1.31×`)
+  - `dawn_beacon` ← `units_f3_obelyskgoldenflame` (`atlas_dawn_beacon_obelysk.png`, 46 frames; `1.00×`)
+  - VFX Gói A ← `fx_impactred`, `fx_blood_explosion`, `fx_fireslash` (`atlas_vfx_package_a.png`, 46 frames; `blood_burst_big_14` là frame tan biến trong suốt chủ đích từ sheet gốc)
   - Đã xuất kèm [`assets/sprites/package_a/atlas_manifest.json`](../assets/sprites/package_a/atlas_manifest.json) và bảng xem trước [`docs/assets/preview_duelyst_package_a.png`](assets/preview_duelyst_package_a.png).
 
 ### Boss & Hiệp sĩ Dark Fantasy (nguồn bổ sung)
