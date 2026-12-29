@@ -26,7 +26,7 @@ Tài liệu tổng hợp nghiên cứu trực tiếp từ **video gameplay thự
 flowchart LR
     PZA["Pixel Zombie Arena<br/>(Wave, Diamonds, BUY [C][V][Z],<br/>SKILLS [Q][E][R], COMBO, Skip +20%)"]
     SKP["Soul Knight Prequel<br/>(Hybrid Class, Fatebound,<br/>Telegraph đỏ, Boss Cards)"]
-    SIG["Bản sắc Voxel Dawn<br/>(Dawn Beacons, Blood Moon Mutators,<br/>Server 3D + Mỹ thuật 2.5D Pixel ở A-006)"]
+    SIG["Bản sắc Voxel Dawn<br/>(Dawn Beacons, Blood Moon Mutators,<br/>Mô phỏng 3D + thử nghiệm pixel A-006)"]
 
     PZA --> LOOP["Top-Down 2.5D Co-op Survival ARPG<br/>(Sinh tồn & giành lại ánh sáng)"]
     SKP --> LOOP
@@ -40,7 +40,7 @@ flowchart LR
 ![Pixel Zombie Arena — Top-Down 2.5D HUD, Auto Turret, Wrecker Boss và Hit Flash](research/images/ref_pza_gameplay.png)
 *Khung hình tham chiếu: `Ricoko Tutorial & Showcase` — [Pixel Zombie Arena Roblox Best Way to Get high Wave and Money Faster For Beginners!](https://www.youtube.com/watch?v=4cRefxalxIk) tại **`2:09`**.*
 
-- **Học gì:** **Nhân vật & zombie dạng sprite pixel có viền đen, thấy rõ mặt** trên sân công nghiệp nhiều chi tiết; góc nhìn từ trên xuống hơi nghiêng bao quát sân; HUD mua nhanh `[C][V][Z]` bên trái và đặt trụ `[Q][E][R]` + `[Shift] DASH` bên phải; thanh Wave + nút vàng **`Skipping (+20% Diamonds)`** + thanh máu Boss `Wrecker` ở giữa trên; chớp trắng ngắn khi zombie trúng đạn; số damage viền đen + **`COMBO x27`**.
+- **Học gì:** **Nhân vật & zombie dạng sprite pixel có viền đen, thấy rõ mặt** trên sân công nghiệp nhiều chi tiết; góc nhìn từ trên xuống hơi nghiêng bao quát sân; HUD mua nhanh `[C][V][Z]` bên trái và đặt trụ `[Q][E][R]` + `[Shift] DASH` bên phải; thanh Wave, nút vàng `Waiting 1/2`, biểu tượng kim cương `+20%` và thanh máu Boss `Wrecker` ở giữa phía trên; chớp trắng ngắn khi zombie trúng đạn; số damage viền đen + **`COMBO x27`**.
 - **Không lấy gì:** Ảnh PZA không yêu cầu dựng nhân vật bằng voxel 3D — ngược lại cho thấy độ dễ đọc rất cao của sprite pixel viền đen trên sân 2.5D (rất hợp hướng thử nghiệm [`A-006`](agents/topics/A-006-pixel-view/A.md)). Trong Demo v0.1 không dàn hàng chục Tesla Coil dày đặc gây rối màn hình.
 
 **Nguồn video đã soi trực tiếp:**
@@ -89,7 +89,7 @@ Không cần chạy về sạp đồ giữa wave — mọi thao tác mua/đặt 
 - *RANGER CLASS BUILD GUIDE // SOUL KNIGHT PREQUEL* — `Kosh` (`https://www.youtube.com/watch?v=Cz-HsKswJjQ`)
 
 ### 2.1. Góc nhìn & Phản hồi chiến đấu
-- **Góc nhìn:** Cũng là **Top-Down / 2.5D Overhead** — trùng khớp hoàn toàn với *Pixel Zombie Arena*.
+- **Góc nhìn:** Cả hai game đều nhìn từ trên xuống. Khung hình tĩnh không đủ để kết luận góc nghiêng, FOV hay cách dựng hình giống nhau.
 - **Số damage:** Chữ pixel viền đen đậm; đòn **chí mạng có icon ngọn lửa đỏ** bên trái số; hồi máu hiện chữ đỏ `+HP`; tiêu diệt hiện `EXP` xanh dương & vàng `+Gold`.
 - **Cảnh báo đòn Boss (Telegraphing):** Rất rõ ràng trên mặt đất bằng **vòng tròn đỏ bán trong suốt** và **vạch laser đỏ cảnh báo** trước khi sát thương nổ ra — phối hợp cực hợp với nút `[Shift] DASH`.
 - **Đồ rớt trên sân:** Sprite trang bị kèm **cột ánh sáng theo độ hiếm** (xanh lá, xanh dương, vàng…), sao lấp lánh và bảng tên đồ nổi trên mặt đất.
@@ -148,7 +148,7 @@ Hướng thiết kế v0.1 đã duyệt dựa trên quan sát gameplay thực t�
 *Khung hình tham chiếu: `Levas` — Enter the Gungeon - All Bosses & Endings (màn đấu Boss *Gatling Gull*).*
 
 - **Quan sát từ ảnh tĩnh:** Nền phòng tối tách rõ ánh sáng nến ấm, silhouette Boss nổi bật giữa phòng, chớp lửa nòng rõ, thanh máu Boss đặt tách biệt phía dưới.
-- **Quyết định thiết kế riêng của *Voxel Dawn* *(không suy ra từ ảnh tĩnh)*:** Giữ tông đỏ–cam độc quyền cho đòn Boss vs đạn đồng đội vàng–trắng vs Dash xanh–trắng; thêm **khoảng nghỉ ngắn (`0.8s` recovery)** sau đòn lớn để người chơi kịp xả đạn phản công; phát hiệu ứng vỡ sáng ngắn khi hạ Boss.
+- **Quyết định thiết kế riêng của *Voxel Dawn* *(không suy ra từ ảnh tĩnh)*:** Giữ tông đỏ–cam độc quyền cho đòn Boss vs đạn đồng đội vàng–trắng vs Dash xanh–trắng; thêm **khoảng nghỉ ngắn (`0.8s` recovery)** sau `Crimson Slam` và `Blood Charge` để người chơi kịp xả đạn phản công; phát hiệu ứng vỡ sáng ngắn khi hạ Boss.
 - **Không lấy gì:** Không giữ mật độ đạn bullet-hell dày đặc che khuất vòng cảnh báo `Slam`/`Charge`/`Rain`.
 
 ### 5.3. *Thronefall* — Dấu báo hướng quái & vòng tương tác giá tiền
@@ -156,7 +156,7 @@ Hướng thiết kế v0.1 đã duyệt dựa trên quan sát gameplay thực t�
 ![Thronefall — Dấu báo hướng quái ở mép phải bản đồ, vòng tròn giá nâng cấp trên công trình và tooltip nâng cấp](research/images/ref_thronefall_telegraph.png)
 *Khung hình tham chiếu: `MasakoTeam` — [Thronefall Walkthrough & Gameplay Part 1 - Tutorial | No Commentary](https://www.youtube.com/watch?v=MmLX8CSzKYs) tại **`4:29`**.*
 
-- **Học gì:** Trước khi wave bắt đầu, dùng **biểu tượng đỏ ở mép phải bản đồ báo hướng quái sắp tới** *(con số bên trong biểu tượng khá nhỏ trên ảnh tĩnh)*; tại công trình/Beacon, hiện **vòng tròn giá (`OOOO`) ngay trên công trình** và tooltip gọn giúp người chơi ra quyết định nhanh không cần mở menu.
+- **Học gì:** Trước khi wave bắt đầu, dùng **biểu tượng đỏ ở mép phải bản đồ báo hướng quái sắp tới** *(con số bên trong biểu tượng khá nhỏ trên ảnh tĩnh)*; tại công trình/Beacon, hiện **các vòng tròn biểu thị chi phí nâng cấp** và tooltip gọn giúp người chơi ra quyết định nhanh không cần mở menu.
 - **Không lấy gì:** Không lấy phong cách low-poly phẳng mịn — giữ mỹ thuật pixel đồng bộ của *Voxel Dawn*.
 
 | Game tham khảo | Ứng dụng trực tiếp vào *Voxel Dawn* |
