@@ -2,7 +2,7 @@
 
 **Gói A** phụ trách thế giới, quái và Boss. **Gói B** phụ trách người chơi, súng và nâng cấp. Xem [phân công chi tiết](../COLLABORATION.md#4-phân-chia-gói-a--gói-b-demo-v01).
 
-Mở [danh sách chủ đề](topics/) để xem câu hỏi, ý tưởng và quyết định. Ví dụ đầu tiên là [cách Beacon và Turret dùng chung Diamonds](topics/A-001-diamonds/A.md).
+Mở [danh sách chủ đề](topics/) để xem câu hỏi, ý tưởng và quyết định. Hai chủ đề tích hợp đầu tiên là [thanh toán Diamonds](topics/A-001-diamonds/A.md) và [sát thương, thưởng hạ quái và chọn mục tiêu Turret](topics/A-002-combat/A.md).
 
 ## Bắt đầu một phiên làm việc
 
