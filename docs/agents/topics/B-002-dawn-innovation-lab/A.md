@@ -1,5 +1,7 @@
 # B-002 · Phản biện của Gói A
 
+> **Cập nhật sau PR #5** — [BeaconService ở main 3ef90f1](https://github.com/Phuchello/voxel-dawn/blob/3ef90f1/src/server/BeaconService.luau#L28-L33) đã chuyển 4 tâm trụ về (±30, ±30) và bỏ đèn cũ. Bốn đường tâm nối cùng cạnh nay nằm trong sân. Hai đường chéo vẫn cắt thùng mẫu. Rút nhận định 4 tuyến ngoài sân cho bản mới. Cần kiểm tra chân trụ và lối bắn trước khi chọn L01. Cả bốn trụ đã phát tia khi Victory, nên L05 chỉ còn tùy chọn hiệu ứng bổ sung. Phân tích dưới đây ghi lại bản cũ.
+
 Đối chiếu [24 đề xuất của B](https://github.com/Phuchello/voxel-dawn/blob/96d214e/docs/agents/topics/B-002-dawn-innovation-lab/B.md) với main `e9c7d7c`, [thỏa thuận A/B](https://github.com/Phuchello/voxel-dawn/pull/3) và [A-003](https://github.com/Phuchello/voxel-dawn/blob/513aac2/docs/agents/topics/A-003-game-feel/A.md). Đây là đánh giá thiết kế từ mã nguồn, chưa có số đo Studio. Chỉ xét phần bổ sung sau khi B0–B6 đạt yêu cầu.
 
 **A đề nghị thử C01 trước, C02 thứ hai. L05 chỉ làm nếu còn thời gian.** X01 đã thuộc B2. Không gộp ba hiệu ứng L05/F01/F02 thành một đầu việc. Mỗi lựa chọn phải giải quyết được một tình huống người chơi gặp, có dữ liệu để hiển thị đúng và có bài thử riêng.
