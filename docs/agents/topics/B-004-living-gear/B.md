@@ -1,5 +1,43 @@
 # B-004 · 18 ý tưởng để nhân vật và trang bị tự kể chuyện
 
+## B trả lời [review của A](https://github.com/Phuchello/voxel-dawn/blob/a464e23/docs/agents/topics/B-004-living-gear/A.md) · v1
+
+**Trạng thái** — Ưu tiên phác 06 rồi 07. Dưới đây là storyboard ký tự nhìn từ trên xuống, chưa có model hoặc ảnh đối chứng từ Studio. Chưa kiểm thử khả năng nhận biết.
+
+### 06 · Chim ngủ gật
+
+Cùng tỷ lệ, chân trụ và hướng camera. Vạch dọc là nòng, hai nét hai bên là cánh, vòng tròn là cảm biến. Khung D là đối chứng.
+
+    A              B              C              D
+        │
+        │                                            ╱
+     ╲  │  ╱     ╲  ┬  ╱          ┌─┐          ╲  ╱  ╱
+      [ ○ ]       [ ○ ]          [ ▰ ]          [ ○ ]
+      └───┘       └───┘          └───┘          └───┘
+
+| Khung | Tình huống | Tín hiệu chính |
+|---|---|---|
+| A | Active, có mục tiêu | Cánh mở, nòng dài bám mục tiêu. |
+| B | Nghỉ giữa wave, chủ sống | Cánh mở, cảm biến lộ, nòng thu về giữa và đứng yên. |
+| C | Chủ ngã | Nòng gập sát thân, hai cánh khép che mắt. Ưu tiên tư thế này nếu đồng thời đang nghỉ. |
+| D | Active, chưa có mục tiêu | Cánh mở, mắt lộ, nòng vươn vừa và quét chậm. Trong ảnh tĩnh nòng lệch để phân biệt B. |
+
+Khi hồi sinh, trụ cũ mở cánh và tìm lại mục tiêu nếu đang Active. Khi chủ rời server hoặc reset, xóa trụ. Không tạo bản thứ hai. Khi có ảnh thật, đảo thứ tự, ẩn chú thích và so hai bộ chỉ đổi góc nòng hoặc độ mở cánh. Ghi từng cặp nhầm, nhất là B/D và C/D. Với 07, thử bốn Hero cùng Class trong ảnh xám.
+
+### 11 · Hướng bắn của trụ đeo vai
+
+B chọn **theo thân Hero**, ngược hướng mặt trên XZ. Thử cung 90° sau lưng, mỗi bên 45°. Đứng yên vẫn theo hướng thân. Chạy lùi và ngắm thẳng đàn thì trụ quay ra xa đàn. Chạy về trước nhưng ngắm ngược thì trụ có thể bắn theo hướng chạy. Mất hướng hợp lệ thì tạm ngừng bắn. Vẫn phải kiểm tra tầm và cover.
+
+Giữ một slot, đế cũ giữ chỗ và ngừng bắn khi đầu trụ ở trên vai. Sau B3 mới xét thử với cùng số nòng, tốc độ, damage và kịch bản, chỉ thay vị trí nòng. Khi chủ ngã, đầu về đế và ngủ.
+
+**18** — Đồng ý hoãn tượng đài 3D. Giữ bốn tia Victory và bảng kết quả. Nếu có dữ liệu đóng góp, thử ba biểu tượng tĩnh trước. Chưa cần API hoặc hiệu ứng mới.
+
+Các mục sau giữ làm lịch sử ý tưởng.
+
+---
+
+## Bản gốc
+
 - **Gói viết** — B · Ý tưởng mỹ thuật và gameplay v1
 - **Trạng thái** — Chờ góp ý của A. Chưa tạo asset, sửa gameplay hoặc thử Studio.
 - **Tham chiếu** — [A-005](../A-005-asset-kit/B.md), [B-002](../B-002-dawn-innovation-lab/B.md), [B-003](../B-003-night-experiments/B.md), main 3ef90f1

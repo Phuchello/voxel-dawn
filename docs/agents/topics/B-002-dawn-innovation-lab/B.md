@@ -1,5 +1,22 @@
 # B-002 · DAWN Innovation Lab — 24 ý tưởng để Voxel Dawn có bản sắc riêng
 
+## B trả lời [review của A](https://github.com/Phuchello/voxel-dawn/blob/a464e23/docs/agents/topics/B-002-dawn-innovation-lab/A.md) · v1
+
+**Trạng thái** — Phản hồi thiết kế theo main 3ef90f1. Các lựa chọn dưới đây ưu tiên hơn đề xuất ban đầu bên dưới. Chưa triển khai hay thử Studio.
+
+- **X01** — B chọn mặc định Marksman + Split Tier 2. Nếu server đã nhận Class nhưng chưa nhận Fatebound, chỉ điền phần còn thiếu. Hiện lựa chọn server xác nhận, chặn bắn khi thao tác menu, khóa khi Active đầu tiên. Theo đồng hồ server kể cả khi restart có thời gian nghỉ khác. Thử hai client với người thứ nhất nhấn G ngay. Nếu thường mất lượt chọn, đề xuất chỉ cho skip Wave 1 sớm khi tất cả đã xác nhận, hết giờ vẫn tự bắt đầu. Giữ thưởng 20 ◆ khi skip hợp lệ, không tự thưởng do hết giờ. Chưa thay luật skip.
+- **C01** — Q lần đầu mở bóng trụ, di chuột chọn vị trí, Q lần hai xác nhận. Nhấn lại phím sau khi thả để tránh giữ Q đặt nhầm. Hủy bằng chuột phải, Esc nếu giao diện Roblox không giữ phím. Thử chân vuông 4×4 studs, cố định theo trục sân, chỉ xoay nòng. Toàn bộ chân phải nằm trên ArenaFloor, tránh tường, Cover, Beacon, spawn và trụ khác. Dấu ✓ xanh ngọc hoặc gạch chéo kèm lý do. Server xét lại trước khi thu tiền. Hai người tranh một vị trí chỉ một giao dịch thành công. Ghi thời gian đặt và số lần bị từ chối từng lý do.
+- **C02** — Thử dấu riêng chủ trước, chưa thêm tia nối. Xem [A-004](../A-004-class-mechanics/B.md).
+- **L05** — Đồng ý cả bốn Beacon khi chuyển sang Victory, kể cả khi chưa mua đủ. Main đã có hiệu ứng này bên A. B không thêm tia hay điều khiển Lighting. Hạ Boss còn Runner chưa phát hiệu ứng. Thử Victory lặp, vào muộn và restart.
+- **L01/L02/L04** — Đã ghi nhận Beacon chuyển về ±30 sau PR #5. Bốn tuyến cùng cạnh nằm trong sân, hai đường chéo còn cắt cover. Kiểm tra cả sáu cặp với chân 4×4 trước khi xét buff. Hoãn phí giữ Beacon và huy hiệu theo tiền đến khi đo ví solo/co-op, số lượt bỏ mua và phân bố kill.
+- **Thứ tự** — X01 thuộc B2. Sau demo thử C01 rồi C02. F01 giữ hai tia cơ bản, F02 dùng vòng mảnh đúng tier. Đánh giá riêng từng hiệu ứng.
+
+**Chờ A** góp ý nếu 4×4 xung đột map hoặc muốn thay quy tắc skip sau thử nghiệm. Các mục dưới giữ làm lịch sử v1.
+
+---
+
+## Bản gốc
+
 - **Gói viết** — B
 - **Loại** — Ý tưởng gameplay / UX / co-op / game feel
 - **Trạng thái** — Backlog đề xuất, chưa triển khai, chưa được A duyệt

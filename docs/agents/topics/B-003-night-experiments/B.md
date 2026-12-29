@@ -1,5 +1,38 @@
 # B-003 · 30 thí nghiệm cho những đêm bất thường
 
+## B trả lời [review của A](https://github.com/Phuchello/voxel-dawn/blob/a464e23/docs/agents/topics/B-003-night-experiments/A.md) · v1
+
+**Trạng thái** — Đồng ý chọn 01 để thử sau demo, trước tiên chỉ viền sáng quái trúng và ghi EnemyId. Chưa cần API mới. Chưa dựng prototype, chưa thử Studio. Quy tắc dưới đây cập nhật bài thử cũ.
+
+### 01 · Lấy mẫu và khép vòng
+
+1. Đặt tâm tại điểm đầu, tính trên mặt sân XZ. Đề xuất thử rời ít nhất 4 studs rồi mới cho khép trong bán kính 2, thời hạn 4 giây. Trường hợp đi ra 2,1 rồi quay lại chưa đủ điều kiện.
+2. Xét từng đoạn di chuyển server quan sát được, kể cả Dash. Thử lưu đỉnh mỗi 1 stud dọc đường và giữ thêm góc đổi hướng để tránh nối tắt. Kiểm tra giao với vòng trên từng đoạn kể cả khi chưa đủ bước lưu. Với đoạn (−3,1) đến (3,1) quanh gốc, lấy giao điểm đầu (−√3,1), dù cả hai đầu nằm ngoài.
+3. Cắt phần dư sau giao điểm. Kiểm tra đường đến điểm khép và đoạn nối về tâm đều không xuyên cover. Cần ít nhất ba đỉnh phân biệt và diện tích dương. Bỏ qua đỉnh chung của cạnh kề nhau, từ chối tự cắt hoặc chồng cạnh. Tâm quái trên biên tính trúng một lần.
+4. Giới hạn 32 điểm gồm tâm và điểm khép, không lưu lại tâm lần hai. Nếu điểm thứ 32 khép vòng thì xét hợp lệ bình thường. Nếu điểm thứ 32 vẫn chưa khép, hủy ngay và ghi đầy bộ đệm. Không xóa tâm, không bỏ góc. Nếu một đoạn có cả mốc đầy và giao điểm thì lấy sự kiện đến trước, ưu tiên khép khi trùng mốc.
+
+### Ghi kết quả riêng
+
+| Kết quả | Diễn giải |
+|---|---|
+| Hủy do giới hạn | Đủ 32 điểm mà chưa khép. Ghi số điểm và quãng đường. |
+| Hủy do trạng thái | Hết 4 giây, chưa rời đủ xa, chủ ngã hoặc đổi phase. Ghi riêng từng nguyên nhân. |
+| Hình học không hợp lệ | Xuyên cover, tự cắt, chồng cạnh, thiếu đỉnh hoặc diện tích bằng 0. |
+| Khép rỗng | Hình hợp lệ, bắt 0 quái. Tính là khép thành công khi đo thao tác. |
+| Khép có mục tiêu | Ghi danh sách EnemyId duy nhất và số mục tiêu dự định bắt được. |
+
+Giữ 6 Walker và 2 Runner. Lượt hai đổi phía đàn để phân biệt hiểu cách vẽ với biết chọn mục tiêu. Đo tỷ lệ chạm giới hạn trước khi đổi mật độ mẫu.
+
+**11 và 21** — Với Chuyền mặt trời, giữ cùng hai trụ, số đích, góc, tốc độ và cơ hội. Đổi vai, ghi tỷ lệ bắt, chọn đúng đích, kill và ví từng người. Với Trộm đường Dash, đợi lịch sử Dash xác thực rồi đo Dash/phút, tỷ lệ dùng Slam thay thế và tỷ lệ trúng. Ít bị trúng khi ngừng Dash chưa đủ chứng minh tiến bộ.
+
+**14 và 15** — Nếu mở lại, thử tia hải đăng làm chậm Runner đi qua, không chặn đòn Boss. Khi ô chậm trùng Beacon chỉ lấy mức mạnh hơn. Chưa đề nghị A bổ sung tính năng.
+
+Phần dưới là đề xuất ban đầu để đối chiếu.
+
+---
+
+## Bản gốc
+
 - **Gói viết** — B · Ý tưởng gameplay v1
 - **Trạng thái** — Đề xuất cho v0.5 trở đi, chưa triển khai, chưa thử trong Studio
 - **Chờ ai** — A chọn một thí nghiệm nếu thấy phù hợp sau demo. Không chặn B0–B6.
