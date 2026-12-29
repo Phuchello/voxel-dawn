@@ -40,9 +40,18 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ## 2. Nguồn 2D Pixel Art Sprite Sheets & VFX vẽ tay (Hướng 1 — ưu tiên cho `A-006`/`A-007`)
 
-> **Quy trình sử dụng:** Tải PNG gốc về [`assets/raw/`](../assets/raw/README.md) → kiểm tra kỹ mục license trên trang tải (ưu tiên **CC0** hoặc gói cho phép sửa màu / thương mại; **tránh `CC BY-ND`**) → ghi credit vào [`CREDITS.md`](../CREDITS.md) → chạy `python tools/pack_pixel_sprites.py` để đổi bảng màu Blood Moon/Dawn, căn chân, chèn gutter `1px` và xuất manifest cho Roblox Studio.
+> **Quy trình sử dụng:** Tải PNG gốc về [`assets/raw/`](../assets/raw/README.md) → kiểm tra kỹ mục license trên trang tải (ưu tiên **CC0** hoặc gói cho phép sửa màu / thương mại; **tránh `CC BY-ND`**) → ghi credit vào [`CREDITS.md`](../CREDITS.md) → chạy `python tools/pack_pixel_sprites.py` (hoặc `tools/unpack_duelyst_cc0.py` cho bộ `.plist` của Duelyst) để đổi bảng màu Blood Moon/Dawn, căn chân, chèn gutter `1px` và xuất manifest cho Roblox Studio.
 
-### Boss & Hiệp sĩ Dark Fantasy
+### ✅ Đã tải & đóng gói sẵn cho Gói A (`CC0-1.0` Public Domain)
+- **[Duelyst Open-Source Art — Counterplay Games](https://github.com/open-duelyst/duelyst)** (**CC0-1.0**, đã xác minh qua GitHub API) — sprite vẽ tay AAA kèm smear arc & VFX sắc nét:
+  - `mob_boss_crimson_warden` ← `units_boss_chaosknight` (`atlas_boss_crimson_warden_combat.png` + `atlas_boss_crimson_warden_states.png`, 73 frames)
+  - `mob_walker` ← `units_f4_nightfiend` (đã chuyển tông xanh zombie HSV, `atlas_walker_nightfiend.png`, 65 frames)
+  - `mob_runner` ← `units_f4_crawler` (`atlas_runner_crawler.png`, 39 frames)
+  - `dawn_beacon` ← `units_f3_obelyskgoldenflame` (`atlas_dawn_beacon_obelysk.png`, 46 frames)
+  - VFX Gói A ← `fx_impactred`, `fx_blood_explosion`, `fx_fireslash` (`atlas_vfx_package_a.png`, 46 frames)
+  - Đã xuất kèm [`assets/sprites/package_a/atlas_manifest.json`](../assets/sprites/package_a/atlas_manifest.json) và bảng xem trước [`docs/assets/preview_duelyst_package_a.png`](assets/preview_duelyst_package_a.png).
+
+### Boss & Hiệp sĩ Dark Fantasy (nguồn bổ sung)
 - [Bringer Of Death (Free) — Clembod](https://clembod.itch.io/bringer-of-death-free) — Boss hắc ám có animation chém & smear mượt *(kiểm tra license trên trang itch.io trước khi dùng)*.
 - **NightBorne Warrior (Free)** & **Necromancer (Free)** — `CreativeKind` trên itch.io *(hiệu ứng năng lượng & đòn đánh rõ nét — kiểm tra điều khoản trang tải)*.
 - **Hooded Knight Boss** — `ozanoyunbozan` trên itch.io.

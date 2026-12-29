@@ -11,6 +11,7 @@ Tất cả tài nguyên bên ngoài được **nhập thực tế vào game** (�
 
 | Asset / Pack | Tác giả | Nguồn (URL) | Giấy phép đã xác minh | Thay đổi đã thực hiện | Phạm vi | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
+| *Duelyst Open-Source Art* (`boss_chaosknight`, `f4_nightfiend`, `f4_crawler`, `f3_obelyskgoldenflame`, `fx_impactred`, `fx_blood_explosion`, `fx_fireslash`) | Counterplay Games | https://github.com/open-duelyst/duelyst | **CC0-1.0** (Public Domain — xác minh qua GitHub API) | Tách frame từ `.plist`/`.png`, crop theo union bbox giữ cố định chân, chèn gutter trong suốt `1px`, đóng gói thành 6 atlas `≤ 1024×1024` + `atlas_manifest.json`, đổi bảng màu HSV xanh zombie cho Walker (`f4_nightfiend`) bằng [`tools/unpack_duelyst_cc0.py`](tools/unpack_duelyst_cc0.py) | Gói A | ✅ Đã đóng gói |
 | *Stack Worlds* | PlayDrop Inc. and contributors | https://github.com/playdrop-ai/stack-worlds | **CC BY 4.0** (art) · **MIT** (code) | *(Chưa nhập — mẫu credit chuẩn: "Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.")* | Tham khảo | ⏳ Chưa dùng |
 | *Bộ mẫu Python nội bộ* (`tools/`) | Nhóm Voxel Dawn | Trong repo | Tự tạo | — | Gói A | ✅ Đang thử |
 
