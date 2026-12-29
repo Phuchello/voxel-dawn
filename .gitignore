@@ -1,0 +1,23 @@
+# Roblox Studio build & lock files
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx
+build/
+sourcemap.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / logs
+.vscode/*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Note: Lightweight voxel source assets (.bbmodel, .vox, .png) are intentionally tracked.
