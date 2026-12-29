@@ -100,3 +100,24 @@ Hướng thiết kế v0.1 đã duyệt dựa trên ghi chú gameplay do thành 
 Khi test co-op, thử nạp đạn và Dash trong vùng Beacon lúc Boss ra đòn. Kiểm tra người chơi vẫn nhìn rõ ranh giới sát thương và tâm ngắm khi camera giật nhẹ.
 
 Để v0.5 thử Boss vô hiệu hóa Beacon, hiệu ứng kích hoạt khi nạp đạn và vật chắn có thể bị phá hủy.
+
+## 6. Thiết kế Class, Hybrid Class & Phối hợp Co-op
+
+Tổng hợp từ nghiên cứu thiết kế *Soul Knight Prequel* (Wiki/Cộng đồng), *SYNTHETIK*, *Heroes of Hammerwatch* và mô hình phối hợp **Top-Down Co-op Triad**. Dùng làm tham khảo cho [A-004](agents/topics/A-004-class-mechanics/A.md) mà không làm phình phạm vi Demo v0.1.
+
+### 6.1. *Soul Knight Prequel* — Vòng lặp kỹ năng Hybrid Class
+- **Ranger (`Archer + Thief`):** Cơ động `Dash` → gắn mark / bleed → xả đạn chí mạng liên hoàn.
+- **Artillerist (`Archer + Pyromancer`):** Bắn tốc độ cao tích stack nhiệt/cháy → kích nổ AoE diện rộng.
+- **Bastion (`Archer + Aegis`):** Đổi phòng thủ thành sát thương (*Armored to the Teeth*), chốt vị trí (*Human Bunker*) kết hợp trụ cơ khí (*Automech Arbalest*).
+
+### 6.2. *SYNTHETIK* & *Heroes of Hammerwatch* — Bản sắc từ ràng buộc & micro-events
+- Class hay không chỉ cộng `%` chỉ số mà được định hình bởi **ràng buộc và nhịp chơi** (tầm bắn, nạp đạn, vị trí đứng, loại giáp).
+- Nội tại và trang bị gắn với **micro-events** như `OnDash`, `OnReloadComplete`, `OnEnemyMarked`, hoặc đứng trong vùng buff ánh sáng.
+- **Active Reload** (*SYNTHETIK*): biến thao tác nạp đạn thành nhịp nhấn đúng thời điểm để nhận buff — ứng viên rất tốt cho v0.5+.
+- Co-op thực thụ nghĩa là hành động của Class này **mở điều kiện kích hoạt lợi thế** cho Class kia (aura, chia sẻ mục tiêu đánh dấu, bọc hậu tuyến Turret).
+
+### 6.3. Top-Down Co-op Triad (Khung mở rộng 6 Class ở v1.0)
+- **Tank (`Vanguard` — dự kiến v1.0):** Kiểm soát **vị trí (*where*)**, giữ aggro và che cho tuyến sau.
+- **Engineer:** Kiểm soát **khu vực (*area*)**, đặt Turret & tạo vùng hủy diệt tại điểm nghẽn.
+- **Marksman:** Xử lý **mục tiêu ưu tiên (*threats*)**, dồn sát thương chí mạng lên Elite/Boss.
+- Ghép thêm 1 class gốc `Vanguard` vào cặp `Marksman` + `Engineer` sẽ mở ra **3 Gốc + 3 Lai**: `MechGunner` (v0.1), `Dawnbreaker` (`Marksman + Vanguard`), `Bastion` (`Engineer + Vanguard`).
