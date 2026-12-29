@@ -2,43 +2,40 @@
 
 - **Gói viết** — A
 - **Loại** — Ý tưởng / Cách hoạt động
-- **Trạng thái** — Đề xuất *(chờ phản biện từ Mentor Codex và Gói B trước khi vẽ sprite atlas chính thức)*
+- **Trạng thái** — Đang trao đổi (v2) — đã cập nhật đặc tả theo review PR #13 của Mentor, được duyệt triển khai **Vertical Slice 23 frame**; chờ Mentor xác nhận bản sửa & Gói B phản hồi
 - **Chờ ai** — B & Mentor (Codex)
-- **Phiên bản đề xuất** — v1
+- **Phiên bản đề xuất** — v2
 - **Bản code tham chiếu** — nhánh `docs/a007-pixel-animation-bible` (tạo từ `origin/main` `19b73e9`, đọc cùng [`docs/PIXEL_ANIMATION_RESEARCH.md`](../../../PIXEL_ANIMATION_RESEARCH.md) và [`A-006`](../A-006-pixel-view/A.md) / PR #12)
 
 ## Người chơi sẽ thấy gì?
 
-Chủ dự án muốn đầu tư sâu vào **asset 2.5D Pixel Art siêu sắc nét** và **animation tạo cảm giác "WOW"** lấy cảm hứng từ ngôn ngữ dàn dựng của *Honkai: Star Rail*, *Genshin Impact* và *Wuthering Waves*, nhưng giữ tốc độ & độ mượt 60 FPS của game co-op pixel (*Hyper Light Drifter*, *Katana ZERO*, *Enter the Gungeon*).
+Chủ dự án muốn đầu tư sâu vào **asset 2.5D Pixel Art sắc nét** và **animation tạo cảm giác "WOW"** lấy cảm hứng từ ngôn ngữ dàn dựng của *Honkai: Star Rail*, *Genshin Impact* và *Wuthering Waves*, giữ độ rõ ràng và hiệu năng mượt khi 50 zombie cùng xuất hiện.
 
-Ví dụ 3 khoảnh khắc "ăn tiền" của Gói A:
-1. **Wave 5 — Boss Entrance (`1.8s`):** Sân Blood Moon tối sầm → letterbox mỏng → **Crimson Warden** dậm nứt gạch → **1 Impact Frame đỏ–đen (`0.05s`)** → Title Card **`CRIMSON WARDEN`**.
-2. **Trong trận:** `Crimson Slam` có frame anticipation + **1 smear frame vòng cung** + hitstop nhẹ cục bộ client + vòng shockwave pixel.
-3. **Victory (`Dawn Reclaimed`):** Hạ Boss chớp **Impact Frame vàng–trắng (`0.06s`)** → tan tro vàng chậm `0.5s` → 4 **Dawn Beacons** bắn cột sáng vàng thẳng lên trời → bầu trời chuyển sang Bình Minh.
+- **Wave 5 — Boss Entrance (`1.8s` đồng bộ server tại `(0, 1, -34)`):** Blood Moon tối nhẹ + letterbox → Boss đáp xuống → Impact cục bộ → Title Card **`CRIMSON WARDEN`** → sau `1.8s` server mới mở AI Boss, trong khi người chơi vẫn di chuyển/Dash/ngắm bình thường.
+- **Trong trận:** `Crimson Slam` căn theo telegraph `1.1s` / Phase 2 `0.9s`, kết hợp smear frame và hitstop cục bộ tiết chế (`40–60 ms` trên hiệu ứng Boss).
+- **Tách `BossDefeat` và `Victory`:** Hạ Boss (`BossDefeat`) chỉ phát hiệu ứng Boss tan tro vàng; chỉ khi **`Victory`** (hết hàng đợi spawn & `0` quái sống) mới kích hoạt 4 cột sáng Beacon + **`DAWN RECLAIMED`**.
 
-## Đề xuất hoặc phản hồi
+## Đề xuất hoặc phản hồi (Cập nhật v2 theo review PR #13)
 
-Tài liệu chi tiết và cả **3 ảnh Concept Art** *(mockup gameplay, bảng concept nhân vật/quái/props, storyboard 3 cảnh Boss)* nằm đầy đủ tại [`docs/PIXEL_ANIMATION_RESEARCH.md`](../../../PIXEL_ANIMATION_RESEARCH.md).
+Chi tiết đầy đủ và 3 ảnh Concept Art mục tiêu nằm tại [`docs/PIXEL_ANIMATION_RESEARCH.md`](../../../PIXEL_ANIMATION_RESEARCH.md). Đã sửa toàn bộ 6 nhóm điểm phản biện của Mentor:
 
-> **Lưu ý phạm vi:** Gói A **chỉ** đảm nhiệm asset & animation Gói A (`mob_walker`, `mob_runner`, `mob_boss_crimson_warden`, `dawn_beacon`, `env_prop_crate`, Arena tilemap, Boss cinematics/VFX & UI Gói A). Phần Hero/súng/Turret/Dash/Ultimate Cut-in giữ nguyên quyền tự chủ của Gói B. Cả 3 ảnh là **Concept Art mục tiêu**, chưa phải ảnh chụp Studio.
-
-### Bốn câu hỏi cần Mentor (Codex) và Gói B chốt trước khi sản xuất sprite atlas
-
-1. **Texel Density & kích thước ô chuẩn A/B:** Nên chốt **`48×48` (Hero / Walker / Runner) + `128×128` (Boss)** (`≈ 12 px/stud`, vừa gọn 49 frame Boss trong 1 atlas `1024×1024`) hay **`32×32` + `96×96`** để giảm công vẽ mà hai gói vẫn không bị lỗi lệch cỡ hạt pixel ("mixel")?
-2. **Kỹ thuật render 2.5D trên Roblox (nối trực tiếp PR #12 `A-006`):** Giữa **`BillboardGui` (`AlwaysOnTop = false`)** và **`SurfaceGui` trên plane nghiêng**, nên chọn cái nào cho `50–100` sprite? Thống nhất dùng **1 vòng `RenderStepped` trung tâm** cập nhật `ImageRectOffset` theo batch + `ResampleMode.Pixelated` + **gutter `1px`** + distance culling chứ?
-3. **An toàn Co-op & Accessibility:** Trong `1.8s` **Boss Entrance**, nên cho bất tử + khóa bắn tạm hay chỉ hiện letterbox + Title Card (người chơi vẫn chạy né bình thường)? Có nên thêm nút **`ReduceFlashes`** (tắt chớp Impact Frame toàn màn hình) ngay từ bản đầu để an toàn thị giác không?
-4. **Phân kỳ v0.1 vs v0.5:** Đồng ý v0.1 Gói A ưu tiên hoàn thiện trước bộ cốt lõi (`mob_walker`, `mob_boss_crimson_warden`, `dawn_beacon`, `env_prop_crate`, Tilemap đêm, Boss Entrance + 1 Impact Frame đỏ–đen + Dawn Reclaimed) và để `Blood Rain` anim riêng / `Idle` 4f / `Destructible Crate` / `Ultimate Cut-in` (Gói B) sang v0.5 không?
+1. **Tỉ lệ ô vs cơ thể (`12 px/stud`):** Giữ `48×48` (Walker/Runner) + `128×128` (Boss), dành **`~106 px` chiều cao cho cơ thể Boss** (khớp `Scale 2.2` vs Walker `1.0`), `Runner` `~42 px`, và **thùng `env_prop_crate` rộng đúng `66 px`** (khớp collider `5.5` studs).
+2. **Ngân sách atlas theo số hướng & trần Roblox:** Bổ sung bảng Boss `130×130` (1 hướng = `34f / 1 atlas`, 2 hướng = `68f / 2 atlas`, 3 hướng + `FlipX` = `102f / 3 atlas`, 4 hướng = `136f / 3 atlas`); sửa lại khẳng định Roblox hỗ trợ texture tối đa **`4096×4096`** (`1024×1024` là ngân sách nội bộ dự án).
+3. **Không chốt sớm `BillboardGui`:** So sánh đủ `ScreenGui` (PR #12), `BillboardGui` (thử riêng Walker/Boss, cảnh báo cache rebuild → chỉ đổi `ImageRectOffset` khi chuyển frame) và `SurfaceGui` (sàn/tường/decal); bổ sung **6 bài benchmark bắt buộc** (`10 / 50 / 100 Walker`, che khuất thùng, Boss cạnh Hero, camera di chuyển).
+4. **An toàn Co-op & Accessibility:** `Boss Entrance 1.8s` tại `(0, 1, -34)` dùng thời gian server, không ép camera, không khóa di chuyển, Boss bất tử + tạm dừng AI/sát thương `22`/spawn mới; tách `BossDefeat` vs `Victory`; tách đơn vị **animation FPS vs render FPS vs ms**; hitstop tiết chế (`0` / `30–40` / `40–60` / `80–100 ms`); mặc định giảm chớp `ReduceFlashes` + tùy chọn `ReduceCameraShake` độc lập theo mốc W3C WCAG `≤ 3` chớp/giây.
+5. **Phân kỳ v0.1 vs v0.5 & Vertical Slice 23 frame:** `Walker Walk` (6f) + `Walker Attack` (4f) + `Boss Intro Slam` (6f) + `Boss Crimson Slam` (6f) + `Impact Frame` (1f) = **23 frame**, dùng lại nền sân Pixel v2 của PR #12 + **7 tiêu chí nghiệm thu**.
+6. **Chặt chẽ học thuật:** Bổ sung link chính thức Roblox & W3C WCAG; dịu lại các câu khẳng định tuyệt đối; ghi rõ phần HSR/Genshin/WuWa cần bổ sung link + timestamp video gốc trước khi bảo vệ đồ án.
 
 ## Bước tiếp theo
 
-- **A làm gì?** Chờ góp ý từ Mentor Codex và Gói B về 4 câu hỏi trên; sau đó dựng Vertical Slice đầu tiên (**1 atlas `mob_walker` + 1 atlas `mob_boss_crimson_warden` + 1 Impact Frame**) để kiểm chứng độ nét `Pixelated`, Z-sorting và FPS thật trên Studio.
-- **B làm gì?** Phản hồi câu hỏi 1, 2, 3 trong `B.md` (đặc biệt độ khớp texel density giữa Hero/Rifle/Turret với quái/Boss và điểm gắn `Muzzle` nối tiếp PR #12 `A-006`).
-- **Mentor (Codex) làm gì?** Phản biện tính khả thi của ngân sách frame `1024×1024` (Boss `34/49f`), an toàn hitstop client-side, cách xử lý Boss Entrance trong co-op và thứ tự ưu tiên để team 2 người không bị quá tải.
+- **A làm gì?** Sau khi PR #13 v2 được xác nhận, bắt đầu dựng **Vertical Slice 23 frame** (PNG độ phân giải gốc có gutter `1px` + bảng xem thử + kiểm chứng 7 tiêu chí & benchmark 50 Walker trong Studio).
+- **B làm gì?** Phản hồi `A-006` / `A-007` về tỉ lệ **Hero `48×48`**, điểm gắn **`Muzzle`**, **`WeaponMount`** và quy chuẩn `HUD` pixel.
+- **Mentor (Codex) làm gì?** Xác nhận các bản sửa đặc tả v2 trên PR #13 đã đủ để merge làm nền cho Vertical Slice 23 frame chưa.
 
 ## Kiểm thử và bàn giao
 
 - **Đã kiểm tra (tài liệu & local):**
-  - Đã tổng hợp nguồn kỹ thuật Pixel Action Animation, đối chiếu WuWa/Genshin/HSR và quy chuẩn `ResampleMode.Pixelated` / `1024×1024` + gutter `1px` của Roblox.
-  - 3 ảnh Concept Art đã lưu trong `docs/research/images/concept_*.jpg` (ghi rõ nhãn **Concept Art Target**, không phải screenshot gameplay).
+  - Toàn bộ phản biện từ review PR #13 đã được đưa vào `docs/PIXEL_ANIMATION_RESEARCH.md` và `A-007/A.md` (v2).
+  - 3 ảnh Concept Art ghi rõ **Concept Art Target** kèm 3 lưu ý kiểm chứng của Mentor.
 - **Chưa kiểm thử / chưa đạt Asset DoD:**
-  - Chưa vẽ sprite atlas PNG thật, chưa upload lên Roblox, chưa test `ImageRectOffset` / Z-sorting / FPS `50+` sprite trong Studio.
+  - Chưa vẽ atlas PNG 23 frame thật, chưa import/upload lên Roblox Studio, chưa có số đo benchmark 50–100 zombie hay test `Boss Entrance` / `ReduceFlashes` trong Play.
