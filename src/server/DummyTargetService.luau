@@ -98,6 +98,24 @@ local function isPlayerDashInvulnerable(character: Model): boolean
 	return false
 end
 
+local function cacheObstacle(part: BasePart)
+	-- Project rotated parts onto the arena axes before adding enemy clearance.
+	local cf = part.CFrame
+	local extent = (
+		cf.RightVector:Abs() * part.Size.X
+		+ cf.UpVector:Abs() * part.Size.Y
+		+ cf.LookVector:Abs() * part.Size.Z
+	) * 0.5
+	local halfX = extent.X + OBSTACLE_MARGIN
+	local halfZ = extent.Z + OBSTACLE_MARGIN
+	table.insert(cachedObstacles, {
+		MinX = part.Position.X - halfX,
+		MaxX = part.Position.X + halfX,
+		MinZ = part.Position.Z - halfZ,
+		MaxZ = part.Position.Z + halfZ,
+	})
+end
+
 local function refreshObstacles()
 	table.clear(cachedObstacles)
 	local arena = Workspace:FindFirstChild("VoxelDawnArena")
@@ -112,17 +130,54 @@ local function refreshObstacles()
 			local isCurb = string.find(nameLower, "curb") ~= nil
 			local isCover = string.find(nameLower, "cover") ~= nil
 			if isCover or (not isFloor and not isCurb and desc.Position.Y > 1.2) then
-				local halfX = desc.Size.X * 0.5 + OBSTACLE_MARGIN
-				local halfZ = desc.Size.Z * 0.5 + OBSTACLE_MARGIN
-				table.insert(cachedObstacles, {
-					MinX = desc.Position.X - halfX,
-					MaxX = desc.Position.X + halfX,
-					MinZ = desc.Position.Z - halfZ,
-					MaxZ = desc.Position.Z + halfZ,
-				})
+				cacheObstacle(desc)
 			end
 		end
 	end
+	local pads = Workspace:FindFirstChild("VoxelDawnBeacons")
+	if pads then
+		for _, part in ipairs(pads:GetDescendants()) do
+			if part:IsA("BasePart") and part.Anchored and part.CanCollide then
+				cacheObstacle(part)
+			end
+		end
+	end
+end
+
+-- Clip the entire displacement against expanded obstacle boxes, including thin cover.
+local function axisInterval(
+	origin: number,
+	delta: number,
+	low: number,
+	high: number
+): (number, number)
+	if delta == 0 then
+		if origin <= low or origin >= high then
+			return math.huge, -math.huge
+		end
+		return -math.huge, math.huge
+	end
+	local a, b = (low - origin) / delta, (high - origin) / delta
+	return math.min(a, b), math.max(a, b)
+end
+
+local function travelFraction(x: number, z: number, dx: number, dz: number, limit: number): number
+	local stop = 1
+	if dx ~= 0 then
+		stop = math.min(stop, ((if dx > 0 then limit else -limit) - x) / dx)
+	end
+	if dz ~= 0 then
+		stop = math.min(stop, ((if dz > 0 then limit else -limit) - z) / dz)
+	end
+	for _, box in ipairs(cachedObstacles) do
+		local x0, x1 = axisInterval(x, dx, box.MinX, box.MaxX)
+		local z0, z1 = axisInterval(z, dz, box.MinZ, box.MaxZ)
+		local enter, leave = math.max(x0, z0, 0), math.min(x1, z1, stop)
+		if enter < leave then
+			stop = enter
+		end
+	end
+	return math.max(0, stop)
 end
 
 local function pushOutOfObstacles(pos: Vector3): Vector3
@@ -312,6 +367,7 @@ function DummyTargetService.ApplyKnockback(
 	if
 		not isFiniteNumber(flatDir.X)
 		or not isFiniteNumber(flatDir.Z)
+		or not isFiniteNumber(flatDir.Magnitude)
 		or flatDir.Magnitude < 0.001
 	then
 		return false
@@ -320,13 +376,9 @@ function DummyTargetService.ApplyKnockback(
 	local unitDir = flatDir.Unit
 	local clampedDist = math.min(distanceStuds, MAX_KNOCKBACK_STUDS)
 	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 4
-	local targetPos = entry.Position + unitDir * clampedDist
-	targetPos = pushOutOfObstacles(targetPos)
-	local finalPos = Vector3.new(
-		math.clamp(targetPos.X, -halfBound, halfBound),
-		entry.Position.Y,
-		math.clamp(targetPos.Z, -halfBound, halfBound)
-	)
+	local delta = unitDir * clampedDist
+	local fraction = travelFraction(entry.Position.X, entry.Position.Z, delta.X, delta.Z, halfBound)
+	local finalPos = entry.Position + delta * fraction
 
 	local movedXZ =
 		Vector3.new(finalPos.X - entry.Position.X, 0, finalPos.Z - entry.Position.Z).Magnitude

@@ -1,5 +1,8 @@
 --!strict
 
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Workspace = game:GetService("Workspace")
 
 type BeaconEntry = {
@@ -64,15 +67,21 @@ local function makeCylinder(
 	return part
 end
 
+local function allowFreeTest(): boolean
+	return RunService:IsStudio()
+		and script:GetAttribute("AllowFreeBeacons") == true
+		and not spendDiamondsFn
+end
+
 local function updateBeaconVisuals(entry: BeaconEntry)
-	if entry.Active then
+	if entry.Active or entry.FinaleBeam then
 		entry.Lamp.Color = Color3.fromRGB(255, 206, 86)
 		entry.Lamp.Material = Enum.Material.Neon
 		entry.Light.Enabled = true
 		entry.ZoneDisc.Transparency = 0.80
 		entry.InteractRing.Color = Color3.fromRGB(255, 214, 102)
 		entry.InteractRing.Transparency = 0.35
-		entry.BillboardText.Text = "☀ DAWN ACTIVE"
+		entry.BillboardText.Text = if entry.FinaleBeam then "☀ DAWN" else "☀ DAWN ACTIVE"
 		entry.BillboardText.TextColor3 = Color3.fromRGB(255, 232, 130)
 		entry.Prompt.Enabled = false
 	else
@@ -84,12 +93,18 @@ local function updateBeaconVisuals(entry: BeaconEntry)
 		entry.InteractRing.Transparency = 0.55
 		entry.BillboardText.Text = string.format("[E] DAWN BEACON\n◆ %d", BEACON_COST)
 		entry.BillboardText.TextColor3 = Color3.fromRGB(240, 246, 255)
-		entry.Prompt.Enabled = true
+		entry.Prompt.Enabled = spendDiamondsFn ~= nil or allowFreeTest()
+		if not entry.Prompt.Enabled then
+			entry.BillboardText.Text = "BEACON OFFLINE"
+		elseif allowFreeTest() then
+			entry.BillboardText.Text = "[E] BEACON • STUDIO TEST"
+			entry.Prompt.ObjectText = "Studio test (free)"
+		end
 	end
 end
 
 local function tryActivateBeacon(player: Player, entry: BeaconEntry)
-	if entry.Active or entry.Locked then
+	if entry.Active or entry.Locked or entry.FinaleBeam then
 		return
 	end
 
@@ -113,16 +128,27 @@ local function tryActivateBeacon(player: Player, entry: BeaconEntry)
 
 	-- Atomic lock so two players pressing E simultaneously only charge once
 	entry.Locked = true
-	local paid = true
-	if spendDiamondsFn then
-		paid = spendDiamondsFn(player, BEACON_COST) == true
+	local spend = spendDiamondsFn
+	local paid = allowFreeTest()
+	local failed = false
+	if spend then
+		local ok, result = pcall(spend, player, BEACON_COST)
+		paid = ok and result == true
+		failed = not ok
+		if failed then
+			warn("[BeaconService] wallet error", result)
+		end
 	end
-
+	entry.Locked = false
 	if paid then
 		entry.Active = true
 		updateBeaconVisuals(entry)
+	else
+		local message = if failed or not spend
+			then "Beacon payment unavailable"
+			else string.format("Activation failed • Requires %d ◆", BEACON_COST)
+		Remotes.GetEvent("BeaconNotice"):FireClient(player, message)
 	end
-	entry.Locked = false
 end
 
 local function buildBeacon(id: number, groundPos: Vector3, parent: Folder): BeaconEntry
@@ -247,7 +273,11 @@ function BeaconService.Init(
 	spendDiamondsFn = walletSpender
 
 	if not spendDiamondsFn then
-		print("[BeaconService] Running in standalone test mode (no wallet API connected yet)")
+		warn(
+			if allowFreeTest()
+				then "[BeaconService] Studio free test enabled"
+				else "[BeaconService] Wallet unavailable, purchases disabled"
+		)
 	end
 
 	local existing = Workspace:FindFirstChild(BEACONS_FOLDER_NAME)
@@ -297,7 +327,7 @@ function BeaconService.TriggerDawnFinale()
 		return
 	end
 	for _, entry in ipairs(beacons) do
-		if entry.Active and not entry.FinaleBeam then
+		if not entry.FinaleBeam then
 			local beam = Instance.new("Part")
 			beam.Name = `DawnBeam_{entry.Id}`
 			beam.Shape = Enum.PartType.Cylinder
@@ -306,7 +336,7 @@ function BeaconService.TriggerDawnFinale()
 				* CFrame.Angles(0, 0, math.rad(90))
 			beam.Color = Color3.fromRGB(255, 224, 120)
 			beam.Material = Enum.Material.Neon
-			beam.Transparency = 0.42
+			beam.Transparency = if entry.Active then 0.32 else 0.62
 			beam.Anchored = true
 			beam.CanCollide = false
 			beam.CanQuery = false
@@ -314,6 +344,7 @@ function BeaconService.TriggerDawnFinale()
 			beam.CastShadow = false
 			beam.Parent = entry.Model
 			entry.FinaleBeam = beam
+			updateBeaconVisuals(entry)
 		end
 	end
 end
