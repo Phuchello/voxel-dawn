@@ -112,7 +112,9 @@ local function startIntroUI(state: any)
 		elseif progress > 0.85 then
 			barScale = (1 - progress) / 0.15
 		end
-		local barHeight = 0.08 * math.clamp(barScale, 0, 1)
+		local camera = Workspace.CurrentCamera
+		local height = if camera then camera.ViewportSize.Y else 720
+		local barHeight = math.min(0.08, 12 / math.max(1, height)) * math.clamp(barScale, 0, 1)
 		letterboxTop.Size = UDim2.new(1, 0, barHeight, 0)
 		letterboxBottom.Size = UDim2.new(1, 0, barHeight, 0)
 
@@ -164,6 +166,7 @@ local function makeToggleButton(
 	c.Parent = btn
 
 	local st = Instance.new("UIStroke")
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	st.Thickness = 1.5
 	st.Parent = btn
 
@@ -202,7 +205,7 @@ function BossHUD.Init()
 	makeToggleButton(
 		screenGui,
 		"ToggleReduceFlashes",
-		UDim2.new(1, -18, 0, 16),
+		UDim2.new(1, -18, 0, 142),
 		"ReduceFlashes",
 		"Giảm chớp",
 		true
@@ -210,13 +213,13 @@ function BossHUD.Init()
 	makeToggleButton(
 		screenGui,
 		"ToggleReduceShake",
-		UDim2.new(1, -18, 0, 46),
+		UDim2.new(1, -18, 0, 172),
 		"ReduceCameraShake",
 		"Giảm rung",
 		false
 	)
 
-	-- 8% Letterbox bars (never intercept input)
+	-- Limit bars to the free margin above and below the combat HUD.
 	letterboxTop = Instance.new("Frame")
 	letterboxTop.Name = "IntroLetterboxTop"
 	letterboxTop.Size = UDim2.new(1, 0, 0, 0)
@@ -245,7 +248,7 @@ function BossHUD.Init()
 	introBanner.Name = "BossIntroBanner"
 	introBanner.Size = UDim2.fromOffset(520, 92)
 	introBanner.AnchorPoint = Vector2.new(0.5, 1)
-	introBanner.Position = UDim2.new(0.5, 0, 0.87, 0)
+	introBanner.Position = UDim2.new(0.5, 0, 1, -135)
 	introBanner.BackgroundColor3 = Color3.fromRGB(24, 10, 16)
 	introBanner.BackgroundTransparency = 0.25
 	introBanner.BorderSizePixel = 0
@@ -471,11 +474,12 @@ function BossHUD.Init()
 	end)
 
 	Remotes.GetEvent("WaveStateChanged").OnClientEvent:Connect(function(waveState: any)
-		if waveState.Phase == "GameOver" then
+		if waveState.Phase == "GameOver" or waveState.Phase == "Intermission" then
+			bossDefeatEndsAt = 0
 			clearIntroUI()
 			victoryToken += 1
 			dawnBanner.Visible = false
-		elseif waveState.Phase == "Intermission" or waveState.Phase == "Active" then
+		elseif waveState.Phase == "Active" then
 			victoryToken += 1
 			dawnBanner.Visible = false
 		elseif waveState.Phase == "Victory" then

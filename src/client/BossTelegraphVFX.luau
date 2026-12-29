@@ -16,6 +16,7 @@ local BossTelegraphVFX = {}
 local localPlayer = Players.LocalPlayer
 local vfxFolder: Folder? = nil
 local cameraApi: CameraApi? = nil
+local actionEpoch = 0
 local activeIntroConn: RBXScriptConnection? = nil
 local activeIntroParts: { BasePart } = {}
 
@@ -220,7 +221,8 @@ local function playCircleTelegraph(
 	radius: number,
 	duration: number,
 	isPhaseShift: boolean,
-	leaveScorch: boolean
+	leaveScorch: boolean,
+	startTime: number
 )
 	if not vfxFolder then
 		return
@@ -237,10 +239,16 @@ local function playCircleTelegraph(
 	local inner = makeFloorCircle(center, 0.4, innerColor, 0.35)
 	inner.CFrame = CFrame.new(center.X, 1.09, center.Z) * CFrame.Angles(0, 0, math.rad(90))
 
-	local startTime = os.clock()
+	local epoch = actionEpoch
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
-		local t = math.clamp((os.clock() - startTime) / duration, 0, 1)
+		if epoch ~= actionEpoch then
+			conn:Disconnect()
+			outer:Destroy()
+			inner:Destroy()
+			return
+		end
+		local t = math.clamp((Workspace:GetServerTimeNow() - startTime) / duration, 0, 1)
 		local d = math.max(0.4, radius * 2 * t)
 		inner.Size = Vector3.new(0.08, d, d)
 		inner.Transparency = 0.45 - t * 0.25
@@ -272,7 +280,9 @@ local function playChargeTelegraph(
 	length: number,
 	width: number,
 	duration: number,
-	capRadius: number?
+	capRadius: number?,
+	startTime: number,
+	travelDuration: number
 )
 	if not vfxFolder then
 		return
@@ -318,10 +328,18 @@ local function playChargeTelegraph(
 	inner.CastShadow = false
 	inner.Parent = vfxFolder
 
-	local startTime = os.clock()
+	local epoch = actionEpoch
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
-		local t = math.clamp((os.clock() - startTime) / duration, 0, 1)
+		if epoch ~= actionEpoch then
+			conn:Disconnect()
+			startCap:Destroy()
+			endCap:Destroy()
+			outer:Destroy()
+			inner:Destroy()
+			return
+		end
+		local t = math.clamp((Workspace:GetServerTimeNow() - startTime) / duration, 0, 1)
 		local curLen = math.max(0.2, length * t)
 		local fillMid = origin + flatDir * (curLen * 0.5)
 		inner.Size = Vector3.new(width * 0.88, 0.08, curLen)
@@ -332,12 +350,15 @@ local function playChargeTelegraph(
 		if t >= 1 then
 			conn:Disconnect()
 			addSafeShake(0.6)
-			task.delay(0.42, function()
-				outer:Destroy()
-				inner:Destroy()
-				startCap:Destroy()
-				endCap:Destroy()
-			end)
+			task.delay(
+				math.max(0, startTime + duration + travelDuration - Workspace:GetServerTimeNow()),
+				function()
+					outer:Destroy()
+					inner:Destroy()
+					startCap:Destroy()
+					endCap:Destroy()
+				end
+			)
 		end
 	end)
 end
@@ -362,14 +383,37 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 		end
 	end)
 
+	Remotes.GetEvent("WaveStateChanged").OnClientEvent:Connect(function(state)
+		if state.Phase == "GameOver" or state.Phase == "Intermission" then
+			actionEpoch += 1
+			clearIntroVFX()
+		end
+	end)
 	local event = Remotes.GetEvent("BossTelegraph")
 	event.OnClientEvent:Connect(function(payload: any)
 		local attackType = payload.AttackType
+		local start = payload.ServerTime or Workspace:GetServerTimeNow()
+		local epoch = actionEpoch
 		if attackType == "Slam" then
-			playCircleTelegraph(payload.Center, payload.Radius, payload.Duration, false, true)
+			playCircleTelegraph(
+				payload.Center,
+				payload.Radius,
+				payload.Duration,
+				false,
+				true,
+				start
+			)
 		elseif attackType == "PhaseShift" then
-			playCircleTelegraph(payload.Center, payload.Radius, payload.Duration, true, false)
+			playCircleTelegraph(
+				payload.Center,
+				payload.Radius,
+				payload.Duration,
+				true,
+				false,
+				start
+			)
 		elseif attackType == "BossDefeat" then
+			actionEpoch += 1
 			playBossDefeatBurst(payload.Center, payload.Radius or 18, payload.Duration or 1.30)
 		elseif attackType == "Charge" then
 			playChargeTelegraph(
@@ -378,14 +422,23 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 				payload.Length,
 				payload.Width,
 				payload.Duration,
-				payload.CapRadius
+				payload.CapRadius,
+				start,
+				payload.ChargeDuration or 0.42
 			)
 		elseif attackType == "Rain" then
 			local positions = payload.Positions
 			local stagger = payload.Stagger or 0.18
 			for i, spot in ipairs(positions) do
-				task.delay((i - 1) * stagger, function()
-					playCircleTelegraph(spot, payload.Radius, payload.Duration, false, false)
+				local at = start + (i - 1) * stagger
+				task.delay(math.max(0, at - Workspace:GetServerTimeNow()), function()
+					if
+						epoch ~= actionEpoch
+						or Workspace:GetServerTimeNow() >= at + payload.Duration
+					then
+						return
+					end
+					playCircleTelegraph(spot, payload.Radius, payload.Duration, false, false, at)
 				end)
 			end
 		end

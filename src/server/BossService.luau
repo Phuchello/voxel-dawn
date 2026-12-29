@@ -127,6 +127,14 @@ local function getNearestAlivePlayer(): (Player?, BasePart?, Humanoid?)
 	return bestPlayer, bestHrp, bestHumanoid
 end
 
+local function damagePlayer(player: Player, hum: Humanoid, amount: number)
+	local before = hum.Health
+	hum:TakeDamage(amount)
+	if hum.Health < before then
+		playerDamagedEvent:FireClient(player, amount)
+	end
+end
+
 local function damagePlayersInRadius(center: Vector3, radius: number, amount: number)
 	for _, player in ipairs(Players:GetPlayers()) do
 		local char = player.Character
@@ -139,8 +147,7 @@ local function damagePlayersInRadius(center: Vector3, radius: number, amount: nu
 			local dx = hrp.Position.X - center.X
 			local dz = hrp.Position.Z - center.Z
 			if dx * dx + dz * dz <= radius * radius then
-				hum:TakeDamage(amount)
-				playerDamagedEvent:FireClient(player, amount)
+				damagePlayer(player, hum, amount)
 			end
 		end
 	end
@@ -236,6 +243,16 @@ local function performCrimsonSlam(token: number, bossId: number)
 	task.wait(RECOVERY_WINDOW_SECONDS)
 end
 
+-- Sweep the complete XZ segment, even when a slow server skips several steps.
+local function chargeContains(a: Vector3, b: Vector3, p: Vector3): boolean
+	local dx, dz = b.X - a.X, b.Z - a.Z
+	local px, pz = p.X - a.X, p.Z - a.Z
+	local len2 = dx * dx + dz * dz
+	local t = if len2 > 0 then math.clamp((px * dx + pz * dz) / len2, 0, 1) else 0
+	local ex, ez = px - t * dx, pz - t * dz
+	return ex * ex + ez * ez <= CHARGE_HIT_RADIUS * CHARGE_HIT_RADIUS
+end
+
 local function performBloodCharge(token: number, bossId: number)
 	if not enemyApi then
 		return
@@ -258,6 +275,7 @@ local function performBloodCharge(token: number, bossId: number)
 	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 6
 	local originFloor = Vector3.new(snap.Position.X, FLOOR_EFFECT_Y, snap.Position.Z)
 	local actualLength = clampRayLength(originFloor, dir, CHARGE_MAX_LENGTH, halfBound)
+	local chargeDuration = math.max(0.12, CHARGE_BASE_DURATION * (actualLength / CHARGE_MAX_LENGTH))
 	local telegraphDuration = if currentPhase == 2 then 0.75 else 0.9
 
 	bossTelegraphEvent:FireAllClients({
@@ -269,6 +287,7 @@ local function performBloodCharge(token: number, bossId: number)
 		Length = actualLength,
 		Width = CHARGE_WIDTH,
 		CapRadius = CHARGE_HIT_RADIUS,
+		ChargeDuration = chargeDuration,
 		Duration = telegraphDuration,
 		ServerTime = Workspace:GetServerTimeNow(),
 	})
@@ -279,6 +298,7 @@ local function performBloodCharge(token: number, bossId: number)
 	end
 
 	local hitPlayers: { [Player]: boolean } = {}
+	local previousPos = originFloor
 	local function checkChargeHits(pos: Vector3)
 		for _, player in ipairs(Players:GetPlayers()) do
 			if not hitPlayers[player] then
@@ -289,12 +309,9 @@ local function performBloodCharge(token: number, bossId: number)
 					if isPlayerDashInvulnerable(char) then
 						continue
 					end
-					local dx = hrp.Position.X - pos.X
-					local dz = hrp.Position.Z - pos.Z
-					if dx * dx + dz * dz <= CHARGE_HIT_RADIUS * CHARGE_HIT_RADIUS then
+					if chargeContains(previousPos, pos, hrp.Position) then
 						hitPlayers[player] = true
-						hum:TakeDamage(38)
-						playerDamagedEvent:FireClient(player, 38)
+						damagePlayer(player, hum, 38)
 					end
 				end
 			end
@@ -304,9 +321,7 @@ local function performBloodCharge(token: number, bossId: number)
 	-- Include start cap explicitly to match rendered rounded origin cap.
 	checkChargeHits(originFloor)
 
-	if actualLength > 0.05 then
-		local chargeDuration =
-			math.max(0.12, CHARGE_BASE_DURATION * (actualLength / CHARGE_MAX_LENGTH))
+	if actualLength > 0 then
 		local chargeSpeed = actualLength / chargeDuration
 		local elapsed = 0
 		local startPos = snap.Position
@@ -327,16 +342,8 @@ local function performBloodCharge(token: number, bossId: number)
 			lastKnownBossPos = Vector3.new(nextPos.X, FLOOR_EFFECT_Y, nextPos.Z)
 			enemyApi.SetEnemyTransform(bossId, nextPos, yaw)
 			checkChargeHits(nextPos)
+			previousPos = nextPos
 		end
-
-		-- Include final endpoint cap explicitly to guarantee exact visual parity.
-		local endPos = startPos + dir * actualLength
-		endPos = Vector3.new(
-			math.clamp(endPos.X, -halfBound, halfBound),
-			startPos.Y,
-			math.clamp(endPos.Z, -halfBound, halfBound)
-		)
-		checkChargeHits(endPos)
 	end
 
 	task.wait(RECOVERY_WINDOW_SECONDS)
@@ -378,6 +385,7 @@ local function performBloodRain(token: number, bossId: number)
 	local radius = 5.4
 	local duration = if currentPhase == 2 then 0.9 else 1.05
 	local stagger = 0.18
+	local rainStart = Workspace:GetServerTimeNow()
 
 	bossTelegraphEvent:FireAllClients({
 		AttackType = "Rain",
@@ -387,12 +395,14 @@ local function performBloodRain(token: number, bossId: number)
 		Radius = radius,
 		Duration = duration,
 		Stagger = stagger,
-		ServerTime = Workspace:GetServerTimeNow(),
+		ServerTime = rainStart,
 	})
 
 	for i, spot in ipairs(positions) do
-		local waitTime = if i == 1 then duration else stagger
-		task.wait(waitTime)
+		local remaining = rainStart + duration + (i - 1) * stagger - Workspace:GetServerTimeNow()
+		if remaining > 0 then
+			task.wait(remaining)
+		end
 		if token ~= sessionToken or activeBossId ~= bossId then
 			return
 		end
@@ -450,7 +460,7 @@ local function runBossAI(token: number, bossId: number, introStartedAt: number, 
 
 	while token == sessionToken and activeBossId == bossId do
 		local dt = task.wait(0.05)
-		if not enemyApi then
+		if token ~= sessionToken or activeBossId ~= bossId or not enemyApi then
 			break
 		end
 		local snap = enemyApi.GetEnemyState(bossId)
@@ -494,8 +504,7 @@ local function runBossAI(token: number, bossId: number, introStartedAt: number, 
 				local targetChar = targetPlayer.Character
 				if not targetChar or not isPlayerDashInvulnerable(targetChar) then
 					lastMeleeTime = now
-					targetHum:TakeDamage(22)
-					playerDamagedEvent:FireClient(targetPlayer, 22)
+					damagePlayer(targetPlayer, targetHum, 22)
 				end
 			end
 
@@ -539,12 +548,18 @@ function BossService.Init(targetApi: EnemyServiceApi)
 	bossIntroEvent = Remotes.GetEvent("BossIntroState")
 	playerDamagedEvent = Remotes.GetEvent("PlayerDamaged")
 
-	Players.PlayerAdded:Connect(function(player: Player)
-		task.delay(0.5, function()
-			if player.Parent then
-				syncLateJoiner(player)
-			end
-		end)
+	-- Re-send only after all three client listeners are connected.
+	local lastSync: { [Player]: number } = {}
+	bossIntroEvent.OnServerEvent:Connect(function(player: Player)
+		local now = os.clock()
+		if now - (lastSync[player] or -math.huge) < 1 then
+			return
+		end
+		lastSync[player] = now
+		syncLateJoiner(player)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastSync[player] = nil
 	end)
 
 	targetApi.SetOnEnemyDamaged(function(id: number, _kind: string, hp: number, maxHp: number)

@@ -115,7 +115,7 @@ function WorldIndicatorVFX.Init()
 	local mutatorPill = Instance.new("Frame")
 	mutatorPill.Name = "MutatorPill"
 	mutatorPill.Size = UDim2.fromOffset(300, 34)
-	mutatorPill.Position = UDim2.fromOffset(18, 16)
+	mutatorPill.Position = UDim2.fromOffset(18, 84)
 	mutatorPill.BackgroundColor3 = Color3.fromRGB(72, 16, 26)
 	mutatorPill.BackgroundTransparency = 0.12
 	mutatorPill.BorderSizePixel = 0

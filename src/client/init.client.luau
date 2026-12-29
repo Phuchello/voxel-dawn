@@ -38,5 +38,6 @@ BossHUD.Init()
 BossTelegraphVFX.Init(TopDownCamera)
 PixelSpriteRenderer.Init()
 WorldIndicatorVFX.Init()
+Remotes.GetEvent("BossIntroState"):FireServer()
 
 print(string.format("[VoxelDawn][Client] Ready v%s (A1-A5 + World Indicators)", GameConfig.VERSION))

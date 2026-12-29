@@ -16,6 +16,12 @@ type SpriteEntry = {
 	Image: ImageLabel,
 	LastAtlas: string,
 	LastClip: string,
+	RenderedFlip: boolean,
+	MovingUntil: number,
+	LastHP: number,
+	HitUntil: number,
+	Scale: number,
+	Hidden: boolean,
 	LastFrame: number,
 	LastFlip: boolean,
 	LastPos: Vector3,
@@ -69,21 +75,34 @@ local bossState = {
 }
 local victoryToken = 0
 
-local function getAssetId(atlasName: string): string
-	return PixelAtlasData.AssetIds[atlasName] or ""
-end
-
-local function hasAnyAtlasIdForEntity(entityId: string): boolean
+local assets = require(script.Parent.PixelSpriteAssets)
+local actionEpoch = 0
+local function allClipsReady(entityId: string): boolean
 	local def = PixelAtlasData.Entities[entityId]
 	if not def then
 		return false
 	end
 	for _, clip in pairs(def.Clips) do
-		if getAssetId(clip.Atlas) ~= "" then
-			return true
+		if not assets.ready(clip.Atlas) then
+			return false
 		end
 	end
-	return false
+	return true
+end
+
+-- The pivot is a source pixel coordinate. Mirroring or changing scale must
+-- leave it at the same projected world position.
+local function place(bb: BillboardGui, def: any, cell: { number }, scale: number, flip: boolean)
+	local anchor = def.FeetAnchorPx
+	local unit = scale / PixelAtlasData.Metadata.TargetTexelDensity
+	bb.Size = UDim2.fromScale(cell[1] * unit, cell[2] * unit)
+	if anchor then
+		bb.StudsOffset = Vector3.new(
+			(cell[1] / 2 - anchor[1]) * unit * (if flip then -1 else 1),
+			(anchor[2] - cell[2] / 2) * unit,
+			0
+		)
+	end
 end
 
 local function getDisplayScale(entityId: string): number
@@ -116,8 +135,7 @@ local function applyFrame(
 	if not clip then
 		return "", clipName, 0, flipX
 	end
-	local assetId = getAssetId(clip.Atlas)
-	if assetId == "" then
+	if not assets.ready(clip.Atlas) then
 		return "", clipName, 0, flipX
 	end
 
@@ -133,7 +151,7 @@ local function applyFrame(
 	end
 
 	if prevAtlas ~= clip.Atlas then
-		image.Image = assetId
+		assets.assign(image, clip.Atlas)
 	end
 
 	local rect = clip.Frames[clampedIdx]
@@ -149,6 +167,9 @@ local function applyFrame(
 end
 
 local function hidePart(entry: SpriteEntry, inst: Instance)
+	if entry.IsBeacon and inst.Name ~= "BeaconLamp" and inst ~= entry.Root then
+		return
+	end
 	if inst:IsA("BasePart") and entry.HiddenParts[inst] == nil then
 		entry.HiddenParts[inst] = inst.LocalTransparencyModifier
 		inst.LocalTransparencyModifier = 1
@@ -173,7 +194,7 @@ local function detachSprite(model: Model)
 end
 
 local function attachSprite(model: Model, root: BasePart, entityId: string)
-	if sprites[model] or not hasAnyAtlasIdForEntity(entityId) then
+	if sprites[model] or not allClipsReady(entityId) then
 		return
 	end
 	local def = PixelAtlasData.Entities[entityId]
@@ -181,19 +202,10 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		return
 	end
 
-	local pxPerStud = PixelAtlasData.Metadata.TargetTexelDensity
-	local dispScale = getDisplayScale(entityId)
-	local cw, ch = def.CellSize[1], def.CellSize[2]
-	local worldW = (cw * dispScale) / pxPerStud
-	local worldH = (ch * dispScale) / pxPerStud
-	local feetY = if def.FeetAnchorPx then def.FeetAnchorPx[2] else ch
-	local offsetY = ((feetY / ch) - 0.5) * worldH
-
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "PixelSpriteBB"
 	bb.Adornee = root
-	bb.Size = UDim2.fromScale(worldW, worldH)
-	bb.StudsOffset = Vector3.new(0, offsetY, 0)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 1 - root.Position.Y, 0)
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.ResetOnSpawn = false
@@ -204,7 +216,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 	img.Size = UDim2.fromScale(1, 1)
 	img.BackgroundTransparency = 1
 	img.BorderSizePixel = 0
-	img.ResampleMode = Enum.ResampleMode.Pixelated
+	img.ResampleMode = Enum.ResamplerMode.Pixelated
 	img.ScaleType = Enum.ScaleType.Stretch
 	img.Parent = bb
 
@@ -216,6 +228,12 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		Image = img,
 		LastAtlas = "",
 		LastClip = "",
+		RenderedFlip = false,
+		MovingUntil = 0,
+		LastHP = model:GetAttribute("HP") or 0,
+		HitUntil = 0,
+		Scale = 0,
+		Hidden = false,
 		LastFrame = 0,
 		LastFlip = false,
 		LastPos = root.Position,
@@ -227,13 +245,11 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		BeaconActivated = false,
 	}
 
-	for _, desc in ipairs(model:GetDescendants()) do
-		hidePart(entry, desc)
-	end
 	entry.PartConn = model.DescendantAdded:Connect(function(inst: Instance)
-		hidePart(entry, inst)
+		if entry.Hidden then
+			hidePart(entry, inst)
+		end
 	end)
-
 	sprites[model] = entry
 end
 
@@ -245,7 +261,7 @@ local function spawnGhostClip(
 	scaleOverride: number?,
 	fpsOverride: number?
 )
-	if not vfxAnchorFolder or not hasAnyAtlasIdForEntity(entityId) then
+	if not vfxAnchorFolder or not allClipsReady(entityId) then
 		return
 	end
 	local def = PixelAtlasData.Entities[entityId]
@@ -253,7 +269,7 @@ local function spawnGhostClip(
 		return
 	end
 	local clip = def.Clips[clipName]
-	if not clip or getAssetId(clip.Atlas) == "" then
+	if not clip or not assets.ready(clip.Atlas) then
 		return
 	end
 
@@ -261,10 +277,7 @@ local function spawnGhostClip(
 	if not cell then
 		return
 	end
-	local pxPerStud = PixelAtlasData.Metadata.TargetTexelDensity
 	local dispScale = scaleOverride or getDisplayScale(entityId)
-	local worldW = (cell[1] * dispScale) / pxPerStud
-	local worldH = (cell[2] * dispScale) / pxPerStud
 	local fps = fpsOverride or clip.Fps
 	local duration = #clip.Frames / math.max(1, fps)
 
@@ -282,8 +295,7 @@ local function spawnGhostClip(
 
 	local bb = Instance.new("BillboardGui")
 	bb.Adornee = anchor
-	bb.Size = UDim2.fromScale(worldW, worldH)
-	bb.StudsOffset = Vector3.new(0, worldH * 0.45, 0)
+	place(bb, def, cell, dispScale, flipX and clip.FlipXAllowed)
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.Parent = anchor
@@ -292,7 +304,7 @@ local function spawnGhostClip(
 	img.Size = UDim2.fromScale(1, 1)
 	img.BackgroundTransparency = 1
 	img.BorderSizePixel = 0
-	img.ResampleMode = Enum.ResampleMode.Pixelated
+	img.ResampleMode = Enum.ResamplerMode.Pixelated
 	img.Parent = bb
 
 	table.insert(ghosts, {
@@ -310,37 +322,34 @@ local function spawnGhostClip(
 	})
 end
 
-local function watchEnemiesFolder(folder: Instance)
-	for _, child in ipairs(folder:GetChildren()) do
-		if child:IsA("Model") then
+local function watchFolder(folder: Instance)
+	local beacons = folder.Name == "VoxelDawnBeacons"
+	local function track(child: Instance)
+		if not child:IsA("Model") then
+			return
+		end
+		task.spawn(function()
+			local root = child.PrimaryPart
+				or child:WaitForChild(if beacons then "Pedestal" else "Root", 8)
 			local kind = child:GetAttribute("EnemyKind")
-			local entityId = if typeof(kind) == "string" then KIND_TO_ENTITY[kind] else nil
-			local root = child.PrimaryPart or child:FindFirstChild("Root")
-			if entityId and root and root:IsA("BasePart") then
+			local entityId = if beacons
+				then "dawn_beacon"
+				elseif typeof(kind) == "string" then KIND_TO_ENTITY[kind]
+				else nil
+			if entityId and root and root:IsA("BasePart") and child.Parent == folder then
 				attachSprite(child, root, entityId)
 			end
-		end
+		end)
 	end
-	folder.ChildAdded:Connect(function(child: Instance)
-		if child:IsA("Model") then
-			task.defer(function()
-				if not child.Parent then
-					return
-				end
-				local kind = child:GetAttribute("EnemyKind")
-				local entityId = if typeof(kind) == "string" then KIND_TO_ENTITY[kind] else nil
-				local root = child.PrimaryPart or child:FindFirstChild("Root")
-				if entityId and root and root:IsA("BasePart") then
-					attachSprite(child, root, entityId)
-				end
-			end)
-		end
-	end)
-	folder.ChildRemoved:Connect(function(child: Instance)
+	folder.ChildAdded:Connect(track)
+	folder.ChildRemoved:Connect(function(child)
 		if child:IsA("Model") then
 			detachSprite(child)
 		end
 	end)
+	for _, child in ipairs(folder:GetChildren()) do
+		track(child)
+	end
 end
 
 local function stepSprites(dt: number)
@@ -355,7 +364,10 @@ local function stepSprites(dt: number)
 
 		local pos = entry.Root.Position
 		local delta = Vector3.new(pos.X - entry.LastPos.X, 0, pos.Z - entry.LastPos.Z)
-		local moving = delta.Magnitude > 0.04
+		if delta.Magnitude > 0.04 then
+			entry.MovingUntil = now + 0.12
+		end
+		local moving = now < entry.MovingUntil
 		if math.abs(delta.X) > 0.03 then
 			entry.LastFlip = delta.X < 0
 		end
@@ -368,16 +380,6 @@ local function stepSprites(dt: number)
 		if entry.IsBoss then
 			bossState.LastPos = pos
 			bossState.LastFlip = entry.LastFlip
-			-- Allow live Studio A/B switching of BossDisplayScale (1.53 vs 1.85)
-			local def = PixelAtlasData.Entities[entry.EntityId]
-			if def and def.CellSize then
-				local pxPerStud = PixelAtlasData.Metadata.TargetTexelDensity
-				local ds = getDisplayScale(entry.EntityId)
-				entry.Billboard.Size = UDim2.fromScale(
-					(def.CellSize[1] * ds) / pxPerStud,
-					(def.CellSize[2] * ds) / pxPerStud
-				)
-			end
 			-- Phase 2 2D tint aura (replaces voxel IsEye part color)
 			entry.Image.ImageColor3 = if bossState.Phase == 2
 				then Color3.fromRGB(255, 224, 148)
@@ -401,6 +403,17 @@ local function stepSprites(dt: number)
 					clipName = "idle"
 					frameIdx1 = (math.floor(entry.AnimTime * 8) % 8) + 1
 				end
+			elseif bossState.ActionClip == "Charge" or bossState.ActionClip == "Rain" then
+				local t = (now - bossState.ActionStartedAt)
+					/ math.max(0.01, bossState.ActionDuration)
+				if t < 1 then
+					clipName = "attack"
+					frameIdx1 = if bossState.ActionClip == "Charge"
+						then 1 + math.clamp(math.floor(t * 11), 0, 10)
+						else 7 + math.clamp(math.floor(t * 10), 0, 9)
+				else
+					bossState.ActionClip = nil
+				end
 			elseif bossState.ActionClip == "Slam" then
 				local elapsed = now - bossState.ActionStartedAt
 				clipName = "attack"
@@ -411,6 +424,13 @@ local function stepSprites(dt: number)
 					local after = elapsed - bossState.ActionDuration
 					if after < 0.8 then
 						frameIdx1 = 20 + math.clamp(math.floor((after / 0.8) * 19), 0, 18)
+						if reduceFlashes and frameIdx1 >= 28 and frameIdx1 <= 37 then
+							frameIdx1 = if frameIdx1 <= 30
+								then 30
+								elseif frameIdx1 <= 33 then 33
+								elseif frameIdx1 <= 36 then 36
+								else 37
+						end
 					else
 						bossState.ActionClip = nil
 					end
@@ -423,6 +443,14 @@ local function stepSprites(dt: number)
 				end
 			end
 		elseif entry.IsBeacon then
+			local active = model:GetAttribute("BeaconActive") == true
+			if active and not entry.BeaconActivated then
+				entry.BeaconActivated = true
+				entry.AnimTime = 0
+			end
+			entry.Image.ImageColor3 = if entry.BeaconActivated
+				then Color3.new(1, 1, 1)
+				else Color3.fromRGB(145, 155, 175)
 			clipName = if entry.BeaconActivated then "activate" else "idle"
 			local clip = PixelAtlasData.Entities[entry.EntityId].Clips[clipName]
 			if clip then
@@ -434,24 +462,59 @@ local function stepSprites(dt: number)
 				end
 			end
 		else
-			clipName = if moving then "run" else "idle"
-			local clip = PixelAtlasData.Entities[entry.EntityId].Clips[clipName]
-			if clip then
+			local clips = PixelAtlasData.Entities[entry.EntityId].Clips
+			local hp = model:GetAttribute("HP") or entry.LastHP
+			if hp < entry.LastHP then
+				entry.HitUntil = now + 0.18
+			end
+			entry.LastHP = hp
+			local elapsed = now - (model:GetAttribute("MeleeAt") or -math.huge)
+			if now < entry.HitUntil then
+				clipName = "hit"
+				frameIdx1 = 1 + math.floor((1 - (entry.HitUntil - now) / 0.18) * #clips.hit.Frames)
+			elseif elapsed >= 0 and elapsed < 0.46 then
+				clipName = "attack"
+				frameIdx1 = 1 + math.floor(elapsed / 0.46 * #clips.attack.Frames)
+			else
+				clipName = if moving then "run" else "idle"
+				local clip = clips[clipName]
 				frameIdx1 = (math.floor(entry.AnimTime * clip.Fps) % #clip.Frames) + 1
 			end
 		end
-
-		entry.LastAtlas, entry.LastClip, entry.LastFrame, entry.LastFlip = applyFrame(
+		local def = PixelAtlasData.Entities[entry.EntityId]
+		local flip = entry.LastFlip and def.Clips[clipName].FlipXAllowed
+		local scale = getDisplayScale(entry.EntityId)
+		if scale ~= entry.Scale or flip ~= entry.RenderedFlip then
+			place(entry.Billboard, def, def.CellSize, scale, flip)
+			entry.Scale = scale
+		end
+		entry.LastAtlas, entry.LastClip, entry.LastFrame, entry.RenderedFlip = applyFrame(
 			entry.Image,
 			entry.EntityId,
 			clipName,
 			frameIdx1,
-			entry.LastFlip,
+			flip,
 			entry.LastAtlas,
 			entry.LastClip,
 			entry.LastFrame,
-			entry.LastFlip
+			entry.RenderedFlip
 		)
+		local loaded = assets.visible(entry.Image, entry.LastAtlas)
+		if loaded ~= entry.Hidden then
+			entry.Hidden = loaded
+			if loaded then
+				for _, part in ipairs(model:GetDescendants()) do
+					hidePart(entry, part)
+				end
+			else
+				for part, saved in pairs(entry.HiddenParts) do
+					if part.Parent then
+						part.LocalTransparencyModifier = saved
+					end
+				end
+				table.clear(entry.HiddenParts)
+			end
+		end
 	end
 
 	for i = #ghosts, 1, -1 do
@@ -489,16 +552,34 @@ function PixelSpriteRenderer.Init()
 	folder.Parent = Workspace
 	vfxAnchorFolder = folder
 
-	local enemiesFolder = Workspace:FindFirstChild("VoxelDawnEnemies")
-	if enemiesFolder then
-		watchEnemiesFolder(enemiesFolder)
-	end
-	Workspace.ChildAdded:Connect(function(child: Instance)
-		if child.Name == "VoxelDawnEnemies" then
-			watchEnemiesFolder(child)
+	task.spawn(function()
+		assets.load()
+		local function watch(child: Instance)
+			if child.Name == "VoxelDawnEnemies" or child.Name == "VoxelDawnBeacons" then
+				watchFolder(child)
+			end
+		end
+		Workspace.ChildAdded:Connect(watch)
+		for _, child in ipairs(Workspace:GetChildren()) do
+			watch(child)
 		end
 	end)
-
+	Remotes.GetEvent("EnemyBatchUpdate").OnClientEvent:Connect(function(kind, position)
+		if typeof(kind) ~= "string" or typeof(position) ~= "Vector3" then
+			return
+		end
+		local entityId = KIND_TO_ENTITY[kind]
+		if entityId and kind ~= "CrimsonWarden" then
+			spawnGhostClip(
+				Vector3.new(position.X, 1, position.Z),
+				entityId,
+				"death",
+				false,
+				nil,
+				nil
+			)
+		end
+	end)
 	Remotes.GetEvent("BossIntroState").OnClientEvent:Connect(function(state: any)
 		bossState.IntroActive = state.IntroActive == true
 		bossState.IntroStartedAt = state.IntroStartedAt or 0
@@ -518,26 +599,53 @@ function PixelSpriteRenderer.Init()
 
 	Remotes.GetEvent("BossTelegraph").OnClientEvent:Connect(function(payload: any)
 		local atk = payload.AttackType
-		if atk == "Slam" then
-			bossState.ActionClip = "Slam"
-			bossState.ActionStartedAt = Workspace:GetServerTimeNow()
+		local started = payload.ServerTime or Workspace:GetServerTimeNow()
+		local epoch = actionEpoch
+		if atk == "Slam" or atk == "Charge" or atk == "Rain" then
+			bossState.ActionClip = atk
+			bossState.ActionStartedAt = started
 			bossState.ActionDuration = payload.Duration or 1.1
-		elseif atk == "Charge" then
-			spawnGhostClip(payload.Origin, "vfx_package_a", "fire_slash", bossState.LastFlip, 1.3)
+		end
+		if atk == "Charge" then
+			task.delay(
+				math.max(0, started + payload.Duration - Workspace:GetServerTimeNow()),
+				function()
+					if epoch == actionEpoch then
+						spawnGhostClip(
+							payload.Origin,
+							"vfx_package_a",
+							"fire_slash",
+							bossState.LastFlip,
+							1.3,
+							nil
+						)
+					end
+				end
+			)
 		elseif atk == "Rain" then
 			local positions = payload.Positions
 			local stagger = payload.Stagger or 0.18
 			local dur = payload.Duration or 1.05
 			if typeof(positions) == "table" then
 				for i, spot in ipairs(positions) do
-					task.delay(dur + (i - 1) * stagger, function()
-						spawnGhostClip(spot, "vfx_package_a", "blood_burst_big", false, 1.4)
-					end)
+					task.delay(
+						math.max(
+							0,
+							started + dur + (i - 1) * stagger - Workspace:GetServerTimeNow()
+						),
+						function()
+							if epoch ~= actionEpoch then
+								return
+							end
+							spawnGhostClip(spot, "vfx_package_a", "blood_burst_big", false, 1.4)
+						end
+					)
 				end
 			end
 		elseif atk == "BossDefeat" then
 			-- Standalone 1.3s death ghost plays even after DummyTargetService destroys the Boss model!
 			local dur = payload.Duration or 1.30
+			actionEpoch += 1
 			bossState.DefeatEndsAt = Workspace:GetServerTimeNow() + dur
 			bossState.ActionClip = nil
 			spawnGhostClip(
@@ -576,6 +684,17 @@ function PixelSpriteRenderer.Init()
 			end)
 		elseif waveState.Phase == "Intermission" or waveState.Phase == "GameOver" then
 			victoryToken += 1
+			actionEpoch += 1
+			bossState.DefeatEndsAt = 0
+			for _, g in ipairs(ghosts) do
+				g.Anchor:Destroy()
+			end
+			table.clear(ghosts)
+			for _, entry in pairs(sprites) do
+				if entry.IsBeacon and entry.Model:GetAttribute("BeaconActive") ~= true then
+					entry.BeaconActivated = false
+				end
+			end
 			bossState.ActionClip = nil
 			bossState.IntroActive = false
 		end
