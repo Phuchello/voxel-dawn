@@ -5,7 +5,7 @@
 - **Trạng thái** — Đề xuất
 - **Chờ ai** — Cả hai (Mentor & B)
 - **Phiên bản đề xuất** — v1
-**Bản code tham chiếu** — `origin/main @ 3c7da20` (tài liệu `A-007`) & PR #15 (`art/a007-sprite-pipeline @ 5bc8c34`)
+**Bản code tham chiếu** — `origin/main @ 3c7da20` (tài liệu `A-007`) & PR #15 (`art/a007-sprite-pipeline @ fcc447a`)
 
 ## Người chơi sẽ thấy gì?
 

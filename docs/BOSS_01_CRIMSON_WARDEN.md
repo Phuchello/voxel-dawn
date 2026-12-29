@@ -1,6 +1,6 @@
 # Boss 01 Specification — `CRIMSON WARDEN` (Hồi I: Tế Đàn Nhật Quỹ)
 
-> **Tham chiếu kỹ thuật:** [`src/server/BossService.luau`](../src/server/BossService.luau) · **Chủ đề `A-007`:** [`docs/agents/topics/A-007-pixel-animation-bible/A.md`](agents/topics/A-007-pixel-animation-bible/A.md) · **Sprite Kit PR #15:** `art/a007-sprite-pipeline` (`5bc8c34`).
+> **Tham chiếu kỹ thuật:** [`src/server/BossService.luau`](../src/server/BossService.luau) · **Chủ đề `A-007`:** [`docs/agents/topics/A-007-pixel-animation-bible/A.md`](agents/topics/A-007-pixel-animation-bible/A.md) · **Sprite Kit PR #15:** `art/a007-sprite-pipeline` (`fcc447a`).
 
 ---
 
@@ -13,7 +13,7 @@
 | **Vai trò cốt truyện** | Nguyên là **Tư Tế Trưởng** của *Tế Đàn Nhật Quỹ*. Khác với quái vật vô tri, ông ta hiểu rằng **đánh thức Bình minh cũng là xé toạc vết thương của Nhật Thần** — nên chấp nhận bị Trăng Máu ăn mòn để chặn bất kỳ ai thắp sáng 4 `Dawn Beacons`. |
 | **Vũ khí & Silhouette** | Giáp gothic sẫm màu tương phản mạnh với nền `#1C2130`, **đại liêm lưỡi đỏ thẫm** quét vòng cung rõ nét, luồng aura đỏ từ mũ/vai và cột sáng giáng thẳng từ trời. |
 | **Bộ sprite CC0 đã đóng gói (PR #15)** | `units_boss_chaosknight` (`open-duelyst/duelyst`, `CC0-1.0`) → `atlas_boss_crimson_warden_combat.png` (`1024×1024`, 52f) + `atlas_boss_crimson_warden_states.png` (`1024×512`, 21f). |
-| **Tỷ lệ hiển thị** | `nativeBodyHeightPx ≈ 69px` → đề xuất **`recommendedDisplayScale = 1.85×`** (~`10.6` studs ở `12 px/stud`) để cao gấp `~2.0–2.2×` Walker/Hero *(chờ Gói B xác nhận ở PR #15)*. |
+| **Tỷ lệ hiển thị** | `nativeBodyHeightPx = 69px` → **mặc định `recommendedDisplayScale = 1.53×`** (`105.57 px` / `8.80 studs` = `2.20×` Hero `48px`, `1.85×` Walker gốc `57px`); **giữ `1.85×`** (`127.65 px` / `10.64 studs`) làm mốc thử A/B trong Studio *(chờ kiểm tra mixel & rung pixel khi di chuyển)*. |
 
 ---
 
@@ -24,7 +24,7 @@
 | Mốc thời gian | Hình ảnh & Sprite (`PR #15`) | Âm thanh (SFX) | Hành vi Server / An toàn Co-op |
 | :---: | :--- | :--- | :--- |
 | **`0.00 – 0.40s`** | Bầu trời chuyển dần sang **Crimson Fog** (Wave 5 Blood Moon). Xuất hiện viền **letterbox nhẹ `8%`** trên/dưới HUD. Tụ quầng sáng đỏ tại vị trí spawn `(0, 1, -34)`. | **Trống đồng trầm ngân** (low resonant boom) + gió rít nhẹ. | Server đánh dấu `IntroActive = true`, trì hoãn AI, damage cận chiến và lượt spawn quái phụ. Người chơi vẫn `WASD`, `Dash`, ngắm tự do. |
-| **`0.40 – 0.90s`** | **Cột sáng đỏ giáng từ trời xuống** (`attack` keyframes `atk_24..atk_32`, dùng làm hiệu ứng giáng lâm) chạm đất `(0, 1, -34)`; tung bụi vỡ gạch và vết nứt `SurfaceGui` trên sân. | Tiếng sấm xé không khí + âm kim loại va đá. | Boss chưa nhận sát thương (`Invulnerable = true`). |
+| **`0.40 – 0.90s`** | **Cột sáng đỏ giáng từ trời xuống** (`attack` keyframes `27..36`, ưu tiên `reduceFlashesSafePillarFrames = [29, 32, 35, 36]` khi bật giảm chớp) chạm đất `(0, 1, -34)`; tung bụi vỡ gạch và vết nứt `SurfaceGui` trên sân. | Tiếng sấm xé không khí + âm kim loại va đá. | Boss chưa nhận sát thương (`Invulnerable = true`). |
 | **`0.90 – 1.00s`** | **Impact cục bộ quanh Boss** bằng `fx_impactredbig` (`atlas_vfx_package_a.png`), **không chớp trắng toàn màn hình** khi `ReduceFlashes = true`. Hitstop `40–60 ms` **chỉ áp lên sprite VFX Boss**, không dừng input. | Đòn nện trầm (*sub-drop*). | Nếu `ReduceCameraShake = false`, rung nhẹ ngắn trong phạm vi gần Boss. |
 | **`1.00 – 1.80s`** | Hiện **thanh tên & danh hiệu Boss**:<br>**`CRIMSON WARDEN`** — *Kẻ Gác Ngưỡng Huyết Thực*<br>Kèm **1 dòng thoại duy nhất**:<br>*"Đừng thắp ngọn lửa ấy... Ngươi không biết thứ gì đang ngủ sau Bình Minh đâu."* | Ngân âm chuông rạn nhỏ dần. | Duy trì `IntroActive = true` cho đến hết `1.80s`. |
 | **`≥ 1.80s`** | Thu gọn letterbox mượt, Boss chuyển sang `idle` / `run`, mở thanh máu Boss và bắt đầu giao tranh. | Bật nhạc nền Blood Moon (layer nhịp trống + dây căng). | Server set `IntroActive = false`, bật AI, sát thương và cho phép Boss nhận damage bình thường. |
@@ -37,7 +37,7 @@
 
 | Chiêu thức | Thông số Server hiện tại (`BossService.luau`) | Sprite & VFX ánh xạ (`PR #15`) | Ý nghĩa kể chuyện (Lore-in-Action) |
 | :--- | :--- | :--- | :--- |
-| **1. `Crimson Slam`**<br>*(Phán Quyết Huyết Thực)* | • Telegraph vòng tròn đỏ `Radius = 12` studs<br>• Duration: **`1.1s`** (P1) / **`0.9s`** (P2)<br>• Damage: **`34`**<br>• Recovery: **`0.8s`** | • Tụ lực: `atk_00..atk_15` (giơ đại liêm vẽ vòng tròn đỏ)<br>• Va chạm: `atk_19..atk_32` (chém bổ + cột sáng đỏ)<br>• VFX: `fx_impactredbig` + `fx_explosionbig` | Cú giáng đại liêm mô phỏng **nghi lễ phong ấn** — Boss đập xuống đất như cố đóng chặt vết nứt nhật thực lại. |
+| **1. `Crimson Slam`**<br>*(Phán Quyết Huyết Thực)* | • Telegraph vòng tròn đỏ `Radius = 12` studs<br>• Duration: **`1.1s`** (P1) / **`0.9s`** (P2)<br>• Damage: **`34`**<br>• Recovery: **`0.8s`** | • Tụ lực: `atk_00..atk_17` (scale FPS khớp `1.1s`/`0.9s`)<br>• **Marker va chạm:** **`cleaveImpactFrame = 19`**, **`pillarImpactFrame = 27`**<br>• `ReduceFlashes` safe pillar: `[29, 32, 35, 36]`<br>• VFX: `fx_impactredbig` + `fx_explosionbig` | Cú giáng đại liêm mô phỏng **nghi lễ phong ấn** — Boss đập xuống đất như cố đóng chặt vết nứt nhật thực lại. |
 | **2. `Blood Charge`**<br>*(Vết Cắt Tàn Nguyệt)* | • Telegraph vạch chữ nhật `Length = 32`, `Width = 6.0` studs<br>• Duration: **`0.9s`** (P1) / **`0.75s`** (P2)<br>• Lao `0.42s`, hit radius `3.6` studs<br>• Damage: **`38`**<br>• Recovery: **`0.8s`** | • Lao: `run` (tốc độ cao) + `atk_05..atk_15` (arc chém)<br>• VFX vệt chém: `fx_fireslash` (`atlas_vfx_package_a.png`) | Nhát lướt dứt khoát của cựu Tư Tế Trưởng — ép người chơi phải đọc hướng và `Dash` sang ngang. |
 | **3. `Blood Rain`**<br>*(Mưa Tro Nhật Thần)* | • **`4`** vòng (P1) / **`5`** vòng (P2), `Radius = 5.4` studs<br>• Duration: **`1.05s`** (P1) / **`0.9s`** (P2), `Stagger = 0.18s`<br>• Damage: **`26`** | • Gọi chiêu: `atk_10..atk_15` (vòng tròn nghi lễ trên đầu)<br>• Nổ lệch nhịp: `fx_bloodbig` + `fx_impactredbig` | Những giọt "mưa máu" rơi từ **vết thương trên bầu trời**, buộc cả đội liên tục di chuyển khỏi vùng nguy hiểm. |
 | **4. `Phase 2 — Vết Nứt Nhật Thần`**<br>*(Kích hoạt tại **`≤ 50% HP`**)* | • `PhaseShift` `Radius = 14`, `Duration = 0.7s`<br>• Đổi màu mắt `IsEye` sang **vàng–đỏ `RGB(255, 224, 64)`**<br>• Triệu hồi **`4 Runner`** | • Hoạt ảnh chuyển pha: `hit` → `atk_24..atk_32` + aura vàng–đỏ (tạo tint sáng cục bộ)<br>• Dòng thoại ngắn (1 lần): *"Thấy chưa? Ánh sáng đó đang chảy máu..."* | Khi giáp nứt quá nửa, **thần lực vàng của Nhật Thần rò ra ngoài** — hé lộ sớm bí mật lớn của trò chơi trước khi kết thúc Hồi I. |
