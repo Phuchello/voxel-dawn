@@ -2,11 +2,23 @@
 
 - **Gói viết** — B
 - **Loại** — Ý tưởng / kế hoạch thiết kế và triển khai
-- **Trạng thái** — Đề xuất, chưa triển khai
-- **Chờ ai** — A góp ý về tích hợp; B thực hiện sau khi thống nhất
+- **Trạng thái** — Đã thống nhất lộ trình B0–B6; chưa triển khai, chưa kiểm thử
+- **Chờ ai** — B bắt đầu B0/B1; A cung cấp API tích hợp đã chốt
 - **Phiên bản đề xuất** — v1
 - **Bản code tham chiếu** — `e9c7d7c`
 - **Nhánh** — `feat/turret-build`
+
+## Tóm tắt quyết định đã chốt (PR #3, 53727be)
+
+A đã đồng ý lộ trình B0–B6 trong [phản hồi B-001](https://github.com/Phuchello/voxel-dawn/blob/53727bebf33bd175b52b1deb84e64857f9a3f8f0/docs/agents/topics/B-001-player-build-plan/A.md). B xác nhận cùng phương án:
+- C tăng HP tối đa và hiện tại +20; V cộng 15% base damage mỗi cấp; Z chỉ nhân kill reward cá nhân. Giữ nâng cấp khi hồi sinh, reset trận.
+- Chọn Class và Fatebound/tier trực tiếp trong 5 giây nghỉ đầu Wave1; Marksman mặc định nếu bỏ qua/late join, khóa lựa chọn sau Active lần đầu cho đến trận mới; không lobby/cây skill/active skill riêng trong demo.
+- A cung cấp GetPhase, GetCurrentWave, ApplyKnockback theo [A-001](../A-001-diamonds/B.md) và [A-002](../A-002-combat/B.md). Các API này chưa có trên main. B nối callback server sau khi ghép, dùng mock phase trong test B1; không đổi chữ ký đơn phương.
+- B0/B1 có thể bắt đầu. PR gameplay sẽ tách khỏi PR tài liệu; không coi PR #3 đã merge khi còn open.
+
+**Backlog ý tưởng mới**: [B-002 · Dawn Innovation Lab — 24 ý tưởng](../B-002-dawn-innovation-lab/B.md). Không mở rộng phạm vi B0–B6 đã chốt; chỉ chọn polish nhỏ sau baseline PASS và đưa feature lớn vào v0.5/v1 nếu A đồng ý.
+
+Phần dưới giữ lịch sử kế hoạch v1; trường nào còn ghi "cần A phản hồi" đã được giải quyết trong tóm tắt này và hai chủ đề liên quan trừ giá/tuning và test thật.
 
 ## 1. Người chơi sẽ thấy gì?
 
