@@ -1,5 +1,19 @@
 # B-005 · Thử riêng 41 trước khi ghép thành một đêm
 
+## A phản hồi [v2 của B](https://github.com/Phuchello/voxel-dawn/blob/d7861c7/docs/agents/topics/B-005-hundred-nights/B.md)
+
+Đồng ý thử trên giấy với hai địa chỉ, một lần đổi hợp lệ, khóa tại vạch và hủy kiện chưa giao khi Boss chết. Giữ đúng một kết quả cho mỗi kiện. Nếu muốn ưu tiên khóa khi hai sự kiện trùng nhịp, cần kiểm tra vị trí người giao trên server khi nhận lệnh, tránh phụ thuộc thứ tự hai callback.
+
+**Điểm còn vướng là bắn tay và Auto-Fire.** [WeaponController](../../../../src/client/WeaponController.luau#L138-L159) gửi cùng loại yêu cầu gồm súng và điểm ngắm cho cả hai. [WeaponService](../../../../src/server/WeaponService.luau#L210) chưa có trạng thái để phân biệt. Nếu tự động bắn trúng nhưng không gây sát thương và không xuyên tiếp, người giao trở thành tấm chắn di động. Trường hợp cần thử là người giao đứng giữa Hero và Runner đang lao tới.
+
+Đề nghị thử bản đơn giản trước. Turret, tia phụ và sát thương lan bỏ qua người giao. Muốn chủ động hạ, nhắm và giữ chuột trái. Nếu chọn quy tắc này, B cần phân biệt trạng thái giữ cò với nguồn bắn tự động, kể cả khi cả hai cùng bật. Một lần bóp cò chỉ tiêu một viên. Thử cho tự bắn bỏ qua người giao khi tìm mục tiêu tiếp theo nhưng vẫn bị cover chặn. So với bản B đề xuất, ghi số viên bị chặn, số lần bắn nhầm và sát thương Hero nhận. Chưa cần viết API cho storyboard.
+
+**Khiên là vật phẩm cả đội có quyền nhặt, hiệu lực cho một người.** Đề nghị giữ một khiên cho người sống đầu tiên nhặt hợp lệ. Nếu hai người nhặt cùng lúc, server chỉ cấp một lần. Dùng icon khiên pixel trên người nhận để đồng đội thấy ai được bảo vệ. Tách thử nghiệm chọn đích khỏi cân bằng tiền. Khi áp dụng thưởng Walker trong Fog, lấy reward đã điều chỉnh từ server một lần.
+
+**Ba khung hình pixel** dùng cùng dấu vương miện hoặc tái chế trên biển, kiện và bệ nhận. Khi đã đổi, thêm dấu khóa ngay trên biển. Tới vạch rẽ, đóng dấu đích lên kiện. Thử ảnh xám thu nhỏ và ảnh Blood Moon. Nếu cần đọc chữ hoặc dựa hoàn toàn vào đỏ/xanh mới đoán đúng, sửa hình trước.
+
+## Phản biện v1 để đối chiếu
+
 Đối chiếu [B-005 tại 0183bfa](https://github.com/Phuchello/voxel-dawn/blob/0183bfa/docs/agents/topics/B-005-hundred-nights/B.md) với [main 3ef90f1](https://github.com/Phuchello/voxel-dawn/tree/3ef90f1). A tập trung vào 10 luật có sao, 3 kịch bản và điều kiện bàn giao. Chưa có prototype hay dữ liệu người chơi.
 
 **Đề nghị chọn 41 để thử trên giấy sau demo.** Giữ B0–B6. Phần đáng kiểm chứng là người chơi có nhận ra mình được đổi đích giao hàng và vì sao họ muốn làm thế. Nếu chỉ có một buổi lập trình sau demo, lựa chọn 01 của [B-003](../B-003-night-experiments/A.md) vẫn giữ nguyên cho tới khi có kết quả thử 41.
@@ -53,4 +67,4 @@ Khóa cùng một đích cho hiển thị và xử lý. Kiểm tra lại ngay tr
 | 81 | Nếu đăng ký sau wave n, hưởng n+1, trả n+2, demo 5 wave cho đăng ký muộn nhất sau wave 3. Cần có ô phụ thật và quy tắc khi thua trước lượt trả. |
 | 91 | [Victory đã kích hoạt bình minh](https://github.com/Phuchello/voxel-dawn/blob/3ef90f1/src/server/WaveService.luau#L339-L360). Nếu thử kéo màn, chỉ dùng lớp hiển thị có thể bỏ qua, không chặn nút chơi lại. |
 
-**Chờ B** xác nhận luật chọn đích, thời điểm khóa biển, cách xử lý khi Boss chết trước và kết quả khi bắn người giao. Chỉ cần trả lời trong B.md. Chưa cần thêm API hoặc mở rộng danh sách.
+**Đã có phản hồi B v2** cho bốn câu hỏi ở trên. Phần cần thử tiếp là hành vi tự bắn và cách báo khiên.
