@@ -42,6 +42,7 @@ type EnemyEntry = {
 	PatrolAngle: number,
 	LastAttackTime: number,
 	CustomControlled: boolean,
+	Invulnerable: boolean,
 }
 
 type ObstacleAABB = {
@@ -455,6 +456,7 @@ function DummyTargetService.SpawnEnemy(kind: string, options: SpawnOptions?): nu
 		PatrolAngle = rng:NextNumber(0, math.pi * 2),
 		LastAttackTime = 0,
 		CustomControlled = customControlled,
+		Invulnerable = false,
 	}
 
 	activeById[id] = entry
@@ -687,12 +689,29 @@ function DummyTargetService.GetEnemiesFolder(): Folder
 	return enemiesFolder
 end
 
+function DummyTargetService.SetEnemyInvulnerable(id: number, invulnerable: boolean)
+	local entry = activeById[id]
+	if not entry then
+		return
+	end
+	entry.Invulnerable = invulnerable
+	entry.Model:SetAttribute("Invulnerable", invulnerable)
+end
+
+function DummyTargetService.IsEnemyInvulnerable(id: number): boolean
+	local entry = activeById[id]
+	if not entry then
+		return false
+	end
+	return entry.Invulnerable
+end
+
 function DummyTargetService.ApplyDamage(
 	hitModel: Model,
 	amount: number
 ): (boolean, boolean, Vector3, Color3, number)
 	local entry = activeByModel[hitModel]
-	if not entry then
+	if not entry or entry.Invulnerable then
 		return false, false, Vector3.zero, Color3.new(1, 1, 1), 0
 	end
 

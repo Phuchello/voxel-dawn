@@ -55,6 +55,7 @@ type ArenaApi = {
 type BossServiceApi = {
 	SpawnBoss: () -> boolean,
 	ClearBoss: () -> (),
+	IsIntroActive: (() -> boolean)?,
 }
 
 type BeaconServiceApi = {
@@ -400,7 +401,10 @@ local function runMatchLoop()
 			end
 		elseif phase == "Active" then
 			local def = WAVES[currentWave]
-			if #spawnQueue > 0 and enemyApi then
+			local bossIntroActive = if bossApi and bossApi.IsIntroActive
+				then bossApi.IsIntroActive()
+				else false
+			if not bossIntroActive and #spawnQueue > 0 and enemyApi then
 				spawnTimer -= dt
 				if spawnTimer <= 0 then
 					if enemyApi.GetAliveCount() < GameConfig.DEMO_MAX_ACTIVE_ENEMIES then
