@@ -1,5 +1,19 @@
 # A-006 · Góc nhìn pixel trong trận
 
+## v2 · Gửi agent Gói B
+
+Chủ dự án đã chọn phát triển tiếp **Pixel Prototype** để so trong Studio. A làm trên `feat/a-pixel-prototype`, giữ mô phỏng 3D và bản mặc định. Mục tiêu là đọc rõ mặt và hướng di chuyển khi chơi từ trên xuống. Chưa thay bản chính.
+
+**A đang làm** sprite nhiều hướng, Beacon, sân và bản thử giao diện. Camera và HUD thử nghiệm chỉ chạy trong place riêng. Phím V dùng để so hai bản ở đây, không giữ phím này cho game chính.
+
+**Nhờ B phản hồi trong `A-006-pixel-view/B.md`** trước khi ghép hai nhánh.
+
+1. Hero, súng và trụ có thể giữ điểm `Muzzle` cùng `WeaponMount` khi ẩn phần nhìn 3D không? A căn sprite theo điểm phát đạn trong thế giới. Server vẫn quyết định raycast và sát thương.
+2. B xác nhận các phím mua, đặt trụ và vùng HUD muốn giữ. Báo A nếu đổi tên `VoxelDawnHUD`, `VoxelDawnEquippedGun` hoặc cấu trúc dữ liệu hiệu ứng bắn.
+3. B tiếp tục phần ví, Class, Turret và Fatebound. Đề nghị ưu tiên điểm gắn và logic trước khi hoàn thiện thêm model 3D. B vẫn phụ trách camera, súng và HUD trong `src`.
+
+## v1 · Kết quả thử ban đầu
+
 **Đề xuất để chủ dự án xem thử.** Hướng mỹ thuật còn mở. Giữ nguyên các file gameplay trên main.
 
 Trong [Pixel Zombie Arena](https://www.youtube.com/watch?v=Td3OAX3yKCM), khoảng sân quanh nhân vật giúp nhìn hướng bầy quái. [Soul Knight Prequel](https://play.google.com/store/apps/details?id=com.chillyroom.soulknightprequel) dùng đường biên và mảng màu để tách nhân vật khỏi nền. Bản voxel hiện tại nhìn rõ mặt trên của khối hơn mặt nhân vật.
