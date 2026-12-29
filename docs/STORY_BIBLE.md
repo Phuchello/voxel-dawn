@@ -1,64 +1,69 @@
 # Voxel Dawn — Story Bible (`Đêm Không Hồi Kết & Lời Nói Dối Sau Bình Minh`)
 
-> **Tuyên ngôn:** *"Mặt Trời không bị đánh cắp. Mặt Trời đang bị giam — và những con Boss chính là kẻ giữ chìa khóa."*
+> **Trục cảm xúc xuyên suốt:** *"Người chơi chiến đấu để mang Bình Minh trở lại. Càng tiến gần chiến thắng, họ càng có lý do để nghi ngờ điều mình đang làm."*
 
 ---
 
 ## 1. Triết lý thiết kế: Mạch truyện cố định & "Chất lượng > Số lượng"
 
-Từ phiên bản **v0.1**, *Voxel Dawn* không mở rộng theo kiểu nhét thêm nhiều chế độ/Boss rời rạc, mà vận hành trên **một mạch truyện cố định gồm 3 Hồi — 3 Boss lớn**.
+Từ phiên bản **v0.1**, *Voxel Dawn* vận hành trên **một mạch truyện cố định gồm 3 Hồi — 3 Boss lớn** thay vì ghép các cơ chế rời rạc.
 
-- **Chất lượng > Số lượng:** Trước khi thiết kế code hay sprite cho Boss thứ 2, **Hồi I (`Crimson Warden`)** phải đạt trọn vẹn 6 cổng nghiệm thu về ngoại hình, màn xuất hiện `1.8s`, animation chiến đấu, Phase 2, âm thanh và khoảnh khắc kết thúc (xem [docs/BOSS_01_CRIMSON_WARDEN.md](BOSS_01_CRIMSON_WARDEN.md)).
-- **Không đập lại nền kỹ thuật:** Mọi yếu tố cốt truyện bám sát những cơ chế đã có trên `main` (`Dawn Beacons`, `Diamonds ◆`, `Fatebound`, `Walker`, `Runner`, `Crimson Warden`, `Blood Moon`, chu kỳ Đêm → Bình minh).
-- **Đồng bộ quyền sở hữu Gói A / Gói B:** Gói A giữ bối cảnh thế giới, quái, Boss và nghi lễ `Dawn Beacons`. Gói B đồng sáng tác lore ngắn (1 dòng) cho `Hero`, 3 Class (`Marksman`, `Engineer`, `MechGunner`), vũ khí và `Fatebound`.
+- **Chất lượng > Số lượng:** Trước khi dựng code hay sprite cho Boss thứ 2, **Hồi I (`CRIMSON WARDEN`)** phải vượt qua đủ **6 cổng nghiệm thu** trong Roblox Studio (xem [docs/BOSS_01_CRIMSON_WARDEN.md](BOSS_01_CRIMSON_WARDEN.md)).
+- **Khớp thực tế gameplay v0.1:** Không ép thay đổi kinh tế `Diamonds ◆` hoặc phá API đang dùng của Gói B (`WavePhase`). Mọi yếu tố cốt truyện bám sát code hiện hành trên `main`.
+- **Đồng bộ quyền sở hữu Gói A / Gói B:** Gói A phụ trách thế giới, quái, Boss và nghi lễ `Dawn Beacons`. Gói B đồng sáng tác lore ngắn (1 dòng) cho `Hero`, 3 Class (`Marksman`, `Engineer`, `MechGunner`), vũ khí và `Fatebound`.
 
 ---
 
-## 2. Nền tảng Deep Research (Thần thoại Tâm linh & Kể chuyện Bí ẩn)
+## 2. Nền tảng Deep Research (Tư liệu thần thoại & Tham chiếu thiết kế)
 
-> **Nguyên tắc học thuật:** Tách biệt rõ **tư liệu thần thoại / phương pháp thiết kế có thật** khỏi **tổng hợp hư cấu gốc của *Voxel Dawn***.
+> **Nguyên tắc học thuật:** Tách biệt rõ **(a) tư liệu thần thoại / hiện vật có nguồn gốc trực tiếp**, **(b) tham chiếu thiết kế game định tính**, và **(c) phần tổng hợp hư cấu gốc của *Voxel Dawn***.
 
-### 2.1. Cảm hứng thần thoại & nghi lễ gọi sáng xuyên văn hóa
+### 2.1. Tư liệu thần thoại & nghi lễ ánh sáng xuyên văn hóa
 
-| Truyền thống / Hình tượng | Chi tiết có thật được đối chiếu | Chuyển hóa gốc trong *Voxel Dawn* |
+| Truyền thống / Hiện vật | Ghi nhận từ tư liệu gốc | Chuyển hóa hư cấu trong *Voxel Dawn* |
 | :--- | :--- | :--- |
-| **Ấn Độ (Hindu) — *Rahu* (La Hầu)** | Thực thể bị chém đầu sau khi uống *amrita*; đầu bất tử đuổi nuốt Mặt Trời/Mặt Trăng nhưng ánh sáng vẫn thoát ra qua vết cắt cổ. | Hình tượng **Nhật Thực Hai Mặt** của Boss cuối Hồi III (`SOL-RAHUL`) và vết nứt trên đĩa Mặt Trời khi Bình minh lóe sáng. |
-| **Việt Nam & Đông Á — *Thiên Cẩu / Gấu ăn trăng* & Trống đồng Đông Sơn** | Dân gian lý giải nhật thực/nguyệt thực là thú trời nuốt sáng; người xưa đánh trống, đốt lửa để ép bóng tối nhả ánh sáng. Motif *Chim Lạc* & ngôi sao nhiều tia xoay quanh mặt trống đồng Đông Sơn gắn với nghi lễ chu kỳ mặt trời. | Nghi lễ **âm thanh & lửa** khi mở màn Boss (tiếng trống đồng trầm ngân trước `1.8s` intro), họa tiết mặt trời cổ dưới nền `Tế Đàn Nhật Quỹ` và ý tưởng Boss Hồi II (`Ashforged Cantor`). |
-| **Ai Cập cổ đại — *Duat* (12 Giờ Đêm)** | Thần Mặt Trời *Ra* phải đi qua 12 tầng bóng tối dưới địa ngục mỗi đêm và chiến đấu với rắn hỗn mang *Apophis* trước khi tái sinh lúc bình minh. | Cấu trúc **sinh tồn qua từng đợt sóng đêm (Waves)** để chạm ngưỡng Bình minh — ánh sáng không tự nhiên đến mà phải được giữ qua từng canh giờ. |
-| **Aztec — *New Fire Ceremony* & *Tzitzimime*** | Khi chu kỳ 52 năm khép lại, mọi bếp lửa bị dập tắt; nếu không thắp được *Ngọn Lửa Mới*, quái tinh tú *Tzitzimime* sẽ trút xuống kéo dài bóng đêm vĩnh viễn. | Vai trò sống còn của **4 `Dawn Beacons` (Tứ Trụ Khai Minh)**: người chơi phải chủ động dùng *Tàn Hỏa* thắp lại trận đồ ánh sáng ở bốn góc tế đàn. |
-| **Nhật Bản — *Ama-no-Iwato* (Amaterasu)** | Nữ thần Mặt Trời tự giam mình trong hang đá khiến thế giới chìm trong đêm tối — khủng hoảng ánh sáng bắt nguồn từ bên trong thần giới chứ không chỉ do kẻ thù bên ngoài. | Cú lật (plot twist) lớn nhất của *Voxel Dawn*: Mặt Trời không hoàn toàn bị quái vật bên ngoài nuốt mất, mà bị **giữ lại sau một "Bầu Trời Giả"**. |
+| **Hindu — *Rahu*** | Trong thần thoại Hindu, *Rahu* uống *amrita*, bị *Vishnu* chém đầu; chiếc đầu bất tử đuổi nuốt Mặt Trời/Mặt Trăng và ánh sáng thoát qua vết cắt cổ ([Britannica](https://www.britannica.com/topic/Rahu); [Following the Stars — The Met](https://resources.metmuseum.org/resources/metpublications/pdf/Following_the_Stars_Images_of_the_Zodiac_in_Islamic_Art.pdf)). | Cảm hứng cho motif **Nhật Thực Hai Mặt** và vết nứt trên đĩa Mặt Trời khi Bình minh lóe sáng ở cuối Hồi I. *(Tên Boss Hồi III đổi từ `SOL-RAHUL` sang **`SOL-VAEL`** để giữ bản sắc riêng của thế giới game.)* |
+| **Việt Nam — Trống đồng Đông Sơn & dân gian gọi sáng** | Trống đồng Ngọc Lũ có hoa văn ngôi sao trung tâm và các vành chim/người đặc trưng văn hóa Đông Sơn ([Bảo tàng Lịch sử Quốc gia](https://baotanglichsu.vn/VI/Articles/1001/13602/gioi-thieu-bao-vat-quoc-gia-1-trong-djong-ngoc-lu-hien-vat-tieu-bieu-nhat-cua-nen-van-hoa-djong-son.html)). *Lưu ý học thuật:* Việc gắn trực tiếp trống đồng Đông Sơn với tích đánh đuổi Thiên Cẩu khi nhật thực cần nguồn khảo cổ riêng; **nhóm kết hợp hoa văn trống đồng Đông Sơn với mô-típ dân gian về việc đánh trống xua đuổi bóng tối để sáng tạo nghi lễ Khai Minh**. | Âm trống đồng trầm mở màn `Boss Intro`, họa tiết đồng hồ mặt trời cổ trên sàn `Tế Đàn Nhật Quỹ` và concept Boss Hồi II (`ASHFORGED CANTOR`). |
+| **Ai Cập cổ đại — *Duat* / *Amduat*** | Mô tả **hành trình qua 12 giờ đêm của thế giới bên kia** (*Duat*), nơi thần Mặt Trời *Ra* đi qua hiểm nguy và hỗn mang (*Apophis*) trước khi tái sinh lúc bình minh ([Amduat Papyrus — The Met](https://www.metmuseum.org/art/collection/search/550898)). | Cấu trúc **sinh tồn qua từng đợt sóng đêm (Waves)** để tiến tới ngưỡng Bình minh. |
+| **Aztec — *New Fire Ceremony* (*Xiuhmolpilli*)** | Ghi chép tại [Digital Florentine Codex — Book 7, Folio 17r (Getty)](https://florentinecodex.getty.edu/en/book/7/folio/17r) mô tả nghi lễ dập lửa cũ và thắp *Ngọn Lửa Mới* sau chu kỳ 52 năm để tiếp tục thế giới và tránh bóng tối vĩnh viễn. | Cảm hứng cho vai trò tinh thần của **4 `Dawn Beacons` (Tứ Trụ Khai Minh)**. |
+| **Nhật Bản — *Amaterasu* & *Ama-no-Iwato*** | Thần thoại Shinto kể việc nữ thần Mặt Trời *Amaterasu* ẩn mình trong hang đá khiến thế gian chìm trong bóng tối, đòi hỏi nghi lễ tập thể để mời ánh sáng quay lại ([Encyclopedia of Shinto — Kokugakuin University](https://d-museum.kokugakuin.ac.jp/eos/detail/?id=9440)). | Cú lật cốt truyện: khủng hoảng bóng tối bắt nguồn từ bên trong thần giới, không chỉ do quái vật từ ngoài xâm nhập. |
 
-### 2.2. Kỹ thuật kể chuyện bí ẩn trong game
+### 2.2. Tham chiếu thiết kế kể chuyện game *(Định tính — chưa có phân tích timestamp video riêng)*
 
-| Game tham chiếu | Kỹ thuật kể chuyện đã quan sát | Áp dụng tiết chế cho *Voxel Dawn* (team 2 người) |
+> Các ghi chú dưới đây là **định hướng thiết kế định tính** rút ra từ phong cách kể chuyện chung của từng tựa game; không trình bày như kết luận thực nghiệm đã đo bằng timestamp.
+
+| Game tham chiếu | Đặc điểm riêng lẻ được tham khảo | Áp dụng tiết chế cho *Voxel Dawn* (team 2 người) |
 | :--- | :--- | :--- |
-| ***Hollow Knight*, *Dark Souls*, *Blasphemous*** | Kể chuyện "khảo cổ" / tối giản (*subtractive storytelling*): rải manh mối qua kiến trúc phế tích, mô tả vật phẩm ngắn, và để **chính động tác Boss kể bi kịch của nó** (như động tác *Hollow Knight* tự đâm mình hay cánh tay gãy của *Artorias*). | **Không dùng hộp thoại dài.** Kể chuyện qua hoa văn trên sàn đấu, 1 dòng mô tả trên `Fatebound`/Beacon, **1 câu thoại duy nhất khi Boss xuất hiện**, và Phase 2 lột xác để lộ mâu thuẫn nội tâm của Boss. |
-| ***Genshin Impact*, *Honkai: Star Rail*, *Wuthering Waves*** | Mô-típ *"Bầu Trời Giả"* (*False Sky*), bí ẩn thần thánh nhuốm màu bi kịch, màn giới thiệu Boss mang tính sân khấu hóa (ánh sáng, nhịp trống, danh hiệu lớn) và tương phản giữa vẻ đẹp thiêng liêng với sự nứt vỡ. | Giữ **độ cô đọng 1.8s** chuẩn co-op an toàn (không chiếm camera người chơi), nhưng đầu tư mạnh vào **tương phản Đêm xanh tím → Trăng Máu đỏ thẫm → Bình minh vàng nứt vỡ**. |
+| ***Hollow Knight*** / ***Dark Souls*** / ***Blasphemous*** | Kể chuyện tối giản kiểu "khảo cổ" qua phế tích, mô tả vật phẩm ngắn và động tác Boss mang dấu ấn bi kịch (*subtractive storytelling*). | **Không nhồi hộp thoại dài.** Rải manh mối qua hoa văn sàn đấu, mô tả 1 dòng trên vật phẩm, và chuyển biến Phase 2 của Boss. |
+| ***Genshin Impact*** | Mô-típ *"Bầu Trời Giả"* (*False Sky*) và bí ẩn trật tự thần thánh mang âm hưởng ngộ đạo/bi kịch. | Vết nứt thoáng hiện trên vầng sáng lúc `Victory` Hồi I để gợi mở bí mật phía sau Bình minh. |
+| ***Honkai: Star Rail*** | Sân khấu hóa màn giới thiệu Boss (tương phản ánh sáng, nhịp âm nhạc, danh hiệu lớn) và xung đột triết lý quy mô vũ trụ. | Giữ nhịp sân khấu hóa cô đọng trong **`1.80s`** an toàn co-op (không ép camera cả đội). |
+| ***Wuthering Waves*** | Không khí thế giới hậu thảm họa xoay quanh dị thường tần số/cộng hưởng và các thực thể cổ xưa. | Tạo cảm giác bí ẩn, lạnh gáy và dồn nhịp cho màn chuyển giao từ đêm sang `Blood Moon`. |
 
 ---
 
 ## 3. Thế giới quan & Bí ẩn 2 tầng
 
 ### 3.1. Lớp bề nổi (Điều người chơi tin lúc mới vào Hồi I)
-Thế giới cổ đại từng sống yên ổn dưới ánh sáng của **Nhật Thần (`Sol-Vael`)** và mạng lưới **Tứ Trụ Khai Minh (`Dawn Beacons`)**. Một đêm nọ, **Huyết Thực (Blood Moon)** đột ngột xé toạc bầu trời, đóng băng thời gian ở canh ba vĩnh viễn. Từ màn sương đỏ, lũ vong hồn tràn vào các tế đàn cổ.
+Thế giới cổ đại từng được soi rọi bởi **Nhật Thần (`Sol-Vael`)** và **Tứ Trụ Khai Minh (`Dawn Beacons`)**. Một đêm nọ, **Huyết Thực (Blood Moon)** xuất hiện, đóng băng thời gian ở canh ba vĩnh viễn. Người chơi là **Người Canh Lửa** thu gom **Tàn Hỏa (`Diamonds ◆`)** để đánh thức sức mạnh từ các `Dawn Beacons` và hạ gục Kẻ Gác Ngưỡng đang cản đường Bình minh.
 
-Người chơi thuộc hội **Người Canh Lửa** cuối cùng — mang sứ mệnh gom **Tàn Hỏa (`Diamonds ◆`)**, thắp sáng đủ 4 `Dawn Beacons`, và hạ gục những **Hộ Vệ Tha Hóa** đang chặn đường gọi lại Bình minh.
+> **Hài hòa giữa cốt truyện và gameplay v0.1:** Để giữ `Dawn Beacons` là lựa chọn chiến thuật mà không phải cân bằng lại toàn bộ kinh tế `Diamonds` ngay lúc này, **người chơi không bắt buộc phải mua đủ cả 4 trụ mới thắng Hồi I**:
+> *"Mỗi Tàn Hỏa được dâng lên sẽ đánh thức một phần Tứ Trụ Khai Minh (ban vùng buff chiến thuật trong trận). Khi Kẻ Gác Ngưỡng ngã xuống và tế đàn sạch bóng vong hồn, phong ấn cuối cùng tan vỡ — cả bốn trụ tự cộng hưởng đón Bình Minh."*
 
 ### 3.2. Lớp sự thật ẩn (Hé lộ dần từ Hồi I → Hồi III, *không nói toạc từ đầu*)
-1. **Dấu hiệu lạ #1 (Hồi I):** Trên bệ đá của `Dawn Beacons` khắc **cùng một ấn ký nhật thực nứt đôi** với áo giáp của `Crimson Warden`.
-2. **Dấu hiệu lạ #2 (Kết thúc Hồi I):** Khi 4 `Dawn Beacons` bừng sáng gọi Bình minh sau màn `Victory`, vầng sáng vàng rực lên rồi thoáng hiện **một đường nứt mảnh trên vòm trời** như tấm kính.
-3. **Sự thật cốt lõi (Hồi II–III):** Nền văn minh cổ đã dùng trận đồ *Khế Ước* trói **Nhật Thần** sau **"Bầu Trời Giả"** để khai thác nguồn sáng bất tận. **Trăng Máu** không phải kẻ xâm lược, mà là **vết thương rỉ máu của Vị Thần đang hấp hối**. Ba con Boss không phải quái vật vô tri — họ là **Tam Sứ Giả cổ xưa**, mỗi người chọn một lời thề bi kịch khác nhau trước sự thật đó.
+1. **Dấu hiệu #1 (Hồi I):** Bệ đá `Dawn Beacons` và giáp ngực `CRIMSON WARDEN` mang **cùng một ấn ký nhật thực nứt đôi**.
+2. **Dấu hiệu #2 (Kết thúc Hồi I):** Sau `Victory`, ánh Bình minh vàng bừng lên rồi thoáng lộ **một đường nứt mảnh** như vết rạn trên bầu trời.
+3. **Sự thật cốt lõi (Hồi II–III):** Nền văn minh cổ từng dùng trận đồ *Khế Ước* giam **Nhật Thần** sau *"Bầu Trời Giả"* để khai thác ánh sáng vô tận. **Trăng Máu** là **vết thương rỉ máu của Vị Thần**. Tam Sứ Giả (3 Boss) không phải quái vật vô tri mà mang ba lời thề bi kịch khác nhau trước sự thật đó.
 
 ### 3.3. Bảng ánh xạ Lore ↔ Cơ chế hiện tại (Zero breaking changes)
 
-| Thành phần game hiện tại | Tên / Vai trò trong Lore | Chức năng kể chuyện |
+| Thành phần game hiện tại | Tên / Vai trò trong Lore | Chức năng trong v0.1 |
 | :--- | :--- | :--- |
-| **`Dawn Beacons` (4 trụ góc sân)** | *Tứ Trụ Khai Minh* (lấy cảm hứng từ *Tứ Trấn* & nghi lễ *Lửa Mới*) | Người chơi góp *Tàn Hỏa* thắp sáng 4 góc để lập trận đồ xé màn đêm. |
-| **`Diamonds ◆`** | *Tàn Hỏa / Mảnh Nhật Thạch* | Tàn dư ánh sáng còn kẹt trong quái; càng đánh liều trong Blood Moon càng thu được nhiều. |
-| **`Fatebound` (`Split`, `Blast`, `Twinfire`, `Vampiric`)** | *Khế Ước Cổ Ấn* | Lời thề của người đi trước đọng trong vũ khí; mỗi mảnh kèm **1 dòng văn bia bí ẩn** *(đồng sáng tác cùng Gói B)*. |
-| **`Walker` (xanh rêu — `atlas_walker_nightfiend.png`)** | *Hành Hương Mục Rữa* | Tín đồ cổ mãi đi tìm Mặt Trời đã mất, bị chướng khí màn đêm biến đổi. |
-| **`Runner` (bóng đen mắt cam — `atlas_runner_crawler.png`)** | *Kẻ Mất Mắt* | Những kẻ nhìn thẳng vào vết nứt Trăng Máu nên bị bóng tối nuốt gương mặt, chỉ còn ánh lửa cam và móng vuốt. |
-| **`Marksman` / `Engineer` / `MechGunner`** *(Gói B xác nhận)* | *Tam Hệ Người Canh Lửa* | Đề xuất khung chung: *Thợ Săn Tàn Ảnh*, *Kỹ Sư Đúc Ấn*, *Cơ Giáp Hợp Khế* (Gói B toàn quyền chỉnh tên & lore 1 dòng). |
+| **`Dawn Beacons` (4 trụ góc sân)** | *Tứ Trụ Khai Minh* | Tùy chọn chiến thuật: nạp *Tàn Hỏa* để đánh thức sớm từng trụ lấy buff; tự cộng hưởng khi `Victory`. |
+| **`Diamonds ◆`** | *Tàn Hỏa / Mảnh Nhật Thạch* | Tiền tệ trong trận kết tinh từ quái bị hạ; tăng thưởng trong `Blood Moon`. |
+| **`Fatebound` (`Split`, `Blast`, `Twinfire`, `Vampiric`)** | *Khế Ước Cổ Ấn* | Mỗi mảnh kèm **1 dòng văn bia bí ẩn** *(chờ Gói B đồng sáng tác)*. |
+| **`Walker` (xanh rêu — `atlas_walker_nightfiend.png`)** | *Hành Hương Mục Rữa* | Tín đồ cổ đi tìm Mặt Trời đã mất, bị chướng khí màn đêm biến đổi. |
+| **`Runner` (crimson-coral — `atlas_runner_crawler.png`)** | *Kẻ Mất Mắt* | Kẻ nhìn thẳng vào vết nứt Trăng Máu nên bị bóng tối nuốt gương mặt, chỉ còn mắt lửa cam & móng vuốt. |
+| **`Marksman` / `Engineer` / `MechGunner`** *(Gói B xác nhận)* | *Tam Hệ Người Canh Lửa* | Đề xuất khung chung: *Thợ Săn Tàn Ảnh*, *Kỹ Sư Đúc Ấn*, *Cơ Giáp Hợp Khế* (Gói B toàn quyền chỉnh). |
 
 ---
 
@@ -66,29 +71,32 @@ Người chơi thuộc hội **Người Canh Lửa** cuối cùng — mang sứ 
 
 | Hồi | Phiên bản | Bối cảnh (Map) | Boss & Danh hiệu | Lời thề & Bản sắc chiến đấu | Trạng thái |
 | :---: | :---: | :--- | :--- | :--- | :---: |
-| **Hồi I** | **v0.1** | **Tế Đàn Nhật Quỹ** (*The Outer Sundial*) — Phế tích vòng tròn đồng hồ mặt trời cổ, màu đêm xanh tím `#1C2130` | **`CRIMSON WARDEN`**<br>*Kẻ Gác Ngưỡng Huyết Thực* | Nguyên Tư Tế Trưởng thề **chặn mọi kẻ định mở lại Nhật Thực**. Đại liêm lửa đỏ + cột sáng từ trời xuống; Phase 2 nứt giáp lộ tia vàng–đỏ thần lực. | **🎯 Ưu tiên 100% hiện tại** |
+| **Hồi I** | **v0.1** | **Tế Đàn Nhật Quỹ** (*The Outer Sundial*) — Phế tích vòng tròn đồng hồ mặt trời cổ (`#1C2130`) | **`CRIMSON WARDEN`**<br>*Kẻ Gác Ngưỡng Huyết Thực* | Nguyên Tư Tế Trưởng thề **chặn mọi kẻ đánh thức Bình Minh**. Đại liêm lửa đỏ + cột sáng; Phase 2 lộ ánh vàng–đỏ thần lực. | **🎯 Ưu tiên 100% hiện tại** |
 | **Hồi II** | **v0.5** | **Đúc Xưởng Trống Đồng Tắt Lửa** (*The Hollow Kiln*) | **`ASHFORGED CANTOR`**<br>*Thợ Đúc Chuông Mù* | Người từng rèn nên `Dawn Beacons` và trống đồng gọi sáng; tự che mắt để không nhìn thấy Bầu Trời Giả. Chiến đấu bằng **sóng âm, chuông nện đất và mưa tro tàn**. | Khung thiết kế |
-| **Hồi III** | **v1.0** | **Đỉnh Điện Bầu Trời Vỡ** (*The Sundered Zenith*) | **`SOL-RAHUL`**<br>*Tàn Ảnh Nhật Thực* | Hiện thân bị xé đôi giữa **Vầng Sáng Thần Thánh** và **Bóng Đen Nhật Thực**. Sân đấu luân chuyển giữa *Bình Minh chói lòa* và *Huyết Thực*. | Khung thiết kế |
+| **Hồi III** | **v1.0** | **Đỉnh Điện Bầu Trời Vỡ** (*The Sundered Zenith*) | **`SOL-VAEL`**<br>*Tàn Ảnh Nhật Thực* | Nhật Thần bị xé đôi giữa **Vầng Sáng Thần Thánh** và **Bóng Đen Nhật Thực**. Sân đấu luân chuyển giữa *Bình Minh chói lòa* và *Huyết Thực*. | Khung thiết kế |
 
 ---
 
-## 5. Kênh kể chuyện ít chữ (Ngân sách vừa sức team 2 người)
+## 5. Kênh kể chuyện ít chữ & Bộ 3 câu thoại cô đọng
 
-Để phù hợp nhịp bắn top-down trên Roblox và khối lượng đồ án, toàn bộ Hồi I chỉ dùng **5 điểm chạm cốt truyện ngắn**:
+Trong trận đấu nhanh, mỗi câu thoại **≤ 7 từ** để người chơi đọc kịp trong `< 0.8s` mà không xao nhãng điều khiển:
 
-1. **Hoa văn sàn đấu & ánh sáng (0 chữ):** Vòng đồng hồ mặt trời cổ dưới nền, 4 `Dawn Beacons` ở bốn góc, chuyển sắc Đêm xanh tím → Trăng Máu → Bình minh vàng.
-2. **Màn giới thiệu Boss (1 câu duy nhất, ≤ 18 từ):** Hiện trong cửa sổ `1.0s–1.8s` của `Boss Intro`, không chặn điều khiển người chơi.
-3. **Chuyển Phase 2 (1 câu duy nhất, ≤ 10 từ):** Hiện ngắn khi mắt Boss chuyển vàng–đỏ `RGB(255, 224, 64)`.
-4. **Dòng mô tả vật phẩm (1 dòng/mảnh):** Đặt trên `Fatebound` / `Beacon` Tooltip *(cùng Gói B biên tập)*.
-5. **Kết thúc Hồi I (hình ảnh gợi mở, 0 giải thích dài):** Khi `Victory`, cả 4 `Dawn Beacons` bùng lửa vàng đón bình minh, kèm 1 đường nứt nhật thực thoáng qua trên vầng sáng để khơi tò mò sang Hồi II.
+| Thời điểm | Câu thoại trong trận (In-game) | Bản đầy đủ (Nhật ký Boss / Codex sau trận) |
+| :--- | :--- | :--- |
+| **Boss Intro (`1.0–1.8s`)** | ***"Đừng đánh thức Bình Minh."*** *(5 từ)* | *"Đừng thắp ngọn lửa ấy... Ngươi không biết thứ gì đang ngủ sau Bình Minh đâu."* |
+| **Phase 2 (`≤ 50% HP`)** | ***"Thấy chưa? Ánh sáng đang chảy máu."*** *(7 từ)* | — |
+| **Boss Defeat (`HP = 0`)** | ***"Ta đã cố giữ ngươi lại..."*** *(6 từ)* | — |
+
+Ba câu tạo thành một **mạch kịch tính ngắn – gợi tò mò** mà chưa tiết lộ sớm toàn bộ bí mật Hồi II–III.
 
 ---
 
-## 6. Nguồn tham khảo đối chiếu
+## 6. Tài liệu tham khảo đối chiếu
 
-- **Rahu (Hindu mythology):** [Encyclopaedia Britannica — Rahu](https://www.britannica.com/topic/Rahu)
-- **Thiên Cẩu / Gấu ăn trăng & trống đồng Đông Sơn:** Tư liệu dân gian Việt Nam & Bảo tàng Lịch sử Quốc gia (motif mặt trời, chim Lạc, nghi lễ cầu mùa/gọi sáng trên mặt trống đồng).
-- **Egyptian Duat & Ra vs Apophis:** World History Encyclopedia / truyền thuyết 12 giờ đêm (*Book of Gates* / *Amduat*).
-- **Aztec New Fire Ceremony (*Xiuhmolpilli*):** [Encyclopaedia Britannica — New Fire ceremony](https://www.britannica.com/topic/New-Fire-ceremony)
-- **Amaterasu & *Ama-no-Iwato*:** Thần thoại Shinto Nhật Bản (*Kojiki* / *Nihon Shoki*).
-- **Kể chuyện khảo cổ & sân khấu hóa Boss:** *Hollow Knight* (Team Cherry), *Dark Souls* (FromSoftware), *Blasphemous* (The Game Kitchen), *Genshin Impact* & *Honkai: Star Rail* (HoYoverse), *Wuthering Waves* (Kuro Games).
+1. **Rahu (Hindu mythology):** [Encyclopaedia Britannica — Rahu](https://www.britannica.com/topic/Rahu)
+2. **Rahu / Lunar nodes iconography:** [Following the Stars — Images of the Zodiac in Islamic Art (Metropolitan Museum of Art)](https://resources.metmuseum.org/resources/metpublications/pdf/Following_the_Stars_Images_of_the_Zodiac_in_Islamic_Art.pdf)
+3. **Trống đồng Đông Sơn (Ngọc Lũ):** [Bảo tàng Lịch sử Quốc gia — Giới thiệu Bảo vật Quốc gia: Trống đồng Ngọc Lũ](https://baotanglichsu.vn/VI/Articles/1001/13602/gioi-thieu-bao-vat-quoc-gia-1-trong-djong-ngoc-lu-hien-vat-tieu-bieu-nhat-cua-nen-van-hoa-djong-son.html)
+4. **Duat & hành trình 12 giờ đêm (*Amduat*):** [Amduat Papyrus — The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/550898)
+5. **Aztec New Fire Ceremony (*Xiuhmolpilli*):** [Digital Florentine Codex — Book 7, Folio 17r (Getty Research Institute)](https://florentinecodex.getty.edu/en/book/7/folio/17r)
+6. **Amaterasu & *Ama-no-Iwato*:** [Encyclopedia of Shinto — Kokugakuin University](https://d-museum.kokugakuin.ac.jp/eos/detail/?id=9440)
+7. **Tham chiếu thiết kế game (định tính):** *Hollow Knight* (Team Cherry), *Dark Souls* (FromSoftware), *Blasphemous* (The Game Kitchen), *Genshin Impact* & *Honkai: Star Rail* (HoYoverse), *Wuthering Waves* (Kuro Games).

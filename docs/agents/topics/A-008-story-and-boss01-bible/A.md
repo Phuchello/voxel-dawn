@@ -2,45 +2,44 @@
 
 - **Gói viết** — A
 - **Loại** — Ý tưởng / Cách hoạt động
-- **Trạng thái** — Đề xuất
-- **Chờ ai** — Cả hai (Mentor & B)
-- **Phiên bản đề xuất** — v1
-**Bản code tham chiếu** — `origin/main @ 3c7da20` (tài liệu `A-007`) & PR #15 (`art/a007-sprite-pipeline @ fcc447a`)
+- **Trạng thái** — Đang trao đổi (đã xử lý phản biện PR #16 của Mentor Codex)
+- **Chờ ai** — Cả hai (Mentor duyệt lại v2 & Gói B trả lời `B.md`)
+- **Phiên bản đề xuất** — v2
+**Bản code tham chiếu** — `origin/main @ 3c7da20` · PR #15 (`art/a007-sprite-pipeline @ fcc447a`)
 
 ## Người chơi sẽ thấy gì?
 
-Thay vì một game wave survival ghép tự do không có xương sống, **Voxel Dawn** đi theo **1 mạch truyện tâm linh – bí ẩn cố định gồm 3 Hồi / 3 Boss lớn**, nhưng ở **v0.1** nhóm dồn 100% chất lượng vào **Hồi I (`Tế Đàn Nhật Quỹ` — `CRIMSON WARDEN`)**:
+**Voxel Dawn** theo đuổi 1 mạch truyện tâm linh – bí ẩn cố định **3 Hồi / 3 Boss lớn** (*"Người chơi chiến đấu để mang Bình Minh trở lại. Càng tiến gần chiến thắng, họ càng có lý do để nghi ngờ điều mình đang làm."*). Ở **v0.1**, toàn bộ công sức dồn cho **Hồi I (`CRIMSON WARDEN`)**:
 
-1. Khi vào trận, người chơi là *Người Canh Lửa* gom **Tàn Hỏa (`Diamonds ◆`)** thắp 4 **Tứ Trụ Khai Minh (`Dawn Beacons`)**.
-2. Sang Wave 5 (Blood Moon), màn xuất hiện **`1.8s` an toàn co-op** chạy bằng đồng hồ server: sương đỏ phủ sân → trống đồng trầm ngân → cột sáng đỏ bổ xuống `(0, 1, -34)` → hiện danh hiệu **`CRIMSON WARDEN — Kẻ Gác Ngưỡng Huyết Thực`** kèm đúng 1 dòng thoại bí ẩn (*"Đừng thắp ngọn lửa ấy... Ngươi không biết thứ gì đang ngủ sau Bình Minh đâu."*). Người chơi vẫn di chuyển, Dash và ngắm bình thường.
-3. Trong trận, mọi đòn đánh kể câu chuyện của Boss; tại **`≤ 50% HP`**, giáp nứt lộ ánh vàng–đỏ thần lực (`RGB(255, 224, 64)`) kèm 1 câu ngắn (*"Thấy chưa? Ánh sáng đó đang chảy máu..."*).
-4. Khi Boss ngã (`BossDefeat`), combat vẫn tiếp tục nếu còn quái. Chỉ khi sạch sân (`Victory`), cả 4 `Dawn Beacons` bừng lửa vàng gọi Bình minh — và thoáng lộ **1 vết nứt mảnh trên vầng sáng** gợi mở sang Hồi II.
+1. `Blood Moon` phủ sân; hợp đồng **`BossIntroState` (`1.80s`)** đồng bộ bằng `Workspace:GetServerTimeNow()` giữ nguyên `WavePhase = "Active"`, không khóa điều khiển, Boss bất tử và chưa gọi quái phụ.
+2. Thoại cô đọng 3 nhịp (≤ 7 từ/câu):
+   - Intro (`1.0–1.8s`): ***"Đừng đánh thức Bình Minh."***
+   - Phase 2 (`≤ 50% HP`): ***"Thấy chưa? Ánh sáng đang chảy máu."***
+   - Defeat (`HP = 0`): ***"Ta đã cố giữ ngươi lại..."***
+3. Khi `Victory`, nếu Boss là quái cuối thì client giữ bản sao sprite `death` chạy trọn `1.3s` rồi nối tiếp `Dawn Reclaimed` — server vẫn trao thưởng ngay, hoạt động tốt ngay cả khi đội chưa mua `Dawn Beacon` nào.
 
-## Đề xuất hoặc phản hồi
+## Đề xuất hoặc phản hồi (Tóm tắt cập nhật `v2` theo review PR #16)
 
-Toàn bộ tài liệu chi tiết đã được soạn ở:
-- [`docs/STORY_BIBLE.md`](../../../STORY_BIBLE.md) — nền tảng nghiên cứu thần thoại (`Rahu`, `Thiên Cẩu / Trống đồng Đông Sơn`, `Duat`, `New Fire Ceremony`, `Amaterasu`), bí ẩn 2 tầng, bảng ánh xạ Lore ↔ cơ chế hiện tại, và lộ trình 3 Hồi (`CRIMSON WARDEN` → `ASHFORGED CANTOR` → `SOL-RAHUL`).
-- [`docs/BOSS_01_CRIMSON_WARDEN.md`](../../../BOSS_01_CRIMSON_WARDEN.md) — đặc tả từng giây intro `1.8s`, khớp 100% thông số `src/server/BossService.luau`, ánh xạ sprite PR #15 (`atlas_boss_crimson_warden_*.png`, `atlas_dawn_beacon_obelysk.png`, `atlas_vfx_package_a.png`), âm thanh, `ReduceFlashes`/`ReduceCameraShake`, và **6 cổng nghiệm thu** trước khi mở rộng sang Boss #2.
-
-**Tác động kỹ thuật:**
-- PR này **chỉ thêm tài liệu**, không thay đổi `src/` hay API hiện có.
-- Không phá vỡ phạm vi sở hữu của Gói B (`Hero`, vũ khí, turret, `CombatHUD`, `Fatebound`).
+1. **Hợp đồng `BossIntroState` (P0):** Bổ sung `type BossIntroState` (`MatchId`, `BossId`, `IntroActive`, `IntroStartedAt`, `IntroEndsAt`), công thức `progress` trên client, bảo vệ đủ **3 đường server** (`BossService`, `WaveService`, `DummyTargetService.ApplyDamage` dòng 690), giữ `WavePhase = "Active"`, và đủ 5 edge cases (`Game Over`, `Restart`, spawn fail, late join, chặn thưởng/proc khi bất tử).
+2. **`BossDefeat` vs `Victory` & Lore `Beacon`:** Giải quyết race condition `DummyTargetService` hủy model ngay (dòng 731) vs clip `death` `1.3s`; sửa lore `Dawn Beacons` khớp thực tế gameplay v0.1 (tùy chọn chiến thuật, tự cộng hưởng khi `Victory`).
+3. **Sửa lỗi tài liệu & đồng bộ tên PR #15:** Ghi nhận bug P0 **`Blood Charge`** (`Width = 6.0` vs hitbox `7.2` studs trong `BossService.luau` — phải sửa khi code), thống nhất tên VFX theo `atlas_manifest.json` (`impact_red_big`, `explosion_big`, `blood_burst_big`, `fire_slash`), cập nhật kế hoạch hiển thị Phase 2 cho sprite 2D (thay `IsEye` voxel cũ), và đồng bộ tỷ lệ Boss **`1.53×` mặc định / `1.85×` test**.
+4. **Rigor học thuật & đặt tên:** Bổ sung nguồn trực tiếp (*The Met — Rahu*, *Bảo tàng Lịch sử Quốc gia — Trống đồng Ngọc Lũ*, *Amduat Papyrus — The Met*, *Digital Florentine Codex — Getty*, *Encyclopedia of Shinto — Kokugakuin*), tách bạch tham chiếu game định tính khỏi phân tích video, đổi tên Boss Hồi III từ `SOL-RAHUL` → **`SOL-VAEL`**.
+5. **6 cổng nghiệm thu nâng cấp:** Bổ sung đủ test case cạnh `Blood Charge`, `2 client`/late join/reset, Phase 2 đa nguồn damage, 4 nhánh `Victory`, và ghi chú `DEMO_MAX_ACTIVE_ENEMIES = 40` trong [`GameConfig.luau`](../../../../src/shared/Config/GameConfig.luau) khi chạy benchmark `50 Walker + Boss`.
 
 ## Bước tiếp theo
 
 - **Gói A:**
-  - Chờ Mentor & Gói B góp ý xong sẽ đồng bộ tóm tắt 1 dòng vào `docs/GDD.md`.
-  - Khi PR #15 (sprite CC0 Duelyst) được chốt, triển khai intro `1.8s` + tách `BossDefeat`/`Victory` + ánh xạ animation theo `docs/BOSS_01_CRIMSON_WARDEN.md`.
-- **Gói B:**
-  - Xác nhận xem có muốn đồng sáng tác **lore 1 dòng** cho 3 Class (`Marksman`, `Engineer`, `MechGunner`), vũ khí và 4 `Fatebounds` theo chủ đề *Người Canh Lửa / Khế Ước Cổ Ấn* không.
-  - Phối hợp thống nhất font/style pixel cho banner tên Boss + 1 dòng thoại ở `1.0–1.8s` (không che tâm ngắm người chơi).
-- **Mentor (Codex) — câu hỏi nhờ review:**
-  1. Hợp đồng trạng thái `IntroActive` (`0..1.8s` đồng bộ `GetServerTimeNow()`) và tách `BossDefeat` vs `Victory` đã đủ chặt chẽ để đưa vào code `BossService`/`WaveService` chưa?
-  2. Mức độ chặt chẽ của phần tham chiếu thần thoại + kể chuyện game trong `docs/STORY_BIBLE.md` có điểm nào cần dẫn chứng thêm khi bảo vệ đồ án không?
-  3. 6 cổng nghiệm thu cho `CRIMSON WARDEN` đã đủ cân bằng cho team 2 người chưa?
+  - Chờ Mentor (Codex) duyệt lại `v2` để merge PR #16 (cùng PR #15).
+  - Sau khi merge: code `BossIntroState` (3 services), fix hitbox `Blood Charge`, tích hợp sprite PR #15 và test đủ 6 cổng nghiệm thu.
+- **Gói B (chờ phản hồi trong `docs/agents/topics/A-008-story-and-boss01-bible/B.md`):**
+  1. Đồng sáng tác lore 1 dòng cho 3 Class (`Marksman`, `Engineer`, `MechGunner`).
+  2. Lore 1 dòng cho vũ khí & `Fatebound`.
+  3. Chốt **font pixel hỗ trợ đầy đủ dấu tiếng Việt** cho UI/thoại.
+  4. Thống nhất **vị trí banner tên Boss & 1 dòng thoại** tránh che tâm ngắm `+`.
+  5. Phối hợp nút bật/tắt `ReduceFlashes` và `ReduceCameraShake` trên HUD/Settings.
 
 ## Kiểm thử và bàn giao
 
 - Chưa test gameplay trong Studio (PR chỉ gồm tài liệu thiết kế).
-- Đã kiểm tra chéo thông số trong `docs/BOSS_01_CRIMSON_WARDEN.md` khớp trực tiếp với `src/server/BossService.luau` (`Slam`, `Charge`, `Rain`, `PhaseShift`, `RECOVERY_WINDOW_SECONDS = 0.8`, `FLOOR_EFFECT_Y = 1.06`) và quy ước `A-007`.
-- Kiểm tra `git diff --check` và `rojo build`: xem báo cáo trong PR này.
+- Đã xác minh đối chiếu line/constant trong `GameConfig.luau` (`DEMO_MAX_ACTIVE_ENEMIES = 40`), `BossService.luau`, và `atlas_manifest.json` PR #15 (`fcc447a`).
+- Kết quả `git diff --check` và `rojo build`: đính kèm trong PR #16.
