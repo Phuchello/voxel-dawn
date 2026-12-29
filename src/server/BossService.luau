@@ -1,0 +1,460 @@
+--!strict
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+
+type EnemySnapshot = {
+	Id: number,
+	Kind: string,
+	Model: Model,
+	Root: BasePart,
+	HP: number,
+	MaxHP: number,
+	Position: Vector3,
+	Yaw: number,
+}
+
+type SpawnOptions = {
+	CustomControlled: boolean?,
+	HealthMultiplier: number?,
+	SpawnPos: Vector3?,
+}
+
+type EnemyServiceApi = {
+	SpawnEnemy: (string, SpawnOptions?) -> number?,
+	GetEnemyState: (number) -> EnemySnapshot?,
+	SetEnemyTransform: (number, Vector3, number) -> (),
+	SetOnEnemyDamaged: ((number, string, number, number) -> ()) -> (),
+}
+
+local BossService = {}
+
+local BOSS_KIND = "CrimsonWarden"
+local FLOOR_EFFECT_Y = 1.06
+
+local enemyApi: EnemyServiceApi? = nil
+local bossStateEvent: RemoteEvent
+local bossTelegraphEvent: RemoteEvent
+local playerDamagedEvent: RemoteEvent
+
+local activeBossId: number? = nil
+local currentPhase = 1
+local sessionToken = 0
+local lastAttackIndex = 0
+local rng = Random.new()
+
+local function getNearestAlivePlayer(): (Player?, BasePart?, Humanoid?)
+	local bossId = activeBossId
+	if not bossId or not enemyApi then
+		return nil, nil, nil
+	end
+	local snap = enemyApi.GetEnemyState(bossId)
+	if not snap then
+		return nil, nil, nil
+	end
+
+	local bestPlayer: Player? = nil
+	local bestHrp: BasePart? = nil
+	local bestHumanoid: Humanoid? = nil
+	local bestDist = math.huge
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hrp and hrp:IsA("BasePart") and hum and hum.Health > 0 then
+			local d = (hrp.Position - snap.Position).Magnitude
+			if d < bestDist then
+				bestDist = d
+				bestPlayer = player
+				bestHrp = hrp
+				bestHumanoid = hum
+			end
+		end
+	end
+
+	return bestPlayer, bestHrp, bestHumanoid
+end
+
+local function damagePlayersInRadius(center: Vector3, radius: number, amount: number)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hrp and hrp:IsA("BasePart") and hum and hum.Health > 0 then
+			local dx = hrp.Position.X - center.X
+			local dz = hrp.Position.Z - center.Z
+			if dx * dx + dz * dz <= radius * radius then
+				hum:TakeDamage(amount)
+				playerDamagedEvent:FireClient(player, amount)
+			end
+		end
+	end
+end
+
+local function broadcastBossState(hp: number, maxHp: number)
+	bossStateEvent:FireAllClients({
+		Active = activeBossId ~= nil and hp > 0,
+		Name = "CRIMSON WARDEN",
+		HP = math.max(0, math.floor(hp + 0.5)),
+		MaxHP = math.max(1, math.floor(maxHp + 0.5)),
+		Phase = currentPhase,
+	})
+end
+
+local function triggerPhase2(bossId: number)
+	if currentPhase >= 2 or not enemyApi then
+		return
+	end
+	currentPhase = 2
+
+	local snap = enemyApi.GetEnemyState(bossId)
+	if not snap then
+		return
+	end
+
+	-- Recolor Boss glowing eyes/accents to blazing gold-crimson
+	for _, desc in ipairs(snap.Model:GetDescendants()) do
+		if desc:IsA("BasePart") and desc:GetAttribute("IsEye") == true then
+			desc.Color = Color3.fromRGB(255, 224, 64)
+		end
+	end
+
+	bossTelegraphEvent:FireAllClients({
+		AttackType = "PhaseShift",
+		Center = Vector3.new(snap.Position.X, FLOOR_EFFECT_Y, snap.Position.Z),
+		Radius = 14,
+		Duration = 0.7,
+	})
+
+	-- Summon 4 Runners around the arena
+	for _ = 1, 4 do
+		enemyApi.SpawnEnemy("Runner")
+	end
+
+	broadcastBossState(snap.HP, snap.MaxHP)
+end
+
+local function performCrimsonSlam(token: number, bossId: number)
+	if not enemyApi then
+		return
+	end
+	local snap = enemyApi.GetEnemyState(bossId)
+	if not snap then
+		return
+	end
+
+	local center = Vector3.new(snap.Position.X, FLOOR_EFFECT_Y, snap.Position.Z)
+	local radius = 12
+	local duration = if currentPhase == 2 then 0.9 else 1.1
+
+	bossTelegraphEvent:FireAllClients({
+		AttackType = "Slam",
+		Center = center,
+		Radius = radius,
+		Duration = duration,
+	})
+
+	task.wait(duration)
+	if token ~= sessionToken or activeBossId ~= bossId then
+		return
+	end
+	damagePlayersInRadius(center, radius, 34)
+end
+
+local function performBloodCharge(token: number, bossId: number)
+	if not enemyApi then
+		return
+	end
+	local snap = enemyApi.GetEnemyState(bossId)
+	local _, targetHrp = getNearestAlivePlayer()
+	if not snap or not targetHrp then
+		return
+	end
+
+	local toTarget = Vector3.new(
+		targetHrp.Position.X - snap.Position.X,
+		0,
+		targetHrp.Position.Z - snap.Position.Z
+	)
+	local dir = if toTarget.Magnitude > 0.1 then toTarget.Unit else Vector3.new(0, 0, 1)
+	local yaw = math.atan2(-dir.X, -dir.Z)
+	enemyApi.SetEnemyTransform(bossId, snap.Position, yaw)
+
+	local length = 32
+	local width = 6.0
+	local telegraphDuration = if currentPhase == 2 then 0.75 else 0.9
+
+	bossTelegraphEvent:FireAllClients({
+		AttackType = "Charge",
+		Origin = Vector3.new(snap.Position.X, FLOOR_EFFECT_Y, snap.Position.Z),
+		Direction = dir,
+		Length = length,
+		Width = width,
+		Duration = telegraphDuration,
+	})
+
+	task.wait(telegraphDuration)
+	if token ~= sessionToken or activeBossId ~= bossId then
+		return
+	end
+
+	local chargeDuration = 0.42
+	local chargeSpeed = length / chargeDuration
+	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 6
+	local elapsed = 0
+	local hitPlayers: { [Player]: boolean } = {}
+
+	while elapsed < chargeDuration do
+		local dt = task.wait(0.03)
+		if token ~= sessionToken or activeBossId ~= bossId then
+			return
+		end
+		local cur = enemyApi.GetEnemyState(bossId)
+		if not cur then
+			return
+		end
+		elapsed += dt
+
+		local nextPos = cur.Position + dir * (chargeSpeed * dt)
+		nextPos = Vector3.new(
+			math.clamp(nextPos.X, -halfBound, halfBound),
+			cur.Position.Y,
+			math.clamp(nextPos.Z, -halfBound, halfBound)
+		)
+		enemyApi.SetEnemyTransform(bossId, nextPos, yaw)
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if not hitPlayers[player] then
+				local char = player.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if hrp and hrp:IsA("BasePart") and hum and hum.Health > 0 then
+					local dx = hrp.Position.X - nextPos.X
+					local dz = hrp.Position.Z - nextPos.Z
+					if dx * dx + dz * dz <= 3.6 * 3.6 then
+						hitPlayers[player] = true
+						hum:TakeDamage(38)
+						playerDamagedEvent:FireClient(player, 38)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function performBloodRain(token: number, bossId: number)
+	if not enemyApi then
+		return
+	end
+	local alivePlayers: { BasePart } = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hrp and hrp:IsA("BasePart") and hum and hum.Health > 0 then
+			table.insert(alivePlayers, hrp)
+		end
+	end
+	if #alivePlayers == 0 then
+		return
+	end
+
+	local count = if currentPhase == 2 then 5 else 4
+	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 6
+	local positions: { Vector3 } = {}
+
+	for i = 1, count do
+		local anchor = alivePlayers[((i - 1) % #alivePlayers) + 1]
+		local offsetX = rng:NextNumber(-7, 7)
+		local offsetZ = rng:NextNumber(-7, 7)
+		local spot = Vector3.new(
+			math.clamp(anchor.Position.X + offsetX, -halfBound, halfBound),
+			FLOOR_EFFECT_Y,
+			math.clamp(anchor.Position.Z + offsetZ, -halfBound, halfBound)
+		)
+		table.insert(positions, spot)
+	end
+
+	local radius = 5.4
+	local duration = if currentPhase == 2 then 0.9 else 1.05
+	local stagger = 0.18
+
+	bossTelegraphEvent:FireAllClients({
+		AttackType = "Rain",
+		Positions = positions,
+		Radius = radius,
+		Duration = duration,
+		Stagger = stagger,
+	})
+
+	for i, spot in ipairs(positions) do
+		local waitTime = if i == 1 then duration else stagger
+		task.wait(waitTime)
+		if token ~= sessionToken or activeBossId ~= bossId then
+			return
+		end
+		damagePlayersInRadius(spot, radius, 26)
+	end
+end
+
+local function chooseNextAttack(): number
+	local pool = {}
+	for i = 1, 3 do
+		if i ~= lastAttackIndex then
+			table.insert(pool, i)
+		end
+	end
+	local choice = pool[rng:NextInteger(1, #pool)]
+	lastAttackIndex = choice
+	return choice
+end
+
+local function runBossAI(token: number, bossId: number)
+	local lastAttackTime = os.clock()
+	local lastMeleeTime = 0
+	local halfBound = GameConfig.ARENA_SIZE * 0.5 - 6
+
+	while token == sessionToken and activeBossId == bossId do
+		local dt = task.wait(0.05)
+		if not enemyApi then
+			break
+		end
+		local snap = enemyApi.GetEnemyState(bossId)
+		if not snap then
+			activeBossId = nil
+			broadcastBossState(0, 1)
+			break
+		end
+
+		local targetPlayer, targetHrp, targetHum = getNearestAlivePlayer()
+		if targetPlayer and targetHrp and targetHum then
+			local toTarget = Vector3.new(
+				targetHrp.Position.X - snap.Position.X,
+				0,
+				targetHrp.Position.Z - snap.Position.Z
+			)
+			local dist = toTarget.Magnitude
+			local speed = if currentPhase == 2 then 10.5 else 8.0
+			local nextYaw = snap.Yaw
+			local nextPos = snap.Position
+
+			if dist > 0.1 then
+				local dir = toTarget / dist
+				nextYaw = math.atan2(-dir.X, -dir.Z)
+				if dist > 4.6 then
+					nextPos = snap.Position + dir * (speed * dt)
+					nextPos = Vector3.new(
+						math.clamp(nextPos.X, -halfBound, halfBound),
+						snap.Position.Y,
+						math.clamp(nextPos.Z, -halfBound, halfBound)
+					)
+				end
+			end
+
+			enemyApi.SetEnemyTransform(bossId, nextPos, nextYaw)
+
+			local now = os.clock()
+			if dist <= 5.8 and now - lastMeleeTime >= 1.2 then
+				lastMeleeTime = now
+				targetHum:TakeDamage(22)
+				playerDamagedEvent:FireClient(targetPlayer, 22)
+			end
+
+			local attackCd = if currentPhase == 2 then 2.2 else 3.3
+			if now - lastAttackTime >= attackCd then
+				local pick = chooseNextAttack()
+				if pick == 1 then
+					performCrimsonSlam(token, bossId)
+				elseif pick == 2 then
+					performBloodCharge(token, bossId)
+				else
+					performBloodRain(token, bossId)
+				end
+				lastAttackTime = os.clock()
+			end
+		end
+	end
+end
+
+function BossService.Init(targetApi: EnemyServiceApi)
+	enemyApi = targetApi
+	bossStateEvent = Remotes.GetEvent("BossStateChanged")
+	bossTelegraphEvent = Remotes.GetEvent("BossTelegraph")
+	playerDamagedEvent = Remotes.GetEvent("PlayerDamaged")
+
+	targetApi.SetOnEnemyDamaged(function(id: number, _kind: string, hp: number, maxHp: number)
+		if id ~= activeBossId then
+			return
+		end
+		if hp <= 0 then
+			activeBossId = nil
+			sessionToken += 1
+			broadcastBossState(0, maxHp)
+			return
+		end
+		if currentPhase == 1 and hp <= maxHp * 0.5 then
+			triggerPhase2(id)
+		end
+		broadcastBossState(hp, maxHp)
+	end)
+end
+
+function BossService.SpawnBoss(): boolean
+	if not enemyApi then
+		return false
+	end
+	BossService.ClearBoss()
+
+	local playerCount = math.max(1, #Players:GetPlayers())
+	local hpMult = 1 + 0.5 * (playerCount - 1)
+
+	local id = enemyApi.SpawnEnemy(BOSS_KIND, {
+		CustomControlled = true,
+		HealthMultiplier = hpMult,
+		SpawnPos = Vector3.new(0, 1, -34),
+	})
+	if not id then
+		return false
+	end
+
+	activeBossId = id
+	currentPhase = 1
+	lastAttackIndex = 0
+	sessionToken += 1
+	local myToken = sessionToken
+
+	local snap = enemyApi.GetEnemyState(id)
+	if snap then
+		broadcastBossState(snap.HP, snap.MaxHP)
+	end
+
+	task.spawn(function()
+		runBossAI(myToken, id)
+	end)
+	return true
+end
+
+function BossService.ClearBoss()
+	sessionToken += 1
+	activeBossId = nil
+	currentPhase = 1
+	if bossStateEvent then
+		bossStateEvent:FireAllClients({
+			Active = false,
+			Name = "CRIMSON WARDEN",
+			HP = 0,
+			MaxHP = 1,
+			Phase = 1,
+		})
+	end
+end
+
+function BossService.IsBossAlive(): boolean
+	return activeBossId ~= nil
+end
+
+return table.freeze(BossService)

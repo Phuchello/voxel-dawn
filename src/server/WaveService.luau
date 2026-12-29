@@ -13,13 +13,14 @@ type WaveDef = {
 	Runners: number,
 	SpawnInterval: number,
 	IsBloodMoon: boolean,
+	HasBoss: boolean,
 }
 
 type EnemyServiceApi = {
-	SpawnEnemy: (string) -> boolean,
+	SpawnEnemy: (string) -> number?,
 	ClearAll: () -> (),
 	GetAliveCount: () -> number,
-	SetOnEnemyKilled: ((string) -> ()) -> (),
+	SetOnEnemyKilled: ((string, number) -> ()) -> (),
 }
 
 type WeaponServiceApi = {
@@ -31,14 +32,19 @@ type ArenaApi = {
 	SetLightingPhase: ("Night" | "BloodMoon" | "Dawn") -> (),
 }
 
+type BossServiceApi = {
+	SpawnBoss: () -> boolean,
+	ClearBoss: () -> (),
+}
+
 local WaveService = {}
 
 local WAVES: { WaveDef } = {
-	{ Walkers = 6, Runners = 0, SpawnInterval = 0.9, IsBloodMoon = false },
-	{ Walkers = 8, Runners = 3, SpawnInterval = 0.8, IsBloodMoon = false },
-	{ Walkers = 10, Runners = 5, SpawnInterval = 0.7, IsBloodMoon = false },
-	{ Walkers = 12, Runners = 8, SpawnInterval = 0.6, IsBloodMoon = false },
-	{ Walkers = 14, Runners = 12, SpawnInterval = 0.5, IsBloodMoon = true },
+	{ Walkers = 6, Runners = 0, SpawnInterval = 0.9, IsBloodMoon = false, HasBoss = false },
+	{ Walkers = 8, Runners = 3, SpawnInterval = 0.8, IsBloodMoon = false, HasBoss = false },
+	{ Walkers = 10, Runners = 5, SpawnInterval = 0.7, IsBloodMoon = false, HasBoss = false },
+	{ Walkers = 12, Runners = 8, SpawnInterval = 0.6, IsBloodMoon = false, HasBoss = false },
+	{ Walkers = 6, Runners = 4, SpawnInterval = 1.1, IsBloodMoon = true, HasBoss = true },
 }
 
 local INITIAL_INTERMISSION = 5
@@ -47,6 +53,7 @@ local BETWEEN_WAVE_INTERMISSION = 8
 local enemyApi: EnemyServiceApi? = nil
 local weaponApi: WeaponServiceApi? = nil
 local arenaApi: ArenaApi? = nil
+local bossApi: BossServiceApi? = nil
 local waveStateEvent: RemoteEvent
 
 local phase: WavePhase = "Intermission"
@@ -85,7 +92,6 @@ local function buildSpawnQueue(waveIndex: number): { string }
 	for _ = 1, def.Runners do
 		table.insert(list, "Runner")
 	end
-	-- Fisher-Yates shuffle so Runners & Walkers interleave naturally
 	for i = #list, 2, -1 do
 		local j = rng:NextInteger(1, i)
 		list[i], list[j] = list[j], list[i]
@@ -129,6 +135,9 @@ local function triggerGameOver()
 	end
 	phase = "GameOver"
 	table.clear(spawnQueue)
+	if bossApi then
+		bossApi.ClearBoss()
+	end
 	if enemyApi then
 		enemyApi.ClearAll()
 	end
@@ -151,7 +160,6 @@ local function connectCharacterDeath(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 5)
 	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.Died:Connect(function()
-			-- Defer briefly so PlayerRemoving / simultaneous deaths settle cleanly
 			task.delay(0.1, function()
 				if player.Parent then
 					checkAllPlayersDown()
@@ -172,6 +180,9 @@ local function startWave(waveIndex: number)
 	if arenaApi then
 		arenaApi.SetLightingPhase(if def.IsBloodMoon then "BloodMoon" else "Night")
 	end
+	if def.HasBoss and bossApi then
+		bossApi.SpawnBoss()
+	end
 
 	broadcastWaveState()
 end
@@ -189,6 +200,9 @@ local function handleWaveCleared()
 	end
 	if currentWave >= #WAVES then
 		phase = "Victory"
+		if bossApi then
+			bossApi.ClearBoss()
+		end
 		if arenaApi then
 			arenaApi.SetLightingPhase("Dawn")
 		end
@@ -283,6 +297,9 @@ local function handleRestartMatch(_player: Player)
 	lastRestartTime = now
 
 	table.clear(spawnQueue)
+	if bossApi then
+		bossApi.ClearBoss()
+	end
 	if enemyApi then
 		enemyApi.ClearAll()
 	end
@@ -320,13 +337,14 @@ end
 function WaveService.Init(
 	targetApi: EnemyServiceApi,
 	combatWeaponApi: WeaponServiceApi,
-	arenaBootstrapApi: ArenaApi
+	arenaBootstrapApi: ArenaApi,
+	bossServiceApi: BossServiceApi
 )
 	enemyApi = targetApi
 	weaponApi = combatWeaponApi
 	arenaApi = arenaBootstrapApi
+	bossApi = bossServiceApi
 
-	-- Control respawns manually so downed co-op players wait until wave clear / restart.
 	Players.CharacterAutoLoads = false
 
 	waveStateEvent = Remotes.GetEvent("WaveStateChanged")
@@ -336,7 +354,7 @@ function WaveService.Init(
 	skipEvent.OnServerEvent:Connect(handleSkipWave)
 	restartEvent.OnServerEvent:Connect(handleRestartMatch)
 
-	targetApi.SetOnEnemyKilled(function(_kind: string)
+	targetApi.SetOnEnemyKilled(function(_kind: string, _id: number)
 		if phase == "Active" then
 			broadcastWaveState()
 		end
