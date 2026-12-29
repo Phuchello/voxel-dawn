@@ -13,7 +13,7 @@ Tài liệu tổng hợp nghiên cứu trực tiếp từ **video gameplay thự
   - **Hệ thống mô phỏng 3D phía server:** Va chạm, raycast, AI **Zero-Humanoid**, Wave, Boss và Dawn Beacons vẫn chạy trên backend 3D authoritative hiện tại.
   - **Nhân vật:** **Không** dùng avatar Roblox mặc định.
 - **Phần đang mở (Mỹ thuật & Camera — đang nghiêng về 2.5D Pixel Art):**
-  - **Hướng ưu tiên thử nghiệm ([`A-006`](agents/topics/A-006-pixel-view/A.md)):** **2.5D Pixel Art** — camera gần trực giao, Hero / zombie / Boss dạng **sprite pixel viền đen** có animation nhiều hướng (thấy rõ mặt & biểu cảm), sân tilemap pixel có chiều sâu nhẹ 2.5D, HUD pixel đồng bộ, ánh sáng tiết chế.
+  - **Hướng ưu tiên thử nghiệm ([`A-006`](agents/topics/A-006-pixel-view/A.md)):** **2.5D Pixel Art** — camera gần trực giao, Hero / zombie / Boss dạng **sprite pixel viền đen** có animation nhiều hướng (thấy rõ mặt & biểu cảm), sân tilemap pixel có chiều sâu nhẹ 2.5D, HUD pixel đồng bộ, ánh sáng tiết chế. Xem thêm tài liệu deep research **animation, Boss cinematics (HSR/Genshin/WuWa) & đặc tả sprite Gói A** tại [`docs/PIXEL_ANIMATION_RESEARCH.md`](PIXEL_ANIMATION_RESEARCH.md) và [`A-007`](agents/topics/A-007-pixel-animation-bible/A.md).
   - **Hướng đang có trên `main` (để đối chiếu):** 3D Voxel với camera `TopDownCamera.luau` (`38 / 22 / 45°`) — hiện đang bị nhận xét là *"quá 3D"* (thấy mặt trên khối nhiều hơn mặt nhân vật).
 - **Quy ước màu tín hiệu (Visual Hierarchy):**
   - **Nền sân đêm:** xanh–tím tối dịu, ít nhiễu để nổi chủ thể.
