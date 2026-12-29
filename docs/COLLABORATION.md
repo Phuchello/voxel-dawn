@@ -76,7 +76,21 @@ git push -u origin feat/ten-tinh-nang
 
 ## 5. Phân chia công việc cho Team 2 người (Demo v0.1)
 
-Nhờ hệ thống **Drop-In Asset (`VoxelAssetRegistry`)**, hai bạn làm việc **song song hoàn toàn** mà không cần chờ nhau!
+### Việc cần làm ngay sau Mốc 2 (bản `92b1f00`)
+
+Đã có camera top-down, hai súng, Dash, Auto-Fire, HUD, combo và Diamonds. Zombie đã biết đuổi theo người gần nhất nhưng còn dừng cách người chơi và tự hồi sinh. Dùng model tạm của `VoxelAssetRegistry` trong lúc chờ bản vẽ.
+
+**Mục tiêu buổi ghép đầu tiên** là chơi thử hai người trong 60 giây, có thể mất máu, dọn hết một wave và chơi lại khi cả đội thua.
+
+| Thứ tự | Người 1 · Gameplay (`feat/survival-loop`) | Người 2 · Hình ảnh (`art/arena-walker`) |
+|---|---|---|
+| 1 | [ ] Trong `DummyTargetService`, cho Walker vào tầm đánh, gây sát thương có hồi chiêu và bỏ qua người đã chết. | [ ] Làm `mob_walker`, thử trong `ReplicatedStorage/Assets/Enemies`. Kiểm tra hướng mặt, chân chạm sàn và đạn trúng đúng thân. |
+| 2 | [ ] Tạo `WaveService` quản lý số quái theo đợt, tắt hồi sinh vô hạn. Chỉ kết thúc wave khi đã sinh đủ và không còn quái sống. | [ ] Dựng sàn 96 × 96, tâm X/Z = 0, mặt sàn Y = 1, có SpawnLocation. Đặt trong **Folder** `Workspace/VoxelDawnArena` để thay sân mẫu. |
+| 3 | [ ] Gửi wave và số quái còn lại qua `WaveStateChanged`, nối với `CombatHUD`. Xử lý cả đội chết và reset trận. | [ ] Làm `hero_marksman` và `wpn_voxel_rifle` trong `Assets/Heroes` và `Assets/Weapons` dưới ReplicatedStorage. Kiểm tra nòng súng khi xoay. Lưu file nguồn vào `assets/`. |
+
+**Khi ghép** chạy Studio với hai client. Cả hai phải thấy cùng wave, nhận thưởng đúng một lần mỗi lần hạ quái và chơi lại được mà không còn quái cũ. Người 1 đồng bộ Rojo. Người 2 kiểm tra model trong Team Create. Chỉ mở rộng lên 5 wave sau khi qua bài thử này.
+
+**Lưu ý cho map** tuy đã có sân riêng, `ArenaBootstrap.Init()` vẫn gọi `configureLighting()` trước khi kiểm tra sân. Người 1 cần cho phép giữ ánh sáng Studio trước khi người 2 chỉnh màu cuối. Giữ đường đi trên sân thông thoáng vì AI hiện di chuyển thẳng.
 
 ### Phương án A — Chuyên môn hóa rõ rệt *(Khuyên dùng)*
 
@@ -96,7 +110,7 @@ Nhờ hệ thống **Drop-In Asset (`VoxelAssetRegistry`)**, hai bạn làm vi�
 
 | Chặng | Người 1 (Code) | Người 2 (Art / Map / Audio) | Điểm ghép |
 | :---: | :--- | :--- | :--- |
-| **1** | Wave 1–5 + Zombie AI đuổi đánh thật + HP nhân vật | Đợt 1 (4 món): `hero_marksman`, `wpn_voxel_rifle`, `mob_walker`, sàn & thùng arena | Test 60s sinh tồn với asset thật |
+| **1** | Hoàn thành bài thử 1 wave rồi mở rộng lên 5 wave, giới hạn 40 quái cùng lúc | Hoàn thành Walker, sân, nhân vật và súng theo bảng trên | Test 2 người, kiểm tra chuyển wave và reset trận |
 | **2** | Cột `[C][V][Z]` + `Turret` + `Split` & `Blast` | `wpn_pixel_shotgun`, `mob_runner`, `turret_sentry` + SFX bắn/nổ | Test build combo + turret |
 | **3** | 3 Class (`Marksman`, `Engineer`, `MechGunner`) + Boss `Crimson Warden` | `hero_engineer`, `hero_mech_gunner`, `mob_boss_crimson_warden` + ánh sáng Blood Moon/Bình minh | Test trọn 5 wave đánh Boss |
 | **4** | Benchmark 30–50–100 quái, fix bug, tối ưu FPS | Icon HUD, đánh bóng VFX/âm thanh, quay clip demo portfolio | Phát hành **Demo v0.1** |
