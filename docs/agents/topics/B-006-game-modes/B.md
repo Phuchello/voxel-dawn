@@ -1,6 +1,6 @@
 # B-006 · 24 chế độ chơi cho Voxel Dawn
 
-**Gói B · Ý tưởng v1 · Chờ A góp ý**  
+**Gói B · Ý tưởng v1 · Chờ A góp ý**
 Tham chiếu main 3ef90f1, [GDD](../../../GDD.md) và [B-005](../B-005-hundred-nights/B.md). Đây là các lựa chọn sau demo. Chưa tạo mode, asset hay chạy Studio. Thời lượng và con số là giả định để so sánh trên giấy.
 
 ## Đọc nhanh

@@ -20,8 +20,8 @@
 
 | Cơ chế | Mô tả ngắn | v0.1 | v0.5 | v1.0 |
 | :--- | :--- | :---: | :---: | :---: |
-| **Dawn Beacons** | 4 trụ đèn ở 4 góc sân. Nạp Diamonds để kích hoạt vùng sáng buff/debuff; Boss có thể vô hiệu hóa; hạ Boss thì các Beacon gọi bình minh. | Cơ bản | Nâng cao | Hoàn chỉnh |
-| **Blood Moon Mutators** | Biến số trong Wave Blood Moon (VD: *Crimson Fog* — quái nhanh hơn nhưng rớt thêm Diamonds). | `1` | `3` | `5+` |
+| **Dawn Beacons** | Đứng trong vòng, nhấn E để dùng Diamonds cá nhân thắp sáng một góc sân cho cả đội. Khi thắng Wave 5, cả bốn trụ cùng sáng đón bình minh. | Giữ sáng đến hết trận | Boss có thể tắt trụ | Hoàn chỉnh |
+| **Blood Moon Mutators** | Demo dùng Crimson Fog ở Wave 5. Quái di chuyển nhanh hơn và thưởng thêm Diamonds khi bị hạ. | `1` | `3` | `5+` |
 | **Destructible Cover** | Thùng gỗ / rào chắn có thể bị Boss hoặc `Brute` đập vỡ thành mảnh voxel. | — | ✅ | ✅ |
 | **Bonded Turrets** | Sentry Turret kế thừa hiệu ứng `Fatebound` từ vũ khí người chơi đang cầm lúc đặt trụ. | — | ✅ | ✅ |
 

@@ -7,6 +7,23 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 export type WavePhase = "Intermission" | "Active" | "Victory" | "GameOver"
+export type SpawnSide = "North" | "South" | "East" | "West"
+
+type SpawnQueueItem = {
+	Kind: string,
+	Side: SpawnSide,
+}
+
+type DirectionSummary = {
+	Side: SpawnSide,
+	Count: number,
+}
+
+type SpawnOptions = {
+	CustomControlled: boolean?,
+	HealthMultiplier: number?,
+	SpawnPos: Vector3?,
+}
 
 type WaveDef = {
 	Walkers: number,
@@ -14,13 +31,16 @@ type WaveDef = {
 	SpawnInterval: number,
 	IsBloodMoon: boolean,
 	HasBoss: boolean,
+	SideCount: number,
+	MutatorName: string?,
 }
 
 type EnemyServiceApi = {
-	SpawnEnemy: (string) -> number?,
+	SpawnEnemy: (string, SpawnOptions?) -> number?,
 	ClearAll: () -> (),
 	GetAliveCount: () -> number,
 	SetOnEnemyKilled: ((string, number) -> ()) -> (),
+	SetMutatorModifiers: (number, number) -> (),
 }
 
 type WeaponServiceApi = {
@@ -37,33 +57,91 @@ type BossServiceApi = {
 	ClearBoss: () -> (),
 }
 
+type BeaconServiceApi = {
+	TriggerDawnFinale: () -> (),
+	ResetAll: () -> (),
+}
+
 local WaveService = {}
 
+local ALL_SIDES: { SpawnSide } = { "North", "South", "East", "West" }
+
 local WAVES: { WaveDef } = {
-	{ Walkers = 6, Runners = 0, SpawnInterval = 0.9, IsBloodMoon = false, HasBoss = false },
-	{ Walkers = 8, Runners = 3, SpawnInterval = 0.8, IsBloodMoon = false, HasBoss = false },
-	{ Walkers = 10, Runners = 5, SpawnInterval = 0.7, IsBloodMoon = false, HasBoss = false },
-	{ Walkers = 12, Runners = 8, SpawnInterval = 0.6, IsBloodMoon = false, HasBoss = false },
-	{ Walkers = 6, Runners = 4, SpawnInterval = 1.1, IsBloodMoon = true, HasBoss = true },
+	{
+		Walkers = 6,
+		Runners = 0,
+		SpawnInterval = 0.9,
+		IsBloodMoon = false,
+		HasBoss = false,
+		SideCount = 1,
+		MutatorName = nil,
+	},
+	{
+		Walkers = 8,
+		Runners = 3,
+		SpawnInterval = 0.8,
+		IsBloodMoon = false,
+		HasBoss = false,
+		SideCount = 2,
+		MutatorName = nil,
+	},
+	{
+		Walkers = 10,
+		Runners = 5,
+		SpawnInterval = 0.7,
+		IsBloodMoon = false,
+		HasBoss = false,
+		SideCount = 2,
+		MutatorName = nil,
+	},
+	{
+		Walkers = 12,
+		Runners = 8,
+		SpawnInterval = 0.6,
+		IsBloodMoon = false,
+		HasBoss = false,
+		SideCount = 3,
+		MutatorName = nil,
+	},
+	{
+		Walkers = 6,
+		Runners = 4,
+		SpawnInterval = 1.1,
+		IsBloodMoon = true,
+		HasBoss = true,
+		SideCount = 4,
+		MutatorName = "Crimson Fog",
+	},
 }
 
 local INITIAL_INTERMISSION = 5
 local BETWEEN_WAVE_INTERMISSION = 8
+local FLOOR_TOP_Y = 1.0
 
 local enemyApi: EnemyServiceApi? = nil
 local weaponApi: WeaponServiceApi? = nil
 local arenaApi: ArenaApi? = nil
 local bossApi: BossServiceApi? = nil
+local beaconApi: BeaconServiceApi? = nil
 local waveStateEvent: RemoteEvent
 
 local phase: WavePhase = "Intermission"
 local currentWave = 1
 local intermissionLeft = INITIAL_INTERMISSION
-local spawnQueue: { string } = {}
+local spawnQueue: { SpawnQueueItem } = {}
+local plannedDirections: { DirectionSummary } = {}
 local skipRequested = false
 local matchStarted = false
 local lastRestartTime = 0
 local rng = Random.new()
+
+function WaveService.GetPhase(): WavePhase
+	return phase
+end
+
+function WaveService.GetCurrentWave(): number
+	return currentWave
+end
 
 local function getRemainingEnemies(): number
 	local alive = if enemyApi then enemyApi.GetAliveCount() else 0
@@ -80,23 +158,69 @@ local function broadcastWaveState()
 		IntermissionLeft = math.max(0, math.ceil(intermissionLeft)),
 		CanSkip = phase == "Intermission" and intermissionLeft > 0,
 		IsBloodMoon = waveDef.IsBloodMoon,
+		MutatorName = if phase == "Active" then waveDef.MutatorName else nil,
+		SpawnDirections = if phase == "Intermission" then plannedDirections else {},
 	})
 end
 
-local function buildSpawnQueue(waveIndex: number): { string }
+local function pickSpawnSides(count: number): { SpawnSide }
+	local pool: { SpawnSide } = table.clone(ALL_SIDES)
+	for i = #pool, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		pool[i], pool[j] = pool[j], pool[i]
+	end
+	local selected: { SpawnSide } = {}
+	for i = 1, math.min(count, #pool) do
+		table.insert(selected, pool[i])
+	end
+	return selected
+end
+
+local function positionForSide(side: SpawnSide): Vector3
+	local half = GameConfig.ARENA_SIZE * 0.5 - 5
+	local spread = rng:NextNumber(-half * 0.72, half * 0.72)
+	if side == "North" then
+		return Vector3.new(spread, FLOOR_TOP_Y, -half)
+	elseif side == "South" then
+		return Vector3.new(spread, FLOOR_TOP_Y, half)
+	elseif side == "West" then
+		return Vector3.new(-half, FLOOR_TOP_Y, spread)
+	end
+	return Vector3.new(half, FLOOR_TOP_Y, spread)
+end
+
+local function buildSpawnPlan(waveIndex: number): ({ SpawnQueueItem }, { DirectionSummary })
 	local def = WAVES[waveIndex]
-	local list: { string } = {}
+	local kinds: { string } = {}
 	for _ = 1, def.Walkers do
-		table.insert(list, "Walker")
+		table.insert(kinds, "Walker")
 	end
 	for _ = 1, def.Runners do
-		table.insert(list, "Runner")
+		table.insert(kinds, "Runner")
 	end
-	for i = #list, 2, -1 do
+	for i = #kinds, 2, -1 do
 		local j = rng:NextInteger(1, i)
-		list[i], list[j] = list[j], list[i]
+		kinds[i], kinds[j] = kinds[j], kinds[i]
 	end
-	return list
+
+	local chosenSides = pickSpawnSides(def.SideCount)
+	local counts: { [SpawnSide]: number } = {}
+	local queue: { SpawnQueueItem } = {}
+
+	for i, kind in ipairs(kinds) do
+		local side = chosenSides[((i - 1) % #chosenSides) + 1]
+		counts[side] = (counts[side] or 0) + 1
+		table.insert(queue, { Kind = kind, Side = side })
+	end
+
+	local summary: { DirectionSummary } = {}
+	for _, side in ipairs(chosenSides) do
+		local cnt = counts[side] or 0
+		if cnt > 0 then
+			table.insert(summary, { Side = side, Count = cnt })
+		end
+	end
+	return queue, summary
 end
 
 local function isPlayerAlive(player: Player): boolean
@@ -129,12 +253,20 @@ local function respawnAllPlayers()
 	end
 end
 
+local function resetMutator()
+	if enemyApi then
+		enemyApi.SetMutatorModifiers(1.0, 1.0)
+	end
+end
+
 local function triggerGameOver()
 	if phase == "GameOver" or phase == "Victory" then
 		return
 	end
 	phase = "GameOver"
 	table.clear(spawnQueue)
+	table.clear(plannedDirections)
+	resetMutator()
 	if bossApi then
 		bossApi.ClearBoss()
 	end
@@ -174,9 +306,18 @@ local function startWave(waveIndex: number)
 	currentWave = waveIndex
 	skipRequested = false
 	intermissionLeft = 0
-	spawnQueue = buildSpawnQueue(waveIndex)
+	if #spawnQueue == 0 then
+		spawnQueue, plannedDirections = buildSpawnPlan(waveIndex)
+	end
 
 	local def = WAVES[waveIndex]
+	if enemyApi then
+		if def.MutatorName == "Crimson Fog" then
+			enemyApi.SetMutatorModifiers(1.15, 1.30)
+		else
+			enemyApi.SetMutatorModifiers(1.0, 1.0)
+		end
+	end
 	if arenaApi then
 		arenaApi.SetLightingPhase(if def.IsBloodMoon then "BloodMoon" else "Night")
 	end
@@ -191,6 +332,7 @@ local function beginIntermission(seconds: number)
 	phase = "Intermission"
 	intermissionLeft = seconds
 	skipRequested = false
+	spawnQueue, plannedDirections = buildSpawnPlan(currentWave)
 	broadcastWaveState()
 end
 
@@ -198,10 +340,14 @@ local function handleWaveCleared()
 	if phase ~= "Active" then
 		return
 	end
+	resetMutator()
 	if currentWave >= #WAVES then
 		phase = "Victory"
 		if bossApi then
 			bossApi.ClearBoss()
+		end
+		if beaconApi then
+			beaconApi.TriggerDawnFinale()
 		end
 		if arenaApi then
 			arenaApi.SetLightingPhase("Dawn")
@@ -258,8 +404,9 @@ local function runMatchLoop()
 				spawnTimer -= dt
 				if spawnTimer <= 0 then
 					if enemyApi.GetAliveCount() < GameConfig.DEMO_MAX_ACTIVE_ENEMIES then
-						local nextKind = spawnQueue[#spawnQueue]
-						if enemyApi.SpawnEnemy(nextKind) then
+						local nextItem = spawnQueue[#spawnQueue]
+						local spawnPos = positionForSide(nextItem.Side)
+						if enemyApi.SpawnEnemy(nextItem.Kind, { SpawnPos = spawnPos }) then
 							table.remove(spawnQueue)
 							spawnTimer = def.SpawnInterval
 							broadcastWaveState()
@@ -297,8 +444,13 @@ local function handleRestartMatch(_player: Player)
 	lastRestartTime = now
 
 	table.clear(spawnQueue)
+	table.clear(plannedDirections)
+	resetMutator()
 	if bossApi then
 		bossApi.ClearBoss()
+	end
+	if beaconApi then
+		beaconApi.ResetAll()
 	end
 	if enemyApi then
 		enemyApi.ClearAll()
@@ -338,12 +490,14 @@ function WaveService.Init(
 	targetApi: EnemyServiceApi,
 	combatWeaponApi: WeaponServiceApi,
 	arenaBootstrapApi: ArenaApi,
-	bossServiceApi: BossServiceApi
+	bossServiceApi: BossServiceApi,
+	dawnBeaconApi: BeaconServiceApi?
 )
 	enemyApi = targetApi
 	weaponApi = combatWeaponApi
 	arenaApi = arenaBootstrapApi
 	bossApi = bossServiceApi
+	beaconApi = dawnBeaconApi
 
 	Players.CharacterAutoLoads = false
 

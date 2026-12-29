@@ -34,7 +34,7 @@ Khi giao xong, bị hạ, Boss chết, hết giờ hay reset, kết thúc kiện
 ## Bản đề xuất v1
 
 
-**Gói B · Ý tưởng v1 · Chờ A chọn thử sau demo**  
+**Gói B · Ý tưởng v1 · Chờ A chọn thử sau demo**
 Tham chiếu [B-002](../B-002-dawn-innovation-lab/B.md), [B-003](../B-003-night-experiments/B.md), [B-004](../B-004-living-gear/B.md), nhánh B tại 24155d8 và main tại 3ef90f1. Chưa triển khai, chưa playtest. Phạm vi B0–B6 giữ nguyên.
 
 Mỗi số là một luật có thể thử riêng trong một đêm. Các con số trong mô tả dùng để hình dung lượt thử. Đọc nhanh bằng cách tìm ★ trong từng nhóm. A xem phần sân, quái và Boss. B xem Hero, trang bị và phản hồi trên màn hình. Hai bên cùng chọn luật co-op.

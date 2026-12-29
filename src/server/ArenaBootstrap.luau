@@ -30,6 +30,8 @@ local function makePart(
 	part.Material = material
 	part.Anchored = true
 	part.CanCollide = canCollide
+	part.CanQuery = canCollide
+	part.CanTouch = canCollide
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.Parent = parent
@@ -205,39 +207,6 @@ function ArenaBootstrap.Init(): Folder
 		arena,
 		true
 	)
-
-	local beaconOffset = half + 1.2
-	local beaconCoords = {
-		Vector3.new(-beaconOffset, 0, -beaconOffset),
-		Vector3.new(beaconOffset, 0, -beaconOffset),
-		Vector3.new(-beaconOffset, 0, beaconOffset),
-		Vector3.new(beaconOffset, 0, beaconOffset),
-	}
-	for index, corner in ipairs(beaconCoords) do
-		makePart(
-			`BeaconBase_{index}`,
-			Vector3.new(4, 5, 4),
-			CFrame.new(corner.X, 3.5, corner.Z),
-			Color3.fromRGB(30, 35, 48),
-			Enum.Material.Metal,
-			arena,
-			true
-		)
-		local lamp = makePart(
-			`BeaconLamp_{index}`,
-			Vector3.new(2.6, 1.4, 2.6),
-			CFrame.new(corner.X, 6.7, corner.Z),
-			Color3.fromRGB(255, 128, 72),
-			Enum.Material.Neon,
-			arena,
-			false
-		)
-		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 150, 90)
-		light.Brightness = 1.6
-		light.Range = 28
-		light.Parent = lamp
-	end
 
 	local cratePositions = {
 		Vector3.new(-18, 3.0, -14),
