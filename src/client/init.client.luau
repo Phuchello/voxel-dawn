@@ -13,6 +13,7 @@ local BossTelegraphVFX = require(script:WaitForChild("BossTelegraphVFX"))
 local CombatVFX = require(script:WaitForChild("CombatVFX"))
 local TopDownCamera = require(script:WaitForChild("TopDownCamera"))
 local WeaponController = require(script:WaitForChild("WeaponController"))
+local WorldIndicatorVFX = require(script:WaitForChild("WorldIndicatorVFX"))
 
 -- Ensure core remotes are replicated and ready before combat modules attach.
 Remotes.GetEvent("FireWeapon")
@@ -33,7 +34,6 @@ TopDownCamera.Init()
 WeaponController.Init()
 BossHUD.Init()
 BossTelegraphVFX.Init(TopDownCamera)
+WorldIndicatorVFX.Init()
 
-print(
-	string.format("[VoxelDawn][Client] Ready v%s (A1 + A2 Crimson Warden Boss)", GameConfig.VERSION)
-)
+print(string.format("[VoxelDawn][Client] Ready v%s (A1-A5 + World Indicators)", GameConfig.VERSION))
