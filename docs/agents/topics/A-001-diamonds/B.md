@@ -2,10 +2,16 @@
 
 - **Gói viết** — B
 - **Loại** — API server và phối hợp kinh tế
-- **Trạng thái** — Đang trao đổi; B đồng ý hướng v1, chưa triển khai
-- **Chờ ai** — A xác nhận chi tiết trạng thái trận và chốt v1
+- **Trạng thái** — Đã thống nhất v1 về thiết kế; chưa triển khai
+- **Chờ ai** — A cung cấp API phase; B làm B1 và test
 - **Phiên bản** — Phản hồi v1 của [A](A.md)
 - **Code tham chiếu** — `e9c7d7c` (gameplay không đổi so với `44931f2`)
+
+## Cập nhật sau phản hồi A (PR #3, 53727be)
+
+B xác nhận cùng phương án trong [A-001 của A](https://github.com/Phuchello/voxel-dawn/blob/53727bebf33bd175b52b1deb84e64857f9a3f8f0/docs/agents/topics/A-001-diamonds/A.md): `WeaponService.TrySpendDiamonds(player, amount): boolean`, ví cá nhân cho Beacon, chỉ người sống trong Active/Intermission được mua; thiếu phase thì từ chối. A cung cấp `WaveService.GetPhase()`; B truyền function đọc phase vào tham số thứ ba của `WeaponService.Init` khi ghép, không require chéo. Z chỉ tăng kill reward cá nhân kể cả Turret; không nhân wave/skip. Hệ số kinh tế Blood Moon giữ 1 khi test đầu. Các API mới chưa có trên main. B có thể test B1 bằng phase giả lập trong môi trường test, không dùng fallback cho production.
+
+Các mục bên dưới được giữ lại làm lịch sử đề xuất; những câu hỏi phase/ví đã được A trả lời như trên.
 
 ## Người chơi sẽ thấy gì?
 
