@@ -1,5 +1,7 @@
 # Voxel Dawn — Hướng dẫn làm việc nhóm 2 người (GitHub + Roblox Studio + Rojo)
 
+Mở [không gian trao đổi A/B](agents/README.md) trước khi làm tính năng liên quan cả hai gói. Mỗi chủ đề có file riêng cho từng bên để hỏi, phản hồi và ghi lại quyết định.
+
 Tài liệu thống nhất quy trình Git/Rojo, **phân chia Gói A / Gói B** (cả 2 đều có thể code cùng AI agent), **quyền sở hữu file** để tránh xung đột merge, và tiêu chí bàn giao asset.
 
 ---
@@ -51,6 +53,9 @@ Thứ tự làm: **`A1 Separation AI` → `Benchmark` → `A2 Boss Crimson Warde
 - [ ] **Benchmark:** Đo 30 / 50 / 100 zombie ghi vào [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### 🔵 Gói B — Player & Build Systems (`~48%`)
+
+Bạn phụ trách Gói B đã nhận phần Diamonds, nâng cấp HP/Damage, Sentry Turret, 3 Class, 2 Fatebound, 3 Hero, 2 súng, model Turret và icon HUD. Nhánh dự kiến là `feat/turret-build`, mở PR vào `main`. Trước khi tích hợp, phản hồi [API chiến đấu và chọn mục tiêu](agents/topics/A-002-combat/A.md) và [thanh toán Diamonds](agents/topics/A-001-diamonds/A.md).
+
 - [ ] **Nâng cấp trong trận (Diamonds):** Cột `BUY` `[C]` HP +20, `[V]` Damage +15%, `[Z]` Diamond Boost.
 - [ ] **Sentry Turret:** Đặt bằng `[Q]`, tự xoay bắn zombie gần nhất, giới hạn `MaxTurrets` theo Class.
 - [ ] **3 Class hoạt động thật:** Chọn `Marksman` / `Engineer` / `MechGunner` (đổi Voxel Hero rig + áp chỉ số + đánh dấu mục tiêu).
