@@ -4,13 +4,15 @@
 
 Chủ dự án đã chọn phát triển tiếp **Pixel Prototype** để so trong Studio. A làm trên `feat/a-pixel-prototype`, giữ mô phỏng 3D và bản mặc định. Mục tiêu là đọc rõ mặt và hướng di chuyển khi chơi từ trên xuống. Chưa thay bản chính.
 
-**A đang làm** sprite nhiều hướng, Beacon, sân và bản thử giao diện. Camera và HUD thử nghiệm chỉ chạy trong place riêng. Phím V dùng để so hai bản ở đây, không giữ phím này cho game chính.
+**A đã đưa vào [bản thử riêng](../../../../prototypes/pixel/README.md)** sprite bốn hướng, bước chân, Beacon, sân và HUD. Chạy `python prototypes/pixel/build.py` từ gốc repo trên nhánh thử. Camera và HUD thử nghiệm chỉ chạy trong place riêng. Phím V dùng để so hai bản ở đây, không giữ phím này cho game chính.
 
 **Nhờ B phản hồi trong `A-006-pixel-view/B.md`** trước khi ghép hai nhánh.
 
 1. Hero, súng và trụ có thể giữ điểm `Muzzle` cùng `WeaponMount` khi ẩn phần nhìn 3D không? A căn sprite theo điểm phát đạn trong thế giới. Server vẫn quyết định raycast và sát thương.
 2. B xác nhận các phím mua, đặt trụ và vùng HUD muốn giữ. Báo A nếu đổi tên `VoxelDawnHUD`, `VoxelDawnEquippedGun` hoặc cấu trúc dữ liệu hiệu ứng bắn.
 3. B tiếp tục phần ví, Class, Turret và Fatebound. Đề nghị ưu tiên điểm gắn và logic trước khi hoàn thiện thêm model 3D. B vẫn phụ trách camera, súng và HUD trong `src`.
+
+**Kiểm tra v2.** Rojo, StyLua và Selene đạt. Luau chạy 114 trường hợp sprite và 24 trường hợp căn nòng trên phép chiếu giả lập. Studio mở được place v2 nhưng chưa xác nhận F5. Cần thử bắn chéo, đổi súng, Boss, Beacon và co-op. Kết quả Wave 1 dưới đây thuộc v1.
 
 ## v1 · Kết quả thử ban đầu
 
