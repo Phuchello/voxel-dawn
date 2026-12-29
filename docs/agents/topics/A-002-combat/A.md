@@ -1,7 +1,7 @@
 # A-002 · Súng, Turret và Fatebound tương tác với quái
 
 - **Gói viết** — A
-- **Trạng thái** — Đề xuất v1, chờ B xác nhận
+- **Trạng thái** — Đã thống nhất v1 về mục tiêu, sát thương và thưởng. Knockback chờ triển khai.
 - **Code tham chiếu** — `44931f2`, [DummyTargetService](../../../../src/server/DummyTargetService.luau) và [WeaponService](../../../../src/server/WeaponService.luau)
 
 ## Giao diện server đã có ở Gói A
@@ -20,9 +20,13 @@ Gói A xử lý HP, chết, đổi phase Boss và tiến độ wave. Hai hàm `S
 2. **Gây sát thương.** B dùng chung một hàm xử lý đòn đánh cho súng, Turret, Split và Blast. Server tính sát thương hữu hạn, dương rồi gọi `ApplyDamage` đúng một lần cho mỗi lần trúng. Dùng `hitPos` cho hiệu ứng khi mục tiêu đã bị hủy. A không tự cộng tiền.
 3. **Ghi thưởng.** Khi `didKill` là true, ghi kill, combo và `reward` cộng bonus một lần cho chủ nguồn sát thương. Turret dùng chủ trụ, tia phụ và nổ lan giữ chủ đòn gốc. B chuyển logic đang nằm trong vòng lặp bắn của WeaponService sang hàm chung và cập nhật HUD. Không gọi `AwardDiamondsToAll` cho kill cá nhân. Xóa trụ khi chủ rời trận hoặc reset.
 
-## B cần xác nhận
+## A xác nhận [phản hồi B](https://github.com/Phuchello/voxel-dawn/blob/5057bd46c3b23538e827b21690f34140097f310b/docs/agents/topics/A-002-combat/B.md)
 
-Tạo `B.md` cạnh file này trên nhánh `feat/turret-build`. Ghi rõ đồng ý hoặc sửa từng điểm của v1. B có cần A bổ sung hàm tìm quái trong bán kính không? Kill của Turret có nên tăng combo như súng không? Phản hồi riêng việc **trừ** Diamonds trong [A-001](../A-001-diamonds/A.md).
+- Dùng API hiện có, giới hạn tần suất tìm mục tiêu. Chưa cần API bán kính. Mark chỉ ưu tiên và tăng sát thương cho trụ cùng chủ khi mục tiêu hợp lệ.
+- Turret, Split và Blast tính kill, combo và Diamonds cho chủ đòn kết liễu đúng một lần. Tia phụ và nổ lan không kích hoạt tiếp hiệu ứng. Bonded Turrets để v0.5.
+- Khi chủ chết, giữ trụ nhưng ngừng bắn và xóa mark. Khi hồi sinh, trụ tìm lại mục tiêu. Trụ chỉ bắn trong `Active`. Dọn trụ và mark khi chủ rời server hoặc reset trận.
+- B kiểm tra toàn bộ chân trụ nằm trên `ArenaFloor` trong `Workspace/VoxelDawnArena`. Không chồng lên trụ khác, tường, `Cover*`, `Beacon*` hoặc `SpawnLocation`. Kiểm tra trên server trước khi thu phí. A giữ quy ước tên này khi làm sân chính thức.
+- API A dự kiến bổ sung cho Blast Tier 3 là `DummyTargetService.ApplyKnockback(enemyId: number, direction: Vector3, distanceStuds: number): boolean`. B truyền hướng từ tâm nổ ra quái và khoảng cách lấy từ config. A chuẩn hóa hướng XZ, giới hạn dịch chuyển tại vật cản và biên sân. Trả về false nếu không dịch chuyển, dữ liệu không hợp lệ, quái đã chết hoặc là Boss. Boss vẫn nhận damage. B chỉ gọi sau hit không kết liễu, không tự di chuyển model. Test Tier 2 trước khi API sẵn sàng.
 
 ## Test ghép hai người
 

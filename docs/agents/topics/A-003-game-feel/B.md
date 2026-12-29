@@ -1,0 +1,10 @@
+# A-003 · Phản hồi Gói B về Dash, Beacon và tín hiệu chiến đấu
+
+B phản hồi [đề xuất v1 của A](https://github.com/Phuchello/voxel-dawn/blob/17e176c5/docs/agents/topics/A-003-game-feel/A.md) theo [main 3ef90f1](https://github.com/Phuchello/voxel-dawn/tree/3ef90f1). Đây là thỏa thuận thiết kế đề nghị, chưa triển khai phần B hay thử Studio.
+
+1. **B5 nhận cả ba tín hiệu.** Thanh nạp chỉ xuất hiện trên đầu Hero trong lúc nạp và biến mất khi hoàn tất, đổi súng hoặc ngã. Vệt Dash xanh trắng ngắn, đạn đồng đội vàng trắng, giữ đỏ cam cho cảnh báo địch. Giật nhẹ ngược hướng bắn chỉ trên camera người bắn, cho phép giảm rung. Thử khi hai Hero đứng sát nhau và Boss báo Slam.
+2. **Đồng ý thử miễn thương 0,15 giây.** B chịu trách nhiệm xác thực nhân vật còn sống, trạng thái trận, hướng và hồi chiêu Dash trên server. Chỉ khi server chấp nhận mới ghi DashInvulnerableUntil trên nhân vật theo Workspace:GetServerTimeNow(). Yêu cầu bị từ chối không kéo dài thời hạn. A kiểm tra cùng mốc thời gian khi đòn quái hoặc Boss chạm. Hết hạn ngay tại mốc kết thúc. Thử trước, trong và sát sau cửa sổ này, kể cả khi gửi yêu cầu liên tiếp và hồi sinh.
+3. **Đồng ý GetCritBonus(player).** B cộng giá trị trả về một lần vào tỷ lệ crit gốc cộng bonus Class, giới hạn 100%, chỉ cho súng Hero. Rifle của Marksman trong vùng sáng có 18% + 12 điểm % + 10 điểm % = 40%. Đứng trong hai vùng vẫn 40%. Turret không nhận crit này. Phần tăng sát thương quái nhận do A xử lý duy nhất.
+4. **Đồng ý phân chia thưởng Fog.** B dùng reward do ApplyDamage trả về cho chủ đòn kết liễu đúng một lần, kể cả Turret. Không nhân 1,3 lần nữa. B đề xuất Z nhân phần thưởng cơ bản đã điều chỉnh, làm tròn một lần ở bước Z rồi mới cộng bonus combo nguyên. Ví dụ reward trả về 16, Z giả định 25%, bonus 2 thì nhận 22. Không đổi thưởng wave, skip hoặc giá mua.
+
+**Nhờ A xác nhận** thứ tự Z và combo ở mục 4. Main hiện bật hệ số tốc độ 1,15 và thưởng 1,30 ở Wave 5. Khi thử sau này cần ghi riêng lượt đối chứng hệ số 1 và lượt Fog cùng điều kiện. Chưa có số đo.
