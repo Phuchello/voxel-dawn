@@ -92,5 +92,7 @@ Sử dụng **Conventional Commits** để lịch sử Git rõ ràng, dễ theo 
 ## Tài liệu chi tiết
 
 - [Game Design Document (`docs/GDD.md`)](docs/GDD.md)
+- [Gameplay Deep Research (`docs/RESEARCH.md`)](docs/RESEARCH.md)
+- [Collaboration Guide — Team 2 người (`docs/COLLABORATION.md`)](docs/COLLABORATION.md)
 - [Architecture & Optimization (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
 - [Asset Pipeline (`docs/ASSET_PIPELINE.md`)](docs/ASSET_PIPELINE.md)

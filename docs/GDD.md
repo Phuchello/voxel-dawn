@@ -22,16 +22,19 @@ Hub (Sảnh)
   ├─ Rèn vũ khí từ nguyên liệu & Boss Card
   ▼
 Arena (Trận đấu 1–4 người)
-  ├─ Wave thường (1–4, 6–9): Diệt zombie → Nhặt tiền trong trận → Mua/đặt Turret
+  ├─ Wave thường (1–4, 6–9): Diệt zombie → Nhặt Diamonds → Đặt/nâng cấp Turret, Landmines & Field Overclock
+  ├─ Có nút Auto-Skip Wave khi hàng thủ ổn định để tăng tốc farm
   ├─ Wave Blood Moon (5, 10): Trời chuyển đỏ, xuất hiện Boss (Crimson Warden)
   ▼
 Phần thưởng & Build
   ├─ Rớt trang bị mang dòng Fatebound + nguyên liệu / thẻ Boss
-  ├─ Đạt Dawn Wave (Wave 10) → Chiến thắng, quay về Hub nâng cấp build
+  ├─ Đạt Dawn Wave (Wave 10) → Chiến thắng, quay về Hub nâng cấp build (giữ nguyên súng/giáp/phụ kiện mang từ Hub)
   └─ Lặp lại ở độ khó cao hơn / thử build mới
 ```
 
 ---
+
+> **Kinh tế 2 tầng (tránh xung đột PZA × SKP):** Trang bị mang **Fatebound** (Vũ khí chính, Giáp, Phụ kiện) và **Hybrid Class** được giữ vĩnh viễn từ **Hub**; còn **Diamonds** nhặt trong trận dùng để đặt/sửa **Turret, Landmines** và mua **Field Overclock** (nâng cấp tạm trong trận) cùng HP/giáp. Xem phân tích chi tiết trong [docs/RESEARCH.md](RESEARCH.md).
 
 ## 3. Góc nhìn & Điều khiển (TPS)
 
@@ -55,7 +58,7 @@ Phiên bản MVP gồm **2 Class cơ bản** ghép thành **1 Class lai**:
 | :--- | :--- | :--- | :--- |
 | `Marksman` | Marksman | Base | Sát thương tầm xa chính xác, tăng tốc nạp đạn và tỉ lệ chí mạng. |
 | `Engineer` | Engineer | Base | Triệu hồi & cường hóa Turret, kiểm soát khu vực và giảm hồi chiêu kỹ năng. |
-| `MechGunner` | Mech Gunner | Hybrid (`Marksman` + `Engineer`) | Kết hợp hỏa lực cá nhân và hỏa lực tự động: đạn bắn trúng đánh dấu mục tiêu cho Turret tập trung bắn. |
+| `MechGunner` | Mech Gunner | Hybrid (`Marksman` + `Engineer`) | Kết hợp hỏa lực cá nhân và hỏa lực tự động: đạn bắn trúng đánh dấu mục tiêu cho Turret tập trung bắn. *(Định hướng mở rộng sau MVP: **Bonded Turrets** — Turret kế thừa hiệu ứng Fatebound của vũ khí đang cầm lúc đặt, lấy cảm hứng từ Bonded Summons.)* |
 
 ---
 
