@@ -19,7 +19,8 @@ Người chơi sử dụng góc nhìn **3D Voxel Top-Down / 2.5D Overhead**, c�
 | Prototype Mốc 2 — Top-Down 2.5D Shooting Sandbox | ✅ Đã hoàn thành | Arena, Voxel Hero, 2 súng, Dash, Auto-Fire, VFX pooled |
 | Mốc 3 — Wave 1–5 Survival Loop, Zombie Melee & Game Over/Restart | ✅ Đã hoàn thành | `Skip Wave (+20% ◆)`, hồi sinh co-op hết wave, giữ Lighting tùy chỉnh |
 | Gói A (A1 + A2) — Separation AI & Boss `Crimson Warden` | ✅ Đã hoàn thành | Spatial-grid separation, lách thùng cover, telemetry, 3 chiêu telegraph + Phase 2 + Boss HUD |
-| Gói A (A3–A5) — Arena chính thức, Dawn Beacons, Blood Moon Mutator | ⏳ Kế tiếp | Chốt bản sắc *"Sinh tồn & giành lại ánh sáng"* |
+| Gói A (A3–A5) — Dawn Beacons, Blood Moon Crimson Fog & API combat | ✅ Đã hoàn thành | Đã merge PR #5 (4 Beacon góc `±30`, chỉ báo mép sân, Crimson Fog, API cho Gói B) |
+| Bộ Asset Kit Gói A & Danh mục nguồn 3D Voxel | 🟡 Đang test Studio | Đã merge PR #6 / #9 / #10 (5 model, 4 SFX, 2 icon; thùng `5.5×4.0×5.5` / `444` tris; Stack Worlds CC BY 4.0) |
 | Gói B — Upgrades `[C][V][Z]`, Turret `[Q]`, 3 Class, `Split` & `Blast` | ⏳ Song song | Bạn kia triển khai trên nhánh riêng |
 | Hub, Crafting, Destructible Cover, Bonded Turrets & DataStore | ⏳ v0.5+ | Theo roadmap 3 phiên bản trong `docs/GDD.md` |
 
@@ -47,9 +48,12 @@ voxel-dawn/
 ├── selene.toml               # Quy chuẩn lint Luau cho Roblox
 ├── docs/
 │   ├── GDD.md                # Tài liệu thiết kế game (Gameplay, Class, Fatebound, MVP)
+│   ├── RESEARCH.md           # Deep research kèm 5 ảnh chụp gameplay tham chiếu
+│   ├── research/images/      # Ảnh tham chiếu đã cắt gọn (PZA, SKP, 20MTD, ETG, Thronefall)
+│   ├── ASSET_SOURCES.md      # Danh mục nguồn 3D Voxel CC0/CC BY & hướng dẫn tự sinh
 │   ├── ARCHITECTURE.md       # Kiến trúc Client-Server, Data-Driven & kế hoạch tối ưu
 │   └── ASSET_PIPELINE.md     # Quy chuẩn vẽ Voxel, ngân sách đa giác & workflow export
-├── assets/                   # Nguồn asset nhẹ (.bbmodel, .vox, .png, audio)
+├── assets/                   # Nguồn asset nhẹ (.obj/.mtl, .png, .wav) — phạm vi Gói A
 │   ├── models/
 │   ├── textures/
 │   ├── ui/
@@ -57,7 +61,7 @@ voxel-dawn/
 └── src/
     ├── shared/               # Config Data-Driven (GameConfig, Weapons, Classes, Fatebounds, Enemies) & Remotes
     ├── server/               # Server entry point & logic authoritative
-    └── client/               # Client entry point, TPS controls, render & UI
+    └── client/               # Client entry point, Top-Down 2.5D controls, render & UI
 ```
 
 ---
@@ -102,7 +106,7 @@ Sử dụng **Conventional Commits** để lịch sử Git rõ ràng, dễ theo 
 
 - [x] **Mốc 1 (Khung) — Repo, Docs & Research:** Thiết kế Data-Driven, soi trực tiếp gameplay YouTube, chốt góc nhìn Top-Down 2.5D.
 - [x] **Mốc 2 (Prototype) — Top-Down Shooting Sandbox:** Arena mẫu, 2 súng cân bằng, zombie Zero-Humanoid, recoil/shake, tracer vàng, vỏ đạn đồng, chớp trắng, vỡ voxel, số damage nổi, `Dash`, `Auto-Fire`.
-- [ ] **Mốc 3 — Wave Loop & Tối ưu:** 5 wave, AI đuổi & tấn công, 30–50 zombie mượt + benchmark trước/sau.
+- [x] **Mốc 3 — Wave Loop & AI cơ bản:** 5 wave, AI đuổi & tấn công, Separation AI & `Crimson Warden` *(còn benchmark 30–50–100 quái & tối ưu `BulkMoveTo`)*.
 - [ ] **Mốc 4 — Turret, Class & Fatebound:** 1 Turret, 3 Class cân bằng (`Marksman`, `Engineer`, `MechGunner`), `Split` + `Blast`.
 - [ ] **Mốc 5 — Blood Moon Boss & Đánh bóng:** Boss `Crimson Warden` + vòng đỏ cảnh báo, ánh sáng bình minh, âm thanh & UI hoàn chỉnh.
 
@@ -115,3 +119,4 @@ Sử dụng **Conventional Commits** để lịch sử Git rõ ràng, dễ theo 
 - [Collaboration Guide — Team 2 người (`docs/COLLABORATION.md`)](docs/COLLABORATION.md)
 - [Architecture & Optimization (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)
 - [Asset Pipeline (`docs/ASSET_PIPELINE.md`)](docs/ASSET_PIPELINE.md)
+- [Asset Sources — 3D Voxel CC0 / CC BY (`docs/ASSET_SOURCES.md`)](docs/ASSET_SOURCES.md)

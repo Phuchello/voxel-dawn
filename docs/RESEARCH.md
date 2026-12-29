@@ -1,10 +1,41 @@
 # Voxel Dawn — Deep Gameplay Research
 
-Tài liệu tổng hợp nghiên cứu trực tiếp từ **video gameplay thực tế trên YouTube**, hướng dẫn gameplay và wiki cộng đồng của **Pixel Zombie Arena** (Roblox — *OMG / One More Games*) và **Soul Knight Prequel** (*ChillyRoom*).
+Tài liệu tổng hợp nghiên cứu trực tiếp từ **video gameplay thực tế trên YouTube** (kèm ảnh chụp khung hình tham chiếu đã cắt gọn trong `docs/research/images/`), hướng dẫn gameplay và wiki cộng đồng của **Pixel Zombie Arena** (Roblox — *OMG / One More Games*), **Soul Knight Prequel** (*ChillyRoom*), **20 Minutes Till Dawn**, **Enter the Gungeon** và **Thronefall**.
+
+---
+
+## 0. Bản chốt nhanh định hướng (tránh hiểu nhầm giữa các agent & Mentor)
+
+- **Góc nhìn đã chốt:** **3D Voxel Steep Top-Down / 2.5D Overhead** (`src/client/TopDownCamera.luau`: `CAMERA_HEIGHT = 38`, `CAMERA_BACK_OFFSET = 22`, `CAMERA_FOV = 45`). **KHÔNG phải TPS sau vai.**
+- **Phong cách mỹ thuật:** **3D Voxel / Pixel 3D khối vuông sắc nét** (không phải smooth low-poly đa giác trơn; bản nháp billboard 2D trong `A-006` mới là thử nghiệm cục bộ, **chưa** chốt thay thế 3D Voxel).
+- **Nhân vật:** **Không** dùng avatar Roblox mặc định — ẩn hoàn toàn và gắn model Custom Voxel Hero riêng (`VoxelAssetRegistry`).
+- **Quy ước màu tín hiệu (Visual Hierarchy):**
+  - **Nền sân đêm:** xanh–tím tối dịu, ít nhiễu để nổi chủ thể.
+  - **Đạn đồng đội & tia súng:** vàng–trắng sáng.
+  - **Dash / di chuyển né:** xanh–trắng.
+  - **Đòn Boss & nguy hiểm (Slam / Charge / Blood Rain):** **đỏ–cam độc quyền**.
+  - **Dawn Beacons / vùng an toàn:** **vàng–cam ấm**.
+
+```mermaid
+flowchart LR
+    PZA["Pixel Zombie Arena<br/>(Wave, Diamonds, BUY [C][V][Z],<br/>SKILLS [Q][E][R], COMBO, Skip +20%)"]
+    SKP["Soul Knight Prequel<br/>(Hybrid Class, Fatebound,<br/>Telegraph đỏ, Boss Cards)"]
+    SIG["Bản sắc Voxel Dawn<br/>(Dawn Beacons, Blood Moon Mutators,<br/>Zero-Humanoid 3D Voxel)"]
+
+    PZA --> LOOP["Top-Down 2.5D Co-op Survival ARPG<br/>(Sinh tồn & giành lại ánh sáng)"]
+    SKP --> LOOP
+    SIG --> LOOP
+```
 
 ---
 
 ## 1. Phân tích *Pixel Zombie Arena* (Quan sát trực tiếp trên YouTube)
+
+![Pixel Zombie Arena — Top-Down 2.5D HUD, Auto Turret, Wrecker Boss và Hit Flash](research/images/ref_pza_gameplay.png)
+*Khung hình tham chiếu: `Ricoko Tutorial & Showcase` — [Pixel Zombie Arena Roblox Best Way to Get high Wave and Money Faster For Beginners!](https://www.youtube.com/watch?v=4cRefxalxIk) tại **`2:09`**.*
+
+- **Học gì:** Góc nhìn từ trên xuống hơi nghiêng nhìn bao quát sân; HUD mua nhanh `[C][V][Z]` bên trái và đặt trụ `[Q][E][R]` + `[Shift] DASH` bên phải; thanh Wave + nút vàng **`Skipping (+20% Diamonds)`** + thanh máu Boss `Wrecker` ở giữa trên; chớp trắng ngắn khi zombie trúng đạn; số damage viền đen + **`COMBO x27`**.
+- **Không lấy gì:** Không sao chép 2D sprite/pixel art phẳng nguyên bản (chuyển sang **3D Voxel**), và trong Demo v0.1 chưa dàn hàng chục Tesla Coil gây rối màn hình.
 
 **Nguồn video đã soi trực tiếp:**
 - *Pixel Zombie Arena Roblox Best Way to Get high Wave and Money Faster For Beginners!* — `Ricoko Tutorial & Showcase` (`https://www.youtube.com/watch?v=4cRefxalxIk`)
@@ -38,6 +69,12 @@ Không cần chạy về sạp đồ giữa wave — mọi thao tác mua/đặt 
 ---
 
 ## 2. Phân tích *Soul Knight Prequel* (Quan sát trực tiếp trên YouTube)
+
+![Soul Knight Prequel — Sân gạch 2.5D, nhân vật có đường viền rõ, cột sáng loot và cụm nút kỹ năng](research/images/ref_skp_gameplay.png)
+*Khung hình tham chiếu: `Kosh` — [RANGER CLASS BUILD GUIDE // SOUL KNIGHT PREQUEL](https://www.youtube.com/watch?v=Cz-HsKswJjQ).*
+
+- **Học gì:** Nền gạch 2.5D ít chi tiết thừa để nhân vật & trang bị bật nổi; đường viền/mảng màu tách rõ Hero khỏi mặt sân; cột sáng phân độ hiếm đồ rơi; ý tưởng **Hybrid Class** (3 tab cây kỹ năng) và **Fatebound** (`1/3`, `2/3`, `3/3`).
+- **Không lấy gì:** Không bê nguyên layout nút cảm ứng di động của mobile vào PC Demo v0.1 (chỉ ưu tiên phím tắt PC gọn nhẹ trước).
 
 **Nguồn video đã soi trực tiếp:**
 - *Soul Knight Prequel Ss5 Awakening Vindicator Build 200B Overall Damage* — `KsoulToknightS` (`https://www.youtube.com/watch?v=3FMMtE82svo`)
@@ -87,15 +124,39 @@ Không cần chạy về sạp đồ giữa wave — mọi thao tác mua/đặt 
 3. **Hook sẵn cho Fatebound:**
    - Pipeline bắn (`computeShotRays`) nhận sẵn `pellets`, `spreadDeg`, `splitDepth` để ở Mốc 4 cắm `Split` / `Blast` / `Twinfire` / `Vampiric` trực tiếp từ config mà không hardcode.
 
-## 5. Ánh sáng và tín hiệu chiến đấu
+## 5. Ánh sáng, Đọc đòn & Tín hiệu chiến đấu (Có ảnh minh họa)
 
-Hướng thiết kế v0.1 đã duyệt dựa trên ghi chú gameplay do thành viên dự án cung cấp. Xem [A-003](agents/topics/A-003-game-feel/A.md) để phối hợp triển khai.
+Hướng thiết kế v0.1 đã duyệt dựa trên quan sát gameplay thực tế và ghi chú thành viên dự án. Xem [A-003](agents/topics/A-003-game-feel/A.md) để phối hợp triển khai.
 
-| Tham khảo trong ghi chú | Ứng dụng cho Voxel Dawn |
+### 5.1. *20 Minutes Till Dawn* — Nền đêm, mắt sáng rìa tối & vòng sáng ấm
+
+![20 Minutes Till Dawn — Nền đêm xanh-tím, mắt quái phát sáng ở rìa tối và quầng sáng ấm quanh nhân vật](research/images/ref_20mtd_night.png)
+*Khung hình tham chiếu: `No commentary dog` — [20 Minutes Till Dawn Gameplay part 1 - 4K 60FPS no commentary](https://www.youtube.com/watch?v=N7xs8kCgt_E&t=352s) tại **`5:52`** (đồng hồ trong trận `16:53 Survive!`).*
+
+- **Học gì:** Nền đêm xanh–tím tối giúp **mắt quái phát sáng ở rìa tối** cực dễ đọc trước khi quái áp sát; quầng sáng ấm quanh Hero/Beacon định hướng an toàn; chớp trắng trúng đạn + số damage trắng–vàng nổi rõ trên đám đông; chỉ hiện thanh nạp đạn cạnh Hero khi đang nạp.
+- **Không lấy gì:** Không dùng màn hình quá tối tới mức mất chi tiết thùng cover / hướng di chuyển dưới Blood Moon.
+
+### 5.2. *Enter the Gungeon* — Tách lớp màu Boss, tương phản silhouette & cửa sổ phản công
+
+![Enter the Gungeon — Tương phản phòng Boss, silhouette rõ, chớp lửa nòng và thanh máu Boss phía dưới](research/images/ref_etg_boss.png)
+*Khung hình tham chiếu: `Levas` — Enter the Gungeon - All Bosses & Endings (màn đấu Boss *Gatling Gull*).*
+
+- **Học gì:** Đòn nguy hiểm/Boss giữ tông **đỏ–cam nổi bật** tách hẳn với đạn đồng đội vàng–trắng và vệt Dash xanh–trắng; silhouette Boss rõ ràng giữa phòng; tạo **khoảng nghỉ ngắn (`0.8s` recovery)** sau đòn lớn để người chơi kịp xả đạn phản công; phát hiệu ứng vỡ sáng ngắn khi hạ Boss.
+- **Không lấy gì:** Không giữ mật độ đạn bullet-hell dày đặc che khuất vòng cảnh báo `Slam`/`Charge`/`Rain`.
+
+### 5.3. *Thronefall* — Báo hướng spawn ở mép bản đồ & vòng tương tác giá tiền
+
+![Thronefall — Biểu tượng báo trước hướng & số quái ở mép phải bản đồ và vòng giá tương tác tại chỗ](research/images/ref_thronefall_telegraph.png)
+*Khung hình tham chiếu: `MasakoTeam` — [Thronefall Walkthrough & Gameplay Part 1 - Tutorial | No Commentary](https://www.youtube.com/watch?v=MmLX8CSzKYs) tại **`4:29`**.*
+
+- **Học gì:** Trước khi wave bắt đầu, dùng **biểu tượng đỏ ở mép bản đồ báo trước hướng và số lượng quái** dựa trên kế hoạch spawn thật của server (`WorldIndicatorVFX.luau`); tại công trình/Beacon, hiện **vòng tương tác + giá tiền rõ ngay dưới chân** (`ProximityPrompt [E]` + bubble giá) để người chơi ra quyết định nhanh không cần mở menu.
+- **Không lấy gì:** Không lấy phong cách low-poly phẳng mịn — giữ hình khối **3D Voxel / Pixel** của *Voxel Dawn*.
+
+| Game tham khảo | Ứng dụng trực tiếp vào *Voxel Dawn* |
 | --- | --- |
-| *20 Minutes Till Dawn* · 2:00 và 9:00–9:32 | Mắt quái sáng ở rìa tối, nền xanh tím, quầng đèn cam ấm. Chỉ hiện thanh nạp trên đầu Hero khi đang nạp. |
-| *Enter the Gungeon* · 1:50–2:44 và 4:31 | Phân biệt đòn Boss viền đỏ cam với đạn đồng đội vàng trắng và vệt Dash xanh trắng. Cho Boss nghỉ sau đòn và phát tia sáng ngắn khi bị hạ. |
-| *Thronefall* · 2:58–6:09 và 10:24–13:24 | Hiện vòng tương tác và giá trên Beacon. Trong lúc nghỉ, báo hướng và số quái theo kế hoạch spawn thật của server. |
+| *20 Minutes Till Dawn* | Mắt quái sáng rìa tối, nền xanh–tím, quầng đèn cam ấm (Beacon), thanh nạp trên đầu Hero khi đang nạp. |
+| *Enter the Gungeon* | Đòn Boss viền đỏ–cam vs đạn đồng đội vàng–trắng vs Dash xanh–trắng; cửa sổ nghỉ `0.8s` sau đòn Boss. |
+| *Thronefall* | Vòng tương tác + giá trên Beacon; icon mép sân báo hướng và số quái theo kế hoạch spawn thật. |
 
 Khi test co-op, thử nạp đạn và Dash trong vùng Beacon lúc Boss ra đòn. Kiểm tra người chơi vẫn nhìn rõ ranh giới sát thương và tâm ngắm khi camera giật nhẹ.
 
