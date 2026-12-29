@@ -38,7 +38,37 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 2. Nguồn 3D Voxel tuyển chọn từ YouTube, GitHub & Cộng đồng (đã lọc bỏ smooth low-poly)
+## 2. Nguồn 2D Pixel Art Sprite Sheets & VFX vẽ tay (Hướng 1 — ưu tiên cho `A-006`/`A-007`)
+
+> **Quy trình sử dụng:** Tải PNG gốc về [`assets/raw/`](../assets/raw/README.md) → kiểm tra kỹ mục license trên trang tải (ưu tiên **CC0** hoặc gói cho phép sửa màu / thương mại; **tránh `CC BY-ND`**) → ghi credit vào [`CREDITS.md`](../CREDITS.md) → chạy `python tools/pack_pixel_sprites.py` (hoặc `tools/unpack_duelyst_cc0.py` cho bộ `.plist` của Duelyst) để đổi bảng màu Blood Moon/Dawn, căn chân, chèn gutter `1px` và xuất manifest cho Roblox Studio.
+
+### ✅ Đã tải & đóng gói sẵn cho Gói A (`CC0-1.0` Public Domain)
+- **[Duelyst Open-Source Art — Counterplay Games](https://github.com/open-duelyst/duelyst)** (**CC0-1.0**, đã xác minh qua GitHub API) — sprite vẽ tay AAA kèm smear arc & VFX sắc nét:
+  - `mob_boss_crimson_warden` ← `units_boss_chaosknight` (`atlas_boss_crimson_warden_combat.png` + `atlas_boss_crimson_warden_states.png`, 73 frames; mặc định `1.53×` = `8.80` studs, kèm mốc thử `1.85×` trong Studio; marker `cleaveImpactFrame: 19`, `pillarImpactFrame: 27`)
+  - `mob_walker` ← `units_f4_nightfiend` (chuyển tông xanh zombie HSV, `atlas_walker_nightfiend.png`, 65 frames; mục tiêu `48 px @ 0.84×`)
+  - `mob_runner` ← `units_f4_crawler` (chuyển tông crimson-coral tương phản cao, giữ viền tối 1px, nâng tỷ lệ `>=2:1` trên `#1C2130` từ `10.8%` → `73.8%`, `atlas_runner_crawler.png`, 39 frames; mục tiêu `42 px @ 1.31×`)
+  - `dawn_beacon` ← `units_f3_obelyskgoldenflame` (`atlas_dawn_beacon_obelysk.png`, 46 frames; `1.00×`)
+  - VFX Gói A ← `fx_impactred`, `fx_blood_explosion`, `fx_fireslash` (`atlas_vfx_package_a.png`, 46 frames; `blood_burst_big_14` là frame tan biến trong suốt chủ đích từ sheet gốc)
+  - Đã xuất kèm [`assets/sprites/package_a/atlas_manifest.json`](../assets/sprites/package_a/atlas_manifest.json) và bảng xem trước [`docs/assets/preview_duelyst_package_a.png`](assets/preview_duelyst_package_a.png).
+
+### Boss & Hiệp sĩ Dark Fantasy (nguồn bổ sung)
+- [Bringer Of Death (Free) — Clembod](https://clembod.itch.io/bringer-of-death-free) — Boss hắc ám có animation chém & smear mượt *(kiểm tra license trên trang itch.io trước khi dùng)*.
+- **NightBorne Warrior (Free)** & **Necromancer (Free)** — `CreativeKind` trên itch.io *(hiệu ứng năng lượng & đòn đánh rõ nét — kiểm tra điều khoản trang tải)*.
+- **Hooded Knight Boss** — `ozanoyunbozan` trên itch.io.
+- **Black Knight Pixel Art** — `Pixel Moon` trên itch.io.
+
+### Quái & Dungeon 2.5D Top-Down
+- [Monsters Creatures Fantasy — LuizMelo](https://luizmelo.itch.io/monsters-creatures-fantasy) & [Monsters Creatures Fantasy 2](https://luizmelo.itch.io/monsters-creatures-fantasy-2) — đủ bộ Idle/Walk/Attack/Hit/Death vẽ tay.
+- [16x16 DungeonTileset II — 0x72](https://0x72.itch.io/16x16-dungeon-tileset-ii) — chuẩn viền đen top-down kinh điển (kiểm tra license & ghi credit).
+
+### VFX Smear / Impact / Khói / Nổ
+- **BDragon1727** — *Free Effect Bullet Impact Explosion 32×32*, *Free Smoke FX Pixel 2* (itch.io).
+- **pimen** — *20 Smears & 5 Thrust pixel art animations* (itch.io).
+- **nyknck** & **ansimuz** (*Legacy Collection*) — VFX nổ, tia lửa, khói pixel (itch.io).
+
+---
+
+## 3. Nguồn 3D Voxel tuyển chọn từ YouTube, GitHub & Cộng đồng (đã lọc bỏ smooth low-poly)
 
 > **Quy tắc ghi công (`CREDITS.md`):** Mọi tài nguyên yêu cầu ghi công (`CC BY 4.0` hoặc creator credit) **bắt buộc** được ghi rõ tên tác giả, link và giấy phép trong `CREDITS.md` (và mục Credits trong game) trước khi chốt bản phát hành. Kiểm tra lại giấy phép ở từng trang tải trước khi nhập vào Studio.
 
@@ -71,7 +101,7 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 3. Nguồn mở rộng (mở trực tiếp trên trình duyệt)
+## 4. Nguồn mở rộng (mở trực tiếp trên trình duyệt)
 
 - **itch.io (nhớ bỏ tag `CC0` cứng, lọc **`3D` + `Voxel` + `Free`** để không chỉ thấy sprite 2D):**
   - https://itch.io/game-assets/free/tag-3d/tag-voxel
@@ -83,7 +113,7 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
 
 ---
 
-## 4. Tự build nhanh ngay trong repo (`tools/`)
+## 5. Tự build nhanh ngay trong repo (`tools/`)
 
 Dự án đi kèm bộ script Python 3.12 thuần (không cần cài thêm thư viện ngoài). Mặc định script **chỉ sinh asset thuộc phạm vi Gói A** để không đụng vào phần sở hữu của Gói B:
 
