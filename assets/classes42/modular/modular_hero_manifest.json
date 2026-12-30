@@ -1,0 +1,178 @@
+{
+  "schema": "voxel-dawn-paper-doll/1.0",
+  "spec": "A-009 Chibi Square Mini (42px in 48x48 cell)",
+  "cellSize": [
+    48,
+    48
+  ],
+  "referenceHeroHeightPx": 42,
+  "footAnchor": [
+    24,
+    46
+  ],
+  "headBobRangePx": [
+    0,
+    2
+  ],
+  "muzzleSouth": [
+    44,
+    34
+  ],
+  "zIndexOrder": {
+    "South": [
+      "Back",
+      "Body",
+      "Outfit",
+      "Hair",
+      "Headgear",
+      "Weapon"
+    ],
+    "North": [
+      "Weapon",
+      "Body",
+      "Outfit",
+      "Back",
+      "Hair",
+      "Headgear"
+    ]
+  },
+  "tinting": {
+    "method": "ImageLabel.ImageColor3 multiply on neutral grayscale PNG",
+    "skinAndEyes": "fixed warm ramp in v0.1; tintable Body ready for v0.5"
+  },
+  "dataStoreSchemaBytes": "<500 bytes/player (IDs + 3-digit rounded RGB arrays)",
+  "slots": {
+    "Body": {
+      "neutral": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "shoot": [
+        48,
+        0,
+        48,
+        48
+      ],
+      "hit": [
+        96,
+        0,
+        48,
+        48
+      ],
+      "victory": [
+        144,
+        0,
+        48,
+        48
+      ],
+      "north": [
+        192,
+        0,
+        48,
+        48
+      ]
+    },
+    "Hair": {
+      "short": [
+        0,
+        48,
+        48,
+        48
+      ],
+      "long": [
+        48,
+        48,
+        48,
+        48
+      ],
+      "capped": [
+        96,
+        48,
+        48,
+        48
+      ],
+      "north": [
+        144,
+        48,
+        48,
+        48
+      ]
+    },
+    "Outfit": {
+      "short_jacket": [
+        0,
+        96,
+        48,
+        48
+      ],
+      "long_coat": [
+        48,
+        96,
+        48,
+        48
+      ],
+      "armor_vest": [
+        96,
+        96,
+        48,
+        48
+      ]
+    },
+    "Back": {
+      "scarf_tail": [
+        0,
+        144,
+        48,
+        48
+      ],
+      "cape": [
+        48,
+        144,
+        48,
+        48
+      ],
+      "pack": [
+        96,
+        144,
+        48,
+        48
+      ]
+    },
+    "Headgear": {
+      "scout_cap": [
+        144,
+        144,
+        48,
+        48
+      ],
+      "hard_hat": [
+        192,
+        144,
+        48,
+        48
+      ],
+      "warden_horns": [
+        240,
+        144,
+        48,
+        48
+      ]
+    },
+    "Weapon": {
+      "voxel_rifle": [
+        0,
+        192,
+        48,
+        48
+      ],
+      "pixel_shotgun": [
+        48,
+        192,
+        48,
+        48
+      ]
+    }
+  }
+}
