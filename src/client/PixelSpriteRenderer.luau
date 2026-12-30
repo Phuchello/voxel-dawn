@@ -1358,8 +1358,8 @@ local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
 		28,
 		nil,
 		nil,
-		Color3.fromRGB(214, 224, 255),
-		0.64
+		Color3.fromRGB(168, 124, 148),
+		0.62
 	)
 	task.delay(0.06, function()
 		if Workspace:GetAttribute("HideSecondaryVFX") == true then
@@ -1374,8 +1374,8 @@ local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
 			24,
 			nil,
 			nil,
-			Color3.fromRGB(255, 118, 134),
-			0.24
+			Color3.fromRGB(232, 92, 108),
+			0.26
 		)
 	end)
 end

@@ -232,3 +232,27 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `git diff --check origin/main`: pass (`0`); `hardcoded-paths: 0`.
    - Build sẵn `VD-PR30-v15-BossHaloWolf-Live.rbxlx` (mortal, không `ForceField`) và `VD-PR30-v15-Preview.rbxlx` (`--godmode` chỉ để chụp ảnh kiểm chứng).
    - Studio live (`Play` mode, `0` lỗi Luau): xác nhận trực quan giữa sân đấu vòng nhật thực vàng sau cổ Boss, lửa lưỡi hái cháy rõ và đàn Sói 16 màu sắc nét cùng vệt cào gọn gàng.
+
+## 11. PR #30 `v16` — Hạ tông `Eclipse Wolf` sang tím tro trầm 16 màu & truy nguyên lỗi màn hình đen `v15`
+
+1. **Đồng bộ tông màu trầm cho `Eclipse Wolf` (`tools/build_pr30_sprites.py`, `atlas_runner_crawler.png`):**
+   - Chuyển `WOLF_GOTHIC_PALETTE` từ bờm trắng tuyết lạnh (`#F8FAFF` / `#DEE4F6`) sang bảng **16 màu tím than – xám tro ấm** hòa quyện với Boss, Pilgrim và nền đá Solar Sanctuary:
+     - Lông thân: `#0A0812` – `#181224` – `#2A1F3A` – `#403052` – `#5C486C`.
+     - Bờm xám tro ấm: `#72607A` – `#8E7A8A` – `#AC989C` – `#CAB8AE`.
+     - Điểm nhấn huyết nguyệt: `#6C142C` – `#A61A38` – `#DF2644` – `#EE6066`.
+     - Mắt & hit flash vàng ấm: `#D6762A` – `#F2BA44` – `#F8E0A6` (tách `WOLF_BODY_PALETTE = WOLF_GOTHIC_PALETTE[:15]` để lông không bao giờ bắt nhầm `#F8E0A6`).
+   - Bổ sung `_mute_wolf_source()` (giảm nhẹ vùng trắng trung tính `min(R,G,B) > 135` xuống `(0.79, 0.72, 0.75)` mà giữ nguyên đỏ/vàng bão hòa), cập nhật `_wolf_hit_flash()` sang `#F8E0A6` / `#CAB8AE` giữ viền `#0A0812`.
+   - **Kiểm định định lượng:** đúng **`16` màu RGB đục**, **`0.000%` pixel trắng gắt (`lum > 235`)**, độ tương phản `run >= 2.0:1` so với nền `#1C2130` đạt **`29.9%`** (tăng rõ so với bản `10.8%` ban đầu mà không còn chói lạc quẻ), concept `v01_concepts/eclipse_wolf_concept_34px.png` đúng **`59×34`** (`34 px` alpha height), `atlas_manifest.json` giữ nguyên `v2.3.0` (`0` diff).
+2. **Đồng bộ màu VFX vồ của Sói (`src/client/PixelSpriteRenderer.luau`):**
+   - Đổi vệt lướt `spawnWolfAfterimages` từ trắng xanh lạnh `RGB(214,224,255)` sang tím tro khói `RGB(168,124,148)` (`Transparency = 0.62`) và vệt cào `vfx_crimson_cleave` sang `RGB(232,92,108)` (`Transparency = 0.26`).
+3. **Truy nguyên nhân gốc lỗi màn hình đen `v15` khi Mentor chụp trực tiếp Studio (`#191A1F`):**
+   - Đã chạy kiểm tra live ngay trên phiên `v15` bị đen (`TIME = 1411.8s`, lúc đang mở song song `5–7` cửa sổ Studio / `3` phiên Play):
+     - `W2V(0, 1, 0) = (619.5, 493.0, z = 111.9)` (`onScreen = true`), `CAM fov = 24.00`, `Lighting Brightness = 1.95`, `FogEnd = 100000`, `0` GUI toàn màn hình che phủ (`DamageVignette` / `BossHUDRoot` đều `bgTr = 1.00`).
+     - `Raycast` từ camera trúng `Workspace.VoxelDawnEnemies.Zombie_Runner_8.Head`, `TempleFloorTiles = 144`, `BOSS_ANCHOR EditableImage vis = true tr = 0.00`, `0` lỗi Luau.
+     - Nhưng `screen_capture` (kể cả khi truyền `camera_position` tường minh) chỉ trả màu nền viewport trống đồng nhất **`RGB(25, 26, 31)` (`#191A1F`)** kèm lớp HUD 2D.
+   - **Kết luận:** đây là lỗi compositor của Roblox Studio khi mở nhiều cửa sổ/Play nền cùng lúc, **không phải lỗi camera, lighting hay renderer Luau**. Khi đóng bớt các cửa sổ cũ và chạy lại **1 cửa sổ Studio `v16` sạch**, cả **2** lần chụp live liên tiếp đều render trọn vẹn sân 3D Solar Sanctuary, vòng mặt trăng sau cổ Boss, lửa lưỡi hái và đàn Sói tím tro 16 màu (`0` lỗi Luau).
+4. **Kiểm chứng (`v16`):**
+   - `stylua --check src/`: pass (`0`).
+   - `selene src/`: `0 errors / 0 warnings / 0 parse errors`.
+   - `rojo build default.project.json`: pass (`0`); `hardcoded-paths: 0`.
+   - Build sẵn bản mortal (`VD-PR30-v16-Live.rbxlx`, không `ForceField`) và bản preview (`VD-PR30-v16-Preview.rbxlx`, đang chạy **live Play** trong Studio `1` cửa sổ sạch).

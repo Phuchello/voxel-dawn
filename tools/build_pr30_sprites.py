@@ -311,29 +311,47 @@ def deai_mob_cell(
 
 WOLF_GOTHIC_PALETTE = np.array([
     [10, 8, 18],     # #0A0812 1px outline
-    [22, 18, 36],    # #161224 obsidian shadow
-    [36, 30, 58],    # #241E3A deep indigo coat
-    [58, 50, 88],    # #3A3258 mid indigo fur
-    [88, 78, 126],   # #584E7E cool slate highlight
-    [106, 116, 158], # #6A749E lunar mist / shards
-    [132, 130, 166], # #8482A6 cool mane shadow
-    [180, 184, 212], # #B4B8D4 moonlit silver mid
-    [222, 228, 246], # #DEE4F6 frost silver rim
-    [248, 250, 255], # #F8FAFF crisp moonlight white
-    [142, 20, 50],   # #8E1432 dark crimson brand
-    [223, 34, 66],   # #DF2242 crimson eclipse edge
-    [255, 100, 118], # #FF6476 bright crimson spark
-    [255, 139, 38],  # #FF8B26 ember gold accent
-    [255, 223, 53],  # #FFDF35 molten eclipse-gold eye
-    [255, 243, 204], # #FFF3CC white-gold highlight
+    [24, 18, 36],    # #181224 obsidian-plum shadow
+    [42, 31, 58],    # #2A1F3A twilight plum coat
+    [64, 48, 82],    # #403052 dusk violet mid fur
+    [92, 72, 108],   # #5C486C muted plum-slate highlight
+    [114, 96, 122],  # #72607A smoky ash-plum mane shadow
+    [142, 122, 138], # #8E7A8A weathered ash-mauve mane mid
+    [172, 152, 156], # #AC989C warm dusk ash-silver rim
+    [202, 184, 174], # #CAB8AE muted warm bone-ash highlight
+    [108, 20, 44],   # #6C142C deep wine shadow
+    [166, 26, 56],   # #A61A38 blood-crimson stripe/claw
+    [223, 38, 68],   # #DF2644 crimson eclipse edge
+    [238, 96, 102],  # #EE6066 coral-crimson claw spark
+    [214, 118, 42],  # #D6762A burnt amber accent
+    [242, 186, 68],  # #F2BA44 warm eclipse-gold eye
+    [248, 224, 166], # #F8E0A6 pale-gold glint / hit flash highlight
 ], dtype=np.float32)
 
+# Body palette excludes #F8E0A6 pale-gold so fur never snaps to bright yellow-white.
+WOLF_BODY_PALETTE = WOLF_GOTHIC_PALETTE[:15]
+
 _WOLF_PROTECTED_ACCENTS = {
-    (223, 34, 66),
-    (255, 100, 118),
-    (255, 223, 53),
-    (255, 243, 204),
+    (223, 38, 68),
+    (238, 96, 102),
+    (242, 186, 68),
+    (248, 224, 166),
 }
+
+
+def _mute_wolf_source(cell: Image.Image) -> Image.Image:
+    """Tone down glaring neutral snow-white AI fur into moody ash-mauve while preserving saturated accents."""
+    arr = np.array(cell.convert("RGBA")).copy()
+    a = arr[:, :, 3] > 0
+    rgb = arr[:, :, :3].astype(np.float32)
+    c_min = rgb.min(axis=2)
+    c_max = rgb.max(axis=2)
+    neutral_white = a & (c_min > 135.0) & ((c_max - c_min) < 48.0)
+    rgb[neutral_white, 0] *= 0.79
+    rgb[neutral_white, 1] *= 0.72
+    rgb[neutral_white, 2] *= 0.75
+    arr[:, :, :3] = np.clip(np.round(rgb), 0, 255).astype(np.uint8)
+    return Image.fromarray(arr, mode="RGBA")
 
 
 def despeckle_pixel_art(img: Image.Image) -> Image.Image:
@@ -379,8 +397,8 @@ def _wolf_hit_flash(img: Image.Image) -> Image.Image:
     inner = a & (~is_outline)
     bright_mask = inner & (lum >= 110)
     mid_mask = inner & (lum < 110)
-    arr[bright_mask, :3] = (248, 250, 255) # #F8FAFF
-    arr[mid_mask, :3] = (222, 228, 246)    # #DEE4F6
+    arr[bright_mask, :3] = (248, 224, 166) # #F8E0A6
+    arr[mid_mask, :3] = (202, 184, 174)    # #CAB8AE
     return Image.fromarray(arr, mode="RGBA")
 
 
@@ -490,7 +508,8 @@ def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Im
     CW, CH, FX, FY = 96, 64, 48, 58
 
     def clean_wolf(c: Image.Image, anchor_mode: str = "feet") -> Image.Image:
-        q = deai_mob_cell(c, pal, sc, CW, CH, FX, FY, anchor_mode=anchor_mode)
+        muted = _mute_wolf_source(c)
+        q = deai_mob_cell(muted, WOLF_BODY_PALETTE, sc, CW, CH, FX, FY, anchor_mode=anchor_mode)
         return add_crisp_outline(despeckle_pixel_art(q))
 
     I = [clean_wolf(c) for c in ir_rows[0]]
@@ -504,12 +523,12 @@ def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Im
         clean_wolf(hd_rows[1][3], anchor_mode="preserve_float"),
     ]
 
-    W_MIST = (106, 116, 158, 255)   # #6A749E
-    W_SILVER = (222, 228, 246, 255) # #DEE4F6
-    W_WHITE = (248, 250, 255, 255)  # #F8FAFF
-    W_CRIM = (223, 34, 66, 255)     # #DF2242
-    W_GOLD = (255, 223, 53, 255)    # #FFDF35
-    W_WGOLD = (255, 243, 204, 255)  # #FFF3CC
+    W_MIST = (114, 96, 122, 255)    # #72607A
+    W_SILVER = (172, 152, 156, 255) # #AC989C
+    W_WHITE = (202, 184, 174, 255)  # #CAB8AE
+    W_CRIM = (223, 38, 68, 255)     # #DF2644
+    W_GOLD = (242, 186, 68, 255)    # #F2BA44
+    W_WGOLD = (248, 224, 166, 255)  # #F8E0A6
 
     i0_glint = I[0].copy()
     draw_star_spark(ImageDraw.Draw(i0_glint), 70, 32, 1, W_CRIM, W_WGOLD)
