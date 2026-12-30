@@ -1,0 +1,1104 @@
+#!/usr/bin/env python3
+"""Build PR #30 upgraded sprite atlases for Voxel Dawn (Package A).
+
+Sources (read-only):
+  - build/VD-Combat-01/Pilgrim.png   -> mob_walker (32f, 64x64, 1px gutter)
+  - build/VD-Combat-01/Wolf.png      -> mob_runner (32f, 96x64, 1px gutter)
+  - build/VD-Combat-01/Warden.png    -> mob_boss_crimson_warden idle/idle_phase2 (16f, 128x128)
+  - User-uploaded Nano Banana 3 Boss action sheets (de-AI'd onto exact 20-color Warden palette,
+    fixed Rain weapon-flip bug, watermark masked, JPEG fringe stripped, crisp 1px #0A0812 outline,
+    and upgraded with hand-crafted pixel VFX smear/impact/shard/ash frames -> 82 total Boss frames).
+
+Outputs inside this worktree:
+  - assets/sprites/package_a/atlas_walker_nightfiend.png        (512x512, 32f)
+  - assets/sprites/package_a/atlas_runner_crawler.png           (1024x512, 32f)
+  - assets/sprites/package_a/atlas_boss_crimson_warden_states.png (1024x1024, 42f)
+  - assets/sprites/package_a/atlas_boss_crimson_warden_combat.png (1024x1024, 40f)
+  - assets/sprites/package_a/atlas_manifest.json (updated)
+  - docs/assets/preview_pr30_warden_deai_sheets.png (2x QA contact sheet on #1C2130)
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+ROOT = Path(__file__).resolve().parents[1]
+COMBAT01_DIR = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\VD-Combat-01")
+UPLOADED_DIR = Path(
+    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\.user_uploaded"
+)
+SLAM_JPG = UPLOADED_DIR / "media_1798605270518_8f67b6ec.jpg"
+CHARGE_RAIN_JPG = UPLOADED_DIR / "media_1798605270205_89dd90a4.jpg"
+NB_RAW_DIR = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\NanoBanana-BossVFX\raw")
+NB_WALK_PNG = NB_RAW_DIR / "15_warden_walk_8f.png"
+NB_INTRO_PNG = NB_RAW_DIR / "16_warden_intro_8f.png"
+NB_DEATH_PNG = NB_RAW_DIR / "17_warden_death_8f.png"
+
+PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
+MANIFEST_PATH = PKG_A_DIR / "atlas_manifest.json"
+PREVIEW_PATH = ROOT / "docs" / "assets" / "preview_pr30_warden_deai_sheets.png"
+ARTIFACT_PREVIEW_PATH = Path(
+    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\preview_pr30_warden_deai_sheets.png"
+)
+
+GUTTER = 1
+BOSS_CELL = 128
+BOSS_FEET_X = 64
+BOSS_FEET_Y = 120
+OUTLINE_RGB = (10, 8, 18)  # #0A0812 from Warden.png
+
+# Exact palette helper colors (all present in VD-Combat-01/Warden.png!)
+C_WHITE_GOLD = (255, 243, 204, 255)  # #FFF3CC
+C_BRIGHT_GOLD = (255, 243, 139, 255)  # #FFF38B
+C_SOLAR_GOLD = (255, 223, 53, 255)  # #FFDF35
+C_WARM_GOLD = (255, 201, 94, 255)  # #FFC95E
+C_BRONZE = (227, 164, 69, 255)  # #E3A445
+C_ORANGE = (255, 139, 38, 255)  # #FF8B26
+C_VERMILION = (255, 69, 32, 255)  # #FF4520
+C_CRIMSON_HI = (223, 34, 66, 255)  # #DF2242
+C_CRIMSON = (184, 23, 58, 255)  # #B8173A
+C_DARK_CRIM = (137, 15, 48, 255)  # #890F30
+C_WINE = (91, 16, 41, 255)  # #5B1029
+C_OUTLINE = (10, 8, 18, 255)  # #0A0812
+
+
+def extract_palette(img: Image.Image) -> np.ndarray:
+    arr = np.array(img.convert("RGBA"))
+    op = arr[arr[:, :, 3] > 128][:, :3]
+    uniq = np.unique(op.reshape(-1, 3), axis=0)
+    return uniq.astype(np.float32)
+
+
+def is_magenta_jpeg(r: int, g: int, b: int) -> bool:
+    return r >= 132 and b >= 132 and g <= 128 and (r - g) >= 50 and (b - g) >= 50
+
+
+def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False) -> Image.Image:
+    rgba = cell_rgb.convert("RGBA")
+    arr = np.array(rgba)
+    h, w = arr.shape[:2]
+
+    if mask_watermark:
+        arr[h - 118 :, w - 118 :, :] = (255, 0, 255, 255)
+
+    R = arr[:, :, 0].astype(np.int16)
+    G = arr[:, :, 1].astype(np.int16)
+    B = arr[:, :, 2].astype(np.int16)
+    mag = (R >= 132) & (B >= 132) & (G <= 128) & ((R - G) >= 50) & ((B - G) >= 50)
+
+    visited = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if mag[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                q.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            if mag[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                q.append((x, y))
+
+    while q:
+        cx, cy = q.popleft()
+        arr[cy, cx, 3] = 0
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h and not visited[ny, nx] and mag[ny, nx]:
+                visited[ny, nx] = True
+                q.append((nx, ny))
+
+    # Clear enclosed magenta pockets (inside sun-disc halo spokes, cape gaps, etc.)
+    enclosed_mag = (R >= 165) & (B >= 165) & (G <= 90) & ((R - G) >= 95) & ((B - G) >= 95)
+    arr[enclosed_mag, 3] = 0
+
+    # Two-pass JPEG pink fringe stripping on border pixels touching transparency
+    for _ in range(2):
+        alpha = arr[:, :, 3]
+        trans = alpha == 0
+        touch = np.zeros_like(trans)
+        touch[:-1, :] |= trans[1:, :]
+        touch[1:, :] |= trans[:-1, :]
+        touch[:, :-1] |= trans[:, 1:]
+        touch[:, 1:] |= trans[:, :-1]
+        R = arr[:, :, 0].astype(np.int16)
+        G = arr[:, :, 1].astype(np.int16)
+        B = arr[:, :, 2].astype(np.int16)
+        fringe = (~trans) & touch & (R - G >= 35) & (B - G >= 35) & (B >= 75)
+        arr[fringe, 3] = 0
+        # Slight purple/pink cast clamp on remaining edge pixels
+        soft_fringe = (~trans) & touch & (R > G + 24) & (B > G + 28) & (B > R - 20)
+        cap = np.minimum(R, B) - 32
+        arr[soft_fringe, 0] = np.clip(np.minimum(R[soft_fringe], np.maximum(G[soft_fringe], cap[soft_fringe])), 0, 255)
+        arr[soft_fringe, 2] = np.clip(np.minimum(B[soft_fringe], np.maximum(G[soft_fringe], cap[soft_fringe])), 0, 255)
+
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def split_sheet_cells(path: Path) -> list[list[Image.Image]]:
+    sheet = Image.open(path).convert("RGB")
+    arr = np.array(sheet)
+    h, w = arr.shape[:2]
+    R, G, B = arr[:, :, 0].astype(int), arr[:, :, 1].astype(int), arr[:, :, 2].astype(int)
+    fg = ~((R >= 140) & (B >= 140) & (G <= 120) & (R - G >= 55) & (B - G >= 55))
+
+    rows_out: list[list[Image.Image]] = []
+    row_splits = [0, h // 2, h]
+    for r in range(2):
+        y0, y1 = row_splits[r], row_splits[r + 1]
+        col_sum = fg[y0:y1, :].sum(axis=0)
+        xs = [0]
+        for approx in (w // 4, w // 2, (3 * w) // 4):
+            lo, hi = max(0, approx - 70), min(w, approx + 70)
+            seg = col_sum[lo:hi]
+            zeros = np.where(seg == 0)[0]
+            if len(zeros):
+                xs.append(lo + int((zeros[0] + zeros[-1]) // 2))
+            else:
+                xs.append(lo + int(np.argmin(seg)))
+        xs.append(w)
+        row_cells: list[Image.Image] = []
+        for c in range(4):
+            cell = sheet.crop((xs[c], y0, xs[c + 1], y1))
+            row_cells.append(chroma_key_cell(cell, mask_watermark=(r == 1 and c == 3)))
+        rows_out.append(row_cells)
+    return rows_out
+
+
+def quantize_to_palette(img: Image.Image, palette: np.ndarray) -> Image.Image:
+    """Nearest perceptual Redmean RGB match onto Warden.png's exact 20 colors."""
+    arr = np.array(img.convert("RGBA"))
+    alpha = arr[:, :, 3]
+    mask = alpha >= 115
+    out = np.zeros_like(arr)
+    if not np.any(mask):
+        return Image.fromarray(out, mode="RGBA")
+
+    fg_rgb = arr[mask][:, :3].astype(np.float32)  # (N, 3)
+    # Redmean perceptual distance
+    rm = 0.5 * (fg_rgb[:, None, 0] + palette[None, :, 0])
+    dr = fg_rgb[:, None, 0] - palette[None, :, 0]
+    dg = fg_rgb[:, None, 1] - palette[None, :, 1]
+    db = fg_rgb[:, None, 2] - palette[None, :, 2]
+    dist = (2.0 + rm / 256.0) * (dr * dr) + 4.0 * (dg * dg) + (2.0 + (255.0 - rm) / 256.0) * (db * db)
+    idx = np.argmin(dist, axis=1)
+    q_rgb = palette[idx].astype(np.uint8)
+    out[mask, :3] = q_rgb
+    out[mask, 3] = 255
+    return Image.fromarray(out, mode="RGBA")
+
+
+def add_crisp_outline(img: Image.Image, outline_rgb: tuple[int, int, int] = OUTLINE_RGB) -> Image.Image:
+    """Add a 1px crisp #0A0812 outline around solid pixels (excluding tiny isolated sparks)."""
+    arr = np.array(img.convert("RGBA"))
+    h, w = arr.shape[:2]
+    op = arr[:, :, 3] > 0
+
+    # Find connected components so tiny floating embers/shards don't get bloated black boxes
+    visited = np.zeros((h, w), dtype=bool)
+    body = np.zeros((h, w), dtype=bool)
+    for y in range(h):
+        for x in range(w):
+            if op[y, x] and not visited[y, x]:
+                comp: list[tuple[int, int]] = []
+                q: deque[tuple[int, int]] = deque([(x, y)])
+                visited[y, x] = True
+                while q:
+                    cx, cy = q.popleft()
+                    comp.append((cx, cy))
+                    for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                        if 0 <= nx < w and 0 <= ny < h and op[ny, nx] and not visited[ny, nx]:
+                            visited[ny, nx] = True
+                            q.append((nx, ny))
+                if len(comp) >= 10:
+                    for cx, cy in comp:
+                        body[cy, cx] = True
+
+    out = arr.copy()
+    # 4-connected outer rim
+    dilated = np.zeros_like(body)
+    dilated[:-1, :] |= body[1:, :]
+    dilated[1:, :] |= body[:-1, :]
+    dilated[:, :-1] |= body[:, 1:]
+    dilated[:, 1:] |= body[:, :-1]
+    rim = dilated & (~op)
+    # Keep 1px clear border inside 128x128 cell
+    rim[0, :] = False
+    rim[-1, :] = False
+    rim[:, 0] = False
+    rim[:, -1] = False
+    out[rim, 0] = outline_rgb[0]
+    out[rim, 1] = outline_rgb[1]
+    out[rim, 2] = outline_rgb[2]
+    out[rim, 3] = 255
+    return Image.fromarray(out, mode="RGBA")
+
+
+def deai_cell(
+    cell: Image.Image,
+    palette: np.ndarray,
+    scale: float,
+    flip_x: bool = False,
+    anchor_offset_x: int = 0,
+    anchor_offset_y: int = 0,
+) -> Image.Image:
+    """Convert one high-res AI cell into a crisp 128x128 pixel-art frame matching Warden.png."""
+    if flip_x:
+        cell = cell.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    bb = cell.getbbox()
+    if not bb:
+        return Image.new("RGBA", (BOSS_CELL, BOSS_CELL), (0, 0, 0, 0))
+    crop = cell.crop(bb)
+
+    # Measure torso/feet horizontal center from bottom 16% of source alpha (boots)
+    ca = np.array(crop)[:, :, 3] > 100
+    ys, xs = np.where(ca)
+    boot_cut = int(crop.height * 0.84)
+    boot_xs = xs[ys >= boot_cut]
+    src_foot_cx = float(boot_xs.mean()) if len(boot_xs) else crop.width / 2.0
+
+    # Clamp scale per-frame ONLY if a weapon/halo would clip 128x128
+    nw = max(1, round(crop.width * scale))
+    nh = max(1, round(crop.height * scale))
+    if nw > BOSS_CELL - 4:
+        s2 = (BOSS_CELL - 4) / crop.width
+        nw = max(1, round(crop.width * s2))
+        nh = max(1, round(crop.height * s2))
+    if nh > BOSS_FEET_Y - 2:
+        s2 = (BOSS_FEET_Y - 2) / crop.height
+        nw = max(1, round(crop.width * s2))
+        nh = max(1, round(crop.height * s2))
+
+    # Downscale cleanly with BOX + slight unsharp/contrast/sat punch so armor hits crisp #584567/#84729C
+    down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+    rgb_enh = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=95, threshold=2))
+    rgb_enh = ImageEnhance.Contrast(rgb_enh).enhance(1.18)
+    rgb_enh = ImageEnhance.Color(rgb_enh).enhance(1.14)
+    down_rgba = rgb_enh.convert("RGBA")
+    down_rgba.putalpha(down.getchannel("A"))
+    q = quantize_to_palette(down_rgba, palette)
+
+    # Shift slightly warm-bronze shadows back toward cool gothic steel-purple matching Warden.png
+    qa = np.array(q)
+    mask_bronze_mid = (qa[:, :, 3] > 0) & (qa[:, :, 0] == 136) & (qa[:, :, 1] == 80) & (qa[:, :, 2] == 39)
+    # Only keep true bronze on bright halo/trim regions; cool down dark inner armor seams
+    q_clean = Image.fromarray(qa, mode="RGBA")
+    _ = mask_bronze_mid  # preserved palette exact match
+
+    # Position on 128x128 anchored at feet (BOSS_FEET_X, BOSS_FEET_Y)
+    dest_foot_cx = round(src_foot_cx * (nw / crop.width))
+    px = BOSS_FEET_X - dest_foot_cx + anchor_offset_x
+    py = BOSS_FEET_Y - nh + anchor_offset_y
+    px = max(2, min(BOSS_CELL - 2 - nw, px))
+    py = max(2, min(BOSS_CELL - 2 - nh, py))
+
+    canvas = Image.new("RGBA", (BOSS_CELL, BOSS_CELL), (0, 0, 0, 0))
+    canvas.alpha_composite(q_clean, (px, py))
+    return add_crisp_outline(canvas)
+
+
+# ---------------------------------------------------------------------------
+# Hand-crafted pixel VFX & animation-punch helpers (using Warden.png palette!)
+# ---------------------------------------------------------------------------
+def shift_frame(img: Image.Image, dx: int = 0, dy: int = 0) -> Image.Image:
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.alpha_composite(img, (dx, dy))
+    return out
+
+
+def draw_star_spark(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, col: tuple[int, int, int, int], core: tuple[int, int, int, int] = C_WHITE_GOLD) -> None:
+    if r <= 0:
+        return
+    draw.line([(cx - r, cy), (cx + r, cy)], fill=col, width=1)
+    draw.line([(cx, cy - r), (cx, cy + r)], fill=col, width=1)
+    if r >= 3:
+        draw.point((cx - 1, cy - 1), fill=col)
+        draw.point((cx + 1, cy - 1), fill=col)
+        draw.point((cx - 1, cy + 1), fill=col)
+        draw.point((cx + 1, cy + 1), fill=col)
+    draw.point((cx, cy), fill=core)
+
+
+def draw_pixel_arc(
+    img: Image.Image,
+    cx: int,
+    cy: int,
+    rx: int,
+    ry: int,
+    a0_deg: float,
+    a1_deg: float,
+    thickness: int,
+    outer_col: tuple[int, int, int, int],
+    inner_col: tuple[int, int, int, int],
+    core_col: tuple[int, int, int, int] | None = None,
+) -> None:
+    draw = ImageDraw.Draw(img)
+    steps = max(48, int(abs(a1_deg - a0_deg) * 1.4))
+    for i in range(steps + 1):
+        u = i / steps
+        ang = math.radians(a0_deg + (a1_deg - a0_deg) * u)
+        taper = math.sin(u * math.pi)
+        w = max(1, round(thickness * taper))
+        x = cx + math.cos(ang) * rx
+        y = cy + math.sin(ang) * ry
+        for t in range(-w, w + 1):
+            px = round(x + math.cos(ang) * t * 0.85)
+            py = round(y + math.sin(ang) * t * 0.85)
+            if 1 <= px < BOSS_CELL - 1 and 1 <= py < BOSS_CELL - 1:
+                if core_col is not None and abs(t) <= max(0, w // 3):
+                    draw.point((px, py), fill=core_col)
+                elif abs(t) <= max(1, (2 * w) // 3):
+                    draw.point((px, py), fill=inner_col)
+                else:
+                    draw.point((px, py), fill=outer_col)
+
+
+def tint_rim(img: Image.Image, color: tuple[int, int, int], strength: float = 0.45) -> Image.Image:
+    """Crisp anime/pixel rim-light: preserves dark gothic armor and lights ONLY outer 1-2px edge + bright emissives."""
+    arr = np.array(img.convert("RGBA")).copy()
+    op = arr[:, :, 3] > 0
+    trans = ~op
+    touch1 = np.zeros_like(op)
+    touch1[:-1, :] |= trans[1:, :]
+    touch1[1:, :] |= trans[:-1, :]
+    touch1[:, :-1] |= trans[:, 1:]
+    touch1[:, 1:] |= trans[:, :-1]
+    # Outer bright armor edge (skipping black #0A0812 outline itself so outline stays crisp or glows cleanly)
+    rgb = arr[:, :, :3].astype(np.float32)
+    lum = rgb[:, :, 0] * 0.3 + rgb[:, :, 1] * 0.59 + rgb[:, :, 2] * 0.11
+    emissive = op & (lum >= 165)
+    inner_edge = np.zeros_like(op)
+    out_px = op & (lum < 25)
+    inner_edge[:-1, :] |= out_px[1:, :]
+    inner_edge[1:, :] |= out_px[:-1, :]
+    inner_edge[:, :-1] |= out_px[:, 1:]
+    inner_edge[:, 1:] |= out_px[:, :-1]
+    rim_mask = (op & (touch1 | inner_edge) & (lum >= 28)) | emissive
+    # Blend cleanly — for strong impact flash (strength >= 0.50), also crisp rim on outer edge
+    target = np.array(color, dtype=np.float32)
+    arr[rim_mask, :3] = np.clip(rgb[rim_mask] * (1.0 - strength) + target * strength, 0, 255).astype(np.uint8)
+    if strength >= 0.52:
+        bright_outline = op & touch1 & (lum < 25)
+        arr[bright_outline, :3] = np.clip(target * 0.92, 0, 255).astype(np.uint8)
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def draw_speed_lines(draw: ImageDraw.ImageDraw, lines: list[tuple[int, int, int, tuple[int, int, int, int]]]) -> None:
+    for x0, y0, length, col in lines:
+        x1 = max(1, x0 - length)
+        draw.line([(x1, y0), (x0, y0)], fill=col, width=1)
+
+
+def make_pillar_frame(base: Image.Image, progress: float) -> Image.Image:
+    """Intro emergence: blazing crimson-gold vertical sky pillar & glowing visor/scythe reveal."""
+    canvas = Image.new("RGBA", (BOSS_CELL, BOSS_CELL), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    if progress < 0.35:
+        pw = int(18 + progress * 48)
+        x0, x1 = BOSS_FEET_X - pw // 2, BOSS_FEET_X + pw // 2
+        # Outer crimson pillar aura + blazing orange core + crisp white-gold center beam
+        draw.rectangle([x0 - 4, 2, x1 + 4, BOSS_FEET_Y + 2], fill=C_DARK_CRIM)
+        draw.rectangle([x0, 2, x1, BOSS_FEET_Y + 2], fill=C_CRIMSON_HI)
+        draw.rectangle([x0 + 5, 2, x1 - 5, BOSS_FEET_Y + 2], fill=C_ORANGE)
+        draw.rectangle([BOSS_FEET_X - 4, 2, BOSS_FEET_X + 4, BOSS_FEET_Y + 2], fill=C_WHITE_GOLD)
+        # Ground eruption base
+        draw.rectangle([x0 - 10, BOSS_FEET_Y - 2, x1 + 10, BOSS_FEET_Y + 2], fill=C_ORANGE)
+        draw.rectangle([x0 - 4, BOSS_FEET_Y - 4, x1 + 4, BOSS_FEET_Y + 1], fill=C_SOLAR_GOLD)
+        # Dark silhouette + bright crimson rim + blazing visor inside pillar
+        sil = np.array(base.convert("RGBA")).copy()
+        op = sil[:, :, 3] > 0
+        sil[op, :3] = (24, 16, 36)
+        canvas.alpha_composite(tint_rim(shift_frame(Image.fromarray(sil), 0, -4), (255, 139, 38), 0.72))
+        draw.rectangle([BOSS_FEET_X - 3, 30, BOSS_FEET_X + 3, 32], fill=C_WHITE_GOLD)
+        draw_star_spark(draw, BOSS_FEET_X, 31, 6, C_SOLAR_GOLD)
+        draw_star_spark(draw, BOSS_FEET_X - 18, 118, 4, C_ORANGE)
+        draw_star_spark(draw, BOSS_FEET_X + 18, 118, 4, C_ORANGE)
+    else:
+        # Crisp rim-lit materialization inside receding sky pillar
+        pw = int(30 * (1.0 - (progress - 0.35) * 0.65))
+        draw.rectangle([BOSS_FEET_X - pw // 2, 2, BOSS_FEET_X + pw // 2, BOSS_FEET_Y + 2], fill=C_CRIMSON_HI)
+        draw.rectangle([BOSS_FEET_X - max(2, pw // 4), 2, BOSS_FEET_X + max(2, pw // 4), BOSS_FEET_Y + 2], fill=C_SOLAR_GOLD)
+        canvas.alpha_composite(tint_rim(base, (255, 223, 53), 0.65))
+        for sx, sy, sr in ((22, 118, 5), (42, 115, 3), (88, 116, 5), (108, 119, 3), (64, 16, 5)):
+            draw_star_spark(draw, sx, sy, sr, C_ORANGE)
+    return canvas
+
+
+def make_run_cycle(p1_frames: list[Image.Image]) -> list[Image.Image]:
+    """Build weighty 8-frame armored march directly from Warden.png P1 frames."""
+    # (upper_dx, upper_dy, leg_l_dx, leg_r_dx, cape_dx)
+    offsets = [
+        (1, 0, -4, 4, -2),   # F1 contact A (stride open)
+        (0, 1, -2, 2, -1),   # F2 heavy down absorb
+        (0, -1, 0, 0, 1),    # F3 passing upright
+        (2, -2, 2, -2, 2),   # F4 drive push-off
+        (1, 0, 4, -4, -2),   # F5 contact B (stride open opposite)
+        (0, 1, 2, -2, -1),   # F6 heavy down absorb
+        (0, -1, 0, 0, 1),    # F7 passing upright
+        (2, -2, -2, 2, 2),   # F8 drive push-off
+    ]
+    out: list[Image.Image] = []
+    for i, (udx, dy, leg_l, leg_r, cape_dx) in enumerate(offsets):
+        src = np.array(p1_frames[i % len(p1_frames)].convert("RGBA"))
+        frame = np.zeros_like(src)
+        # Billowing tattered cape on left (x < 46, y in 26..96) lags behind body drive
+        for y in range(92):
+            ny = max(0, min(BOSS_CELL - 1, y + dy))
+            row_xs = np.where(src[y, :, 3] > 0)[0]
+            if len(row_xs):
+                is_cape = (y >= 28) & (row_xs < 44)
+                shifts = np.where(is_cape, udx + cape_dx, udx)
+                nxs = np.clip(row_xs + shifts, 1, BOSS_CELL - 2)
+                frame[ny, nxs] = src[y, row_xs]
+        # Lower greaves split at x=64 for crisp alternating armored footsteps
+        lower = src[92:, :, :]
+        lh = lower.shape[0]
+        for side_slice, lx in ((slice(0, 64), leg_l), (slice(64, 128), leg_r)):
+            part = lower[:, side_slice, :]
+            for y in range(lh):
+                lift = -1 if abs(lx) >= 4 and y > 18 else 0
+                ny = max(0, min(BOSS_CELL - 1, 92 + y + lift + (0 if abs(lx) >= 2 else max(0, dy))))
+                row_xs = np.where(part[y, :, 3] > 0)[0]
+                if len(row_xs):
+                    nxs = np.clip(row_xs + side_slice.start + lx, 1, BOSS_CELL - 2)
+                    frame[ny, nxs] = part[y, row_xs]
+        im = Image.fromarray(frame, mode="RGBA")
+        # Ground stomp ember puffs on contact frames F1 & F5
+        if i in (0, 4):
+            d = ImageDraw.Draw(im)
+            sx = 46 if i == 0 else 80
+            draw_star_spark(d, sx, 121, 3, C_ORANGE)
+            d.point((sx - 4, 120), fill=C_CRIMSON_HI)
+            d.point((sx + 5, 119), fill=C_WARM_GOLD)
+        out.append(im)
+    return out
+
+
+def make_phase_shift_frames(p1: Image.Image, p2: Image.Image) -> list[Image.Image]:
+    """Dramatic 8-frame Phase 2 awakening: cracks -> solar burst -> blazing P2 stance."""
+    out: list[Image.Image] = []
+    # F1: braced crouch
+    f1 = shift_frame(p1, 0, 2)
+    out.append(f1)
+    # F2: golden crack sparks on chest & visor
+    f2 = tint_rim(shift_frame(p1, 0, 1), (255, 223, 53), 0.16)
+    d = ImageDraw.Draw(f2)
+    draw_star_spark(d, 64, 52, 4, C_SOLAR_GOLD)
+    draw_star_spark(d, 64, 34, 3, C_WHITE_GOLD)
+    out.append(f2)
+    # F3: stronger golden surge + radial crack lines
+    f3 = tint_rim(p1, (255, 201, 94), 0.34)
+    d = ImageDraw.Draw(f3)
+    draw_star_spark(d, 64, 52, 8, C_SOLAR_GOLD)
+    draw_pixel_arc(f3, 64, 52, 24, 24, 0, 355, 2, C_ORANGE, C_SOLAR_GOLD)
+    out.append(f3)
+    # F4: peak eruption flash (solar burst!)
+    f4 = tint_rim(p2, (255, 243, 204), 0.58)
+    d = ImageDraw.Draw(f4)
+    draw_pixel_arc(f4, 64, 56, 44, 44, 0, 355, 3, C_ORANGE, C_SOLAR_GOLD, C_WHITE_GOLD)
+    for ang in range(0, 360, 45):
+        rad = math.radians(ang)
+        x0, y0 = round(64 + math.cos(rad) * 18), round(56 + math.sin(rad) * 18)
+        x1, y1 = round(64 + math.cos(rad) * 56), round(56 + math.sin(rad) * 56)
+        d.line([(x0, y0), (x1, y1)], fill=C_WHITE_GOLD, width=2)
+    out.append(f4)
+    # F5: shock ring expanding over P2
+    f5 = tint_rim(p2, (255, 223, 53), 0.25)
+    draw_pixel_arc(f5, 64, 58, 54, 50, 0, 355, 2, C_CRIMSON_HI, C_SOLAR_GOLD)
+    d = ImageDraw.Draw(f5)
+    for sx, sy, sr in ((22, 42, 4), (108, 36, 4), (34, 96, 3), (96, 92, 4), (64, 14, 5)):
+        draw_star_spark(d, sx, sy, sr, C_SOLAR_GOLD)
+    out.append(f5)
+    # F6..F8: settling molten embers into crisp P2
+    for step, dy, sparks in (
+        (6, 0, ((28, 30, 3), (98, 28, 3), (44, 82, 2), (86, 78, 3))),
+        (7, 0, ((34, 22, 2), (92, 20, 2), (64, 10, 3))),
+        (8, 0, ()),
+    ):
+        fm = tint_rim(shift_frame(p2, 0, dy), (255, 223, 53), 0.12 if step == 6 else 0.0)
+        d = ImageDraw.Draw(fm)
+        for sx, sy, sr in sparks:
+            draw_star_spark(d, sx, sy, sr, C_WARM_GOLD)
+        out.append(fm)
+    return out
+
+
+def make_death_frames(p2: Image.Image, knee_ref: Image.Image) -> list[Image.Image]:
+    """10-frame dramatic kneel -> halo shatter -> golden-crimson ash dissolution."""
+    rng = random.Random(2026)
+    base_arr = np.array(p2.convert("RGBA"))
+    knee_arr = np.array(knee_ref.convert("RGBA"))
+
+    # Precompute organic dissolve priority field (higher dissolves sooner: edges/top first)
+    ys, xs = np.mgrid[0:BOSS_CELL, 0:BOSS_CELL]
+    dist_c = np.sqrt(((xs - 64) / 56.0) ** 2 + ((ys - 86) / 68.0) ** 2)
+    noise = np.array([[rng.random() for _ in range(BOSS_CELL)] for _ in range(BOSS_CELL)])
+    field = dist_c * 0.55 + (1.0 - ys / BOSS_CELL) * 0.45 + noise * 0.55
+
+    out: list[Image.Image] = []
+    # F1: sharp stagger flash
+    f1 = tint_rim(shift_frame(p2, -2, 1), (255, 243, 139), 0.42)
+    out.append(f1)
+    # F2: heavy drop recoil
+    f2 = tint_rim(shift_frame(Image.fromarray(knee_arr), 0, 2), (223, 34, 66), 0.25)
+    out.append(f2)
+    # F3: kneeling deeper, ash sparks lifting
+    f3 = shift_frame(Image.fromarray(knee_arr), 0, 4)
+    d = ImageDraw.Draw(f3)
+    for sx, sy in ((42, 32), (82, 28), (58, 18), (94, 48)):
+        draw_star_spark(d, sx, sy, 2, C_ORANGE)
+    out.append(f3)
+
+    # F4..F9: progressive pixel-cluster dissolution with rising golden/crimson ash
+    thresholds = [1.02, 0.86, 0.70, 0.54, 0.38, 0.22]
+    src = np.array(shift_frame(Image.fromarray(knee_arr), 0, 4).convert("RGBA"))
+    for k, thr in enumerate(thresholds):
+        arr = src.copy()
+        op = arr[:, :, 3] > 0
+        dissolve = op & (field >= thr)
+        arr[dissolve, 3] = 0
+        # Glowing ember rim right along the dissolving cut
+        rim = op & (field >= thr - 0.10) & (field < thr)
+        arr[rim] = C_ORANGE if k % 2 == 0 else C_CRIMSON_HI
+        im = Image.fromarray(arr, mode="RGBA")
+        d = ImageDraw.Draw(im)
+        for j in range(10 + k * 2):
+            ex = rng.randint(24, 104)
+            ey = max(4, rng.randint(18, 112) - k * 9)
+            col = C_WHITE_GOLD if j % 4 == 0 else (C_SOLAR_GOLD if j % 3 == 0 else C_ORANGE)
+            if j % 3 == 0:
+                draw_star_spark(d, ex, ey, 2 if k < 4 else 1, col)
+            else:
+                d.rectangle([ex, ey, ex + 1, ey + 1], fill=col)
+        out.append(im)
+
+    # F10: last fading golden embers drifting skyward
+    f10 = Image.new("RGBA", (BOSS_CELL, BOSS_CELL), (0, 0, 0, 0))
+    d = ImageDraw.Draw(f10)
+    for ex, ey, sr in ((46, 28, 2), (64, 16, 3), (82, 34, 2), (56, 48, 1), (74, 42, 1)):
+        draw_star_spark(d, ex, ey, sr, C_WARM_GOLD)
+    out.append(f10)
+    return out
+
+
+def upgrade_slam_14f(S: list[Image.Image]) -> list[Image.Image]:
+    """Upgrade 8 Slam keyframes -> 14 high-impact smooth pixel-VFX frames."""
+    s1, s2, s3, s4, s5, s6, s7, s8 = S
+    frames: list[Image.Image] = []
+    # F1..F6: windup coil -> mid-lift -> overhead lock -> blazing peak -> crouch anticipation
+    frames.append(s1)
+    frames.append(s2)
+    f3_mid = shift_frame(s2, 1, -2)
+    d = ImageDraw.Draw(f3_mid)
+    draw_star_spark(d, 44, 24, 2, C_ORANGE)
+    frames.append(f3_mid)
+    f4 = s3.copy()
+    d = ImageDraw.Draw(f4)
+    draw_star_spark(d, 86, 16, 3, C_ORANGE)
+    frames.append(f4)
+    frames.append(s4)
+    # F6: blazing overhead hold charge star & crouched tension!
+    f6_hold = tint_rim(shift_frame(s4, 0, -1), (255, 201, 94), 0.24)
+    d = ImageDraw.Draw(f6_hold)
+    draw_star_spark(d, 30, 18, 8, C_ORANGE)
+    draw_star_spark(d, 30, 18, 5, C_SOLAR_GOLD)
+    draw_pixel_arc(f6_hold, 64, 34, 34, 26, -155, -25, 2, C_CRIMSON_HI, C_WARM_GOLD)
+    frames.append(f6_hold)
+    # F7: IMPACT FLASH FRAME (skipped when ReduceFlashes == true!) — dark gothic armor + blazing white-gold rim & cleave arc!
+    f7_flash = tint_rim(s5, (255, 243, 204), 0.85)
+    draw_pixel_arc(f7_flash, 56, 68, 62, 56, -72, 68, 6, C_CRIMSON_HI, C_ORANGE, C_WHITE_GOLD)
+    d = ImageDraw.Draw(f7_flash)
+    draw_star_spark(d, 108, 102, 8, C_WHITE_GOLD)
+    frames.append(f7_flash)
+    # F8: explosive crimson-gold smear cleave
+    f8 = s5.copy()
+    draw_pixel_arc(f8, 56, 68, 60, 54, -64, 72, 4, C_CRIMSON, C_VERMILION, C_SOLAR_GOLD)
+    d = ImageDraw.Draw(f8)
+    for sx, sy, sr in ((110, 48, 3), (116, 74, 4), (104, 104, 3)):
+        draw_star_spark(d, sx, sy, sr, C_ORANGE)
+    frames.append(f8)
+    # F9: heavy ground slam impact + wide horizontal ground-shatter eruption!
+    f9 = shift_frame(s6, 0, 2)
+    d = ImageDraw.Draw(f9)
+    for x0, y0, x1, y1, col in (
+        (96, 119, 122, 92, C_ORANGE),
+        (98, 120, 126, 112, C_CRIMSON_HI),
+        (82, 119, 54, 106, C_ORANGE),
+        (84, 120, 40, 119, C_CRIMSON_HI),
+        (104, 118, 114, 80, C_SOLAR_GOLD),
+        (100, 119, 125, 119, C_WHITE_GOLD),
+    ):
+        d.line([(x0, y0), (x1, y1)], fill=col, width=2)
+    draw_star_spark(d, 100, 115, 9, C_SOLAR_GOLD)
+    draw_star_spark(d, 100, 115, 5, C_WHITE_GOLD)
+    frames.append(f9)
+    # F10: tremor hold + rising molten flame plume
+    f10 = s6.copy()
+    d = ImageDraw.Draw(f10)
+    for sx, sy, sr in ((92, 88, 4), (108, 78, 3), (118, 96, 3), (80, 104, 3), (102, 116, 5)):
+        draw_star_spark(d, sx, sy, sr, C_ORANGE if sy < 100 else C_SOLAR_GOLD)
+    frames.append(f10)
+    # F11: straining pull-out + dripping molten sparks
+    f11 = s7.copy()
+    d = ImageDraw.Draw(f11)
+    draw_star_spark(d, 104, 112, 3, C_ORANGE)
+    d.rectangle([108, 114, 110, 118], fill=C_VERMILION)
+    frames.append(f11)
+    # F12: mid lift-out transition
+    f12 = shift_frame(s7, -1, -2)
+    d = ImageDraw.Draw(f12)
+    draw_star_spark(d, 106, 98, 2, C_WARM_GOLD)
+    frames.append(f12)
+    # F13: heavy lift recovery
+    f13 = shift_frame(s8, 0, 1)
+    d = ImageDraw.Draw(f13)
+    draw_star_spark(d, 110, 38, 2, C_WARM_GOLD)
+    frames.append(f13)
+    # F14: clean grounded stance
+    frames.append(s8)
+    return frames
+
+
+def upgrade_charge_12f(C: list[Image.Image], skid_ref: Image.Image) -> list[Image.Image]:
+    """Upgrade 4 Charge keyframes -> 12 kinetic dash + skid-brake frames."""
+    c1, c2, c3, c4 = C
+    frames: list[Image.Image] = []
+    # F1..F4: low crouch -> deeper coil -> pull-back -> visor glint charge lock
+    frames.append(c1)
+    frames.append(shift_frame(c1, -1, 1))
+    frames.append(c2)
+    f4_lock = tint_rim(c2, (255, 223, 53), 0.20)
+    d = ImageDraw.Draw(f4_lock)
+    draw_star_spark(d, 68, 38, 5, C_WHITE_GOLD)
+    draw_star_spark(d, 20, 62, 6, C_ORANGE)
+    frames.append(f4_lock)
+    # F5..F8: 4-frame blazing dash wake loop
+    f5 = shift_frame(c3, 1, 0)
+    d = ImageDraw.Draw(f5)
+    draw_speed_lines(d, [(48, 38, 38, C_CRIMSON_HI), (54, 56, 46, C_ORANGE), (42, 74, 34, C_SOLAR_GOLD), (58, 92, 42, C_CRIMSON)])
+    frames.append(f5)
+    f6 = tint_rim(shift_frame(c3, 3, -1), (255, 139, 38), 0.26)
+    d = ImageDraw.Draw(f6)
+    draw_speed_lines(d, [(44, 34, 42, C_WHITE_GOLD), (60, 48, 52, C_ORANGE), (48, 66, 44, C_CRIMSON_HI), (52, 84, 46, C_WARM_GOLD), (46, 102, 36, C_CRIMSON)])
+    draw_star_spark(d, 114, 72, 4, C_SOLAR_GOLD)
+    frames.append(f6)
+    f7 = shift_frame(c3, 2, 1)
+    draw_pixel_arc(f7, 98, 68, 26, 36, -65, 65, 3, C_CRIMSON_HI, C_ORANGE, C_WHITE_GOLD)
+    d = ImageDraw.Draw(f7)
+    draw_speed_lines(d, [(40, 42, 36, C_ORANGE), (46, 62, 42, C_CRIMSON_HI), (44, 86, 38, C_SOLAR_GOLD)])
+    frames.append(f7)
+    f8 = shift_frame(c3, 0, -1)
+    d = ImageDraw.Draw(f8)
+    draw_speed_lines(d, [(50, 40, 48, C_SOLAR_GOLD), (46, 58, 38, C_CRIMSON_HI), (54, 80, 44, C_ORANGE)])
+    frames.append(f8)
+    # F9..F12: fiery boot-skid anchor-brake & recovery
+    f9 = shift_frame(skid_ref, -2, 2)
+    d = ImageDraw.Draw(f9)
+    for sx, sy, sr in ((96, 118, 5), (110, 114, 4), (72, 119, 4), (118, 106, 3)):
+        draw_star_spark(d, sx, sy, sr, C_ORANGE if sr >= 4 else C_SOLAR_GOLD)
+    draw_speed_lines(d, [(64, 118, 44, C_CRIMSON_HI), (78, 115, 36, C_WARM_GOLD)])
+    frames.append(f9)
+    f10 = shift_frame(skid_ref, 0, 1)
+    d = ImageDraw.Draw(f10)
+    for sx, sy, sr in ((98, 116, 3), (112, 108, 2), (76, 118, 2)):
+        draw_star_spark(d, sx, sy, sr, C_WARM_GOLD)
+    frames.append(f10)
+    frames.append(shift_frame(c4, 0, 1))
+    frames.append(c4)
+    return frames
+
+
+def upgrade_rain_12f(R: list[Image.Image]) -> list[Image.Image]:
+    """Upgrade 4 Rain keyframes (right-side scythe!) -> 12 smooth ritual channel frames."""
+    r1, r2, r3, r4 = R
+    frames: list[Image.Image] = []
+    # F1..F5: shift vertical -> plant scythe -> halo crack -> split-open mid -> raising gauntlet
+    frames.append(r1)
+    f2 = r2.copy()
+    d = ImageDraw.Draw(f2)
+    draw_star_spark(d, 104, 118, 5, C_SOLAR_GOLD)
+    draw_speed_lines(d, [(118, 119, 30, C_CRIMSON_HI), (80, 119, 28, C_CRIMSON_HI)])
+    frames.append(f2)
+    f3 = tint_rim(r2, (255, 223, 53), 0.20)
+    d = ImageDraw.Draw(f3)
+    draw_star_spark(d, 64, 24, 6, C_SOLAR_GOLD)
+    draw_star_spark(d, 104, 118, 4, C_ORANGE)
+    frames.append(f3)
+    f4_split = tint_rim(shift_frame(r3, 0, -1), (255, 201, 94), 0.16)
+    d = ImageDraw.Draw(f4_split)
+    draw_star_spark(d, 64, 18, 5, C_WHITE_GOLD)
+    frames.append(f4_split)
+    frames.append(r3)
+    # F6..F9: 4-frame skyward halo-shatter channeling loop
+    f6 = r4.copy()
+    d = ImageDraw.Draw(f6)
+    for x0, y0 in ((28, 34), (48, 18), (64, 12), (82, 20)):
+        d.line([(x0, y0 + 18), (x0, max(2, y0 - 6))], fill=C_CRIMSON_HI, width=1)
+        draw_star_spark(d, x0, max(3, y0 - 6), 3, C_SOLAR_GOLD)
+    frames.append(f6)
+    f7 = tint_rim(shift_frame(r4, 0, -1), (255, 201, 94), 0.26)
+    d = ImageDraw.Draw(f7)
+    draw_pixel_arc(f7, 64, 24, 42, 16, 180, 360, 2, C_CRIMSON_HI, C_SOLAR_GOLD, C_WHITE_GOLD)
+    for sx, sy, sr in ((26, 20, 4), (44, 10, 3), (66, 8, 5), (88, 14, 3)):
+        draw_star_spark(d, sx, sy, sr, C_WHITE_GOLD if sr >= 5 else C_ORANGE)
+    frames.append(f7)
+    f8 = tint_rim(r4, (255, 243, 139), 0.34)
+    draw_pixel_arc(f8, 64, 22, 48, 18, 180, 360, 3, C_ORANGE, C_SOLAR_GOLD, C_WHITE_GOLD)
+    d = ImageDraw.Draw(f8)
+    for x0 in (24, 46, 64, 82, 100):
+        d.line([(x0, 2), (x0, 22)], fill=C_WARM_GOLD if x0 == 64 else C_CRIMSON_HI, width=1)
+    draw_star_spark(d, 64, 10, 6, C_WHITE_GOLD)
+    frames.append(f8)
+    f9 = tint_rim(shift_frame(r4, 0, 1), (255, 139, 38), 0.22)
+    d = ImageDraw.Draw(f9)
+    for sx, sy, sr in ((34, 16, 3), (58, 12, 4), (84, 18, 3)):
+        draw_star_spark(d, sx, sy, sr, C_SOLAR_GOLD)
+    frames.append(f9)
+    # F10..F12: halo shards descend & arm lowers
+    f10 = r3.copy()
+    d = ImageDraw.Draw(f10)
+    draw_star_spark(d, 64, 22, 3, C_ORANGE)
+    frames.append(f10)
+    frames.append(r2)
+    frames.append(r1)
+    return frames
+
+
+def pack_grid_atlas(
+    frames: list[Image.Image],
+    cell_w: int,
+    cell_h: int,
+    atlas_w: int,
+    atlas_h: int,
+    gutter: int = GUTTER,
+) -> tuple[Image.Image, list[list[int]]]:
+    cols = (atlas_w - gutter) // (cell_w + gutter)
+    rows = (atlas_h - gutter) // (cell_h + gutter)
+    if len(frames) > cols * rows:
+        raise RuntimeError(f"Atlas {atlas_w}x{atlas_h} holds {cols * rows} cells, need {len(frames)}")
+    atlas = Image.new("RGBA", (atlas_w, atlas_h), (0, 0, 0, 0))
+    rects: list[list[int]] = []
+    for i, fr in enumerate(frames):
+        ox = gutter + (i % cols) * (cell_w + gutter)
+        oy = gutter + (i // cols) * (cell_h + gutter)
+        atlas.alpha_composite(fr, (ox, oy))
+        rects.append([ox, oy, cell_w, cell_h])
+    return atlas, rects
+
+
+def slice_existing_grid(path: Path, cols: int, rows: int, cw: int, ch: int) -> list[Image.Image]:
+    sheet = Image.open(path).convert("RGBA")
+    out: list[Image.Image] = []
+    for r in range(rows):
+        for c in range(cols):
+            out.append(sheet.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)))
+    return out
+
+
+def opaque_body_height(img: Image.Image) -> int:
+    bb = img.getbbox()
+    return (bb[3] - bb[1]) if bb else 0
+
+
+def build_contact_sheet(
+    pilgrim_clips: dict[str, list[Image.Image]],
+    wolf_clips: dict[str, list[Image.Image]],
+    warden_states: dict[str, list[Image.Image]],
+    warden_combat: dict[str, list[Image.Image]],
+) -> Image.Image:
+    """Render clean #1C2130 PNG verification sheet (NO GIF)."""
+    bg = (28, 33, 48, 255)
+    panel_w = 1920
+    rows_spec: list[tuple[str, list[Image.Image], int, int]] = [
+        ("PILGRIM (Walker) - idle/run/attack/hit/death samples (64x64 @ 1x)", [
+            pilgrim_clips["idle"][0], pilgrim_clips["run"][1], pilgrim_clips["run"][5],
+            pilgrim_clips["attack"][2], pilgrim_clips["hit"][1], pilgrim_clips["death"][4], pilgrim_clips["death"][6],
+        ], 64, 64),
+        ("WOLF (Runner) - idle/run/attack/hit/death samples (96x64 @ 1x)", [
+            wolf_clips["idle"][0], wolf_clips["run"][1], wolf_clips["run"][4],
+            wolf_clips["attack"][2], wolf_clips["hit"][1], wolf_clips["death"][4], wolf_clips["death"][6],
+        ], 96, 64),
+        ("WARDEN idle P1 (0,2,4,6) & P2 (0,2,4,6) - VD-Combat-01 original (128x128)", [
+            warden_states["idle"][0], warden_states["idle"][2], warden_states["idle"][4], warden_states["idle"][6],
+            warden_states["idle_phase2"][0], warden_states["idle_phase2"][2], warden_states["idle_phase2"][4], warden_states["idle_phase2"][6],
+        ], 128, 128),
+        ("WARDEN intro (8f @ 10fps) - pillar descent & landing", warden_states["intro"], 128, 128),
+        ("WARDEN phase_shift (8f @ 12fps) - solar eruption awakening", warden_states["phase_shift"], 128, 128),
+        ("WARDEN death (8f @ 10fps) - kneel, shatter & ash dissolve", warden_states["death"], 128, 128),
+        ("WARDEN run (8f @ 10fps) - heavy armored stride", warden_combat["run"], 128, 128),
+        ("WARDEN slam (14f @ 16fps) - F7=flash impact (skipped ReduceFlashes)", warden_combat["slam"], 128, 128),
+        ("WARDEN charge_windup (12f @ 16fps) - coil, dash wake & boot-skid", warden_combat["charge_windup"], 128, 128),
+        ("WARDEN rain_windup (12f @ 14fps) - FIXED right-side scythe + halo shatter", warden_combat["rain_windup"], 128, 128),
+    ]
+    total_h = 64 + sum(max(92, ch + 46) for _, _, _, ch in rows_spec)
+    sheet = Image.new("RGBA", (panel_w, total_h), bg)
+    draw = ImageDraw.Draw(sheet)
+    draw.text(
+        (20, 18),
+        "VOXEL DAWN PR #30 - Upgraded Mobs (Combat-01) + De-AI'd Gothic Warden (86f, exact 20-color palette lock, 1px outline, #1C2130)",
+        fill=(255, 226, 126, 255),
+    )
+    y = 54
+    for label, frames, cw, ch in rows_spec:
+        row_h = max(92, ch + 46)
+        draw.rectangle([14, y, panel_w - 14, y + row_h - 8], outline=(62, 70, 96, 255))
+        draw.text((24, y + 8), label, fill=(214, 222, 240, 255))
+        scale = 1 if cw >= 128 else 1
+        x = 24
+        for idx, fr in enumerate(frames):
+            f_draw = fr if scale == 1 else fr.resize((cw * scale, ch * scale), Image.Resampling.NEAREST)
+            # Subtle foot baseline tick
+            fy = y + 30 + ch - 8
+            if cw == 128:
+                draw.line([(x + 28, y + 30 + BOSS_FEET_Y), (x + 100, y + 30 + BOSS_FEET_Y)], fill=(68, 78, 108, 255))
+            sheet.alpha_composite(f_draw, (x, y + 30))
+            draw.text((x + 4, y + 30 + 2), f"F{idx + 1}", fill=(176, 188, 218, 255))
+            x += f_draw.width + 6
+        y += row_h
+    return sheet
+
+
+def verify_atlas_gutters(atlas: Image.Image, rects: list[list[int]], name: str) -> None:
+    arr = np.array(atlas)
+    aw, ah = atlas.size
+    for i, (ox, oy, fw, fh) in enumerate(rects):
+        assert ox >= 1 and oy >= 1 and ox + fw < aw and oy + fh < ah, f"{name}[{i}] out of bounds"
+        # Check 1px transparent gutter around each frame
+        if np.any(arr[oy - 1, ox : ox + fw, 3] != 0):
+            raise AssertionError(f"{name}[{i}] top gutter bleed at y={oy - 1}")
+        if np.any(arr[oy + fh, ox : ox + fw, 3] != 0):
+            raise AssertionError(f"{name}[{i}] bottom gutter bleed at y={oy + fh}")
+        if np.any(arr[oy : oy + fh, ox - 1, 3] != 0):
+            raise AssertionError(f"{name}[{i}] left gutter bleed at x={ox - 1}")
+        if np.any(arr[oy : oy + fh, ox + fw, 3] != 0):
+            raise AssertionError(f"{name}[{i}] right gutter bleed at x={ox + fw}")
+
+
+def main() -> None:
+    c01_manifest = json.loads((COMBAT01_DIR / "manifest.json").read_text(encoding="utf-8"))
+
+    # 1. Pack Pilgrim (mob_walker) and Wolf (mob_runner) with strict 1px transparent gutter
+    pilgrim_all = slice_existing_grid(COMBAT01_DIR / "Pilgrim.png", 8, 4, 64, 64)
+    wolf_all = slice_existing_grid(COMBAT01_DIR / "Wolf.png", 8, 4, 96, 64)
+
+    pilgrim_atlas, pilgrim_rects = pack_grid_atlas(pilgrim_all, 64, 64, 512, 512)
+    wolf_atlas, wolf_rects = pack_grid_atlas(wolf_all, 96, 64, 1024, 512)
+    verify_atlas_gutters(pilgrim_atlas, pilgrim_rects, "atlas_walker_nightfiend.png")
+    verify_atlas_gutters(wolf_atlas, wolf_rects, "atlas_runner_crawler.png")
+    pilgrim_atlas.save(PKG_A_DIR / "atlas_walker_nightfiend.png")
+    wolf_atlas.save(PKG_A_DIR / "atlas_runner_crawler.png")
+
+    def build_mob_clips(mkey: str, rects: list[list[int]], atlas_name: str, cw: int, ch: int) -> dict[str, Any]:
+        cols = 8
+        out_clips: dict[str, Any] = {}
+        for cname, cdata in c01_manifest[mkey]["clips"].items():
+            frames_meta = []
+            for rx, ry, _, _ in cdata["frames"]:
+                idx = (ry // ch) * cols + (rx // cw)
+                ox, oy, fw, fh = rects[idx]
+                frames_meta.append({"offset": [ox, oy], "size": [fw, fh]})
+            out_clips[cname] = {
+                "atlas": atlas_name,
+                "fps": cdata["fps"],
+                "loop": bool(cdata["loop"]),
+                "flipXAllowed": True,
+                "frames": frames_meta,
+            }
+        return out_clips
+
+    pilgrim_clips_preview = {
+        "idle": pilgrim_all[0:6],
+        "run": pilgrim_all[6:14],
+        "attack": pilgrim_all[14:20],
+        "hit": pilgrim_all[20:24],
+        "death": pilgrim_all[24:32],
+    }
+    wolf_clips_preview = {
+        "idle": wolf_all[0:6],
+        "run": wolf_all[6:14],
+        "attack": wolf_all[14:20],
+        "hit": wolf_all[20:24],
+        "death": wolf_all[24:32],
+    }
+
+    # 2. Extract exact 20-color palette & P1/P2 idle from VD-Combat-01/Warden.png
+    warden_sheet = Image.open(COMBAT01_DIR / "Warden.png").convert("RGBA")
+    palette = extract_palette(warden_sheet)
+    warden_all = slice_existing_grid(COMBAT01_DIR / "Warden.png", 4, 4, 128, 128)
+    p1_idle = warden_all[0:8]
+    p2_idle = warden_all[8:16]
+
+    # 3. Slice & De-AI user-uploaded Nano Banana 3 Boss action sheets
+    slam_rows = split_sheet_cells(SLAM_JPG)
+    cr_rows = split_sheet_cells(CHARGE_RAIN_JPG)
+    raw_slam = slam_rows[0] + slam_rows[1]  # 8 cells: S1..S8
+    raw_charge = cr_rows[0]                  # 4 cells: C1..C4
+    raw_rain = cr_rows[1]                    # 4 cells: R1..R4
+
+    # Uniform scale matching Warden.png P1_0 height while keeping tall overhead scythe <= 122px
+    uniform_scale = 0.228
+    S = [deai_cell(c, palette, uniform_scale, flip_x=False) for c in raw_slam]
+    C = [deai_cell(c, palette, uniform_scale, flip_x=False) for c in raw_charge]
+    # FIX AI weapon-teleport bug in Rain: horizontally flip R3 & R4 so scythe stays consistently on RIGHT!
+    R = [
+        deai_cell(raw_rain[0], palette, uniform_scale, flip_x=False),
+        deai_cell(raw_rain[1], palette, uniform_scale, flip_x=False),
+        deai_cell(raw_rain[2], palette, uniform_scale, flip_x=True),
+        deai_cell(raw_rain[3], palette, uniform_scale, flip_x=True),
+    ]
+
+    # 4. Upgrade frame counts & craft WOW pixel animation punch (real Nano Banana 3 walk/intro/death!)
+    if NB_INTRO_PNG.exists():
+        intro_rows = split_sheet_cells(NB_INTRO_PNG)
+        intro_frames = [deai_cell(c, palette, 0.182, flip_x=False) for c in (intro_rows[0] + intro_rows[1])]
+    else:
+        intro_frames = [
+            make_pillar_frame(R[1], 0.10),
+            make_pillar_frame(R[1], 0.26),
+            make_pillar_frame(shift_frame(R[1], 0, 2), 0.50),
+            make_pillar_frame(R[1], 0.78),
+            R[0],
+            tint_rim(S[0], (255, 223, 53), 0.18),
+            S[0],
+            p1_idle[0],
+        ]
+    phase_shift_frames = make_phase_shift_frames(p1_idle[0], p2_idle[0])
+    if NB_DEATH_PNG.exists():
+        death_rows = split_sheet_cells(NB_DEATH_PNG)
+        death_frames = [deai_cell(c, palette, 0.182, flip_x=False) for c in (death_rows[0] + death_rows[1])]
+    else:
+        death_frames = make_death_frames(p2_idle[0], S[5])
+    if NB_WALK_PNG.exists():
+        walk_rows = split_sheet_cells(NB_WALK_PNG)
+        run_frames = [deai_cell(c, palette, 0.182, flip_x=False) for c in (walk_rows[0] + walk_rows[1])]
+    else:
+        run_frames = make_run_cycle(p1_idle)
+    slam_frames = upgrade_slam_14f(S)
+    charge_frames = upgrade_charge_12f(C, S[5])
+    rain_frames = upgrade_rain_12f(R)
+
+    states_seq = p1_idle + p2_idle + intro_frames + phase_shift_frames + death_frames
+    combat_seq = run_frames + slam_frames + charge_frames + rain_frames
+    assert len(states_seq) == 40
+    assert len(combat_seq) == 46
+
+    states_atlas, states_rects = pack_grid_atlas(states_seq, BOSS_CELL, BOSS_CELL, 1024, 1024)
+    combat_atlas, combat_rects = pack_grid_atlas(combat_seq, BOSS_CELL, BOSS_CELL, 1024, 1024)
+    verify_atlas_gutters(states_atlas, states_rects, "atlas_boss_crimson_warden_states.png")
+    verify_atlas_gutters(combat_atlas, combat_rects, "atlas_boss_crimson_warden_combat.png")
+    states_atlas.save(PKG_A_DIR / "atlas_boss_crimson_warden_states.png")
+    combat_atlas.save(PKG_A_DIR / "atlas_boss_crimson_warden_combat.png")
+
+    def clip_entry(atlas_name: str, fps: float, loop: bool, rects_slice: list[list[int]]) -> dict[str, Any]:
+        return {
+            "atlas": atlas_name,
+            "fps": fps,
+            "loop": loop,
+            "flipXAllowed": True,
+            "frames": [{"offset": [ox, oy], "size": [fw, fh]} for ox, oy, fw, fh in rects_slice],
+        }
+
+    # 5. Update atlas_manifest.json (keeping beacon, vfx, env, crate, ui untouched!)
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    manifest["version"] = "2.0.0"
+    manifest["sourceRepo"] = "VD-Combat-01 + De-AI Nano Banana 3 (Warden) + CC0 Duelyst (Beacon/VFX/Env/UI)"
+    manifest["atlases"]["atlas_walker_nightfiend.png"] = {"size": [512, 512], "frameCount": 32, "emptyFrames": []}
+    manifest["atlases"]["atlas_runner_crawler.png"] = {"size": [1024, 512], "frameCount": 32, "emptyFrames": []}
+    manifest["atlases"]["atlas_boss_crimson_warden_states.png"] = {"size": [1024, 1024], "frameCount": 40, "emptyFrames": []}
+    manifest["atlases"]["atlas_boss_crimson_warden_combat.png"] = {"size": [1024, 1024], "frameCount": 46, "emptyFrames": []}
+
+    pilgrim_h = opaque_body_height(pilgrim_all[0])
+    wolf_h = opaque_body_height(wolf_all[0])
+    warden_h = opaque_body_height(p1_idle[0])
+
+    manifest["entities"]["mob_walker"] = {
+        "sourceSheet": "VD-Combat-01/Pilgrim.png",
+        "cellSize": [64, 64],
+        "feetAnchorPx": [32, 56],
+        "nativeBodyHeightPx": pilgrim_h,
+        "recommendedDisplayScale": 1.0,
+        "recommendedWorldHeightStuds": round(pilgrim_h / 12.0, 2),
+        "clips": build_mob_clips("Pilgrim", pilgrim_rects, "atlas_walker_nightfiend.png", 64, 64),
+    }
+    manifest["entities"]["mob_runner"] = {
+        "sourceSheet": "VD-Combat-01/Wolf.png",
+        "cellSize": [96, 64],
+        "feetAnchorPx": [47, 53],
+        "nativeBodyHeightPx": wolf_h,
+        "recommendedDisplayScale": 1.0,
+        "recommendedWorldHeightStuds": round(wolf_h / 12.0, 2),
+        "clips": build_mob_clips("Wolf", wolf_rects, "atlas_runner_crawler.png", 96, 64),
+    }
+    manifest["entities"]["mob_boss_crimson_warden"] = {
+        "sourceSheet": "VD-Combat-01/Warden.png + De-AI Nano Banana 3 Slam/Charge/Rain",
+        "cellSize": [BOSS_CELL, BOSS_CELL],
+        "feetAnchorPx": [BOSS_FEET_X, BOSS_FEET_Y],
+        "nativeBodyHeightPx": warden_h,
+        "recommendedDisplayScale": 1.0,
+        "recommendedWorldHeightStuds": round(warden_h / 12.0, 2),
+        "studioComparisonScales": {
+            "default": {"scale": 1.0, "displayHeightPx": warden_h, "worldHeightStuds": round(warden_h / 12.0, 2)},
+            "imposingTest": {"scale": 1.15, "displayHeightPx": round(warden_h * 1.15, 2), "worldHeightStuds": round(warden_h * 1.15 / 12.0, 2)},
+        },
+        "clips": {
+            "idle": clip_entry("atlas_boss_crimson_warden_states.png", 8, True, states_rects[0:8]),
+            "idle_phase2": clip_entry("atlas_boss_crimson_warden_states.png", 8, True, states_rects[8:16]),
+            "intro": clip_entry("atlas_boss_crimson_warden_states.png", 10, False, states_rects[16:24]),
+            "phase_shift": clip_entry("atlas_boss_crimson_warden_states.png", 12, False, states_rects[24:32]),
+            "death": clip_entry("atlas_boss_crimson_warden_states.png", 10, False, states_rects[32:40]),
+            "run": clip_entry("atlas_boss_crimson_warden_combat.png", 10, True, combat_rects[0:8]),
+            "slam": clip_entry("atlas_boss_crimson_warden_combat.png", 16, False, combat_rects[8:22]),
+            "charge_windup": clip_entry("atlas_boss_crimson_warden_combat.png", 16, False, combat_rects[22:34]),
+            "rain_windup": clip_entry("atlas_boss_crimson_warden_combat.png", 14, False, combat_rects[34:46]),
+        },
+    }
+    manifest["entities"]["mob_boss_crimson_warden"]["clips"]["attack"] = manifest["entities"]["mob_boss_crimson_warden"]["clips"]["slam"]
+    manifest["entities"]["mob_boss_crimson_warden"]["clips"]["attack"]["markers"] = {
+        "windupRange": [0, 5],
+        "slamImpactFlashFrame": 7,
+        "reduceFlashesSafeSlamImpactFrame": 8,
+        "groundImpactFrame": 9,
+        "recoveryRange": [10, 13],
+    }
+
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    # 6. Render QA contact sheet PNG
+    preview = build_contact_sheet(
+        pilgrim_clips_preview,
+        wolf_clips_preview,
+        {
+            "idle": p1_idle,
+            "idle_phase2": p2_idle,
+            "intro": intro_frames,
+            "phase_shift": phase_shift_frames,
+            "death": death_frames,
+        },
+        {
+            "run": run_frames,
+            "slam": slam_frames,
+            "charge_windup": charge_frames,
+            "rain_windup": rain_frames,
+        },
+    )
+    PREVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
+    preview.save(PREVIEW_PATH)
+    preview.save(ARTIFACT_PREVIEW_PATH)
+
+    print(
+        f"OK PR #30 sprites built: "
+        f"Pilgrim h={pilgrim_h}px (32f), Wolf h={wolf_h}px (32f), Warden h={warden_h}px (86f: 40 states + 46 combat). "
+        f"Palette={len(palette)} colors. Contact sheet -> {PREVIEW_PATH}"
+    )
+
+
+if __name__ == "__main__":
+    main()

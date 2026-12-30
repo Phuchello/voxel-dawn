@@ -35,6 +35,7 @@ local CORE_EVENTS = {
 	"EnemyBatchUpdate",
 	"BossStateChanged",
 	"BossTelegraph",
+	"BossIntroState",
 	"BeaconNotice",
 }
 

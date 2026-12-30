@@ -55,6 +55,7 @@ type ArenaApi = {
 type BossServiceApi = {
 	SpawnBoss: () -> boolean,
 	ClearBoss: () -> (),
+	IsIntroActive: (() -> boolean)?,
 }
 
 type BeaconServiceApi = {
@@ -321,8 +322,10 @@ local function startWave(waveIndex: number)
 	if arenaApi then
 		arenaApi.SetLightingPhase(if def.IsBloodMoon then "BloodMoon" else "Night")
 	end
-	if def.HasBoss and bossApi then
-		bossApi.SpawnBoss()
+	if def.HasBoss and (not bossApi or not bossApi.SpawnBoss()) then
+		warn("[WaveService] Boss spawn failed, canceling wave instead of granting Victory")
+		triggerGameOver()
+		return
 	end
 
 	broadcastWaveState()
@@ -336,6 +339,9 @@ local function beginIntermission(seconds: number)
 	broadcastWaveState()
 end
 
+local defeatEndsAt = 0
+local finaleToken = 0
+
 local function handleWaveCleared()
 	if phase ~= "Active" then
 		return
@@ -346,12 +352,19 @@ local function handleWaveCleared()
 		if bossApi then
 			bossApi.ClearBoss()
 		end
-		if beaconApi then
-			beaconApi.TriggerDawnFinale()
-		end
-		if arenaApi then
-			arenaApi.SetLightingPhase("Dawn")
-		end
+		-- Keep victory/rewards immediate. Only delay the world visuals for the death clip.
+		local token = finaleToken
+		task.delay(math.max(0, defeatEndsAt - os.clock()), function()
+			if token ~= finaleToken or phase ~= "Victory" then
+				return
+			end
+			if beaconApi then
+				beaconApi.TriggerDawnFinale()
+			end
+			if arenaApi then
+				arenaApi.SetLightingPhase("Dawn")
+			end
+		end)
 		if weaponApi then
 			weaponApi.AwardDiamondsToAll(100)
 		end
@@ -400,7 +413,10 @@ local function runMatchLoop()
 			end
 		elseif phase == "Active" then
 			local def = WAVES[currentWave]
-			if #spawnQueue > 0 and enemyApi then
+			local bossIntroActive = if bossApi and bossApi.IsIntroActive
+				then bossApi.IsIntroActive()
+				else false
+			if not bossIntroActive and #spawnQueue > 0 and enemyApi then
 				spawnTimer -= dt
 				if spawnTimer <= 0 then
 					if enemyApi.GetAliveCount() < GameConfig.DEMO_MAX_ACTIVE_ENEMIES then
@@ -442,6 +458,8 @@ local function handleRestartMatch(_player: Player)
 		return
 	end
 	lastRestartTime = now
+	finaleToken += 1
+	defeatEndsAt = 0
 
 	table.clear(spawnQueue)
 	table.clear(plannedDirections)
@@ -508,7 +526,10 @@ function WaveService.Init(
 	skipEvent.OnServerEvent:Connect(handleSkipWave)
 	restartEvent.OnServerEvent:Connect(handleRestartMatch)
 
-	targetApi.SetOnEnemyKilled(function(_kind: string, _id: number)
+	targetApi.SetOnEnemyKilled(function(kind: string, _id: number)
+		if kind == "CrimsonWarden" then
+			defeatEndsAt = os.clock() + 1.3
+		end
 		if phase == "Active" then
 			broadcastWaveState()
 		end
