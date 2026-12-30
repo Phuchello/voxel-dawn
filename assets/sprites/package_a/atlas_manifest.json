@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "package": "A",
   "sourceRepo": "https://github.com/open-duelyst/duelyst",
   "sourceLicense": "CC0-1.0",
@@ -27,18 +27,18 @@
     },
     "atlas_walker_nightfiend.png": {
       "size": [
-        512,
-        256
+        1024,
+        512
       ],
-      "frameCount": 21,
+      "frameCount": 39,
       "emptyFrames": []
     },
     "atlas_runner_crawler.png": {
       "size": [
-        512,
-        256
+        1024,
+        512
       ],
-      "frameCount": 21,
+      "frameCount": 39,
       "emptyFrames": []
     },
     "atlas_dawn_beacon_obelysk.png": {
@@ -977,26 +977,24 @@
       }
     },
     "mob_walker": {
-      "sourceSheet": "original_eclipse_pilgrim",
       "cellSize": [
-        48,
-        52
+        92,
+        73
       ],
       "feetAnchorPx": [
-        24,
-        50
+        25,
+        68
       ],
-      "nativeBodyHeightPx": 40,
-      "targetDisplayHeightPx": 44,
-      "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 3.67,
-      "runBodyContrastPctAt2to1OnArenaBg": 88.2,
-      "runContrastPctAt2to1OnArenaBg": 64.4,
-      "note": "Hanh Huong Nhat Thuc \u2014 upright ivory hooded pilgrim w/ gold temple stole & cyan soul lantern (2px #0A0812 outline).",
+      "nativeBodyHeightPx": 59,
+      "targetDisplayHeightPx": 48,
+      "recommendedDisplayScale": 0.81,
+      "recommendedWorldHeightStuds": 4.0,
+      "runBodyContrastPctAt2to1OnArenaBg": 68.2,
+      "runContrastPctAt2to1OnArenaBg": 51.3,
       "clips": {
         "idle": {
           "atlas": "atlas_walker_nightfiend.png",
-          "fps": 6,
+          "fps": 8,
           "loop": true,
           "flipXAllowed": true,
           "frames": [
@@ -1006,154 +1004,294 @@
                 1
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                50,
+                94,
                 1
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                99,
+                187,
                 1
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                148,
+                280,
                 1
               ],
               "size": [
-                48,
-                52
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                373,
+                1
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                466,
+                1
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                559,
+                1
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                652,
+                1
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                745,
+                1
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                838,
+                1
+              ],
+              "size": [
+                92,
+                73
               ]
             }
           ]
         },
         "run": {
           "atlas": "atlas_walker_nightfiend.png",
-          "fps": 10,
+          "fps": 12,
           "loop": true,
           "flipXAllowed": true,
           "frames": [
             {
               "offset": [
-                197,
+                931,
                 1
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                246,
-                1
+                1,
+                75
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                295,
-                1
+                94,
+                75
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                344,
-                1
+                187,
+                75
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                393,
-                1
+                280,
+                75
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                442,
-                1
+                373,
+                75
               ],
               "size": [
-                48,
-                52
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                466,
+                75
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                559,
+                75
+              ],
+              "size": [
+                92,
+                73
               ]
             }
           ]
         },
         "attack": {
           "atlas": "atlas_walker_nightfiend.png",
-          "fps": 10,
+          "fps": 14,
           "loop": false,
           "flipXAllowed": true,
           "frames": [
             {
               "offset": [
+                652,
+                75
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                745,
+                75
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                838,
+                75
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                931,
+                75
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
                 1,
-                54
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                50,
-                54
+                94,
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                99,
-                54
+                187,
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                148,
-                54
+                280,
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                373,
+                149
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                466,
+                149
+              ],
+              "size": [
+                92,
+                73
               ]
             }
           ]
@@ -1166,22 +1304,32 @@
           "frames": [
             {
               "offset": [
-                197,
-                54
+                559,
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                246,
-                54
+                652,
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                745,
+                149
+              ],
+              "size": [
+                92,
+                73
               ]
             }
           ]
@@ -1194,79 +1342,109 @@
           "frames": [
             {
               "offset": [
-                295,
-                54
+                838,
+                149
               ],
               "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
-                344,
-                54
+                931,
+                149
               ],
               "size": [
-                48,
-                52
-              ]
-            },
-            {
-              "offset": [
-                393,
-                54
-              ],
-              "size": [
-                48,
-                52
-              ]
-            },
-            {
-              "offset": [
-                442,
-                54
-              ],
-              "size": [
-                48,
-                52
+                92,
+                73
               ]
             },
             {
               "offset": [
                 1,
-                107
+                223
               ],
               "size": [
-                48,
-                52
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                94,
+                223
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                187,
+                223
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                280,
+                223
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                373,
+                223
+              ],
+              "size": [
+                92,
+                73
+              ]
+            },
+            {
+              "offset": [
+                466,
+                223
+              ],
+              "size": [
+                92,
+                73
               ]
             }
           ]
         }
-      }
+      },
+      "sourceSheet": "units_f3_curseddervish",
+      "note": "Hanh Huong Nhat Thuc (CC0-1.0 Duelyst f3_curseddervish) w/ lifted gold/ivory contrast & 1px #0A0812 rim outline."
     },
     "mob_runner": {
-      "sourceSheet": "original_eyeless_stalker",
       "cellSize": [
-        52,
-        40
+        90,
+        81
       ],
       "feetAnchorPx": [
-        26,
-        38
+        39,
+        66
       ],
-      "nativeBodyHeightPx": 26,
-      "targetDisplayHeightPx": 30,
-      "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 2.5,
-      "runBodyContrastPctAt2to1OnArenaBg": 83.2,
-      "runContrastPctAt2to1OnArenaBg": 54.3,
-      "note": "Ke Mat Mat \u2014 low crouched coral-crimson stalker w/ bone eclipse crown, gold fissure eye & sweeping claws (2px #0A0812 outline).",
+      "nativeBodyHeightPx": 32,
+      "targetDisplayHeightPx": 34,
+      "recommendedDisplayScale": 1.06,
+      "recommendedWorldHeightStuds": 2.83,
+      "runBodyContrastPctAt2to1OnArenaBg": 89.6,
+      "runContrastPctAt2to1OnArenaBg": 68.2,
       "clips": {
         "idle": {
           "atlas": "atlas_runner_crawler.png",
-          "fps": 7,
+          "fps": 8,
           "loop": true,
           "flipXAllowed": true,
           "frames": [
@@ -1276,154 +1454,294 @@
                 1
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                54,
+                92,
                 1
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                107,
+                183,
                 1
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                160,
+                274,
                 1
               ],
               "size": [
-                52,
-                40
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                365,
+                1
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                456,
+                1
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                547,
+                1
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                638,
+                1
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                729,
+                1
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                820,
+                1
+              ],
+              "size": [
+                90,
+                81
               ]
             }
           ]
         },
         "run": {
           "atlas": "atlas_runner_crawler.png",
-          "fps": 13,
+          "fps": 14,
           "loop": true,
           "flipXAllowed": true,
           "frames": [
             {
               "offset": [
-                213,
+                911,
                 1
               ],
               "size": [
-                52,
-                40
-              ]
-            },
-            {
-              "offset": [
-                266,
-                1
-              ],
-              "size": [
-                52,
-                40
-              ]
-            },
-            {
-              "offset": [
-                319,
-                1
-              ],
-              "size": [
-                52,
-                40
-              ]
-            },
-            {
-              "offset": [
-                372,
-                1
-              ],
-              "size": [
-                52,
-                40
-              ]
-            },
-            {
-              "offset": [
-                425,
-                1
-              ],
-              "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
                 1,
-                42
+                83
               ],
               "size": [
-                52,
-                40
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                92,
+                83
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                183,
+                83
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                274,
+                83
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                365,
+                83
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                456,
+                83
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                547,
+                83
+              ],
+              "size": [
+                90,
+                81
               ]
             }
           ]
         },
         "attack": {
           "atlas": "atlas_runner_crawler.png",
-          "fps": 12,
+          "fps": 15,
           "loop": false,
           "flipXAllowed": true,
           "frames": [
             {
               "offset": [
-                54,
-                42
+                638,
+                83
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                107,
-                42
+                729,
+                83
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                160,
-                42
+                820,
+                83
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                213,
-                42
+                911,
+                83
               ],
               "size": [
-                52,
-                40
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                1,
+                165
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                92,
+                165
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                183,
+                165
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                274,
+                165
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                365,
+                165
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                456,
+                165
+              ],
+              "size": [
+                90,
+                81
               ]
             }
           ]
@@ -1436,22 +1754,32 @@
           "frames": [
             {
               "offset": [
-                266,
-                42
+                547,
+                165
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                319,
-                42
+                638,
+                165
               ],
               "size": [
-                52,
-                40
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                729,
+                165
+              ],
+              "size": [
+                90,
+                81
               ]
             }
           ]
@@ -1464,57 +1792,89 @@
           "frames": [
             {
               "offset": [
-                372,
-                42
+                820,
+                165
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                425,
-                42
+                911,
+                165
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
                 1,
-                83
+                247
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                54,
-                83
+                92,
+                247
               ],
               "size": [
-                52,
-                40
+                90,
+                81
               ]
             },
             {
               "offset": [
-                107,
-                83
+                183,
+                247
               ],
               "size": [
-                52,
-                40
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                274,
+                247
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                365,
+                247
+              ],
+              "size": [
+                90,
+                81
+              ]
+            },
+            {
+              "offset": [
+                456,
+                247
+              ],
+              "size": [
+                90,
+                81
               ]
             }
           ]
         }
-      }
+      },
+      "sourceSheet": "units_f6_spiritwolf",
+      "note": "Soi Nhat Thuc (CC0-1.0 Duelyst f6_spiritwolf) w/ luminous silver-white fur, amber-crimson orbs & 1px #0A0812 rim outline."
     },
     "dawn_beacon": {
       "sourceSheet": "units_f3_obelyskgoldenflame",

@@ -169,6 +169,8 @@ local function attach(char, camApi)
 \tbb.Parent = hrp
 
 \tlocal img = Instance.new("ImageLabel")
+\timg.AnchorPoint = Vector2.new(0.5, 1)
+\timg.Position = UDim2.fromScale(0.5, 1)
 \timg.Size = UDim2.fromScale(1, 1)
 \timg.BackgroundTransparency = 1
 \timg.BorderSizePixel = 0
@@ -252,6 +254,22 @@ function StudioHeroPreview.Init(camApi)
 \t\t\t\t\te.Image.ImageRectSize = Vector2.new(r[3], r[4])
 \t\t\t\tend
 \t\t\t\te.Shadow.CFrame = CFrame.new(e.Root.Position.X, 1.04, e.Root.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+\t\t\t\t-- Matching 60 FPS "nhún nhún" squash-and-stretch + bouncy hop
+\t\t\t\tlocal clockT = os.clock()
+\t\t\t\tif moving then
+\t\t\t\t\tlocal hop = math.abs(math.sin(clockT * 9.5))
+\t\t\t\t\te.Image.Size = UDim2.fromScale(1 + (0.5 - hop) * 0.14, 1 + (hop - 0.5) * 0.16)
+\t\t\t\t\te.Image.Position = UDim2.fromScale(0.5, 1 - hop * 0.08)
+\t\t\t\t\te.Image.Rotation = math.sin(clockT * 9.5) * 4.0
+\t\t\t\t\tlocal sd = 3.2 * (1 - hop * 0.16)
+\t\t\t\t\te.Shadow.Size = Vector3.new(0.03, sd, sd)
+\t\t\t\telse
+\t\t\t\t\tlocal b = math.sin(clockT * 4.2)
+\t\t\t\t\te.Image.Size = UDim2.fromScale(1 - b * 0.045, 1 + b * 0.055)
+\t\t\t\t\te.Image.Position = UDim2.fromScale(0.5, 1)
+\t\t\t\t\te.Image.Rotation = 0
+\t\t\t\t\te.Shadow.Size = Vector3.new(0.03, 3.2, 3.2)
+\t\t\t\tend
 \t\t\tend
 \t\tend
 \tend)

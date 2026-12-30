@@ -45,13 +45,13 @@ Tested in Roblox Studio MCP on `VD-2D-Overhaul-PR19-v4.rbxlx` (local `EditableIm
 - **Not yet tested in production:** Uploaded `rbxassetid://` PNG/OGG playback in a published place (IDs remain `""` until team uploads), 50-Walker benchmark with `PixelArenaRenderer`, co-op 2-player sync.
 - **Flipbook 2.9.0:** Confirmed `Flipbook.rbxm` (`2.23 MB`) installed at `%LOCALAPPDATA%\Roblox\Plugins`; `src/client/Stories/BossHUD.story.luau` is ready to open inside Studio's Plugins → Flipbook tab.
 
-## 3. Update — Lore-Faithful Clean Chunky Minions & Swarm Separation (`v1.3.0`)
+## 3. Update — Pro-Drawn CC0-1.0 Lore Monsters & 60 FPS "Nhún Nhún" Juice (`v1.4.0`)
 
-Following live QA feedback (Boss detail looked solid, small Duelyst mobs turned noisy when clumped, and mobs no longer need to be zombies as long as they fit the lore), replaced `mob_walker` and `mob_runner` via [`tools/build_clean_mobs.py`](../../../../tools/build_clean_mobs.py):
-- **`mob_walker` — *Hành Hương Nhật Thực* (`atlas_walker_nightfiend.png`, `512×256`, 21f, `4.7 KB`):** Upright pointed moonlit-ivory hooded cultist robe, antique gold temple stole, cyan soul lantern, 4–5 flat cel tones + crisp `2px` `#0A0812` outline (`88.2%` body WCAG `>=2:1` on `#1C2130`).
-- **`mob_runner` — *Kẻ Mất Mắt* (`atlas_runner_crawler.png`, `512×256`, 21f, `3.9 KB`):** Low crouched coral-crimson stalker, cracked bone-ivory eclipse crown, void face with blazing gold fissure eye, sweeping bone claws (`83.2%` body WCAG `>=2:1` on `#1C2130`).
-- **Swarm spacing (`src/server/DummyTargetService.luau`):** `CELL_SIZE = 5.5`, `SEPARATION_RADIUS = 4.6`, `SEPARATION_STRENGTH = 11.5`, `STOP_DISTANCE = 3.5`, `ATTACK_RANGE = 4.2`, plus gentle personal-space pushback when `dist < 3.1` so mobs fan into a readable encircling ring instead of stacking inside one blob.
-- **Verified live in Roblox Studio MCP (`VD-2D-Overhaul-PR19-v6.rbxlx`):** 0 Luau errors; all 10 surrounding Pilgrims & Stalkers read instantaneously as distinct individuals around the center seal (contact sheet: [`docs/assets/preview_clean_mobs.png`](../../../assets/preview_clean_mobs.png)).
+Following the second round of live QA feedback (monsters should look genuinely monstrous & pro-drawn matching the Boss, and every entity should have lively bouncing idle/walk motion), updated Package A via [`tools/pack_lore_mobs_cc0.py`](../../../../tools/pack_lore_mobs_cc0.py) and `src/client/PixelSpriteRenderer.luau`:
+- **`mob_walker` — *Hành Hương Nhật Thực* (`f3_curseddervish`, `CC0-1.0`, `39f`, `41.9 KB`):** Tall upright cursed solar-temple acolyte w/ gold eclipse halo, ivory-sandstone vestments & cyan spectral attack burst, lifted contrast (`68.2%` body WCAG `>=2:1` on `#1C2130`) + crisp `1px` `#0A0812` rim outline (`0.81×` → `48px`).
+- **`mob_runner` — *Sói Nhật Thực* (`f6_spiritwolf`, `CC0-1.0`, `39f`, `29.9 KB`):** Sleek low luminous silver-white spirit wolf w/ floating amber-crimson eclipse orbs (`89.6%` body WCAG `>=2:1` on `#1C2130`) + crisp `1px` `#0A0812` rim outline (`1.06×` → `34px`).
+- **60 FPS Feet-Anchored Squash-and-Stretch (`src/client/PixelSpriteRenderer.luau`):** Bottom-center `AnchorPoint (0.5, 1)`, per-entity random `BobPhase`, breathing squash (`idle`), bouncy hop + tilt wobble (`run`), hit recoil squash (`hit`), and shadow-disc breathing across `Walker`, `Runner`, `CRIMSON WARDEN`, and `Dawn Beacon`.
+- **Verified live in Roblox Studio MCP (`VD-2D-Overhaul-PR19-v7.rbxlx`):** 0 Luau errors; 2 sequential frames confirmed organic non-lockstep bounce, wolf amber-orb attack VFX, and strong silhouette readability alongside widened separation (`SEPARATION_RADIUS = 4.6`). Contact sheet: [`docs/assets/preview_clean_mobs.png`](../../../assets/preview_clean_mobs.png).
 
 ## 4. Handoff Suggestions for Package B (Optional, Not Edited by A)
 

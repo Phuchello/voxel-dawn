@@ -26,6 +26,8 @@ type SpriteEntry = {
 	LastFlip: boolean,
 	LastPos: Vector3,
 	AnimTime: number,
+	BobPhase: number,
+	BaseShadowDiam: number,
 	HiddenParts: { [BasePart]: number },
 	PartConn: RBXScriptConnection?,
 	ShadowPart: Part?,
@@ -51,6 +53,7 @@ type GhostVFX = {
 
 local PixelSpriteRenderer = {}
 
+local bobRng = Random.new()
 local localPlayer = Players.LocalPlayer
 local sprites: { [Model]: SpriteEntry } = {}
 local ghosts: { GhostVFX } = {}
@@ -223,12 +226,20 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 
 	local img = Instance.new("ImageLabel")
 	img.Name = "Sprite"
+	img.AnchorPoint = Vector2.new(0.5, 1) -- Feet-anchored for crisp squash-and-stretch
+	img.Position = UDim2.fromScale(0.5, 1)
 	img.Size = UDim2.fromScale(1, 1)
 	img.BackgroundTransparency = 1
 	img.BorderSizePixel = 0
 	img.ResampleMode = Enum.ResamplerMode.Pixelated
 	img.ScaleType = Enum.ScaleType.Stretch
 	img.Parent = bb
+
+	local shDiam = if entityId == "mob_boss_crimson_warden"
+		then 6.4
+		elseif entityId == "dawn_beacon" then 4.2
+		elseif entityId == "mob_runner" then 3.2
+		else 3.0
 
 	local entry: SpriteEntry = {
 		Model = model,
@@ -248,6 +259,8 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		LastFlip = false,
 		LastPos = root.Position,
 		AnimTime = 0,
+		BobPhase = bobRng:NextNumber(0, math.pi * 2),
+		BaseShadowDiam = shDiam,
 		HiddenParts = {},
 		PartConn = nil,
 		ShadowPart = nil,
@@ -261,11 +274,6 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 	local shadow = Instance.new("Part")
 	shadow.Name = "SpriteContactShadow"
 	shadow.Shape = Enum.PartType.Cylinder
-	local shDiam = if entityId == "mob_boss_crimson_warden"
-		then 6.4
-		elseif entityId == "dawn_beacon" then 4.2
-		elseif entityId == "mob_runner" then 2.6
-		else 3.2
 	shadow.Size = Vector3.new(0.03, shDiam, shDiam)
 	shadow.CFrame = CFrame.new(root.Position.X, 1.02, root.Position.Z)
 		* CFrame.Angles(0, 0, math.rad(90))
@@ -559,6 +567,68 @@ local function stepSprites(dt: number)
 			entry.LastFrame,
 			entry.RenderedFlip
 		)
+
+		-- 60 FPS feet-anchored "nhún nhún" squash-and-stretch + bouncy hop + tilt wobble
+		local sx = 1.0
+		local sy = 1.0
+		local yLift = 0.0
+		local rot = 0.0
+		if not entry.IsBeacon and now < entry.HitUntil then
+			-- Punchy recoil squash on hit
+			sx = 1.24
+			sy = 0.78
+			rot = if entry.LastFlip then 8 else -8
+		elseif entry.IsBeacon then
+			local b = math.sin(now * 2.8 + entry.BobPhase)
+			sx = 1 - b * 0.016
+			sy = 1 + b * 0.024
+			yLift = -math.max(0, b) * 0.025
+		elseif entry.IsBoss then
+			if moving then
+				local hop = math.abs(math.sin(now * 5.2 + entry.BobPhase))
+				sx = 1 + (0.5 - hop) * 0.06
+				sy = 1 + (hop - 0.5) * 0.07
+				yLift = -hop * 0.03
+				rot = math.sin(now * 5.2 + entry.BobPhase) * 1.8
+			else
+				local b = math.sin(now * 2.5 + entry.BobPhase)
+				sx = 1 - b * 0.03
+				sy = 1 + b * 0.038
+			end
+		elseif entry.EntityId == "mob_runner" then
+			if moving then
+				local hop = math.abs(math.sin(now * 11.5 + entry.BobPhase))
+				sx = 1 + (0.5 - hop) * 0.18
+				sy = 1 + (hop - 0.5) * 0.20
+				yLift = -hop * 0.10
+				rot = math.sin(now * 11.5 + entry.BobPhase) * 6.0
+			else
+				local b = math.sin(now * 4.8 + entry.BobPhase)
+				sx = 1 - b * 0.055
+				sy = 1 + b * 0.065
+			end
+		else
+			if moving then
+				local hop = math.abs(math.sin(now * 7.8 + entry.BobPhase))
+				sx = 1 + (0.5 - hop) * 0.14
+				sy = 1 + (hop - 0.5) * 0.16
+				yLift = -hop * 0.075
+				rot = math.sin(now * 7.8 + entry.BobPhase) * 4.2
+			else
+				local b = math.sin(now * 4.4 + entry.BobPhase)
+				sx = 1 - b * 0.05
+				sy = 1 + b * 0.06
+			end
+		end
+
+		entry.Image.Size = UDim2.fromScale(sx, sy)
+		entry.Image.Position = UDim2.fromScale(0.5, 1 + yLift)
+		entry.Image.Rotation = rot
+		if entry.ShadowPart then
+			local shScale = math.clamp(1 + yLift * 1.4, 0.78, 1.06)
+			local sd = entry.BaseShadowDiam * shScale
+			entry.ShadowPart.Size = Vector3.new(0.03, sd, sd)
+		end
 		local loaded = assets.visible(entry.Image, entry.LastAtlas)
 		if loaded ~= entry.Hidden then
 			entry.Hidden = loaded
