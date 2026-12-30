@@ -17,4 +17,13 @@ Tất cả tài nguyên bên ngoài được **nhập thực tế vào game** (�
 | *Stack Worlds* | PlayDrop Inc. and contributors | https://github.com/playdrop-ai/stack-worlds | **CC BY 4.0** (art) · **MIT** (code) | *(Chưa nhập — mẫu credit chuẩn: "Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.")* | Tham khảo | ⏳ Chưa dùng |
 | *Bộ mẫu Python nội bộ* (`tools/`) | Nhóm Voxel Dawn | Trong repo | Tự tạo | — | Gói A | ✅ Đang thử |
 
+## Tài nguyên tự sinh của dự án (v2.3.0 — tách biệt khỏi nguồn CC0-1.0)
+
+| Atlas / Nhóm asset | Nguồn | Giấy phép / Tình trạng | Xử lý kỹ thuật | Phạm vi |
+| :--- | :--- | :--- | :--- | :---: |
+| `atlas_boss_crimson_warden_states.png`, `atlas_boss_crimson_warden_combat.png` (`90f`), `atlas_walker_nightfiend.png` (`42f`), `atlas_runner_crawler.png` (`46f`), `atlas_vfx_boss_skills.png`, `atlas_vfx_boss_cinematics.png`, `atlas_vfx_boss_floor.png` | Bộ ảnh Gemini / Nano Banana 3 do chủ dự án tạo | **Project-Owned (non-CC0, AI-assisted)** | Khóa palette, xóa nền `#FF00FF`, viền `1px`, chuẩn hóa gutter `1px` & đóng gói `≤ 1024×1024` bằng [`tools/build_pr30_sprites.py`](tools/build_pr30_sprites.py) và [`tools/build_boss_vfx_assets.py`](tools/build_boss_vfx_assets.py) | Gói A (`PR #30`) |
+| `atlas_env_package_a.png` (`1024×1024`, `73 rects`: 60 PNG *Solar Sanctuary* + `glow_pool` cũ) | Bộ ảnh Gemini *Solar Sanctuary* do chủ dự án cung cấp (nhánh `art/a-environment-kit`) + `glow_pool` từ OpenDuelyst | **Mixed: Project-Owned (60 PNGs) + CC0-1.0 (legacy `glow_pool`)** | Chuẩn hóa `12 px/stud`, `8 FPS` cho đạo cụ động (`burning_bowl`, `lamp_light`, `gate_light`, `beacon_pulse`), tích hợp vào [`PixelArenaRenderer.luau`](src/client/PixelArenaRenderer.luau) | Gói A (`PR #30`) |
+
+> **Lưu ý giấy phép:** Phần ghi công **CC0-1.0 (OpenDuelyst)** ở bảng trên **chỉ áp dụng cho các asset legacy** (`glow_pool`, `atlas_vfx_package_a.png`, `atlas_ui_package_a.png`, `atlas_dawn_beacon_obelysk.png`, và bộ SFX/BGM trong `assets/audio/`), **không** cấp giấy phép CC0 cho hai bộ asset Gemini do dự án tự cung cấp.
+
 *(Khi bạn thả pack sprite vẽ tay từ itch.io vào `assets/raw/` và đóng gói bằng `tools/pack_pixel_sprites.py`, thêm 1 dòng tương ứng vào bảng trên kèm đường dẫn pack và giấy phép đọc trực tiếp trên trang tải.)*
