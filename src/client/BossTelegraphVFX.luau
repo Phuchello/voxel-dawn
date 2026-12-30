@@ -165,6 +165,33 @@ local function spawnChargeAfterimages(
 	end
 end
 
+local function spawnScorchMark(center: Vector3, radius: number)
+	if not vfxFolder then
+		return
+	end
+	local scar = makeFloorCircle(
+		Vector3.new(center.X, 1.03, center.Z),
+		radius * 0.85,
+		Color3.fromRGB(22, 16, 20),
+		0.35
+	)
+	scar.Material = Enum.Material.SmoothPlastic
+	scar.CFrame = CFrame.new(center.X, 1.03, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+
+	local startTime = os.clock()
+	local duration = 5.0
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local t = (os.clock() - startTime) / duration
+		if t >= 1 then
+			conn:Disconnect()
+			scar:Destroy()
+			return
+		end
+		scar.Transparency = 0.35 + t * 0.65
+	end)
+end
+
 local function playIntroPillarVFX(startedAt: number, endsAt: number)
 	clearIntroVFX()
 	if not vfxFolder or Workspace:GetServerTimeNow() >= endsAt then
@@ -266,33 +293,6 @@ local function playIntroPillarVFX(startedAt: number, endsAt: number)
 		if progress >= 1 then
 			clearIntroVFX()
 		end
-	end)
-end
-
-local function spawnScorchMark(center: Vector3, radius: number)
-	if not vfxFolder then
-		return
-	end
-	local scar = makeFloorCircle(
-		Vector3.new(center.X, 1.03, center.Z),
-		radius * 0.85,
-		Color3.fromRGB(22, 16, 20),
-		0.35
-	)
-	scar.Material = Enum.Material.SmoothPlastic
-	scar.CFrame = CFrame.new(center.X, 1.03, center.Z) * CFrame.Angles(0, 0, math.rad(90))
-
-	local startTime = os.clock()
-	local duration = 5.0
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - startTime) / duration
-		if t >= 1 then
-			conn:Disconnect()
-			scar:Destroy()
-			return
-		end
-		scar.Transparency = 0.35 + t * 0.65
 	end)
 end
 
