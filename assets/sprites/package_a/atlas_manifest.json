@@ -137,24 +137,24 @@
         64,
         120
       ],
-      "nativeBodyHeightPx": 114,
+      "nativeBodyHeightPx": 116,
       "recommendedDisplayScale": 1.32,
-      "recommendedWorldHeightStuds": 12.54,
+      "recommendedWorldHeightStuds": 12.76,
       "studioComparisonScales": {
         "compactTest": {
           "scale": 1.0,
-          "displayHeightPx": 114,
-          "worldHeightStuds": 9.5
+          "displayHeightPx": 116,
+          "worldHeightStuds": 9.67
         },
         "default": {
           "scale": 1.32,
-          "displayHeightPx": 150.48,
-          "worldHeightStuds": 12.54
+          "displayHeightPx": 153.12,
+          "worldHeightStuds": 12.76
         },
         "colossalTest": {
           "scale": 1.48,
-          "displayHeightPx": 168.72,
-          "worldHeightStuds": 14.06
+          "displayHeightPx": 171.68,
+          "worldHeightStuds": 14.31
         }
       },
       "clips": {

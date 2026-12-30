@@ -623,45 +623,45 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			entry.BodyGlowImg = bodyGlow
 		end
 
-		-- Behind-body rotating floating solar/eclipse sigil behind shoulders & halo
+		-- Behind-body outer rotating hollow rune ring (visible on active skills & Phase 2)
 		local bodySigilClip = floorEntity
-			and (floorEntity.Clips["decal_rain_sigil"] or floorEntity.Clips["decal_boss_aura"])
+			and (floorEntity.Clips["telegraph_ring_outer"] or floorEntity.Clips["decal_rain_sigil"])
 		if bodySigilClip and #bodySigilClip.Frames > 0 and assets.ready(bodySigilClip.Atlas) then
 			local bsr = bodySigilClip.Frames[1]
 			local bodySigil = Instance.new("ImageLabel")
 			bodySigil.Name = "BossBodySigil"
 			bodySigil.AnchorPoint = Vector2.new(0.5, 0.5)
-			bodySigil.Position = UDim2.fromScale(0.5, 0.30)
-			bodySigil.Size = UDim2.fromScale(0.86, 0.86)
+			bodySigil.Position = UDim2.fromScale(0.5, 0.26)
+			bodySigil.Size = UDim2.fromScale(0.88, 0.88)
 			bodySigil.BackgroundTransparency = 1
 			bodySigil.BorderSizePixel = 0
 			bodySigil.ResampleMode = Enum.ResamplerMode.Pixelated
 			bodySigil.ImageRectOffset = Vector2.new(bsr[1], bsr[2])
 			bodySigil.ImageRectSize = Vector2.new(bsr[3], bsr[4])
-			bodySigil.ImageColor3 = Color3.fromRGB(255, 118, 96)
-			bodySigil.ImageTransparency = 0.36
+			bodySigil.ImageColor3 = Color3.fromRGB(255, 206, 86)
+			bodySigil.ImageTransparency = 0.46
 			bodySigil.ZIndex = 1
 			assets.assign(bodySigil, bodySigilClip.Atlas)
 			bodySigil.Parent = bb
 			entry.BodySigilImg = bodySigil
 		end
 
-		-- Phase 2 counter-rotating golden inner halo ring behind shoulders & head
-		local innerSigilClip = floorEntity and floorEntity.Clips["decal_boss_aura"]
+		-- Behind-neck counter-rotating hollow golden lunar halo (no opaque red center!)
+		local innerSigilClip = floorEntity and floorEntity.Clips["decal_rain_sigil"]
 		if innerSigilClip and #innerSigilClip.Frames > 0 and assets.ready(innerSigilClip.Atlas) then
 			local isr = innerSigilClip.Frames[1]
 			local innerSigil = Instance.new("ImageLabel")
 			innerSigil.Name = "BossBodySigilInner"
 			innerSigil.AnchorPoint = Vector2.new(0.5, 0.5)
-			innerSigil.Position = UDim2.fromScale(0.5, 0.22)
-			innerSigil.Size = UDim2.fromScale(0.86, 0.86)
+			innerSigil.Position = UDim2.fromScale(0.5, 0.24)
+			innerSigil.Size = UDim2.fromScale(0.68, 0.68)
 			innerSigil.BackgroundTransparency = 1
 			innerSigil.BorderSizePixel = 0
 			innerSigil.ResampleMode = Enum.ResamplerMode.Pixelated
 			innerSigil.ImageRectOffset = Vector2.new(isr[1], isr[2])
 			innerSigil.ImageRectSize = Vector2.new(isr[3], isr[4])
-			innerSigil.ImageColor3 = Color3.fromRGB(255, 214, 98)
-			innerSigil.ImageTransparency = 0.16
+			innerSigil.ImageColor3 = Color3.fromRGB(255, 222, 118)
+			innerSigil.ImageTransparency = 0.22
 			innerSigil.Visible = true
 			innerSigil.ZIndex = 1
 			assets.assign(innerSigil, innerSigilClip.Atlas)
@@ -762,7 +762,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		-- Continuous 60-FPS living flame plume anchored dynamically over Boss flaming scythe blade
 		local scythePart = Instance.new("Part")
 		scythePart.Name = "BossScytheFlameAnchor"
-		scythePart.Size = Vector3.new(2.6, 3.2, 1.0)
+		scythePart.Size = Vector3.new(1.8, 2.2, 0.8)
 		scythePart.Position = root.Position + Vector3.new(4.2, 5.6, 0.35)
 		scythePart.Transparency = 1
 		scythePart.Anchored = true
@@ -781,14 +781,14 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(242, 86, 34)),
 		})
 		scytheEm.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.72),
-			NumberSequenceKeypoint.new(0.55, 0.38),
+			NumberSequenceKeypoint.new(0, 0.48),
+			NumberSequenceKeypoint.new(0.55, 0.24),
 			NumberSequenceKeypoint.new(1, 0),
 		})
 		scytheEm.Acceleration = Vector3.new(0, 8.5, 0)
 		scytheEm.Drag = 1.6
 		scytheEm.Lifetime = NumberRange.new(0.26, 0.52)
-		scytheEm.Rate = 34
+		scytheEm.Rate = 28
 		scytheEm.Speed = NumberRange.new(2.0, 4.4)
 		scytheEm.SpreadAngle = Vector2.new(38, 38)
 		scytheEm.LightEmission = 0.85
@@ -941,10 +941,10 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		bEm.Parent = emitterParent
 		entry.BeaconFlameEmitter = bEm
 	elseif entityId == "mob_walker" then
-		-- Behind-neck rotating golden-lunar eclipse halo for Eclipse Pilgrim
+		-- Behind-neck rotating hollow golden eclipse halo for Eclipse Pilgrim
 		local floorEntity = PixelAtlasData.Entities["vfx_boss_floor"]
 		local envEntity = PixelAtlasData.Entities["env_arena_pack"]
-		local haloClip = (floorEntity and floorEntity.Clips["decal_boss_aura"])
+		local haloClip = (floorEntity and floorEntity.Clips["decal_rain_sigil"])
 			or (envEntity and envEntity.Clips["glow_pool"])
 		if haloClip and #haloClip.Frames > 0 and assets.ready(haloClip.Atlas) then
 			local hr = haloClip.Frames[1]
@@ -952,14 +952,14 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			haloImg.Name = "PilgrimHaloImg"
 			haloImg.AnchorPoint = Vector2.new(0.5, 0.5)
 			haloImg.Position = UDim2.fromScale(0.5, 0.24)
-			haloImg.Size = UDim2.fromScale(0.60, 0.60)
+			haloImg.Size = UDim2.fromScale(0.52, 0.52)
 			haloImg.BackgroundTransparency = 1
 			haloImg.BorderSizePixel = 0
 			haloImg.ResampleMode = Enum.ResamplerMode.Pixelated
 			haloImg.ImageRectOffset = Vector2.new(hr[1], hr[2])
 			haloImg.ImageRectSize = Vector2.new(hr[3], hr[4])
 			haloImg.ImageColor3 = Color3.fromRGB(255, 208, 96)
-			haloImg.ImageTransparency = 0.60
+			haloImg.ImageTransparency = 0.62
 			haloImg.ZIndex = 1
 			assets.assign(haloImg, haloClip.Atlas)
 			haloImg.Parent = bb
@@ -1502,13 +1502,14 @@ local function stepSprites(dt: number)
 					local rotSpeed = if inSkillAction then 92 elseif isP2 then 54 else 28
 					entry.BodySigilImg.Rotation = (now * rotSpeed) % 360
 					local sPulse = 1 + math.sin(now * (if inSkillAction then 5.5 else 2.8)) * 0.05
-					entry.BodySigilImg.Size = UDim2.fromScale(0.84 * sPulse, 0.84 * sPulse)
+					entry.BodySigilImg.Position = UDim2.fromScale(0.5, 0.26)
+					entry.BodySigilImg.Size = UDim2.fromScale(0.88 * sPulse, 0.88 * sPulse)
 					entry.BodySigilImg.ImageColor3 = Color3.fromRGB(255, 206, 86)
-					local sTrans = if inSkillAction then 0.32 else 0.42
+					local sTrans = if inSkillAction then 0.36 else 0.46
 					if reduceFlashes then
 						sTrans += 0.12
 					end
-					entry.BodySigilImg.ImageTransparency = math.clamp(sTrans, 0.28, 0.85)
+					entry.BodySigilImg.ImageTransparency = math.clamp(sTrans, 0.30, 0.85)
 				end
 			end
 			if entry.BodySigilInnerImg then
@@ -1519,43 +1520,16 @@ local function stepSprites(dt: number)
 						-now * (if inSkillAction then 125 elseif isP2 then 76 else 32)
 					) % 360
 					local iPulse = 1 + math.sin(now * 3.4 + 1.1) * 0.05
-					entry.BodySigilInnerImg.Position = UDim2.fromScale(0.5, 0.22)
-					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.86 * iPulse, 0.86 * iPulse)
+					local iScale = (if inSkillAction or isP2 then 0.78 else 0.68) * iPulse
+					entry.BodySigilInnerImg.Position = UDim2.fromScale(0.5, 0.24)
+					entry.BodySigilInnerImg.Size = UDim2.fromScale(iScale, iScale)
 					entry.BodySigilInnerImg.ImageColor3 = if isP2
-						then Color3.fromRGB(255, 238, 148)
-						else Color3.fromRGB(255, 214, 98)
-					local baseIT = if isP2 then 0.10 else 0.16
+						then Color3.fromRGB(255, 238, 152)
+						else Color3.fromRGB(255, 222, 118)
+					local baseIT = if isP2 then 0.16 else 0.22
 					entry.BodySigilInnerImg.ImageTransparency = if reduceFlashes
 						then math.min(0.45, baseIT + 0.08)
 						else baseIT
-				end
-			end
-			if entry.ScytheFlamePart then
-				entry.ScytheFlamePart.Position =
-					Vector3.new(pos.X + (if entry.LastFlip then -4.2 else 4.2), 5.6, pos.Z + 0.35)
-			end
-			if entry.ScytheFlameEmitter then
-				entry.ScytheFlameEmitter.Enabled = not hideSecondaryVfx
-				local sfBase = (if isP2 then 50 else 34) + (if inSkillAction then 22 else 0)
-				entry.ScytheFlameEmitter.Rate =
-					math.floor(sfBase * (if reduceFlashes then 0.8 else 1.0))
-				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.68 else 0.85
-			end
-			if entry.ScytheGlowImg then
-				entry.ScytheGlowImg.Visible = not hideSecondaryVfx
-				if not hideSecondaryVfx then
-					entry.ScytheGlowImg.Position =
-						UDim2.fromScale(if entry.LastFlip then 0.19 else 0.81, 0.36)
-					local fPulse = 1 + math.sin(now * 9.5) * 0.10
-					local fBoost = if inSkillAction then 1.2 else 1.0
-					entry.ScytheGlowImg.Size =
-						UDim2.fromScale(0.34 * fPulse * fBoost, 0.40 * fPulse * fBoost)
-					entry.ScytheGlowImg.ImageColor3 = if isP2
-						then Color3.fromRGB(255, 214, 92)
-						else Color3.fromRGB(255, 174, 58)
-					local gT = (if inSkillAction then 0.30 else 0.42)
-						+ (if reduceFlashes then 0.10 else 0)
-					entry.ScytheGlowImg.ImageTransparency = math.clamp(gT, 0.24, 0.78)
 				end
 			end
 
@@ -1955,6 +1929,63 @@ local function stepSprites(dt: number)
 			if clipName ~= "run" then
 				entry.LastBossStepFrame = 0
 			end
+
+			-- Dynamic scythe flame & glow tracking matched to exact Boss pose/frame
+			local showScytheFx = not hideSecondaryVfx
+			local sxNorm, syNorm, scWx, scWy = 0.81, 0.36, 4.2, 5.6
+			if clipName == "intro" or clipName == "death" then
+				showScytheFx = false
+			elseif clipName == "slam" then
+				if frameIdx1 <= 4 then
+					sxNorm, syNorm, scWx, scWy = 0.76, 0.22, 3.2, 7.4
+				elseif frameIdx1 == 5 or frameIdx1 == 6 then
+					sxNorm, syNorm, scWx, scWy = 0.48, 0.16, 0.0, 8.4
+				elseif frameIdx1 == 7 or frameIdx1 == 8 then
+					sxNorm, syNorm, scWx, scWy = 0.78, 0.54, 3.8, 3.8
+				elseif frameIdx1 >= 9 and frameIdx1 <= 11 then
+					sxNorm, syNorm, scWx, scWy = 0.76, 0.78, 3.6, 1.8
+				else
+					sxNorm, syNorm, scWx, scWy = 0.80, 0.42, 4.0, 5.0
+				end
+			elseif clipName == "charge_windup" then
+				sxNorm, syNorm, scWx, scWy = 0.78, 0.54, 3.8, 3.8
+			elseif clipName == "rain_windup" then
+				if frameIdx1 == 2 or frameIdx1 == 3 or frameIdx1 == 11 then
+					sxNorm, syNorm, scWx, scWy = 0.74, 0.76, 3.2, 2.0
+				else
+					sxNorm, syNorm, scWx, scWy = 0.80, 0.26, 4.0, 6.8
+				end
+			end
+			if entry.LastFlip then
+				sxNorm = 1 - sxNorm
+				scWx = -scWx
+			end
+			if entry.ScytheFlamePart then
+				entry.ScytheFlamePart.Position = Vector3.new(pos.X + scWx, scWy, pos.Z + 0.35)
+			end
+			if entry.ScytheFlameEmitter then
+				entry.ScytheFlameEmitter.Enabled = showScytheFx
+				local sfBase = (if isP2 then 42 else 28) + (if inSkillAction then 16 else 0)
+				entry.ScytheFlameEmitter.Rate =
+					math.floor(sfBase * (if reduceFlashes then 0.8 else 1.0))
+				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.68 else 0.85
+			end
+			if entry.ScytheGlowImg then
+				entry.ScytheGlowImg.Visible = showScytheFx
+				if showScytheFx then
+					entry.ScytheGlowImg.Position = UDim2.fromScale(sxNorm, syNorm)
+					local fPulse = 1 + math.sin(now * 9.5) * 0.10
+					local fBoost = if inSkillAction then 1.15 else 1.0
+					entry.ScytheGlowImg.Size =
+						UDim2.fromScale(0.32 * fPulse * fBoost, 0.38 * fPulse * fBoost)
+					entry.ScytheGlowImg.ImageColor3 = if isP2
+						then Color3.fromRGB(255, 214, 92)
+						else Color3.fromRGB(255, 174, 58)
+					local gT = (if inSkillAction then 0.32 else 0.44)
+						+ (if reduceFlashes then 0.10 else 0)
+					entry.ScytheGlowImg.ImageTransparency = math.clamp(gT, 0.24, 0.78)
+				end
+			end
 		elseif entry.IsBeacon then
 			local active = model:GetAttribute("BeaconActive") == true
 			if active and not entry.BeaconActivated then
@@ -2086,14 +2117,14 @@ local function stepSprites(dt: number)
 					entry.PilgrimHaloImg.Rotation = (now * hRotSpeed + entry.BobPhase * 57.2958)
 						% 360
 					local hPulse = 1 + math.sin(now * 3.0 + entry.BobPhase) * 0.05
-					local hScale = 0.60 * hPulse * (if isCasting then 1.16 else 1.0)
+					local hScale = 0.52 * hPulse * (if isCasting then 1.15 else 1.0)
 					entry.PilgrimHaloImg.Size = UDim2.fromScale(hScale, hScale)
 					entry.PilgrimHaloImg.ImageColor3 = if isCasting
 						then Color3.fromRGB(255, 182, 72)
 						else Color3.fromRGB(255, 208, 96)
 					entry.PilgrimHaloImg.ImageTransparency = if isCasting
-						then (if reduceFlashes then 0.40 else 0.28)
-						else (if reduceFlashes then 0.68 else 0.60)
+						then (if reduceFlashes then 0.42 else 0.32)
+						else (if reduceFlashes then 0.70 else 0.62)
 				end
 			end
 			local elapsed = now - (model:GetAttribute("MeleeAt") or -math.huge)

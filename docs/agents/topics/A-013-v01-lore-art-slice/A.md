@@ -256,3 +256,26 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `selene src/`: `0 errors / 0 warnings / 0 parse errors`.
    - `rojo build default.project.json`: pass (`0`); `hardcoded-paths: 0`.
    - Build sẵn bản mortal (`VD-PR30-v16-Live.rbxlx`, không `ForceField`) và bản preview (`VD-PR30-v16-Preview.rbxlx`, đang chạy **live Play** trong Studio `1` cửa sổ sạch).
+
+## 12. PR #30 `v17` — "Check var" toàn diện animation & VFX (vá rách áo choàng Boss, bỏ nét vẽ tay thô, halo rỗng giữa & lửa lưỡi hái bám tư thế)
+
+1. **Vá triệt để lỗi rách áo choàng & cắt cổ chân Boss Idle P1/P2 (`tools/build_pr30_sprites.py`):**
+   - Nguyên nhân gốc: hàm `make_master_idle()` cũ dùng vòng lặp **forward-scatter** đẩy rời vùng `is_cape = (y >= 34) & (rxs < 44)` và cắt cứng `y < 96`, tạo khe nứt dọc `2 px` trên áo choàng và khe cắt ngang qua cổ chân.
+   - Bản vá: viết lại bằng **inverse pull-sampling** liên tục (`torso_w = clamp((94 - y) / 14, 0, 1)`, `cape_taper = clamp((44 - x) / 22, 0, 1)` từ `y >= 38`), kết hợp `add_crisp_outline()` giữ viền `#0A0812` `1 px` trước khi chạy hiệu ứng lửa/halo. Kiểm định tự động: **`v_cape_gaps = 0`**, **`h_leg_gaps = 0`** trên cả `idle` và `idle_phase2`.
+2. **Xóa mảnh áo choàng đỏ bị tách rời lơ lửng trên Boss `rain_windup` F1 & F12:**
+   - Bổ sung `remove_small_detached_blobs()` (lọc thành phần liên thông 8 hướng); áp trên `S`, `C`, `R`, `intro`, `walk` (truyền `min_area = 220, keep_near_small = False` riêng cho `R[0]` để xóa trọn mảng đỏ dư `178 px` tại `x=117..126, y=74..102`). Kiểm định tự động: **`0 px`** rác nổi trên `Rain F1/F12`.
+3. **Gỡ toàn bộ nét vẽ thô kiểu MS-Paint trên frame Boss:**
+   - `make_phase_shift_frames`: bỏ vòng tròn vàng lớn (`draw_pixel_arc`) và 8 tia kẻ thẳng (`d.line`) trên F3–F5, chỉ giữ `tint_rim` vàng + `draw_star_spark` sắc nét (phần vòng nổ lớn giao cho `vfx_eclipse_burst` trong engine).
+   - `upgrade_slam_14f`: bỏ cung nhỏ thừa trên đầu F6 và 6 đường chéo `width=2` ở F9, giữ nguyên vệt chém lưỡi liềm lửa F7–F8 và tia lửa điểm chạm F9–F10.
+   - `upgrade_charge_12f`: bỏ toàn bộ `draw_speed_lines` F5–F9, giữ `tint_rim` ấm, cung lửa mảnh đầu lưỡi hái F7 và hạt tàn lửa `1–2 px`.
+   - `upgrade_rain_12f`: bỏ `draw_speed_lines` F2, tia đỏ dọc F6/F8 và cung bán nguyệt phẳng F7/F8, giữ `tint_rim` vương miện và sao lửa bay lên.
+4. **Khôi phục viền đen sắc nét cho `Eclipse Pilgrim` (`atlas_walker_nightfiend.png`):**
+   - Bổ sung `_pilgrim_hit_flash()` (giữ viền tối, flash ruột sang `#FFF3CC` / `#F7DDAD`) và thay `_tint_mob_rim` ở `i2_pulse`, `i0_glow`, `c4_flare`, `c6_fade`, `d0_crack` bằng `tint_rim()` giữ nguyên viền `#0A0812`.
+5. **Đổi halo sau cổ sang vòng rỗng giữa & lửa lưỡi hái bám theo tư thế (`src/client/PixelSpriteRenderer.luau`):**
+   - Chuyển `BossBodySigilInner` và `PilgrimHaloImg` từ `decal_boss_aura` (đĩa đỏ đặc) sang **`decal_rain_sigil`** (tâm rỗng trong suốt, hoa văn vàng sắc nét), chuyển vòng ngoài `BossBodySigil` sang **`telegraph_ring_outer`**; giữ `decal_boss_aura` riêng cho vòng chân Boss trên mặt sân.
+   - Đưa khối cập nhật `ScytheFlamePart` / `ScytheFlameEmitter` / `ScytheGlowImg` xuống **sau** khi xác định `clipName` & `frameIdx1` để bám sát từng tư thế (`idle`/`run`/`slam`/`charge_windup`/`rain_windup`, ẩn sạch khi `intro`/`death`), đồng thời thu gọn kích thước hạt lửa (`0.48 -> 0.24 -> 0`) và hộp neo (`1.8×2.2×0.8`).
+6. **Cập nhật bằng chứng truy nguyên lỗi màn hình đen Studio `#191A1F`:**
+   - Ngay cả khi chỉ mở `1` cửa sổ Studio cũ bị tái sử dụng qua nhiều bản build (`PID=37176`, `v14 -> v17`), sau khi `SetForegroundWindow`, tắt toàn bộ `PostEffect`, và đặt hẳn một **khối Neon xanh lá `20×20×20` cách `CurrentCamera` đúng `30 studs`**, `screen_capture` vẫn chỉ trả nền `#191A1F` + HUD 2D. Điều này chứng minh **100% bề mặt capture 3D của chính tiến trình Studio bị cũ/hỏng sau nhiều lần reload `EditableImage`**, không phải lỗi camera/lighting/GUI của Voxel Dawn. Khởi chạy **tiến trình Studio mới sạch** (`VD-PR30-v17-Preview.rbxlx`) khôi phục ngay hình ảnh 3D sắc nét ở cả **2/2** lần chụp live (`0` lỗi Luau).
+7. **Kiểm chứng (`v17`):**
+   - `stylua --check src/`: pass (`0`); `selene src/`: `0 errors / 0 warnings`; `rojo build`: pass (`0`); `hardcoded-paths: 0`.
+   - Đã soi trực tiếp cả **3 atlas** đã xuất lại + ảnh chụp live `v17` (`idle/run` áo choàng liền mạch + `Blood Rain` lửa bám đúng mũi lưỡi hái + halo rỗng sạch đẹp + Sói tím tro 16 màu). Build sẵn bản mortal (`VD-PR30-v17-Live.rbxlx`) và bản preview (`VD-PR30-v17-Preview.rbxlx`, đang chạy **live Play** trong tiến trình Studio mới).

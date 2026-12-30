@@ -402,6 +402,76 @@ def _wolf_hit_flash(img: Image.Image) -> Image.Image:
     return Image.fromarray(arr, mode="RGBA")
 
 
+def _pilgrim_hit_flash(img: Image.Image) -> Image.Image:
+    """Retro crisp Pilgrim hit-flash: bright gold-parchment interior preserving dark outline."""
+    arr = np.array(img.convert("RGBA")).copy()
+    a = arr[:, :, 3] > 0
+    rgb = arr[:, :, :3]
+    is_outline = a & (rgb[:, :, 0] <= 20) & (rgb[:, :, 1] <= 18) & (rgb[:, :, 2] <= 28)
+    lum = (rgb[:, :, 0].astype(np.int32) * 3 + rgb[:, :, 1].astype(np.int32) * 4 + rgb[:, :, 2].astype(np.int32)) // 8
+    inner = a & (~is_outline)
+    arr[inner & (lum >= 120), :3] = (255, 243, 204)  # #FFF3CC
+    arr[inner & (lum < 120), :3] = (247, 221, 173)   # #F7DDAD
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def remove_small_detached_blobs(
+    img: Image.Image,
+    min_area: int = 75,
+    keep_near_small: bool = True,
+) -> Image.Image:
+    """Drop tiny detached AI floating scraps (e.g., stray red cape bit on Rain F1) while keeping close crown shards."""
+    arr = np.array(img.convert("RGBA")).copy()
+    h, w = arr.shape[:2]
+    fg = arr[:, :, 3] > 0
+    visited = np.zeros((h, w), dtype=bool)
+    comps: list[tuple[int, int, int, int, list[tuple[int, int]]]] = []
+    for sy in range(h):
+        for sx in range(w):
+            if fg[sy, sx] and not visited[sy, sx]:
+                q: deque[tuple[int, int]] = deque([(sx, sy)])
+                visited[sy, sx] = True
+                pts: list[tuple[int, int]] = []
+                min_x = max_x = sx
+                min_y = max_y = sy
+                while q:
+                    cx, cy = q.popleft()
+                    pts.append((cx, cy))
+                    if cx < min_x: min_x = cx
+                    if cx > max_x: max_x = cx
+                    if cy < min_y: min_y = cy
+                    if cy > max_y: max_y = cy
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = cx + dx, cy + dy
+                            if 0 <= nx < w and 0 <= ny < h and fg[ny, nx] and not visited[ny, nx]:
+                                visited[ny, nx] = True
+                                q.append((nx, ny))
+                comps.append((min_x, min_y, max_x, max_y, pts))
+    if len(comps) <= 1:
+        return img
+    main_idx = max(range(len(comps)), key=lambda i: len(comps[i][4]))
+    mx0, my0, mx1, my1, _ = comps[main_idx]
+    for i, (cx0, cy0, cx1, cy1, pts) in enumerate(comps):
+        if i == main_idx:
+            continue
+        area = len(pts)
+        # Keep large secondary chunks (e.g., boss limb/weapon split)
+        if area >= min_area:
+            continue
+        # Keep small shards very close to main body bounding box (e.g., Rain halo shards)
+        if keep_near_small:
+            dx_gap = max(0, cx0 - mx1, mx0 - cx1)
+            dy_gap = max(0, cy0 - my1, my0 - cy1)
+            if area >= 18 and dx_gap <= 6 and dy_gap <= 6:
+                continue
+        for px, py in pts:
+            arr[py, px, 3] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
 def _mob_fade(img: Image.Image, keep_frac: float, seed: int) -> Image.Image:
     """Crisp pixel-sparse dissolve keeping 100% opaque pixels (no mushy alpha)."""
     arr = np.array(img.convert("RGBA")).copy()
@@ -445,8 +515,8 @@ def build_concept_pilgrim_42f() -> tuple[dict[str, tuple[float, bool, list[Image
     P_WHITE_GOLD = (255, 243, 204, 255)
     P_CRIM = (223, 34, 66, 255)
 
-    i2_pulse = _tint_mob_rim(I[2], (255, 210, 110), 0.16)
-    i0_glow = _tint_mob_rim(I[0], (255, 198, 96), 0.10)
+    i2_pulse = tint_rim(I[2], (255, 210, 110), 0.16)
+    i0_glow = tint_rim(I[0], (255, 198, 96), 0.12)
     idle = [I[0], I[1], I[2], I[3], i2_pulse, I[1], i0_glow, I[3]]
 
     run = [
@@ -460,19 +530,19 @@ def build_concept_pilgrim_42f() -> tuple[dict[str, tuple[float, bool, list[Image
         _blend_pixel_inbetween(W[3], W[0], CW, CH, 0.5),
     ]
 
-    c4_flare = _tint_mob_rim(C[4], (255, 228, 150), 0.24)
+    c4_flare = tint_rim(C[4], (255, 228, 150), 0.24)
     draw_star_spark(ImageDraw.Draw(c4_flare), 46, 30, 3, P_GOLD, P_WHITE_GOLD)
     c5_trails = C[5].copy()
     dt = ImageDraw.Draw(c5_trails)
     for sx, sy, col in ((50, 26, P_GOLD), (55, 32, P_CRIM), (52, 37, P_WHITE_GOLD)):
         dt.point((sx, sy), fill=col)
-    c6_fade = _tint_mob_rim(C[6], (255, 198, 112), 0.08)
+    c6_fade = tint_rim(C[6], (255, 198, 112), 0.12)
     attack = [C[0], C[1], C[2], C[3], C[4], c4_flare, C[5], c5_trails, C[6], c6_fade, C[7], I[0]]
 
-    h0_flash = _tint_mob_rim(H[0], (255, 243, 204), 0.68)
+    h0_flash = _pilgrim_hit_flash(H[0])
     hit = [h0_flash, H[0], H[1], H[2], H[3], I[0]]
 
-    d0_crack = _tint_mob_rim(D[0], (255, 210, 96), 0.28)
+    d0_crack = tint_rim(D[0], (255, 210, 96), 0.28)
     d1_puff = D[1].copy()
     dp = ImageDraw.Draw(d1_puff)
     for sx, sy, col in ((22, 32, P_GOLD), (42, 30, P_CRIM), (32, 24, P_WHITE_GOLD)):
@@ -1016,25 +1086,21 @@ def make_phase_shift_frames(p1: Image.Image, p2: Image.Image) -> list[Image.Imag
     draw_star_spark(d, 64, 52, 4, C_SOLAR_GOLD)
     draw_star_spark(d, 64, 34, 3, C_WHITE_GOLD)
     out.append(f2)
-    # F3: stronger golden surge + radial crack lines
+    # F3: stronger golden surge + crisp scattered diamond sparks (no crude flat circles)
     f3 = tint_rim(p1, (255, 201, 94), 0.34)
     d = ImageDraw.Draw(f3)
-    draw_star_spark(d, 64, 52, 8, C_SOLAR_GOLD)
-    draw_pixel_arc(f3, 64, 52, 24, 24, 0, 355, 2, C_ORANGE, C_SOLAR_GOLD)
+    draw_star_spark(d, 64, 52, 6, C_SOLAR_GOLD)
+    draw_star_spark(d, 44, 34, 2, C_ORANGE)
+    draw_star_spark(d, 86, 38, 2, C_ORANGE)
     out.append(f3)
-    # F4: peak eruption flash (solar burst!)
-    f4 = tint_rim(p2, (255, 243, 204), 0.58)
+    # F4: peak awakening flash (let in-engine vfx_eclipse_burst handle big radial ring)
+    f4 = tint_rim(p2, (255, 243, 204), 0.62)
     d = ImageDraw.Draw(f4)
-    draw_pixel_arc(f4, 64, 56, 44, 44, 0, 355, 3, C_ORANGE, C_SOLAR_GOLD, C_WHITE_GOLD)
-    for ang in range(0, 360, 45):
-        rad = math.radians(ang)
-        x0, y0 = round(64 + math.cos(rad) * 18), round(56 + math.sin(rad) * 18)
-        x1, y1 = round(64 + math.cos(rad) * 56), round(56 + math.sin(rad) * 56)
-        d.line([(x0, y0), (x1, y1)], fill=C_WHITE_GOLD, width=2)
+    for sx, sy, sr in ((64, 52, 6), (38, 30, 3), (90, 28, 3), (32, 68, 2), (96, 70, 2), (64, 16, 4)):
+        draw_star_spark(d, sx, sy, sr, C_WHITE_GOLD if sr >= 4 else C_SOLAR_GOLD)
     out.append(f4)
-    # F5: shock ring expanding over P2
+    # F5: settling golden energy sparks over P2
     f5 = tint_rim(p2, (255, 223, 53), 0.25)
-    draw_pixel_arc(f5, 64, 58, 54, 50, 0, 355, 2, C_CRIMSON_HI, C_SOLAR_GOLD)
     d = ImageDraw.Draw(f5)
     for sx, sy, sr in ((22, 42, 4), (108, 36, 4), (34, 96, 3), (96, 92, 4), (64, 14, 5)):
         draw_star_spark(d, sx, sy, sr, C_SOLAR_GOLD)
@@ -1127,12 +1193,12 @@ def upgrade_slam_14f(S: list[Image.Image]) -> list[Image.Image]:
     draw_star_spark(d, 86, 16, 3, C_ORANGE)
     frames.append(f4)
     frames.append(s4)
-    # F6: blazing overhead hold charge star & crouched tension!
+    # F6: blazing overhead hold charge star & crouched tension (no awkward tiny arc)
     f6_hold = tint_rim(shift_frame(s4, 0, -1), (255, 201, 94), 0.24)
     d = ImageDraw.Draw(f6_hold)
     draw_star_spark(d, 30, 18, 8, C_ORANGE)
     draw_star_spark(d, 30, 18, 5, C_SOLAR_GOLD)
-    draw_pixel_arc(f6_hold, 64, 34, 34, 26, -155, -25, 2, C_CRIMSON_HI, C_WARM_GOLD)
+    draw_star_spark(d, 52, 16, 2, C_WHITE_GOLD)
     frames.append(f6_hold)
     # F7: IMPACT FLASH FRAME (skipped when ReduceFlashes == true!) — dark gothic armor + blazing white-gold rim & cleave arc!
     f7_flash = tint_rim(s5, (255, 243, 204), 0.85)
@@ -1147,20 +1213,18 @@ def upgrade_slam_14f(S: list[Image.Image]) -> list[Image.Image]:
     for sx, sy, sr in ((110, 48, 3), (116, 74, 4), (104, 104, 3)):
         draw_star_spark(d, sx, sy, sr, C_ORANGE)
     frames.append(f8)
-    # F9: heavy ground slam impact + wide horizontal ground-shatter eruption!
+    # F9: heavy ground slam impact + crisp molten star sparks (no crude diagonal sticks)
     f9 = shift_frame(s6, 0, 2)
     d = ImageDraw.Draw(f9)
-    for x0, y0, x1, y1, col in (
-        (96, 119, 122, 92, C_ORANGE),
-        (98, 120, 126, 112, C_CRIMSON_HI),
-        (82, 119, 54, 106, C_ORANGE),
-        (84, 120, 40, 119, C_CRIMSON_HI),
-        (104, 118, 114, 80, C_SOLAR_GOLD),
-        (100, 119, 125, 119, C_WHITE_GOLD),
+    for sx, sy, sr, col in (
+        (100, 115, 8, C_SOLAR_GOLD),
+        (100, 115, 4, C_WHITE_GOLD),
+        (82, 108, 4, C_ORANGE),
+        (114, 98, 4, C_ORANGE),
+        (92, 92, 3, C_CRIMSON_HI),
+        (118, 114, 3, C_SOLAR_GOLD),
     ):
-        d.line([(x0, y0), (x1, y1)], fill=col, width=2)
-    draw_star_spark(d, 100, 115, 9, C_SOLAR_GOLD)
-    draw_star_spark(d, 100, 115, 5, C_WHITE_GOLD)
+        draw_star_spark(d, sx, sy, sr, col)
     frames.append(f9)
     # F10: tremor hold + rising molten flame plume
     f10 = s6.copy()
@@ -1202,31 +1266,39 @@ def upgrade_charge_12f(C: list[Image.Image], skid_ref: Image.Image) -> list[Imag
     draw_star_spark(d, 68, 38, 5, C_WHITE_GOLD)
     draw_star_spark(d, 20, 62, 6, C_ORANGE)
     frames.append(f4_lock)
-    # F5..F8: 4-frame blazing dash wake loop
+    # F5..F8: 4-frame blazing dash wake loop (crisp trailing ember sparks, zero MS-Paint speed lines)
     f5 = shift_frame(c3, 1, 0)
     d = ImageDraw.Draw(f5)
-    draw_speed_lines(d, [(48, 38, 38, C_CRIMSON_HI), (54, 56, 46, C_ORANGE), (42, 74, 34, C_SOLAR_GOLD), (58, 92, 42, C_CRIMSON)])
+    for sx, sy, col in ((26, 48, C_CRIMSON_HI), (20, 66, C_ORANGE), (34, 82, C_SOLAR_GOLD)):
+        d.point((sx, sy), fill=col)
+    draw_star_spark(d, 16, 56, 2, C_CRIMSON_HI)
     frames.append(f5)
     f6 = tint_rim(shift_frame(c3, 3, -1), (255, 139, 38), 0.26)
     d = ImageDraw.Draw(f6)
-    draw_speed_lines(d, [(44, 34, 42, C_WHITE_GOLD), (60, 48, 52, C_ORANGE), (48, 66, 44, C_CRIMSON_HI), (52, 84, 46, C_WARM_GOLD), (46, 102, 36, C_CRIMSON)])
+    for sx, sy, col in ((18, 42, C_WHITE_GOLD), (28, 60, C_ORANGE), (14, 78, C_CRIMSON_HI), (30, 96, C_WARM_GOLD)):
+        d.point((sx, sy), fill=col)
     draw_star_spark(d, 114, 72, 4, C_SOLAR_GOLD)
+    draw_star_spark(d, 22, 52, 2, C_ORANGE)
     frames.append(f6)
     f7 = shift_frame(c3, 2, 1)
     draw_pixel_arc(f7, 98, 68, 26, 36, -65, 65, 3, C_CRIMSON_HI, C_ORANGE, C_WHITE_GOLD)
     d = ImageDraw.Draw(f7)
-    draw_speed_lines(d, [(40, 42, 36, C_ORANGE), (46, 62, 42, C_CRIMSON_HI), (44, 86, 38, C_SOLAR_GOLD)])
+    for sx, sy, col in ((24, 46, C_ORANGE), (18, 72, C_CRIMSON_HI), (32, 90, C_SOLAR_GOLD)):
+        d.point((sx, sy), fill=col)
     frames.append(f7)
     f8 = shift_frame(c3, 0, -1)
     d = ImageDraw.Draw(f8)
-    draw_speed_lines(d, [(50, 40, 48, C_SOLAR_GOLD), (46, 58, 38, C_CRIMSON_HI), (54, 80, 44, C_ORANGE)])
+    for sx, sy, col in ((28, 44, C_SOLAR_GOLD), (20, 62, C_CRIMSON_HI), (26, 84, C_ORANGE)):
+        d.point((sx, sy), fill=col)
+    draw_star_spark(d, 16, 68, 2, C_ORANGE)
     frames.append(f8)
     # F9..F12: fiery boot-skid anchor-brake & recovery
     f9 = shift_frame(skid_ref, -2, 2)
     d = ImageDraw.Draw(f9)
     for sx, sy, sr in ((96, 118, 5), (110, 114, 4), (72, 119, 4), (118, 106, 3)):
         draw_star_spark(d, sx, sy, sr, C_ORANGE if sr >= 4 else C_SOLAR_GOLD)
-    draw_speed_lines(d, [(64, 118, 44, C_CRIMSON_HI), (78, 115, 36, C_WARM_GOLD)])
+    for sx, sy, col in ((56, 118, C_CRIMSON_HI), (64, 115, C_WARM_GOLD)):
+        d.point((sx, sy), fill=col)
     frames.append(f9)
     f10 = shift_frame(skid_ref, 0, 1)
     d = ImageDraw.Draw(f10)
@@ -1247,7 +1319,8 @@ def upgrade_rain_12f(R: list[Image.Image]) -> list[Image.Image]:
     f2 = r2.copy()
     d = ImageDraw.Draw(f2)
     draw_star_spark(d, 104, 118, 5, C_SOLAR_GOLD)
-    draw_speed_lines(d, [(118, 119, 30, C_CRIMSON_HI), (80, 119, 28, C_CRIMSON_HI)])
+    draw_star_spark(d, 90, 116, 2, C_CRIMSON_HI)
+    draw_star_spark(d, 114, 114, 2, C_ORANGE)
     frames.append(f2)
     f3 = tint_rim(r2, (255, 223, 53), 0.20)
     d = ImageDraw.Draw(f3)
@@ -1259,25 +1332,21 @@ def upgrade_rain_12f(R: list[Image.Image]) -> list[Image.Image]:
     draw_star_spark(d, 64, 18, 5, C_WHITE_GOLD)
     frames.append(f4_split)
     frames.append(r3)
-    # F6..F9: 4-frame skyward halo-shatter channeling loop
+    # F6..F9: 4-frame skyward halo-shatter channeling loop (crisp rising sparks, no red sticks or flat arcs)
     f6 = r4.copy()
     d = ImageDraw.Draw(f6)
-    for x0, y0 in ((28, 34), (48, 18), (64, 12), (82, 20)):
-        d.line([(x0, y0 + 18), (x0, max(2, y0 - 6))], fill=C_CRIMSON_HI, width=1)
-        draw_star_spark(d, x0, max(3, y0 - 6), 3, C_SOLAR_GOLD)
+    for x0, y0, sr in ((32, 26, 2), (48, 14, 3), (64, 10, 3), (82, 16, 2)):
+        draw_star_spark(d, x0, y0, sr, C_SOLAR_GOLD)
     frames.append(f6)
     f7 = tint_rim(shift_frame(r4, 0, -1), (255, 201, 94), 0.26)
     d = ImageDraw.Draw(f7)
-    draw_pixel_arc(f7, 64, 24, 42, 16, 180, 360, 2, C_CRIMSON_HI, C_SOLAR_GOLD, C_WHITE_GOLD)
     for sx, sy, sr in ((26, 20, 4), (44, 10, 3), (66, 8, 5), (88, 14, 3)):
         draw_star_spark(d, sx, sy, sr, C_WHITE_GOLD if sr >= 5 else C_ORANGE)
     frames.append(f7)
     f8 = tint_rim(r4, (255, 243, 139), 0.34)
-    draw_pixel_arc(f8, 64, 22, 48, 18, 180, 360, 3, C_ORANGE, C_SOLAR_GOLD, C_WHITE_GOLD)
     d = ImageDraw.Draw(f8)
-    for x0 in (24, 46, 64, 82, 100):
-        d.line([(x0, 2), (x0, 22)], fill=C_WARM_GOLD if x0 == 64 else C_CRIMSON_HI, width=1)
-    draw_star_spark(d, 64, 10, 6, C_WHITE_GOLD)
+    for sx, sy, sr in ((30, 14, 3), (48, 8, 3), (64, 10, 6), (82, 12, 3), (96, 20, 2)):
+        draw_star_spark(d, sx, sy, sr, C_WHITE_GOLD if sr >= 5 else C_SOLAR_GOLD)
     frames.append(f8)
     f9 = tint_rim(shift_frame(r4, 0, 1), (255, 139, 38), 0.22)
     d = ImageDraw.Draw(f9)
@@ -1866,26 +1935,33 @@ def main() -> None:
         raw_m2 = chroma_key_cell(Image.open(NB_MASTER_P2).convert("RGB"))
         m1 = deai_cell(raw_m1, palette, auto_scale_for_height(raw_m1, 112.0))
         m2 = deai_cell(raw_m2, palette, auto_scale_for_height(raw_m2, 112.0))
-        # Build smooth 10-frame living idle breathing + cape/flame shimmer from Horned Master P1 & P2
+        # Build tear-proof 10-frame living idle breathing + continuous cape flutter (inverse pull-sampling)
         def make_master_idle(base_im: Image.Image, p2_mode: bool) -> list[Image.Image]:
             bob_seq = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0]
-            cape_seq = [0, -1, -2, -2, -1, 0, 1, 2, 1, 0]
+            cape_seq = [0, -1, -2, -2, -1, 0, 1, 1, 1, 0]
             arr_b = np.array(base_im.convert("RGBA"))
+            h_b, w_b = arr_b.shape[:2]
             out_i: list[Image.Image] = []
             for idx_i, dy in enumerate(bob_seq):
                 fr = np.zeros_like(arr_b)
                 cape_dx = cape_seq[idx_i]
-                for y in range(96):
-                    ny = max(0, min(BOSS_CELL - 1, y + dy))
-                    rxs = np.where(arr_b[y, :, 3] > 0)[0]
-                    if len(rxs):
-                        is_cape = (y >= 34) & (rxs < 44)
-                        shifts = np.where(is_cape, cape_dx, 0)
-                        nxs = np.clip(rxs + shifts, 1, BOSS_CELL - 2)
-                        fr[ny, nxs] = arr_b[y, rxs]
-                # Keep planted boots steady on floor
-                fr[96:, :, :] = arr_b[96:, :, :]
-                im_f = Image.fromarray(fr, mode="RGBA")
+                cape_dy = 0.6 if cape_dx < 0 else (-0.6 if cape_dx > 0 else 0.0)
+                for y in range(h_b):
+                    torso_w = max(0.0, min(1.0, (94.0 - y) / 14.0))
+                    sy_base = y - dy * torso_w
+                    for x in range(w_b):
+                        if y >= 38 and x < 44:
+                            cape_taper = max(0.0, min(1.0, (44.0 - x) / 22.0))
+                            sx = int(round(x - cape_dx * cape_taper))
+                            sy = int(round(sy_base - cape_dy * cape_taper))
+                        else:
+                            sx = x
+                            sy = int(round(sy_base))
+                        if 0 <= sx < w_b and 0 <= sy < h_b:
+                            px = arr_b[sy, sx]
+                            if px[3] > 0:
+                                fr[y, x] = px
+                im_f = add_crisp_outline(Image.fromarray(fr, mode="RGBA"))
                 im_f = animate_warden_fire_and_halo(im_f, idx_i, len(bob_seq), p2_mode)
                 d = ImageDraw.Draw(im_f)
                 # Subtle extra chest sun-sigil pulse in Phase 2
@@ -1924,13 +2000,17 @@ def main() -> None:
         cr_scale = 0.228
         flip_rain = True
 
-    S = [deai_cell(c, palette, slam_scale, flip_x=False) for c in raw_slam]
-    C = [deai_cell(c, palette, cr_scale, flip_x=False) for c in raw_charge]
+    S = [remove_small_detached_blobs(deai_cell(c, palette, slam_scale, flip_x=False)) for c in raw_slam]
+    C = [remove_small_detached_blobs(deai_cell(c, palette, cr_scale, flip_x=False)) for c in raw_charge]
     R = [
-        deai_cell(raw_rain[0], palette, cr_scale, flip_x=False, anchor_offset_x=-3),
-        deai_cell(raw_rain[1], palette, cr_scale, flip_x=False, anchor_offset_x=-3),
-        deai_cell(raw_rain[2], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2),
-        deai_cell(raw_rain[3], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2),
+        remove_small_detached_blobs(
+            deai_cell(raw_rain[0], palette, cr_scale, flip_x=False, anchor_offset_x=-3),
+            min_area=220,
+            keep_near_small=False,
+        ),
+        remove_small_detached_blobs(deai_cell(raw_rain[1], palette, cr_scale, flip_x=False, anchor_offset_x=-3)),
+        remove_small_detached_blobs(deai_cell(raw_rain[2], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2)),
+        remove_small_detached_blobs(deai_cell(raw_rain[3], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2)),
     ]
 
     # 4. Build intro, phase_shift, death, walk — ALL matched to 112px standing height!
@@ -1938,7 +2018,10 @@ def main() -> None:
         intro_rows = split_sheet_cells(NB_INTRO_PNG, mask_last_watermark=True)
         intro_raw = intro_rows[0] + intro_rows[1]
         intro_sc = auto_scale_for_height(intro_raw[7], 112.0)
-        intro_frames = [deai_cell(c, palette, intro_sc, flip_x=False) for c in intro_raw]
+        intro_frames = [
+            remove_small_detached_blobs(deai_cell(c, palette, intro_sc, flip_x=False))
+            for c in intro_raw
+        ]
     else:
         intro_frames = [
             make_pillar_frame(R[1], 0.10),
@@ -1964,7 +2047,10 @@ def main() -> None:
         walk_sc = auto_scale_for_height(walk_raw[0], 112.0)
         run_frames = [
             animate_warden_fire_and_halo(
-                deai_cell(c, palette, walk_sc, flip_x=False), idx_r, len(walk_raw), False
+                remove_small_detached_blobs(deai_cell(c, palette, walk_sc, flip_x=False)),
+                idx_r,
+                len(walk_raw),
+                False,
             )
             for idx_r, c in enumerate(walk_raw)
         ]
