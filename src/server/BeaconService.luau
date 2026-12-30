@@ -47,7 +47,8 @@ local function makeCylinder(
 	thickness: number,
 	color: Color3,
 	transparency: number,
-	parent: Instance
+	parent: Instance,
+	material: Enum.Material?
 ): Part
 	local part = Instance.new("Part")
 	part.Name = name
@@ -56,7 +57,7 @@ local function makeCylinder(
 	part.Size = Vector3.new(thickness, radius * 2, radius * 2)
 	part.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
 	part.Color = color
-	part.Material = Enum.Material.Neon
+	part.Material = material or Enum.Material.SmoothPlastic
 	part.Transparency = transparency
 	part.Anchored = true
 	part.CanCollide = false
@@ -79,9 +80,10 @@ local function updateBeaconVisuals(entry: BeaconEntry)
 		entry.Lamp.Color = Color3.fromRGB(255, 206, 86)
 		entry.Lamp.Material = Enum.Material.Neon
 		entry.Light.Enabled = true
-		entry.ZoneDisc.Transparency = 0.80
-		entry.InteractRing.Color = Color3.fromRGB(255, 214, 102)
-		entry.InteractRing.Transparency = 0.35
+		entry.ZoneDisc.Color = Color3.fromRGB(224, 172, 66)
+		entry.ZoneDisc.Transparency = 0.85
+		entry.InteractRing.Color = Color3.fromRGB(235, 186, 72)
+		entry.InteractRing.Transparency = 0.58
 		entry.BillboardText.Text = if entry.FinaleBeam then "☀ DAWN" else "☀ DAWN ACTIVE"
 		entry.BillboardText.TextColor3 = Color3.fromRGB(255, 232, 130)
 		entry.Prompt.Enabled = false
@@ -90,8 +92,8 @@ local function updateBeaconVisuals(entry: BeaconEntry)
 		entry.Lamp.Material = Enum.Material.SmoothPlastic
 		entry.Light.Enabled = false
 		entry.ZoneDisc.Transparency = 1
-		entry.InteractRing.Color = Color3.fromRGB(238, 244, 255)
-		entry.InteractRing.Transparency = 0.55
+		entry.InteractRing.Color = Color3.fromRGB(76, 94, 134)
+		entry.InteractRing.Transparency = 0.72
 		entry.BillboardText.Text = string.format("[E] DAWN BEACON\n◆ %d", BEACON_COST)
 		entry.BillboardText.TextColor3 = Color3.fromRGB(240, 246, 255)
 		entry.Prompt.Enabled = spendDiamondsFn ~= nil or allowFreeTest()
@@ -187,21 +189,23 @@ local function buildBeacon(id: number, groundPos: Vector3, parent: Folder): Beac
 
 	local zoneDisc = makeCylinder(
 		"LightZone",
-		Vector3.new(groundPos.X, groundPos.Y + 0.03, groundPos.Z),
+		Vector3.new(groundPos.X, groundPos.Y + 0.025, groundPos.Z),
 		BEACON_RADIUS,
-		0.05,
-		Color3.fromRGB(255, 192, 76),
+		0.03,
+		Color3.fromRGB(224, 172, 66),
 		1,
-		model
+		model,
+		Enum.Material.SmoothPlastic
 	)
 	local interactRing = makeCylinder(
 		"InteractRing",
-		Vector3.new(groundPos.X, groundPos.Y + 0.05, groundPos.Z),
+		Vector3.new(groundPos.X, groundPos.Y + 0.035, groundPos.Z),
 		5.5,
-		0.06,
-		Color3.fromRGB(238, 244, 255),
-		0.55,
-		model
+		0.03,
+		Color3.fromRGB(76, 94, 134),
+		0.72,
+		model,
+		Enum.Material.SmoothPlastic
 	)
 
 	local bb = Instance.new("BillboardGui")
@@ -215,23 +219,25 @@ local function buildBeacon(id: number, groundPos: Vector3, parent: Folder): Beac
 
 	local bg = Instance.new("Frame")
 	bg.Size = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	bg.BackgroundTransparency = 0.2
+	bg.BackgroundColor3 = Color3.fromRGB(18, 22, 34)
+	bg.BackgroundTransparency = 0.14
 	bg.BorderSizePixel = 0
 	bg.Parent = bb
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = bg
+	local border = Instance.new("UIStroke")
+	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	border.Color = Color3.fromRGB(108, 128, 172)
+	border.Thickness = 2
+	border.Parent = bg
 
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.Text = string.format("[E] DAWN BEACON\n◆ %d", BEACON_COST)
 	label.TextColor3 = Color3.fromRGB(240, 246, 255)
-	label.TextStrokeTransparency = 0.3
-	label.Font = Enum.Font.GothamBlack
-	label.TextSize = 12
+	label.TextStrokeTransparency = 0.25
+	label.Font = Enum.Font.RobotoMono
+	label.TextSize = 11
 	label.Parent = bg
 
 	local prompt = Instance.new("ProximityPrompt")

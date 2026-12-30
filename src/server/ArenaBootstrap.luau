@@ -175,32 +175,32 @@ local function applyLightingPhase(phase: LightingPhase, instant: boolean?)
 	local lightBrightness: number
 
 	if phase == "BloodMoon" then
-		-- Deep crimson eclipse: sharp red contrast against #1C2130 slate arena
+		-- Deep crimson eclipse: clear 4x4 floor readability without Bloom whiteout
 		targetLighting = {
 			ClockTime = 0.0,
-			Brightness = 1.65,
-			Ambient = Color3.fromRGB(96, 26, 40),
-			OutdoorAmbient = Color3.fromRGB(128, 34, 52),
-			ColorShift_Top = Color3.fromRGB(220, 48, 66),
+			Brightness = 1.95,
+			Ambient = Color3.fromRGB(118, 48, 66),
+			OutdoorAmbient = Color3.fromRGB(146, 58, 78),
+			ColorShift_Top = Color3.fromRGB(214, 62, 78),
 		}
 		targetAtmo = {
-			Density = 0.38,
-			Color = Color3.fromRGB(114, 22, 38),
-			Decay = Color3.fromRGB(58, 12, 24),
-			Haze = 0.85,
+			Density = 0.30,
+			Color = Color3.fromRGB(122, 30, 48),
+			Decay = Color3.fromRGB(62, 16, 28),
+			Haze = 0.60,
 		}
 		targetCC = {
-			Brightness = -0.02,
-			Contrast = 0.16,
-			Saturation = 0.14,
-			TintColor = Color3.fromRGB(255, 198, 208),
+			Brightness = 0.02,
+			Contrast = 0.12,
+			Saturation = 0.10,
+			TintColor = Color3.fromRGB(255, 214, 222),
 		}
-		targetBloom = { Intensity = 0.62, Threshold = 0.88 }
+		targetBloom = { Intensity = 0.44, Threshold = 1.08 }
 		targetRays = { Intensity = 0 }
-		runeColor = Color3.fromRGB(242, 54, 72)
+		runeColor = Color3.fromRGB(216, 48, 68)
 		runeMat = Enum.Material.Neon
-		flameColor = Color3.fromRGB(255, 62, 74)
-		lightBrightness = 2.6
+		flameColor = Color3.fromRGB(246, 68, 76)
+		lightBrightness = 2.4
 	elseif phase == "Dawn" then
 		-- Radiant golden sunrise breaking through the False Sky
 		targetLighting = {
