@@ -1269,9 +1269,9 @@ function PixelSpriteRenderer.Init()
 						spawnGhostClip(
 							origin + flatDir * (len * frac),
 							"vfx_boss_skills",
-							"vfx_crimson_cleave",
+							"vfx_charge_spearwave",
 							flipDir,
-							1.40,
+							1.55,
 							nil
 						)
 					end
