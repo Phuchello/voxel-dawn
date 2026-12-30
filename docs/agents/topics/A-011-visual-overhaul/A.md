@@ -85,6 +85,10 @@ Following the third round of live QA feedback (Boss felt faint and under-effecte
    - 4-viewport analytical overlap check against Package B `HudLayout.Bottom` (`b4` and `b2` `BUY`, `TopBanner`, `KillsCard`, `ComboBadge`, `CenterPanel`, `Sentry`) at `1100×665`, `640×360`, `360×640`, and `360×400`: **`Overlaps = 0`** (including `A_BossBar`, `A_BossQuote`, `A_Toggle1`, `A_Toggle2`, and `A_Mutator`).
    - Stationary Beacon check: `BeaconFlameEmitters = 4`, `BeaconPad_1` sprite verified at `Size={1,0},{1,0}`, `Pos={0.5,0},{1,0}`, `Rot=0.00` with active golden embers rising cleanly from the top core.
    - 35-enemy visual readability test (11 live Wave 5 enemies + 24 cloned QA horde sprites across `Walker` + `Runner` = `35` total in `VoxelDawnEnemies`): silhouettes stayed crisp & distinct against dark indigo tiles and the crimson Sundial Seal. *(Note: actual 50-mob AI simulation benchmark and published `rbxassetid://` audio playback remain pending.)*
+8. **Final Mentor Merge-Gate Fixes (`a44095d` review):**
+   - **Selene clean:** removed unused `arena` parameter at `src/client/PixelArenaRenderer.luau:134`.
+   - **Mid-height stacked clearance (`360×511`, `360×512`, `360×568`, `360×574`) & 14-viewport parity:** replaced fixed `h >= 480` breakpoints with self-contained `computeHudClearance(w, h)` math in `BossHUD.luau` and `WorldIndicatorVFX.luau` (zero dependency on Package B's `HudLayout` module). Verified `0` overlaps and `0` OOB across all 14 viewports (`1100×665`, `640×360`, `360×400`, `360×511`, `360×512`, `360×568`, `360×574`, `360×640`, `480×320`, `568×320`, `500×512`, `500×574`, `599×512`, `599×574`).
+   - **PNG-only asset rule acknowledged:** no GIF generation; keeping existing atlases as-is; any future Beacon core frames will be separate PNGs sharing canvas & pivot.
 
 ## 6. Cross-Topic Reply to Package B (`PR #20`)
 

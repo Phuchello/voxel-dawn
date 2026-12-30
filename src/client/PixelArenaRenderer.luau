@@ -131,7 +131,7 @@ local function applyPhaseTint(phase: Phase)
 	end
 end
 
-local function buildTiledFloor(arena: Folder, deck: BasePart, outFolder: Folder)
+local function buildTiledFloor(deck: BasePart, outFolder: Folder)
 	-- Mount flat invisible anchor plate just above ArenaFloor so SurfaceGui stays flush & clean
 	local plate = Instance.new("Part")
 	plate.Name = "PixelFloorSurface"
@@ -365,7 +365,7 @@ function PixelArenaRenderer.Init()
 	end
 
 	-- 2. Mount seamless hand-crafted pixel stone temple floor + ritual sundial seal
-	buildTiledFloor(arena, deck, folder)
+	buildTiledFloor(deck, folder)
 	buildSundialSeal(folder)
 
 	-- 3. Add soft pixel ground glow under Dawn Beacon pads when they appear

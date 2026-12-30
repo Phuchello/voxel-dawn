@@ -164,35 +164,58 @@ function WorldIndicatorVFX.Init()
 	mutatorLabel.TextWrapped = true
 	mutatorLabel.Parent = mutatorPill
 
+	local function computeHudClearance(w: number, h: number): (boolean, number)
+		local stacked = (w < 480 and h >= 340) or (w < 600 and h >= 512)
+		local lift = if stacked then (if h >= 512 then 184 else 120) else 0
+		local short = not stacked and w < 780
+		local compact = (h - lift) < 390
+		local buyH = if short then 88 elseif compact then 122 else 158
+		local buyBot = (if short then 40 elseif compact then 42 else 72) + lift
+		return stacked, h - buyBot - buyH
+	end
+
 	local function updateHudLayout()
 		local abs = screenGui.AbsoluteSize
 		local w, h = abs.X, abs.Y
 		if w <= 0 or h <= 0 then
 			return
 		end
-		if w >= 780 then
+		local stacked, buyTop = computeHudClearance(w, h)
+		if not stacked and w >= 780 then
 			mutatorPill.Size = UDim2.fromOffset(300, 26)
 			mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
 			mutatorPill.Position = UDim2.new(0.5, 0, 0, 76)
 			mutatorLabel.Text = "BLOOD MOON | +15% Speed | +30% Diamonds"
 			mutatorLabel.TextSize = 11
-		elseif w >= 480 then
-			local pillW = math.clamp(w - 368, 200, 280)
+		elseif not stacked then
+			local pillW = math.clamp(w - 328, 140, 280)
 			mutatorPill.Size = UDim2.fromOffset(pillW, 24)
 			mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
 			mutatorPill.Position = UDim2.new(0.5, 0, 0, 76)
-			mutatorLabel.Text = "BLOOD MOON | +15% Speed | +30% Diamonds"
-			mutatorLabel.TextSize = 10
-		elseif h >= 480 then
-			-- Portrait 360x640: left column beside right toggles (y=104..150), above BossBar (156) & BUY (226)
-			mutatorPill.Size = UDim2.fromOffset(188, 38)
+			mutatorLabel.Text = if pillW < 230
+				then "BLOOD MOON +15% SPD +30% DIA"
+				else "BLOOD MOON | +15% Speed | +30% Diamonds"
+			mutatorLabel.TextSize = if pillW < 230 then 9 else 10
+		elseif buyTop >= 224 then
+			-- Tall stacked portrait (e.g. 360x640): left column beside right toggles, above BossBar (154)
+			local mW = math.min(w - 172, 188)
+			mutatorPill.Size = UDim2.fromOffset(mW, 38)
 			mutatorPill.AnchorPoint = Vector2.new(0, 0)
 			mutatorPill.Position = UDim2.fromOffset(8, 104)
 			mutatorLabel.Text = "BLOOD MOON\n+15% SPD | +30% DIA"
 			mutatorLabel.TextSize = 10
+		elseif buyTop >= 156 then
+			-- Mid stacked portrait (360x511, 360x512, 360x568, 360x574, 500x512, 500x574)
+			local leftW = math.min(w - 170, 190)
+			mutatorPill.Size = UDim2.fromOffset(leftW, 22)
+			mutatorPill.AnchorPoint = Vector2.new(0, 0)
+			mutatorPill.Position = UDim2.fromOffset(8, 76)
+			mutatorLabel.Text = "BLOOD MOON +15% SPD +30% DIA"
+			mutatorLabel.TextSize = 9
 		else
 			-- Compact 360x400: below TopBanner (72), above BossBar (94), left of ComboBadge (204)
-			mutatorPill.Size = UDim2.fromOffset(190, 18)
+			local leftW = math.min(w - 170, 190)
+			mutatorPill.Size = UDim2.fromOffset(leftW, 18)
 			mutatorPill.AnchorPoint = Vector2.new(0, 0)
 			mutatorPill.Position = UDim2.fromOffset(8, 75)
 			mutatorLabel.Text = "BLOOD MOON +15% SPD +30% DIA"

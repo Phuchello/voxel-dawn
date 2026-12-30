@@ -17,6 +17,25 @@ local QUOTE_PHASE2 = "See? The light is bleeding."
 local QUOTE_DEFEAT = "I tried to stop you..."
 local BOSS_DEATH_DURATION = 1.30
 
+-- Self-contained clearance helper mirroring Package B's HudLayout.Bottom geometry
+-- so PR #19 runs cleanly standalone without hard-depending on Package B modules.
+local function computeHudClearance(w: number, h: number): (boolean, number, number, number)
+	local bMargin = if w >= 712 then 18 else 8
+	local stacked = (w < 480 and h >= 340) or (w < 600 and h >= 512)
+	local avail = if stacked then w - 2 * bMargin else w - 2 * (bMargin + 124 + 8)
+	local centerW = math.clamp(avail, 1, 320)
+	local gap = if stacked then 4 else 8
+	local side =
+		math.min(170, math.floor((w - (if stacked then 0 else centerW)) / 2) - bMargin - gap)
+	local lift = if stacked then (if h >= 512 then 184 else 120) else 0
+	local short = not stacked and w < 780
+	local compact = (h - lift) < 390
+	local buyH = if short then 88 elseif compact then 122 else 158
+	local buyBot = (if short then 40 elseif compact then 42 else 72) + lift
+	local buyTop = h - buyBot - buyH
+	return stacked, bMargin, side, buyTop
+end
+
 export type BossHudHandle = {
 	Root: Frame,
 	SetBossState: (state: any) -> (),
@@ -378,6 +397,7 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	hpBg.Parent = container
 
 	local isCompactBar = false
+	local barHeightPx = 46
 	local lastBossName = "CRIMSON WARDEN"
 	local lastHp = 2400
 	local lastMaxHp = 2400
@@ -392,10 +412,25 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		titleLabel.Visible = true
 		local showCrest = crest ~= nil and crest.Visible and crest:GetAttribute("Allowed") ~= false
 		local pad = if showCrest then 48 else 12
-		titleLabel.Position = UDim2.fromOffset(pad, 4)
-		titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 18)
-		hpBg.Position = UDim2.fromOffset(pad, 24)
-		hpBg.Size = UDim2.new(1, -(pad + 12), 0, 16)
+		if barHeightPx <= 34 then
+			titleLabel.TextSize = 10
+			titleLabel.Position = UDim2.fromOffset(pad, 2)
+			titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 12)
+			hpBg.Position = UDim2.fromOffset(pad, 15)
+			hpBg.Size = UDim2.new(1, -(pad + 12), 0, 14)
+		elseif barHeightPx <= 40 then
+			titleLabel.TextSize = 10
+			titleLabel.Position = UDim2.fromOffset(pad, 2)
+			titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 14)
+			hpBg.Position = UDim2.fromOffset(pad, 18)
+			hpBg.Size = UDim2.new(1, -(pad + 12), 0, 16)
+		else
+			titleLabel.TextSize = 12
+			titleLabel.Position = UDim2.fromOffset(pad, 4)
+			titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 18)
+			hpBg.Position = UDim2.fromOffset(pad, 24)
+			hpBg.Size = UDim2.new(1, -(pad + 12), 0, 16)
+		end
 	end
 
 	-- Shift content right cleanly once CC0 Duelyst crest loads
@@ -558,9 +593,12 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		crackHint.TextSize = if narrow then 10 else 11
 		crackHint.Position = UDim2.fromOffset(10, if narrow then 40 else 44)
 
-		-- Responsive Boss HP Bar (aligned against Package B HudLayout.Bottom)
-		if w >= 780 then
+		-- Responsive Boss HP Bar (aligned against actual BUY/Sentry clearance)
+		local stacked, bMargin, side, buyTop = computeHudClearance(w, h)
+		quoteLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		if not stacked and w >= 780 then
 			isCompactBar = false
+			barHeightPx = 46
 			container.Size = UDim2.fromOffset(404, 46)
 			container.AnchorPoint = Vector2.new(0.5, 1)
 			container.Position = UDim2.new(0.5, 0, 1, -134)
@@ -572,40 +610,64 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 			setSpriteAllowed(bossBracketLeft, true)
 			setSpriteAllowed(bossBracketRight, true)
 			setSpriteAllowed(crest, true)
-		elseif w >= 480 then
+		elseif not stacked then
 			isCompactBar = false
-			local side = math.min(170, math.floor((w - 320) / 2) - 16)
-			local barW = math.clamp(w - 2 * (8 + side + 8), 260, 404)
-			container.Size = UDim2.fromOffset(barW, 44)
+			local barW = math.clamp(w - 2 * (bMargin + side + 8), 188, 404)
+			local barH = if h < 350 then 38 else 44
+			local qH = if h < 350 then 16 else 20
+			barHeightPx = barH
+			container.Size = UDim2.fromOffset(barW, barH)
 			container.AnchorPoint = Vector2.new(0.5, 1)
 			container.Position = UDim2.new(0.5, 0, 1, -134)
-			quoteLabel.Size = UDim2.fromOffset(math.min(340, w - 24), 20)
+			quoteLabel.Size = UDim2.fromOffset(barW, qH)
 			quoteLabel.AnchorPoint = Vector2.new(0.5, 1)
-			quoteLabel.Position = UDim2.new(0.5, 0, 1, -182)
-			quoteLabel.TextSize = 12
+			quoteLabel.Position = UDim2.new(0.5, 0, 1, -(138 + barH))
+			quoteLabel.TextSize = if h < 350 then 10 else 12
 			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
 			setSpriteAllowed(bossBracketLeft, false)
 			setSpriteAllowed(bossBracketRight, false)
-			setSpriteAllowed(crest, barW >= 290)
-		elseif h >= 480 then
+			setSpriteAllowed(crest, barW >= 290 and barH >= 42)
+		elseif buyTop >= 224 then
+			-- Tall stacked portrait (e.g. 360x640): BossBar + Quote sit cleanly above BUY
 			isCompactBar = false
+			barHeightPx = 42
 			local barW = math.min(w - 20, 340)
 			container.Size = UDim2.fromOffset(barW, 42)
 			container.AnchorPoint = Vector2.new(0.5, 0)
-			container.Position = UDim2.new(0.5, 0, 0, 156)
+			container.Position = UDim2.new(0.5, 0, 0, 154)
 			quoteLabel.Size = UDim2.fromOffset(barW, 20)
 			quoteLabel.AnchorPoint = Vector2.new(0.5, 0)
-			quoteLabel.Position = UDim2.new(0.5, 0, 0, 202)
+			quoteLabel.Position = UDim2.new(0.5, 0, 0, 200)
 			quoteLabel.TextSize = 11
 			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
 			setSpriteAllowed(bossBracketLeft, false)
 			setSpriteAllowed(bossBracketRight, false)
 			setSpriteAllowed(crest, barW >= 280)
+		elseif buyTop >= 156 then
+			-- Mid stacked portrait (360x511, 360x512, 360x568, 360x574, 500x512, 500x574):
+			-- full-width 32px BossBar above BUY (>= 160), Quote in left slot beside side-by-side toggles
+			isCompactBar = false
+			barHeightPx = 32
+			local barW = math.min(w - 20, 340)
+			local leftW = math.min(w - 170, 190)
+			container.Size = UDim2.fromOffset(barW, 32)
+			container.AnchorPoint = Vector2.new(0.5, 0)
+			container.Position = UDim2.new(0.5, 0, 0, 124)
+			quoteLabel.Size = UDim2.fromOffset(leftW, 18)
+			quoteLabel.AnchorPoint = Vector2.new(0, 0)
+			quoteLabel.Position = UDim2.fromOffset(8, 102)
+			quoteLabel.TextSize = 10
+			quoteLabel.TextXAlignment = Enum.TextXAlignment.Left
+			setSpriteAllowed(bossBracketLeft, false)
+			setSpriteAllowed(bossBracketRight, false)
+			setSpriteAllowed(crest, false)
 		else
 			-- Compact 360x400 tier: BossBar strictly between MutatorPill (75..93) and BUY (116);
-			-- brief 2s BossQuote sits in the clear 16px bottom strip below CenterPanel (384..400).
+			-- brief 2s BossQuote sits in the clear 15px bottom strip below CenterPanel (384..400).
 			isCompactBar = true
-			container.Size = UDim2.fromOffset(190, 21)
+			barHeightPx = 21
+			local leftW = math.min(w - 170, 190)
+			container.Size = UDim2.fromOffset(leftW, 21)
 			container.AnchorPoint = Vector2.new(0, 0)
 			container.Position = UDim2.fromOffset(8, 94)
 			quoteLabel.Size = UDim2.fromOffset(math.min(w - 16, 340), 15)
@@ -851,36 +913,47 @@ function BossHUD.Init()
 		if w <= 0 or h <= 0 then
 			return
 		end
-		if w >= 780 then
+		local stacked, _, side, buyTop = computeHudClearance(w, h)
+		local compactText = false
+		if not stacked and w >= 780 then
 			toggleFlashesBtn.Size = UDim2.fromOffset(148, 22)
 			toggleShakeBtn.Size = UDim2.fromOffset(148, 22)
 			toggleFlashesBtn.Position = UDim2.new(1, -16, 0, 104)
 			toggleShakeBtn.Position = UDim2.new(1, -16, 0, 130)
-		elseif w >= 480 then
-			toggleFlashesBtn.Size = UDim2.fromOffset(138, 22)
-			toggleShakeBtn.Size = UDim2.fromOffset(138, 22)
-			toggleFlashesBtn.Position = UDim2.new(1, -12, 0, 104)
-			toggleShakeBtn.Position = UDim2.new(1, -12, 0, 128)
-		elseif h >= 480 then
+		elseif not stacked then
+			local togW = math.min(138, side)
+			toggleFlashesBtn.Size = UDim2.fromOffset(togW, 22)
+			toggleShakeBtn.Size = UDim2.fromOffset(togW, 22)
+			toggleFlashesBtn.Position = UDim2.new(1, -8, 0, 104)
+			toggleShakeBtn.Position = UDim2.new(1, -8, 0, 128)
+			compactText = togW < 130
+		elseif buyTop >= 224 then
 			toggleFlashesBtn.Size = UDim2.fromOffset(148, 22)
 			toggleShakeBtn.Size = UDim2.fromOffset(148, 22)
 			toggleFlashesBtn.Position = UDim2.new(1, -10, 0, 104)
 			toggleShakeBtn.Position = UDim2.new(1, -10, 0, 128)
+		elseif buyTop >= 156 then
+			-- Mid stacked (360x511/512/568/574): side-by-side above full-width BossBar (124)
+			toggleFlashesBtn.Size = UDim2.fromOffset(72, 20)
+			toggleShakeBtn.Size = UDim2.fromOffset(72, 20)
+			toggleFlashesBtn.Position = UDim2.new(1, -84, 0, 101)
+			toggleShakeBtn.Position = UDim2.new(1, -8, 0, 101)
+			compactText = true
 		else
 			-- Compact 360x400 tier: side-by-side right column, below ComboBadge (98), above Sentry (126)
 			toggleFlashesBtn.Size = UDim2.fromOffset(72, 22)
 			toggleShakeBtn.Size = UDim2.fromOffset(72, 22)
 			toggleFlashesBtn.Position = UDim2.new(1, -84, 0, 101)
 			toggleShakeBtn.Position = UDim2.new(1, -8, 0, 101)
+			compactText = true
 		end
 		local flashesConstraint = toggleFlashesBtn:FindFirstChildOfClass("UITextSizeConstraint")
 		local shakeConstraint = toggleShakeBtn:FindFirstChildOfClass("UITextSizeConstraint")
-		local compact = w < 480 and h < 480
 		if flashesConstraint then
-			flashesConstraint.MaxTextSize = if compact then 9 else 11
+			flashesConstraint.MaxTextSize = if compactText then 9 else 11
 		end
 		if shakeConstraint then
-			shakeConstraint.MaxTextSize = if compact then 9 else 11
+			shakeConstraint.MaxTextSize = if compactText then 9 else 11
 		end
 	end
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateToggleLayout)
