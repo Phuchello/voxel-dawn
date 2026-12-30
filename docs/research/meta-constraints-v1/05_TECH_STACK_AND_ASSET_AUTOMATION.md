@@ -81,6 +81,7 @@ Hiện tại do agent chưa gọi trực tiếp được giao diện web của N
 | **5. AI Video → `ai-sprite-animator` + `pixel-art-fixer` (MIT)** | Rất nhanh cho 1 clip animation mượt | **Cao (giữ 1 nhân vật suốt clip)** | Thấp *(sau khóa palette)* | **Miễn phí (tool MIT)** + phí gen video | Boss Hồi II/III, mob 4 chân, áo choàng bay, VFX |
 
 ### Lộ trình khuyên dùng cho team 2 người
-1. **Ngay tuần này (0đ phát sinh):** Dựng **GitHub Actions CI (Gates A–E)** + nối thẳng **Gemini Image API (`google-genai`)** (hoặc `image-generator` subagent) vào `tools/build_pr30_sprites.py` để chấm dứt cảnh copy-paste prompt tay.
+> **Nguyên tắc thử nghiệm công cụ tự động:** chỉ **thử trước trên 1 asset**, lưu đầy đủ **nguồn, giấy phép và ảnh so sánh trước/sau** rồi mới nhân rộng sang hàng loạt.
+1. **Ngay tuần này (0đ phát sinh):** Dựng **GitHub Actions CI (checklist A–E theo phạm vi)** + thử nghiệm **1 asset** qua `pixel-art-fixer` / **Gemini Image API (`google-genai`)** nối vào `tools/build_pr30_sprites.py` để giảm dần copy-paste prompt tay.
 2. **Song song cho Hero (`PR #32` / V6.1):** Chấm thử **1 mẫu Blender Orthographic → Python 16-color Quantizer** cho thân Hero + súng để chốt hẳn 288 tổ hợp không bao giờ lệch pixel hay sai tọa độ nòng súng (`Shotgun x=39 vs x=44`).
 3. **Nếu team muốn tăng tốc tối đa phần môi trường/tileset:** Cân nhắc cắm thêm **PixelLab MCP** hoặc **Retro Diffusion MCP** trực tiếp vào agent.

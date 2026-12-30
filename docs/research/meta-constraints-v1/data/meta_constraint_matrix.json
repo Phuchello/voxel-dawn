@@ -19,16 +19,61 @@
       [18, 18]
     ],
     "beaconSeparationStuds": 36,
+    "beaconRadiusStuds": 14,
+    "beaconAdjacentGapStuds": 8,
+    "beaconCenterDistanceStuds": 25.46,
+    "beaconZoneModel": "4 distinct pockets with 8-stud gap (alternative center overlap requires radius > 25.46 or inward beacons)",
+    "playtestOrder": [
+      "arena_96_to_64",
+      "blood_moon_shrink_52",
+      "weapon_range_44_22"
+    ],
     "weaponRangesStuds": {
       "VoxelRifle": { "current": 120, "proposed": 44 },
       "PixelShotgun": { "current": 55, "proposed": 22 }
     },
     "coverPieces": [
-      { "type": "TallSunPillar", "count": 2, "blocksPilgrimOrbs": true, "breaksBossCharge": true, "shootThroughByPlayer": false },
-      { "type": "LowReliquaryBarricade", "count": 2, "blocksPilgrimOrbs": false, "slowsWolves": true, "shootThroughByPlayer": true }
+      {
+        "type": "TallSunPillar",
+        "count": 2,
+        "blocksPilgrimOrbs": true,
+        "breaksBossCharge": true,
+        "shootThroughByPlayer": false,
+        "interactionMatrix": {
+          "playerMove": "blocked",
+          "wolfMove": "blocked",
+          "playerBullets": "blocked",
+          "pilgrimOrbs": "blocked",
+          "sentryRay": "blocked",
+          "bossCharge": "stops_and_staggers",
+          "chargeTelegraphMustMatchServerStop": true
+        }
+      },
+      {
+        "type": "LowReliquaryBarricade",
+        "count": 2,
+        "blocksPilgrimOrbs": false,
+        "slowsWolves": true,
+        "shootThroughByPlayer": true,
+        "interactionMatrix": {
+          "playerMove": "blocked",
+          "wolfMove": "slowed_or_detour",
+          "playerBullets": "pass_through",
+          "pilgrimOrbs": "pass_through",
+          "sentryRay": "pass_through_verify",
+          "bossCharge": "pass_or_push_tbd",
+          "verifyWolfNoStuckAndSentryRayClear": true
+        }
+      }
     ]
   },
   "classTradeOffs": {
+    "status": "PROPOSED_AB_TEST_NOT_DEFAULT",
+    "abTestProtocol": {
+      "separateChanges": ["Marksman MaxTurrets: 1 -> 0", "Engineer weaponDamageMultiplier: 1.0 -> 0.82"],
+      "modes": ["solo", "coop"],
+      "metrics": ["waveClearTimeSec", "gunVsTurretDamageShare", "downCount"]
+    },
     "Marksman": {
       "coreIdentity": "High-precision single-target executioner",
       "strength": "Highest crit multiplier, pierces 1 enemy on Active Reload perfect timing",
@@ -46,6 +91,7 @@
     }
   },
   "eclipseSeal3SlotBinding": {
+    "targetMilestone": "v0.2 (after class select & replay persistence)",
     "concept": "Every existing Fatebound behaves differently depending on which of the 3 Seal Slots it is socketed into (4 Fatebounds x 3 Slots = 12 distinct playstyle mutations).",
     "slots": ["WeaponSlot", "DashSlot", "BeaconTurretSlot"],
     "bindings": {

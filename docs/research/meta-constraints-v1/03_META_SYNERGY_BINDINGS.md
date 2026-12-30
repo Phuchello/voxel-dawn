@@ -3,7 +3,7 @@
 ![Ma trận ràng buộc meta: 3-Slot Eclipse Seal Binding, Class Trade-offs và Tam giác khắc chế](images/fig02_meta_synergy_matrix.png)
 
 > **Dữ liệu máy đọc:** [data/meta_constraint_matrix.json](data/meta_constraint_matrix.json).
-> *(Tất cả cơ chế dưới đây là **đề xuất thiết kế** cho vòng tích hợp sau khi chốt `PR #30` + `#32`/V6.1 — chưa sửa file code Gói B.)*
+> *(Tất cả cơ chế dưới đây là **giả thuyết thử nghiệm chưa chốt mặc định** cho vòng tích hợp sau khi chốt `PR #30` + `#32`/V6.1 — chưa sửa file code Gói B.)*
 
 ## 1. Nguyên tắc vàng: "Không có sức mạnh miễn phí"
 
@@ -22,7 +22,13 @@ Game roguelite có chiều sâu không phải vì có nhiều nút bấm hay nhi
 | **Engineer** | Kiến trúc sư vùng sáng | `MaxTurrets = 3`; Turret nằm trong vùng sáng Dawn Beacon tăng **`+40%` FireRate + khiên** | **Sát thương súng cá nhân `×0.82`**; Turret đặt ngoài vùng sáng tụt còn `60%` tốc bắn |
 | **Mech Gunner** | Lai cơ động kích hoạt combo | Dash/di chuyển làm mới dấu ấn **`Solar Brand`** (`+35%` sát thương đội & Turret) | Burst đơn phát thấp hơn Marksman; ít Turret hơn Engineer (`MaxTurrets = 2`) |
 
-## 3. *3-Slot Eclipse Seal Binding* (học từ *Warm Snow* `4-Slot Relic`)
+> **Quy trình A/B test bắt buộc trước khi chốt:**
+> - **Thử riêng** phương án **Marksman `MaxTurrets = 0`** (hiện tại là `1`) và **thử riêng** phương án **Engineer sát thương súng `×0.82`** trước khi áp cả hai cùng lúc.
+> - **Chỉ số đo ở cả solo lẫn co-op:** thời gian dọn wave, tỷ lệ sát thương từ súng vs. trụ, và số lần gục.
+
+## 3. *3-Slot Eclipse Seal Binding* (học từ *Warm Snow* `4-Slot Relic` — **lộ trình `v0.2`**)
+
+> **Thời điểm triển khai:** **dời sang `v0.2`** sau khi đã ổn định luồng chọn Class và lưu trạng thái qua replay.
 
 Giữ nguyên đúng **4 `Fatebounds` đã có** (`Split`, `Blast`, `Twinfire`, `Vampiric`), nhưng thay vì cộng thẳng một kiểu, người chơi chọn **1 trong 3 ổ gắn (`Seal Slot`)** để biến đổi hoàn toàn hành vi → **`4 × 3 = 12` biến thể lối chơi**:
 
@@ -37,7 +43,7 @@ Giữ nguyên đúng **4 `Fatebounds` đã có** (`Split`, `Blast`, `Twinfire`, 
 
 1. **`Eclipse Pilgrim` (Pháp sư tầm xa):** bắn cầu đỏ chậm rõ nét từ sau lưng Sói → **Khắc chế:** nấp sau `TallSunPillar` để cắt tầm nhìn, hoặc dùng Dash + Shotgun áp sát.
 2. **`Eclipse Wolf` (Sói vồ móc sườn):** telegraph rộng `3.8 studs` trừng phạt người chơi đứng im giữ Beacon → **Khắc chế:** đặt `LowReliquaryBarricade` làm chậm đường vồ, hoặc `Dash + Blast`.
-3. **`Crimson Warden` (Boss ép không gian):** thu hẹp biên Blood Moon `64×64 → 52×52` → **Khắc chế:** nhử Boss `Charge` đâm vào `TallSunPillar` để mở cửa sổ choáng ngắn, dồn `Solar Brand + Detonate`.
+3. **`Crimson Warden` (Boss ép không gian):** thu hẹp biên Blood Moon `64×64 → 52×52` → **Khắc chế:** nhử Boss `Charge` đâm vào `TallSunPillar` để mở cửa sổ choáng ngắn, dồn `Solar Brand + Detonate`. *(Chi tiết tương tác 6 đối tượng × 2 vật cản — gồm đồng bộ điểm dừng vạch đỏ `Charge` và kiểm tra ray `Sentry` / không kẹt đường `Sói` — xem bảng ở [02_SPATIAL_ISOLATION_SPEC.md](02_SPATIAL_ISOLATION_SPEC.md).)*
 
 ## 5. Cộng hưởng Co-op & Lưỡng nan `Ánh Sáng vs Tham Lam`
 

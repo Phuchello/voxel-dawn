@@ -9,13 +9,12 @@
 
 ## Người chơi sẽ thấy gì?
 
-1. **Vào trận (sân `64×64` Bát giác Solar Sanctum):** Toàn bộ sân đá, 4 Dawn Beacon (`±18, ±18`), 2 cột `TallSunPillar` và 2 rào thấp `LowReliquaryBarricade` nằm **gọn trong 1 khung hình `16:9`**, không còn 4 góc tối chết hay kiểu chạy vòng mép bắn xa `120 studs`. Tới Wave 5 *Blood Moon*, viền sân thu hẹp còn `52×52` ép đội hình phối hợp thật sự.
-2. **Chọn Class & Build (ràng buộc *trade-off* cứng + `3-Slot Eclipse Seal`):**
-   - `Marksman` dồn crit & bắn xuyên khi *Active Reload* chuẩn, nhưng **không đặt được Turret**.
-   - `Engineer` đặt 3 Turret cực mạnh bên trong Beacon sáng, nhưng **súng cá nhân yếu hơn (`×0.82`)** và Turret ngoài vùng sáng bị tụt tốc.
-   - `MechGunner` dash để duy trì dấu ấn `Solar Brand` cho cả đội kích nổ.
-   - Mỗi `Fatebound` (`Split`, `Blast`, `Twinfire`, `Vampiric`) đổi hành vi hoàn toàn tùy gắn vào ô `Weapon`, `Dash` hay `Beacon/Turret` (**`12` biến thể**).
-3. **Chất lượng hình ảnh đồng nhất (chống AI-slop):** mọi sprite mob/boss/hero đều phải qua **5 cổng định lượng (Gates A–E)** trước khi merge — hết cảnh Sói trắng chói lạc quẻ, áo choàng rách dọc, mảnh rác nổi hay nét vẽ tay thô.
+1. **Vào trận (bản thử sân `64×64` Bát giác Solar Sanctum — chưa đổi mặc định):** Thử đặt 4 Dawn Beacon (`±18, ±18`, bán kính `14`, tạo **4 vùng sáng riêng cách nhau `8 studs`**, cách tâm `25.46 studs`), 2 cột `TallSunPillar` và 2 rào thấp `LowReliquaryBarricade`, đo lại framing ở cả giữa lẫn sát mép trên `16:9` và màn hẹp có HUD. Thử tách từng biến (`96 → 64`, rồi `Blood Moon 52×52`, rồi mới đổi tầm `Rifle 44 / Shotgun 22`).
+2. **Chọn Class & Build (giả thuyết A/B test chưa chốt; `3-Slot Eclipse Seal` dời sang `v0.2`):**
+   - Thử riêng **`Marksman MaxTurrets = 0`** (hiện `1`) và riêng **`Engineer` sát thương súng `×0.82`** trước khi áp cả hai; đo thời gian dọn wave, sát thương súng/trụ và số lần gục (solo & co-op).
+   - `MechGunner` dash duy trì dấu ấn `Solar Brand`.
+   - `3-Slot Eclipse Seal` (`4 Fatebounds × 3 ô = 12` biến thể) dời sang **`v0.2`** sau khi ổn định chọn Class & lưu trạng thái qua replay.
+3. **Checklist chất lượng A–E (dùng theo phạm vi PR):** ưu tiên **ảnh `1×` trên nền thật, chân neo ổn định, chuyển động có trọng tâm & kiểm tra Studio**; cần thống nhất phạm vi đếm màu (frame / bảng gốc / tách hit-flash & VFX) trước khi lấy ngưỡng `24` màu làm điều kiện chặn.
 
 ## Đề xuất hoặc phản hồi
 
@@ -42,4 +41,11 @@ Toàn bộ nghiên cứu, số liệu định lượng, JSON/CSV và 4 hình min
 
 - Dữ liệu JSON (`opensource_benchmarks.json`, `meta_constraint_matrix.json`) và CSV (`spatial_metrics_comparison.csv`) được kiểm tra cú pháp & liên kết nội bộ bằng script Python.
 - 4 ảnh phân tích PNG (`fig01`–`fig04`) được mở kiểm tra trực quan từng tấm (không tràn chữ, không che khuất, nền tối `#101420` sắc nét).
-- Code game: **chưa sửa** (chờ nhóm thống nhất 4 quyết định ở trên).
+- Code game: **chưa sửa** (chờ nhóm thống nhất các quyết định ở trên).
+
+## Cập nhật sau phản biện Mentor (`56e70d3`)
+
+1. **Toán hình học Beacon & độ phủ sân (`02` + `spatial_metrics_comparison.csv`):** sửa mô tả từ *"giao thoa ở tâm"* thành **4 vùng sáng riêng có khoảng hở `8 studs`** (`36 − 2×14 = 8`, cách tâm `25.46 studs`; nêu rõ phương án thay thế nếu muốn vùng giao ở tâm). Gỡ tuyên bố *"100% sân"*, bổ sung kế hoạch thử cô lập từng biến (`96 → 64 → 52` rồi mới đổi tầm `Rifle/Shotgun`).
+2. **Ma trận tương tác 6 đối tượng × 2 vật cản (`02` + `meta_constraint_matrix.json`):** bổ sung bảng đầy đủ cho Người chơi, Sói, Đạn người chơi, Đạn Pilgrim, Sentry (ray/đạn) và Boss Charge (bắt buộc: **vạch đỏ Charge dừng đúng cùng điểm hitbox server**; kiểm tra ray Sentry và tránh kẹt đường Sói ở rào thấp).
+3. **Class & 3-Slot Eclipse Seal (`03` + `meta_constraint_matrix.json`):** ghi rõ là giả thuyết A/B test (tách riêng `Marksman 0 trụ` & `Engineer ×0.82`, đo solo & co-op); dời **`3-Slot Eclipse Seal`** sang **`v0.2`**.
+4. **Checklist A–E & công cụ tự động (`04` + `05`):** chuyển sang áp dụng theo phạm vi PR (chưa chặn cứng mọi PR), bổ sung baseline thực tế (`v17` toàn atlas: Sói `16`, Pilgrim `111`, Boss combat `165`; `#33/#34` nguồn: `1,378 / 1,327`), ưu tiên ảnh `1×`/chân neo/Studio, và quy tắc thử **1 asset trước** (nguồn, giấy phép, trước/sau) cho công cụ tự động.

@@ -2,7 +2,7 @@
 
 ![Bảng bằng chứng AI-slop đã sửa từ v15 sang v17 và 5 cổng kiểm định bắt buộc trước merge](images/fig03_anti_slop_quality_gates.png)
 
-> Áp dụng **chung cho mọi agent** (Gói A, Gói B, Sảnh Ember Camp, Mentor review). Bất kỳ PR nào vi phạm 1 trong 5 cổng đều phải **Request Changes**, không ngoại lệ.
+> **Phạm vi sử dụng:** **Checklist QA dùng linh hoạt theo phạm vi từng PR** *(chưa áp dụng chặn cứng toàn bộ cho mọi PR)*. Ưu tiên số 1 khi đánh giá vẫn là **ảnh `1×` trên nền thật, chân neo ổn định, chuyển động có trọng tâm và kiểm tra trực tiếp trong Studio**; số đếm màu thô chỉ mang tính tham khảo cho tới khi thống nhất cách đo.
 
 ## Vì sao cần bộ cổng định lượng?
 
@@ -13,11 +13,13 @@ Những lỗi khiến game trông "rẻ / đậm mùi AI / thiếu chăm chút" 
 - Halo sau cổ dùng đĩa đỏ đặc `decal_boss_aura` làm nặng hình (`v17` đã chuyển sang `decal_rain_sigil` rỗng tâm).
 - Chụp ảnh nghiệm thu trên tiến trình Studio bị cũ/hỏng bề mặt 3D (`#191A1F`) mà không mở tiến trình mới sạch.
 
-## 5 Cổng kiểm định bắt buộc trước khi merge
+## 5 Cổng checklist QA (áp dụng theo phạm vi PR)
 
-| Cổng | Tiêu chí định lượng bắt buộc | Cách kiểm chứng |
+> **Lưu ý chuẩn đo số màu (`alpha = 255`) từ phản biện Mentor:** Đo thực tế trên toàn atlas `v17` cho Sói `16`, Walker/Pilgrim `111`, Boss combat `165` màu RGB đục; ảnh nguồn chính diện không mũ của `#33/#34` có `1,378` và `1,327` màu đục. **Trước khi dùng ngưỡng `≤ 24` màu làm điều kiện chặn**, nhóm cần thống nhất rõ phạm vi đo (**theo từng frame, toàn atlas hay bảng màu gốc**, và **tách riêng frame hit-flash / lớp VFX / rim-tint**).
+
+| Cổng | Tiêu chí tham chiếu theo phạm vi | Cách kiểm chứng |
 | --- | --- | --- |
-| **Gate A — Palette & Glare** | Mob `≤ 16–24` màu RGB đục, Boss `≤ 24` màu khóa. **`lum > 235` ≤ `0.5%`** (trừ frame *hit-flash*). Tương phản `run ≥ 2.0:1` so với nền `#1C2130` đạt **`≥ 25%`**. Cấm wash hồng/be bẩn lên sprite | Script Python quét atlas PNG + mắt người soi trên nền `#1C2130` |
+| **Gate A — Palette & Glare** | Hướng mục tiêu: mob `≤ 16–24` màu theo bảng gốc, Boss `≤ 24` màu khóa (chưa chặn cứng theo toàn atlas khi chưa tách VFX/hit-flash). **`lum > 235` ≤ `0.5%`** (trừ *hit-flash*). Tương phản `run ≥ 2.0:1` so với nền `#1C2130` đạt **`≥ 25%`**. Cấm wash hồng/be bẩn lên sprite | Script Python quét atlas PNG + **ưu tiên soi ảnh `1×` trên nền `#1C2130`** |
 | **Gate B — Silhouette, Seams & Outline** | Mọi frame (kể cả *hit-flash*) giữ nguyên **viền đen `1 px #0A0812`**. Chỉ dùng *inverse pull-sampling* khi biến dạng: **`v_cape_gaps = 0`**, **`h_leg_gaps = 0`**, **`0` mảnh rác nổi tách rời** | Script đếm thành phần liên thông + soi zoom `2×` từng dải atlas |
 | **Gate C — Zero MS-Paint Overlays** | Cấm vẽ đè vòng tròn phẳng, tia thẳng chéo, *speed lines* ngang kiểu MS-Paint trực tiếp lên sprite nhân vật. Mọi vòng nổ, tia sáng, hào quang lớn phải dùng **VFX atlas riêng trong engine** (`vfx_boss_skills`, `decal_rain_sigil`, `telegraph_ring_outer`) | Soi trực tiếp atlas Boss/Mob ở kích thước `1×` và `2×` |
 | **Gate D — Fairness & Hitbox Truth** | Mọi vạch telegraph khớp đúng hình học sát thương server tới **`0.01 stud`** (Sói `3.8w`, `overshoot = 0.0000`; Boss Charge `7.2w`). Telegraph luôn hiển thị kể cả khi `HideSecondaryVFX = true`. Đạn quái dọn sạch khi hết wave | Harness `--verify-p0` (cổng bắt buộc `SUMMARY=ALL_PASS`, tắt `ForceField`) |
