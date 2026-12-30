@@ -203,3 +203,12 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `MID 10s Alive=40 (P=24 W=15 B=1) Halos=24 SimStepMs=2.521 Frames=600`
    - `DONE Alive=40 (P=24 W=15 B=1) Halos=24 | AvgFPS=59.9 | P50=16.7ms | P95=19.6ms | Max=39.9ms | SimStepMs=2.465 | Mem=2273MB`
    - *Lưu ý:* `--godmode` chỉ dùng cho mẫu stress `20s`; bản chơi thử live (`VD-PR30-v13-SanctuaryFair-Live.rbxlx`) và `VerifyP0` đều **tắt `ForceField`**. Vẫn còn việc test co-op 2 người chơi thật và upload 11 Asset ID ở mốc tích hợp Gói A + Gói B.
+5. **Bản vá `v14` — Khóa đứng Sói ngay tick chuyển sang `PounceWindup` & cổng thứ 6 `WolfOvershoot`:**
+   - Bọc khối dịch chuyển cuối nhánh `else` của `PouncePredator` trong `if entry.AIState == "Move" then ... end` (`src/server/DummyTargetService.luau`) → Sói di chuyển `0` studs ngay ở tick phát `WolfPounceTelegraph`, `0` studs trong `PounceWindup`, và `<= plannedDist` trong `PounceDash` (triệt tiêu hoàn toàn lỗi trôi `11.645 / 12.27 studs` ở `50/100 ms`).
+   - Bổ sung cổng bắt buộc thứ 6 `WolfOvershoot` (`telegraphs > 0 and maxOvershoot <= 0.01`) vào điều kiện `SUMMARY=ALL_PASS` của `--verify-p0`:
+     - `[VerifyP0][Client] orbsSeen=4 clearedAllSeen=true activeOrbsAfterClear=0 wolfTelegraphs=1 wolfMaxProj=7.642 wolfMaxOvershoot=0.0000`
+     - `SingleBoss=PASS (bossCount=1)` · `BossIntroInvulnerable=PASS (hpBefore=2400 hpAfter=2400)` · `NoForceField=PASS`
+     - `ServerClearProjectiles=PASS (aliveBefore=7 phase=Victory serverProj=0 hpAtVictory=90.0 hpAfter1600ms=92.0)`
+     - `ClientClearProjectiles=PASS (ack=true orbsSeen=4 clearedAll=true activeOrbs=0)`
+     - `WolfOvershoot=PASS (telegraphs=1 maxProj=7.642 maxOvershoot=0.0000)`
+     - **`SUMMARY=ALL_PASS`** (`0` lỗi Luau).

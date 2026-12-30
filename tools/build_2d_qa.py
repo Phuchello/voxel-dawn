@@ -471,6 +471,7 @@ local clearedAllSeen = false
 local victorySeen = false
 local wolfTelegraphsSeen = 0
 local wolfMaxOvershoot = 0
+local wolfMaxProj = 0
 
 local function trackWolfPounce(payload)
 \tlocal origin = payload.Origin
@@ -492,6 +493,9 @@ local function trackWolfPounce(payload)
 \t\t\tif root then
 \t\t\t\tlocal rel = root.Position - origin
 \t\t\t\tlocal proj = rel.X * flatDir.X + rel.Z * flatDir.Z
+\t\t\t\tif proj > wolfMaxProj then
+\t\t\t\t\twolfMaxProj = proj
+\t\t\t\tend
 \t\t\t\tlocal over = proj - (maxReach - 1.9)
 \t\t\t\tif over > wolfMaxOvershoot then
 \t\t\t\t\twolfMaxOvershoot = over
@@ -524,12 +528,13 @@ Remotes.GetEvent("WaveStateChanged").OnClientEvent:Connect(function(ws)
 \t\t\t\t\tif c.Name:match("^EclipseOrb_") then activeOrbs += 1 end
 \t\t\t\tend
 \t\t\tend
-\t\t\tprint(string.format("[VoxelDawn][VerifyP0][Client] orbsSeen=%d clearedAllSeen=%s activeOrbsAfterClear=%d wolfTelegraphs=%d wolfMaxOvershoot=%.3f", orbsSeen, tostring(clearedAllSeen), activeOrbs, wolfTelegraphsSeen, wolfMaxOvershoot))
+\t\t\tprint(string.format("[VoxelDawn][VerifyP0][Client] orbsSeen=%d clearedAllSeen=%s activeOrbsAfterClear=%d wolfTelegraphs=%d wolfMaxProj=%.3f wolfMaxOvershoot=%.4f", orbsSeen, tostring(clearedAllSeen), activeOrbs, wolfTelegraphsSeen, wolfMaxProj, wolfMaxOvershoot))
 \t\t\tRemotes.GetEvent("StudioVerifyP0Ack"):FireServer({
 \t\t\t\torbsSeen = orbsSeen,
 \t\t\t\tclearedAllSeen = clearedAllSeen,
 \t\t\t\tactiveOrbsAfterClear = activeOrbs,
 \t\t\t\twolfTelegraphsSeen = wolfTelegraphsSeen,
+\t\t\t\twolfMaxProj = wolfMaxProj,
 \t\t\t\twolfMaxOvershoot = wolfMaxOvershoot,
 \t\t\t})
 \t\tend)
@@ -581,7 +586,7 @@ task.spawn(function()
 \tend
 \t-- Wait so all 7 enemies spawn and Pilgrims fire orbs; keep player alive at full HP (no ForceField!)
 \tlocal tPost = os.clock()
-\twhile (os.clock() - tPost) < 3.6 do
+\twhile (os.clock() - tPost) < 4.2 do
 \t\tif hum and hum.Health > 0 and hum.Health < 40 then hum.Health = hum.MaxHealth end
 \t\ttask.wait(0.1)
 \tend
@@ -607,13 +612,15 @@ task.spawn(function()
 \tend
 \tlocal serverClearPass = (phaseAtClear == "Victory" and serverProjAfter == 0 and hpAfter1600 >= hpAtVictory)
 \tlocal clientClearPass = (clientAck ~= nil and (clientAck.orbsSeen or 0) > 0 and clientAck.clearedAllSeen == true and (clientAck.activeOrbsAfterClear or -1) == 0)
+\tlocal wolfOvershootPass = (clientAck ~= nil and (clientAck.wolfTelegraphsSeen or 0) > 0 and (clientAck.wolfMaxOvershoot or 999) <= 0.01)
 
 \tprint(string.format("[VoxelDawn][VerifyP0] SingleBoss=%s (bossCount=%d)", singleBossPass and "PASS" or "FAIL", bossCount))
 \tprint(string.format("[VoxelDawn][VerifyP0] BossIntroInvulnerable=%s (hpBefore=%d hpAfter=%d)", introPass and "PASS" or "FAIL", hpBefore, hpAfter))
 \tprint(string.format("[VoxelDawn][VerifyP0] NoForceField=%s", noFF and "PASS" or "FAIL"))
 \tprint(string.format("[VoxelDawn][VerifyP0] ServerClearProjectiles=%s (aliveBefore=%d phase=%s serverProj=%d hpAtVictory=%.1f hpAfter1600ms=%.1f)", serverClearPass and "PASS" or "FAIL", aliveBefore, phaseAtClear, serverProjAfter, hpAtVictory, hpAfter1600))
 \tprint(string.format("[VoxelDawn][VerifyP0] ClientClearProjectiles=%s (ack=%s orbsSeen=%d clearedAll=%s activeOrbs=%d)", clientClearPass and "PASS" or "FAIL", tostring(clientAck ~= nil), clientAck and clientAck.orbsSeen or -1, tostring(clientAck and clientAck.clearedAllSeen), clientAck and clientAck.activeOrbsAfterClear or -1))
-\tprint(string.format("[VoxelDawn][VerifyP0] SUMMARY=%s", (singleBossPass and introPass and noFF and serverClearPass and clientClearPass) and "ALL_PASS" or "FAILED"))
+\tprint(string.format("[VoxelDawn][VerifyP0] WolfOvershoot=%s (telegraphs=%d maxProj=%.3f maxOvershoot=%.4f)", wolfOvershootPass and "PASS" or "FAIL", clientAck and clientAck.wolfTelegraphsSeen or 0, clientAck and clientAck.wolfMaxProj or -1, clientAck and clientAck.wolfMaxOvershoot or -1))
+\tprint(string.format("[VoxelDawn][VerifyP0] SUMMARY=%s", (singleBossPass and introPass and noFF and serverClearPass and clientClearPass and wolfOvershootPass) and "ALL_PASS" or "FAILED"))
 end)
 """
             server_init = folder / "src/server/init.server.luau"

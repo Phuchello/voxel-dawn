@@ -943,13 +943,15 @@ local function stepSimulation(dt: number)
 						end
 					end
 
-					local nextPos = entry.Position + Vector3.new(moveX * dt, 0, moveZ * dt)
-					nextPos = pushOutOfObstacles(nextPos)
-					entry.Position = Vector3.new(
-						math.clamp(nextPos.X, -halfBound, halfBound),
-						entry.Position.Y,
-						math.clamp(nextPos.Z, -halfBound, halfBound)
-					)
+					if entry.AIState == "Move" then
+						local nextPos = entry.Position + Vector3.new(moveX * dt, 0, moveZ * dt)
+						nextPos = pushOutOfObstacles(nextPos)
+						entry.Position = Vector3.new(
+							math.clamp(nextPos.X, -halfBound, halfBound),
+							entry.Position.Y,
+							math.clamp(nextPos.Z, -halfBound, halfBound)
+						)
+					end
 
 					if
 						entry.AIState == "Move"
