@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voxel Dawn | Ember Reach</title>
+<style>*{box-sizing:border-box}body{background:#080c17;display:grid;place-items:center;height:100dvh;margin:0;overflow:hidden}main{position:relative;width:min(100vw,166.66dvh,1400px);aspect-ratio:5/3;touch-action:none;container-type:inline-size}canvas{display:block;width:100%;image-rendering:pixelated;background:#111c33}button{position:absolute;transform:translate(-50%,-50%);color:#d4ebf6;background:#0c1525;font:1.86cqw monospace;border:1px solid #896a44;cursor:pointer}button.hot,button:hover{color:#1f1712;background:#f4b661}</style>
+<main><canvas width="900" height="540"></canvas></main>
+<script>/*FENGARI*/</script>
+<script>
+const tiles=/*TILES*/,c=document.querySelector('canvas'),ctx=c.getContext('2d'),im=new Image,keys=new Set(),list=[],buttons={},tick=fengari.load(/*LUA*/)()
+let command='',a=0,b=0,prev=0
+function send(cmd,x=0,y=0){command=cmd;a=x;b=y}
+function draw(id,k,f,x,y,w,h,alpha,z,rot){list.push({k,f,x,y,w,h,alpha,z,rot})}
+function text(id,str,x,y,w,h,sz,hot){list.push({str,x,y,w,h,sz,hot,z:id==='panel'?3000:3002})}
+function button(i,str,x,y,w,h,hot){
+ if(!buttons[i]){let el=document.createElement('button');el.onclick=()=>send('act',i);document.querySelector('main').append(el);buttons[i]=el}
+ let el=buttons[i];el.used=true;el.hidden=false
+ if(el.textContent!==str)el.textContent=str
+ el.className=hot?'hot':''
+ el.style.cssText='left:'+x/9+'%;top:'+y/5.4+'%;width:'+w/9+'%;height:'+h/5.4+'%'
+}
+const down=(a,b)=>+(keys.has(a)||keys.has(b))
+function loop(ms){
+ list.length=0
+ for(let el of Object.values(buttons))el.used=false
+ c.dataset.page=tick(command,a,b,Math.min(.2,(ms-prev)/1000),down('d','arrowright')-down('a','arrowleft'),down('s','arrowdown')-down('w','arrowup'),draw,text,button)
+ command='';prev=ms
+ for(let el of Object.values(buttons))if(!el.used)el.hidden=true
+ ctx.clearRect(0,0,900,540);ctx.imageSmoothingEnabled=false
+ for(let p of list.sort((a,b)=>a.z-b.z)){
+ let {x,y,w,h}=p;x=Math.round(x);y=Math.round(y)
+ if(p.str!==undefined){
+ ctx.fillStyle='#0c1525';ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle='#896a44';ctx.strokeRect(x-w/2,y-h/2,w,h)
+ ctx.fillStyle=p.hot?'#ffcf82':'#d4ebf6';ctx.font=p.sz+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.str,x,y)
+ }else{
+ ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,p.alpha));ctx.translate(x,y-h/2);ctx.rotate(p.rot*Math.PI/180);ctx.drawImage(im,...tiles[p.k][p.f-1],Math.round(-w/2),Math.round(-h/2),Math.round(w),Math.round(h));ctx.restore()
+ }
+ }
+ requestAnimationFrame(loop)
+}
+im.src='data:image/png;base64,ATLASPNG'
+im.decode().then(()=>requestAnimationFrame(loop))
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(!e.repeat&&'123re'.includes(k)&&k.length===1)send(k==='e'?'use':'act',k==='r'?4:+k)})
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
+addEventListener('blur',()=>keys.clear())
+c.onpointerdown=e=>{let r=c.getBoundingClientRect();send('tap',(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*540/r.height)}
+</script></html>
