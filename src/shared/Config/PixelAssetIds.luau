@@ -7,4 +7,6 @@ return table.freeze({
 	["atlas_runner_crawler.png"] = "",
 	["atlas_dawn_beacon_obelysk.png"] = "",
 	["atlas_vfx_package_a.png"] = "",
+	["atlas_env_package_a.png"] = "",
+	["atlas_ui_package_a.png"] = "",
 } :: { [string]: string })

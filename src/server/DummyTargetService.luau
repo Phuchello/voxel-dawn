@@ -56,13 +56,13 @@ local DummyTargetService = {}
 
 local ENEMIES_FOLDER_NAME = "VoxelDawnEnemies"
 local FLOOR_TOP_Y = 1.0
-local ATTACK_RANGE = 4.0
+local ATTACK_RANGE = 4.2
 local ATTACK_COOLDOWN = 1.0
-local STOP_DISTANCE = 2.9
+local STOP_DISTANCE = 3.5
 
-local CELL_SIZE = 5.0
-local SEPARATION_RADIUS = 3.2
-local SEPARATION_STRENGTH = 7.5
+local CELL_SIZE = 5.5
+local SEPARATION_RADIUS = 4.6
+local SEPARATION_STRENGTH = 11.5
 local OBSTACLE_MARGIN = 1.4
 local MAX_KNOCKBACK_STUDS = 24.0
 
@@ -608,6 +608,10 @@ local function stepSimulation(dt: number)
 				if dist > STOP_DISTANCE then
 					moveX += dir.X * effectiveSpeed
 					moveZ += dir.Z * effectiveSpeed
+				elseif dist < 3.1 then
+					-- Gentle personal-space pushback so mobs encircle cleanly instead of stacking inside Hero
+					moveX -= dir.X * 6.5
+					moveZ -= dir.Z * 6.5
 				end
 			end
 
