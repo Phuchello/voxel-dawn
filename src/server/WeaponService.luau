@@ -51,6 +51,7 @@ local readPhase: (() -> string)? = nil
 local readWave: () -> number
 local beaconCrit: (Player) -> number
 local MARK_SECONDS = 3
+local clearSentries: () -> ()
 local rng = Random.new()
 
 local weaponEffectEvent: RemoteEvent
@@ -230,6 +231,7 @@ function WeaponService.AwardDiamondsToAll(amount: number)
 end
 
 function WeaponService.ResetAllPlayers()
+	clearSentries()
 	for player, state in pairs(playerStates) do
 		local fresh = createPlayerState()
 		fresh.WeaponId = state.WeaponId
@@ -387,6 +389,46 @@ local function startReload(player: Player, state: PlayerCombatState)
 	end)
 end
 
+local function creditKill(state: PlayerCombatState, reward: number, now: number)
+	if now - state.LastKillTime <= GameConfig.COMBO_TIMEOUT then
+		state.Combo += 1
+	else
+		state.Combo = 1
+	end
+	state.LastKillTime = now
+	state.Kills += 1
+	state.Diamonds += Upgrades.KillReward(reward, state.Levels.Boost, state.Combo)
+end
+
+function WeaponService.FireSentry(player: Player, model: Model, origin: Vector3, damage: number)
+	local state = playerStates[player]
+	local targets = dummyApi
+	if not state or not targets or not (damage > 0 and damage < math.huge) then
+		return
+	end
+	local hit, killed, center, color, reward = targets.ApplyDamage(model, damage)
+	if not hit then
+		return
+	end
+	if killed then
+		creditKill(state, reward, os.clock())
+		sendPlayerState(player, state)
+	end
+	weaponEffectEvent:FireAllClients({
+		WeaponId = "Sentry",
+		Origin = origin,
+		Shots = {
+			{
+				EndPos = center,
+				HitModel = if killed then nil else model,
+				Damage = damage,
+				Killed = killed,
+				ShatterColor = color,
+			},
+		},
+	})
+end
+
 local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 	if typeof(weaponId) ~= "string" or typeof(aimWorldPos) ~= "Vector3" then
 		return
@@ -487,18 +529,7 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 					end
 					if didKill then
 						shatterColor = bodyColor
-						if now - state.LastKillTime <= GameConfig.COMBO_TIMEOUT then
-							state.Combo += 1
-						else
-							state.Combo = 1
-						end
-						state.LastKillTime = now
-						state.Kills += 1
-						state.Diamonds += Upgrades.KillReward(
-							reward,
-							state.Levels.Boost,
-							state.Combo
-						)
+						creditKill(state, reward, now)
 					end
 				end
 			end
@@ -592,11 +623,13 @@ function WeaponService.Init(
 	heroAppearanceApi: AppearanceServiceApi,
 	getPhase: () -> string,
 	getWave: () -> number,
-	getCritBonus: (Player) -> number
+	getCritBonus: (Player) -> number,
+	resetSentries: () -> ()
 )
 	readPhase = getPhase
 	readWave = getWave
 	beaconCrit = getCritBonus
+	clearSentries = resetSentries
 	dummyApi = targetApi
 	appearanceApi = heroAppearanceApi
 

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local HudLayout = require(ReplicatedStorage.Shared.HudLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 
@@ -43,6 +44,8 @@ local classOffers = {
 }
 local buyPanel: Frame
 local buyTitle: TextLabel
+local shortBuy = false
+local lastLevels = { HP = 0, Damage = 0, Boost = 0 }
 local buyButtons: { [string]: TextButton } = {}
 local onBuy: (string) -> ()
 local offers = {
@@ -364,12 +367,19 @@ local function buildBuyPanel()
 end
 
 local function updateBuyPanel(levels: { [string]: number }, balance: number)
+	lastLevels = levels
 	for _, offer in ipairs(offers) do
 		local button = buyButtons[offer.Id]
 		local level = levels[offer.Id]
 		local price = Upgrades.NextPrice(offer.Id, level)
 		local cost = if price then `{price} Diamonds` else "MAX"
-		button.Text = `{offer.Label}\nLv {level} | {cost}`
+		if shortBuy then
+			local vertical = string.gsub(offer.Label, " ", "\n")
+			local amount = if price then tostring(price) else "MAX"
+			button.Text = `{vertical}\nLv {level}\n{amount}`
+		else
+			button.Text = `{offer.Label}\nLv {level} | {cost}`
+		end
 		local affordable = price ~= nil and balance >= price
 		button.Active = affordable
 		button.AutoButtonColor = affordable
@@ -741,34 +751,35 @@ function CombatHUD.Init(
 		for _, button in pairs(classButtons) do
 			button.TextSize = if width < 380 then 10 else 12
 		end
-		local margin = if width >= 712 then 18 else 8
-		local stacked = (width < 480 and size.Y >= 340) or (width < 600 and size.Y >= 450)
-		local available = if stacked then width - 2 * margin else width - 2 * (margin + 124 + 8)
-		local centerWidth = math.clamp(available, 1, centerPanel.Size.X.Offset)
-		centerScale.Scale = centerWidth / centerPanel.Size.X.Offset
-		local gap = if stacked then 4 else 8
-		local side = math.min(
-			170,
-			math.floor((width - (if stacked then 0 else centerWidth)) / 2) - margin - gap
-		)
-		local lift = if stacked then centerPanel.Size.Y.Offset + 18 else 0
-		-- PR #19 reserves the top 152 px for Wave 5. Keep three tappable rows.
-		local compact = size.Y - lift < 390
-		buyTitle.Visible = not compact
+		local bounds = HudLayout.Bottom(width, size.Y)
+		local margin, lift, side, compact = bounds.Margin, bounds.Lift, bounds.Side, bounds.Compact
+		centerScale.Scale = bounds.CenterWidth / centerPanel.Size.X.Offset
+		-- In landscape reserve the strip 134-180 px above the bottom for #19.
+		shortBuy = bounds.Short
+		buyTitle.Visible = not compact and not shortBuy
 		for index, offer in ipairs(offers) do
 			local button = buyButtons[offer.Id]
-			local top = if compact then 2 + (index - 1) * 40 else 24 + (index - 1) * 44
-			button.Position = UDim2.fromOffset(5, top)
-			button.Size = UDim2.new(1, -10, 0, if compact then 38 else 40)
+			if shortBuy then
+				button.Position = UDim2.new((index - 1) / 3, 1, 0, 2)
+				button.Size = UDim2.new(1 / 3, -2, 0, 84)
+			else
+				local top = if compact then 2 + (index - 1) * 40 else 24 + (index - 1) * 44
+				button.Position = UDim2.fromOffset(5, top)
+				button.Size = UDim2.new(1, -10, 0, if compact then 38 else 40)
+			end
 		end
-		buyPanel.Size = UDim2.fromOffset(side, if compact then 122 else 158)
-		buyPanel.Position = UDim2.new(0, margin, 1, (if compact then -42 else -72) - lift)
-		diamondCard.Size = UDim2.fromOffset(side, if compact then 30 else 44)
-		diamondCard.Position = UDim2.new(0, margin, 1, (if compact then -6 else -18) - lift)
-		dashBg.Size = UDim2.fromOffset(side, 34)
-		dashBg.Position = UDim2.new(1, -margin, 1, -68 - lift)
+		local small = compact or shortBuy
+		buyPanel.Size = UDim2.fromOffset(side, if shortBuy then 88 elseif compact then 122 else 158)
+		buyPanel.Position =
+			UDim2.new(0, margin, 1, (if shortBuy then -40 elseif compact then -42 else -72) - lift)
+		diamondCard.Size = UDim2.fromOffset(side, if small then 30 else 44)
+		diamondCard.Position = UDim2.new(0, margin, 1, (if small then -6 else -18) - lift)
+		diamondsLabel.TextSize = if side < 140 then 11 else 14
+		updateBuyPanel(lastLevels, lastDiamonds)
+		dashBg.Size = UDim2.fromOffset(side, bounds.DashHeight)
+		dashBg.Position = UDim2.new(1, -margin, 1, -bounds.DashBottom)
 		autoFireBtn.Size = UDim2.fromOffset(side, 42)
-		autoFireBtn.Position = UDim2.new(1, -margin, 1, -18 - lift)
+		autoFireBtn.Position = UDim2.new(1, -margin, 1, -bounds.AutoBottom)
 		autoFireBtn.TextSize = if side < 140 then 11 else 13
 		dashLabel.TextSize = if side < 140 then 10 else 12
 	end

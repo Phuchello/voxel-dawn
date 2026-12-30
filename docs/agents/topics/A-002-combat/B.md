@@ -1,5 +1,19 @@
 # A-002 · Phản hồi Gói B về combat, thưởng và chọn mục tiêu
 
+## B3 · Sentry trên nền #23 (c47a477)
+
+- **Điều khiển** — Nhấn Q để xem trước, thả phím, ngắm rồi nhấn Q lần nữa để đặt. Chuột phải hủy. Trên màn hình cảm ứng, chạm Sentry, chạm mặt đất rồi chạm nút xác nhận. Vùng xanh ngọc hợp lệ, màu cam kèm lý do từ chối. Server kiểm tra lại trước khi trừ tiền.
+- **Thông số thử** — 80 Diamonds, cách Hero tối đa 18 studs, chân vuông 4×4, tầm 24 studs, 18 sát thương gốc mỗi 0,5 giây, hồi đặt 6 giây. Chỉnh tại `src/shared/Config/Turrets.luau`. Hệ số và số trụ theo Classes. Trụ không chặn người, đạn hay AI.
+- **Chọn mục tiêu** — Mỗi 0,1 giây dùng chung một danh sách quái cho các trụ. Ưu tiên dấu còn hiệu lực của chủ khi quái trong tầm và không bị che. Các trường hợp khác chọn gần nhất trên XZ, hòa thì EnemyId nhỏ hơn. Tầm nhìn kiểm tra từ trục xoay ở cao độ nòng, lọc vật cản có va chạm trong VoxelDawnArena. Không áp crit, nâng V hoặc Fatebound vào trụ ở B3.
+- **Vòng đời** — Chỉ bắn trong Active. Khi chủ ngã, trụ tạm ngừng và vẫn chiếm slot. Khi rời trận hoặc restart, dọn cả trụ và hồi đặt. Dùng ApplyDamage và tính tiền, combo, Boost cho đúng chủ. Không thay callback của Wave hay Boss.
+
+**Đã kiểm tra bằng Lune 0.10.4** với các bài `tests/sentry.luau`, `tests/wallet.luau`, `tests/buyHud.luau`. Dùng callback thật và mô phỏng đầu vào, thời gian, raycast, vật thể và dịch vụ phụ thuộc. Hai lệnh cùng vị trí chỉ trừ tiền một lần. Đã thử cả vị trí lỗi, giới hạn Class, đổi mục tiêu, chủ ngã, rời trận, reset và bố cục dưới màn hình theo khung #19 tại 8b5743a.
+
+**Nhờ A/B kiểm tra trong Studio** với hai người đặt cùng chỗ, chặn đường bắn bằng CoverCrate, Mech Gunner cùng đánh Boss, kiểm tra tiền khi kết liễu và chuyển wave. Thử màn 640×360, 360×640, zoom và cảm ứng. Đo chi phí khi 4 Engineer cùng có 12 trụ. Chưa có số đo Studio. Trụ dùng mẫu sẵn có của VoxelAssetRegistry, chưa nghiệm thu asset B5.
+
+## Lịch sử trao đổi trước B3
+
+
 - **Gói viết** — B
 - **Loại** — API server và gameplay
 - **Trạng thái** — Đã thống nhất v1 về target, sát thương, thưởng và lifecycle; knockback chờ code

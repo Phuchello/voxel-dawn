@@ -44,6 +44,7 @@ local function event(name)
 	end
 	return events[name]
 end
+local layout = require("../src/shared/HudLayout")
 local config = {
 	Upgrades = require("../src/shared/Config/Upgrades"),
 	Weapons = { VoxelRifle = { MagazineSize = 30, FireRate = 8, DisplayName = "Rifle" } },
@@ -68,9 +69,17 @@ local services = {
 	Players = { LocalPlayer = player },
 	RunService = run,
 	UserInputService = input,
-	ReplicatedStorage = { Shared = { Config = config, Remotes = { GetEvent = event } } },
+	ReplicatedStorage = {
+		Shared = { HudLayout = layout, Config = config, Remotes = { GetEvent = event } },
+	},
 }
+local placing = false
 local modules = {
+	SentryController = {
+		IsPlacing = function()
+			return placing
+		end,
+	},
 	CombatVFX = {},
 	TopDownCamera = {
 		GetAimPosition = function()
@@ -126,8 +135,22 @@ do
 	local w, h = unpack(size)
 	gui.AbsoluteSize = rbx.Vector2.new(w, h)
 	resize.fire()
-	-- #19 at 0b68945: WorldIndicatorVFX mutator pill and BossHUD bar.
-	local boxes = { { 18, 118, 334, 152 }, { w / 2 - 226, 80, w / 2 + 226, 134 } }
+	-- #19 at 8b5743a: BossHUD and mutator bounds. Studio still needs to check clipping.
+	local bounds = layout.Bottom(w, h)
+	local right = w - bounds.Margin
+	local bottom = h - bounds.SentryBottom
+	local boxes = {
+		{ 18, 118, 334, 152 },
+		{ right - bounds.SentryWidth, bottom - bounds.SentryHeight, right, bottom },
+	}
+	local function compareBoss(name, x, y, x2, y2)
+		local overlapX = math.min(x2, w / 2 + 202) - math.max(x, w / 2 - 202)
+		local overlapY = math.min(y2, h - 134) - math.max(y, h - 180)
+		if overlapX > 0 and overlapY > 0 then
+			error(`#19 8b5743a: {w}x{h} Boss vs {name} overlaps {overlapX}x{overlapY}`)
+		end
+	end
+	compareBoss("Sentry", table.unpack(boxes[2]))
 	for _, name in { "Buy", "DiamondCard", "CenterPanel", "DashBg", "AutoFireBtn" } do
 		local item = find(name)
 		local scale = if name == "CenterPanel" then find("UIScale").Scale else 1
@@ -141,6 +164,7 @@ do
 				name .. " overlap at " .. w
 			)
 		end
+		compareBoss(name, x, y, x + width, y + height)
 		table.insert(boxes, { x, y, x + width, y + height })
 		if name == "Buy" then
 			for _, id in { "HP", "Damage", "Boost" } do
@@ -169,7 +193,11 @@ local function press(kind, processed)
 	local pos = shop.AbsolutePosition
 	local action = {
 		UserInputType = kind,
-		Position = rbx.Vector3.new(pos.X + 60, pos.Y + boost.Position.Y.Offset + 20, 0),
+		Position = rbx.Vector3.new(
+			pos.X + shop.AbsoluteSize.X * (boost.Position.X.Scale + boost.Size.X.Scale / 2),
+			pos.Y + boost.Position.Y.Offset + 20,
+			0
+		),
 	}
 	input.InputBegan.fire(action, processed)
 	run.Heartbeat.fire()
@@ -188,6 +216,14 @@ assert(#calls == 3)
 for _, call in calls do
 	assert(call[1] == "BuyUpgrade" and call[2] == "Boost")
 end
+placing = true
+input.InputBegan.fire(
+	{ UserInputType = types.MouseButton1, Position = rbx.Vector3.new(320, 180, 0) },
+	false
+)
+run.Heartbeat.fire()
+assert(#calls == 3)
+placing = false
 input.InputBegan.fire(
 	{ UserInputType = types.MouseButton1, Position = rbx.Vector3.new(320, 180, 0) },
 	false
@@ -197,7 +233,10 @@ assert(calls[4][1] == "FireWeapon")
 print("PASS: bottom HUD resize, Boost disabled/enabled, mouse, touch, Z and arena fire")
 
 balance(100, true)
-assert(boost.TextScaled and string.find(boost.Text, "30 Diamonds", 1, true))
+assert(boost.TextScaled and string.find(boost.Text, "30", 1, true))
+gui.AbsoluteSize = rbx.Vector2.new(1100, 665)
+resize.fire()
+assert(string.find(boost.Text, "30 Diamonds", 1, true))
 local target = {
 	PrimaryPart = {},
 	FindFirstChild = function()

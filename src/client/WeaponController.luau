@@ -12,6 +12,8 @@ local CombatHUD = require(script.Parent:WaitForChild("CombatHUD"))
 local CombatVFX = require(script.Parent:WaitForChild("CombatVFX"))
 local TopDownCamera = require(script.Parent:WaitForChild("TopDownCamera"))
 
+local SentryController = require(script.Parent:WaitForChild("SentryController"))
+
 local WeaponController = {}
 
 local localPlayer = Players.LocalPlayer
@@ -94,7 +96,8 @@ function WeaponController.Init()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			isHoldingFire = not CombatHUD.IsOverPurchaseOrClass(input.Position)
+			isHoldingFire = not SentryController.IsPlacing()
+				and not CombatHUD.IsOverPurchaseOrClass(input.Position)
 		elseif input.KeyCode == Enum.KeyCode.Three then
 			choose("Marksman")
 		elseif input.KeyCode == Enum.KeyCode.Four then
