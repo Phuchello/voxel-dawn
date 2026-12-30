@@ -244,6 +244,17 @@ function CombatHUD.RequestUpgrade(id: string)
 	end
 end
 
+-- Disabled buttons and the gaps between offers also belong to the shop.
+function CombatHUD.IsOverBuyPanel(point: Vector3): boolean
+	local offset = buyPanel.AbsolutePosition
+	local size = buyPanel.AbsoluteSize
+	return buyPanel.Visible
+		and point.X >= offset.X
+		and point.X < offset.X + size.X
+		and point.Y >= offset.Y
+		and point.Y < offset.Y + size.Y
+end
+
 local function buildBuyPanel()
 	buyPanel = makeFrame(
 		"Buy",
@@ -254,6 +265,7 @@ local function buildBuyPanel()
 		screenGui
 	)
 	buyPanel.AnchorPoint = Vector2.new(0, 1)
+	buyPanel.Active = true
 	addCorner(buyPanel, 8)
 
 	local title = Instance.new("TextLabel")
@@ -269,7 +281,7 @@ local function buildBuyPanel()
 		local button = Instance.new("TextButton")
 		button.Name = offer.Id
 		button.Position = UDim2.fromOffset(5, 24 + (index - 1) * 44)
-		button.Size = UDim2.fromOffset(160, 40)
+		button.Size = UDim2.new(1, -10, 0, 40)
 		button.BackgroundColor3 = Color3.fromRGB(36, 42, 56)
 		button.TextColor3 = Color3.fromRGB(195, 205, 219)
 		button.Font = Enum.Font.GothamBold
@@ -646,6 +658,41 @@ function CombatHUD.Init(
 			onAutoFireToggle()
 		end
 	end)
+
+	-- Fit the two side columns around the weapon panel using the actual GUI
+	-- bounds. On narrow portrait screens put both columns above the weapons.
+	local centerScale = Instance.new("UIScale")
+	centerScale.Parent = centerPanel
+	local function layoutBottom()
+		local size = screenGui.AbsoluteSize
+		local width = size.X
+		if width <= 0 then
+			return
+		end
+		local margin = if width >= 712 then 18 else 8
+		local stacked = (width < 480 and size.Y >= 340) or (width < 600 and size.Y >= 450)
+		local available = if stacked then width - 2 * margin else width - 2 * (margin + 124 + 8)
+		local centerWidth = math.clamp(available, 1, centerPanel.Size.X.Offset)
+		centerScale.Scale = centerWidth / centerPanel.Size.X.Offset
+		local gap = if stacked then 4 else 8
+		local side = math.min(
+			170,
+			math.floor((width - (if stacked then 0 else centerWidth)) / 2) - margin - gap
+		)
+		local lift = if stacked then centerPanel.Size.Y.Offset + 8 else 0
+		buyPanel.Size = UDim2.fromOffset(side, 158)
+		buyPanel.Position = UDim2.new(0, margin, 1, -72 - lift)
+		diamondCard.Size = UDim2.fromOffset(side, 44)
+		diamondCard.Position = UDim2.new(0, margin, 1, -18 - lift)
+		dashBg.Size = UDim2.fromOffset(side, 34)
+		dashBg.Position = UDim2.new(1, -margin, 1, -68 - lift)
+		autoFireBtn.Size = UDim2.fromOffset(side, 42)
+		autoFireBtn.Position = UDim2.new(1, -margin, 1, -18 - lift)
+		autoFireBtn.TextSize = if side < 140 then 11 else 13
+		dashLabel.TextSize = if side < 140 then 10 else 12
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutBottom)
+	layoutBottom()
 
 	buildEndModal()
 

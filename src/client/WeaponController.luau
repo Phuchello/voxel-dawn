@@ -88,7 +88,7 @@ function WeaponController.Init()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			isHoldingFire = true
+			isHoldingFire = not CombatHUD.IsOverBuyPanel(input.Position)
 		elseif input.KeyCode == Enum.KeyCode.C then
 			CombatHUD.RequestUpgrade("HP")
 		elseif input.KeyCode == Enum.KeyCode.V then
