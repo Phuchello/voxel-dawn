@@ -26,6 +26,7 @@ type SpriteEntry = {
 	LastFlip: boolean,
 	LastPos: Vector3,
 	AnimTime: number,
+	WalkDist: number,
 	BobPhase: number,
 	BaseShadowDiam: number,
 	HiddenParts: { [BasePart]: number },
@@ -274,6 +275,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		LastFlip = false,
 		LastPos = root.Position,
 		AnimTime = 0,
+		WalkDist = 0,
 		BobPhase = bobRng:NextNumber(0, math.pi * 2),
 		BaseShadowDiam = shDiam,
 		HiddenParts = {},
@@ -543,7 +545,11 @@ local function stepSprites(dt: number)
 		end
 		entry.LastPos = pos
 		entry.AnimTime += dt
+		if delta.Magnitude > 0.01 then
+			entry.WalkDist += delta.Magnitude
+		end
 
+		local hideSecondaryVfx = Workspace:GetAttribute("HideSecondaryVFX") == true
 		local clipName = "idle"
 		local frameIdx1 = 1
 
@@ -559,6 +565,10 @@ local function stepSprites(dt: number)
 				local pulse = 1 + math.sin(now * (if isP2 then 4.5 else 2.8)) * 0.06
 				local sz = (if isP2 then 14.0 else 11.5) * pulse
 				entry.AuraPart.Size = Vector3.new(sz, 0.03, sz)
+				local sg = entry.AuraPart:FindFirstChildOfClass("SurfaceGui")
+				if sg then
+					sg.Enabled = not hideSecondaryVfx
+				end
 			end
 			if entry.AuraSealImg then
 				entry.AuraSealImg.Rotation = (now * (if isP2 then 38 else 18)) % 360
@@ -579,6 +589,7 @@ local function stepSprites(dt: number)
 				end
 			end
 			if entry.Phase2Emitter then
+				entry.Phase2Emitter.Enabled = not hideSecondaryVfx
 				entry.Phase2Emitter.Rate = if reduceFlashes
 					then (if isP2 then 16 else 8)
 					else (if isP2 then 26 else 14)
@@ -631,35 +642,69 @@ local function stepSprites(dt: number)
 					frameIdx1 = (math.floor(entry.AnimTime * 8) % 8) + 1
 				end
 			elseif bossState.ActionClip == "Charge" or bossState.ActionClip == "Rain" then
+				local bossClips = PixelAtlasData.Entities[entry.EntityId].Clips
+				local dedicatedKey = if bossState.ActionClip == "Charge"
+					then "charge_windup"
+					else "rain_windup"
+				local dedicated = bossClips[dedicatedKey]
 				local t = (now - bossState.ActionStartedAt)
 					/ math.max(0.01, bossState.ActionDuration)
 				if t < 1 then
-					clipName = "attack"
-					frameIdx1 = if bossState.ActionClip == "Charge"
-						then 1 + math.clamp(math.floor(t * 11), 0, 10)
-						else 7 + math.clamp(math.floor(t * 10), 0, 9)
+					if dedicated and #dedicated.Frames > 0 then
+						clipName = dedicatedKey
+						frameIdx1 = 1
+							+ math.clamp(
+								math.floor(t * #dedicated.Frames),
+								0,
+								#dedicated.Frames - 1
+							)
+					else
+						clipName = "attack"
+						frameIdx1 = if bossState.ActionClip == "Charge"
+							then 1 + math.clamp(math.floor(t * 11), 0, 10)
+							else 7 + math.clamp(math.floor(t * 10), 0, 9)
+					end
 				else
 					bossState.ActionClip = nil
 				end
 			elseif bossState.ActionClip == "Slam" then
+				local bossClips = PixelAtlasData.Entities[entry.EntityId].Clips
+				local dedicated = bossClips["slam"]
 				local elapsed = now - bossState.ActionStartedAt
-				clipName = "attack"
-				if elapsed < bossState.ActionDuration then
-					local t = elapsed / math.max(0.05, bossState.ActionDuration)
-					frameIdx1 = 1 + math.clamp(math.floor(t * 18), 0, 17)
-				else
-					local after = elapsed - bossState.ActionDuration
-					if after < 0.8 then
-						frameIdx1 = 20 + math.clamp(math.floor((after / 0.8) * 19), 0, 18)
-						if reduceFlashes and frameIdx1 >= 28 and frameIdx1 <= 37 then
-							frameIdx1 = if frameIdx1 <= 30
-								then 30
-								elseif frameIdx1 <= 33 then 33
-								elseif frameIdx1 <= 36 then 36
-								else 37
-						end
+				if dedicated and #dedicated.Frames >= 8 then
+					clipName = "slam"
+					if elapsed < bossState.ActionDuration then
+						-- Frames 1..4 wind-up & peak hold synced to server telegraph duration
+						local t = elapsed / math.max(0.05, bossState.ActionDuration)
+						frameIdx1 = 1 + math.clamp(math.floor(t * 4), 0, 3)
 					else
-						bossState.ActionClip = nil
+						-- Frames 5..8 cleave impact + heavy 0.8s pull-out recovery
+						local after = elapsed - bossState.ActionDuration
+						if after < 0.8 then
+							frameIdx1 = 5 + math.clamp(math.floor((after / 0.8) * 4), 0, 3)
+						else
+							bossState.ActionClip = nil
+						end
+					end
+				else
+					clipName = "attack"
+					if elapsed < bossState.ActionDuration then
+						local t = elapsed / math.max(0.05, bossState.ActionDuration)
+						frameIdx1 = 1 + math.clamp(math.floor(t * 18), 0, 17)
+					else
+						local after = elapsed - bossState.ActionDuration
+						if after < 0.8 then
+							frameIdx1 = 20 + math.clamp(math.floor((after / 0.8) * 19), 0, 18)
+							if reduceFlashes and frameIdx1 >= 28 and frameIdx1 <= 37 then
+								frameIdx1 = if frameIdx1 <= 30
+									then 30
+									elseif frameIdx1 <= 33 then 33
+									elseif frameIdx1 <= 36 then 36
+									else 37
+							end
+						else
+							bossState.ActionClip = nil
+						end
 					end
 				end
 			else
@@ -732,7 +777,20 @@ local function stepSprites(dt: number)
 			else
 				clipName = if moving then "run" else "idle"
 				local clip = clips[clipName]
-				frameIdx1 = (math.floor(entry.AnimTime * clip.Fps) % #clip.Frames) + 1
+				if clipName == "run" and entry.EntityId == "mob_runner" then
+					-- Drive Wolf gallop cycle by real distance traveled (zero foot sliding)
+					local cycleStuds = 12.0
+					local norm = (entry.WalkDist / cycleStuds) % 1
+					frameIdx1 = math.clamp(math.floor(norm * #clip.Frames) + 1, 1, #clip.Frames)
+				elseif clipName == "run" and entry.EntityId == "mob_walker" then
+					-- Stagger Pilgrim walk phase per instance while keeping attacks server-synced
+					frameIdx1 = (
+						math.floor((entry.AnimTime + entry.BobPhase * 0.2) * clip.Fps)
+						% #clip.Frames
+					) + 1
+				else
+					frameIdx1 = (math.floor(entry.AnimTime * clip.Fps) % #clip.Frames) + 1
+				end
 			end
 		end
 		local def = PixelAtlasData.Entities[entry.EntityId]
@@ -945,7 +1003,10 @@ function PixelSpriteRenderer.Init()
 			task.delay(
 				math.max(0, started + (payload.Duration or 1.1) - Workspace:GetServerTimeNow()),
 				function()
-					if epoch == actionEpoch then
+					if
+						epoch == actionEpoch
+						and Workspace:GetAttribute("HideSecondaryVFX") ~= true
+					then
 						local center = payload.Center or bossState.LastPos
 						spawnGhostClip(center, "vfx_package_a", "explosion_big", false, 1.9, nil)
 						spawnGhostClip(center, "vfx_package_a", "impact_red_big", false, 1.6, nil)
@@ -956,7 +1017,10 @@ function PixelSpriteRenderer.Init()
 			task.delay(
 				math.max(0, started + (payload.Duration or 0.7) - Workspace:GetServerTimeNow()),
 				function()
-					if epoch == actionEpoch then
+					if
+						epoch == actionEpoch
+						and Workspace:GetAttribute("HideSecondaryVFX") ~= true
+					then
 						local center = payload.Center or bossState.LastPos
 						spawnGhostClip(center, "vfx_package_a", "explosion_big", false, 2.1, nil)
 						spawnGhostClip(center, "vfx_package_a", "impact_red_big", false, 1.8, nil)
@@ -981,7 +1045,10 @@ function PixelSpriteRenderer.Init()
 						- Workspace:GetServerTimeNow()
 				)
 				task.delay(delaySec, function()
-					if epoch == actionEpoch then
+					if
+						epoch == actionEpoch
+						and Workspace:GetAttribute("HideSecondaryVFX") ~= true
+					then
 						spawnGhostClip(
 							origin + flatDir * (len * frac),
 							"vfx_package_a",
@@ -1005,7 +1072,10 @@ function PixelSpriteRenderer.Init()
 							started + dur + (i - 1) * stagger - Workspace:GetServerTimeNow()
 						),
 						function()
-							if epoch ~= actionEpoch then
+							if
+								epoch ~= actionEpoch
+								or Workspace:GetAttribute("HideSecondaryVFX") == true
+							then
 								return
 							end
 							spawnGhostClip(spot, "vfx_package_a", "blood_burst_big", false, 1.4)

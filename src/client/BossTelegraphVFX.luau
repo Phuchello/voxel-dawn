@@ -77,6 +77,10 @@ local function clearIntroVFX()
 	table.clear(activeIntroParts)
 end
 
+local function shouldHideSecondaryVFX(): boolean
+	return Workspace:GetAttribute("HideSecondaryVFX") == true
+end
+
 local function spawnPixelBurst(
 	pos: Vector3,
 	color1: Color3,
@@ -84,7 +88,7 @@ local function spawnPixelBurst(
 	count: number,
 	speed: number
 )
-	if not vfxFolder then
+	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
 	local anchor = Instance.new("Part")
@@ -129,7 +133,7 @@ local function spawnChargeAfterimages(
 	travelDuration: number,
 	epoch: number
 )
-	if not vfxFolder then
+	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
 	local bossDef = PixelAtlasData.Entities["mob_boss_crimson_warden"]
@@ -436,7 +440,7 @@ local function playBossDefeatBurst(center: Vector3, radius: number, duration: nu
 end
 
 local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: boolean)
-	if not vfxFolder then
+	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
 	local colOuter = if isGold then Color3.fromRGB(255, 212, 82) else Color3.fromRGB(246, 52, 72)
@@ -474,7 +478,7 @@ local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: bo
 end
 
 local function spawnRainSkyLance(center: Vector3)
-	if not vfxFolder then
+	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
 	local lance = Instance.new("Part")
