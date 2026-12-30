@@ -45,6 +45,7 @@ type SpriteEntry = {
 	BodyGlowImg: ImageLabel?,
 	BodySigilImg: ImageLabel?,
 	BodySigilInnerImg: ImageLabel?,
+	PilgrimHaloImg: ImageLabel?,
 	BodyFrontImg: ImageLabel?,
 	BodyFrontLastAtlas: string,
 	BodyFrontLastFrame: number,
@@ -343,6 +344,7 @@ local function detachSprite(model: Model)
 	entry.BodyGlowImg = nil
 	entry.BodySigilImg = nil
 	entry.BodySigilInnerImg = nil
+	entry.PilgrimHaloImg = nil
 	entry.BodyFrontImg = nil
 	if entry.VisualAnchor then
 		entry.VisualAnchor:Destroy()
@@ -453,6 +455,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		BodyGlowImg = nil,
 		BodySigilImg = nil,
 		BodySigilInnerImg = nil,
+		PilgrimHaloImg = nil,
 		BodyFrontImg = nil,
 		BodyFrontLastAtlas = "",
 		BodyFrontLastFrame = 0,
@@ -600,7 +603,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			local bodyGlow = Instance.new("ImageLabel")
 			bodyGlow.Name = "BossBodyGlow"
 			bodyGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-			bodyGlow.Position = UDim2.fromScale(0.5, 0.54)
+			bodyGlow.Position = UDim2.fromScale(0.5, 0.34)
 			bodyGlow.Size = UDim2.fromScale(1.30, 1.24)
 			bodyGlow.BackgroundTransparency = 1
 			bodyGlow.BorderSizePixel = 0
@@ -623,7 +626,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			local bodySigil = Instance.new("ImageLabel")
 			bodySigil.Name = "BossBodySigil"
 			bodySigil.AnchorPoint = Vector2.new(0.5, 0.5)
-			bodySigil.Position = UDim2.fromScale(0.5, 0.42)
+			bodySigil.Position = UDim2.fromScale(0.5, 0.30)
 			bodySigil.Size = UDim2.fromScale(0.86, 0.86)
 			bodySigil.BackgroundTransparency = 1
 			bodySigil.BorderSizePixel = 0
@@ -645,8 +648,8 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			local innerSigil = Instance.new("ImageLabel")
 			innerSigil.Name = "BossBodySigilInner"
 			innerSigil.AnchorPoint = Vector2.new(0.5, 0.5)
-			innerSigil.Position = UDim2.fromScale(0.5, 0.34)
-			innerSigil.Size = UDim2.fromScale(0.62, 0.62)
+			innerSigil.Position = UDim2.fromScale(0.5, 0.23)
+			innerSigil.Size = UDim2.fromScale(0.68, 0.68)
 			innerSigil.BackgroundTransparency = 1
 			innerSigil.BorderSizePixel = 0
 			innerSigil.ResampleMode = Enum.ResamplerMode.Pixelated
@@ -907,6 +910,31 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		bEm.LightEmission = 0.35
 		bEm.Parent = emitterParent
 		entry.BeaconFlameEmitter = bEm
+	elseif entityId == "mob_walker" then
+		-- Behind-neck rotating golden-lunar eclipse halo for Eclipse Pilgrim
+		local floorEntity = PixelAtlasData.Entities["vfx_boss_floor"]
+		local envEntity = PixelAtlasData.Entities["env_arena_pack"]
+		local haloClip = (floorEntity and floorEntity.Clips["decal_boss_aura"])
+			or (envEntity and envEntity.Clips["glow_pool"])
+		if haloClip and #haloClip.Frames > 0 and assets.ready(haloClip.Atlas) then
+			local hr = haloClip.Frames[1]
+			local haloImg = Instance.new("ImageLabel")
+			haloImg.Name = "PilgrimHaloImg"
+			haloImg.AnchorPoint = Vector2.new(0.5, 0.5)
+			haloImg.Position = UDim2.fromScale(0.5, 0.24)
+			haloImg.Size = UDim2.fromScale(0.76, 0.76)
+			haloImg.BackgroundTransparency = 1
+			haloImg.BorderSizePixel = 0
+			haloImg.ResampleMode = Enum.ResamplerMode.Pixelated
+			haloImg.ImageRectOffset = Vector2.new(hr[1], hr[2])
+			haloImg.ImageRectSize = Vector2.new(hr[3], hr[4])
+			haloImg.ImageColor3 = Color3.fromRGB(255, 198, 92)
+			haloImg.ImageTransparency = 0.44
+			haloImg.ZIndex = 1
+			assets.assign(haloImg, haloClip.Atlas)
+			haloImg.Parent = bb
+			entry.PilgrimHaloImg = haloImg
+		end
 	end
 
 	entry.PartConn = model.DescendantAdded:Connect(function(inst: Instance)
@@ -1382,10 +1410,10 @@ local function stepSprites(dt: number)
 				entry.BodySigilInnerImg.Visible = showInner
 				if showInner then
 					entry.BodySigilInnerImg.Rotation = (
-						-now * (if inSkillAction then 120 elseif isP2 then 74 else 28)
+						-now * (if inSkillAction then 130 elseif isP2 then 82 else 36)
 					) % 360
 					local iPulse = 1 + math.sin(now * 3.8 + 1.1) * 0.05
-					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.62 * iPulse, 0.62 * iPulse)
+					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.68 * iPulse, 0.68 * iPulse)
 					entry.BodySigilInnerImg.ImageColor3 = if isP2
 						then Color3.fromRGB(255, 224, 102)
 						else Color3.fromRGB(255, 152, 102)
@@ -1938,6 +1966,23 @@ local function stepSprites(dt: number)
 			else
 				entry.Image.ImageColor3 = Color3.new(1, 1, 1)
 			end
+			if entry.PilgrimHaloImg then
+				entry.PilgrimHaloImg.Visible = not hideSecondaryVfx
+				if not hideSecondaryVfx then
+					local hRotSpeed = if isCasting then 95 else 24
+					entry.PilgrimHaloImg.Rotation = (now * hRotSpeed + entry.BobPhase * 57.2958)
+						% 360
+					local hPulse = 1 + math.sin(now * 3.2 + entry.BobPhase) * 0.06
+					local hScale = 0.76 * hPulse * (if isCasting then 1.18 else 1.0)
+					entry.PilgrimHaloImg.Size = UDim2.fromScale(hScale, hScale)
+					entry.PilgrimHaloImg.ImageColor3 = if isCasting
+						then Color3.fromRGB(255, 152, 76)
+						else Color3.fromRGB(255, 198, 92)
+					entry.PilgrimHaloImg.ImageTransparency = if isCasting
+						then (if reduceFlashes then 0.36 else 0.22)
+						else (if reduceFlashes then 0.54 else 0.44)
+				end
+			end
 			local elapsed = now - (model:GetAttribute("MeleeAt") or -math.huge)
 			if now < entry.HitUntil then
 				clipName = "hit"
@@ -1955,7 +2000,7 @@ local function stepSprites(dt: number)
 				clipName = "attack"
 				local u = math.clamp((now - castStarted) / castDur, 0, 1)
 				targetNudgeX = if entry.LastFlip then 0.25 else -0.25
-				frameIdx1 = math.clamp(1 + math.floor(u * 3), 1, math.min(3, #clips.attack.Frames))
+				frameIdx1 = math.clamp(1 + math.floor(u * 4), 1, math.min(4, #clips.attack.Frames))
 			elseif
 				isPouncingWindup
 				and typeof(pounceStarted) == "number"
@@ -1964,7 +2009,27 @@ local function stepSprites(dt: number)
 				clipName = "attack"
 				local u = math.clamp((now - pounceStarted) / pounceDur, 0, 1)
 				targetNudgeX = if entry.LastFlip then 0.32 else -0.32
-				frameIdx1 = math.clamp(1 + math.floor(u * 2), 1, math.min(2, #clips.attack.Frames))
+				frameIdx1 = math.clamp(1 + math.floor(u * 3), 1, math.min(3, #clips.attack.Frames))
+			elseif entry.EntityId == "mob_walker" and elapsed >= 0 and elapsed < 0.54 then
+				clipName = "attack"
+				local u = math.clamp(elapsed / 0.54, 0, 0.999)
+				if u < 0.35 then
+					targetNudgeX = if entry.LastFlip then -0.42 else 0.42
+				end
+				local total = #clips.attack.Frames
+				local startIdx = math.min(5, total)
+				frameIdx1 =
+					math.clamp(startIdx + math.floor(u * (total - startIdx + 1)), startIdx, total)
+			elseif entry.EntityId == "mob_runner" and elapsed >= 0 and elapsed < 0.58 then
+				clipName = "attack"
+				local u = math.clamp(elapsed / 0.58, 0, 0.999)
+				if u < 0.42 then
+					targetNudgeX = if entry.LastFlip then -0.52 else 0.52
+				end
+				local total = #clips.attack.Frames
+				local startIdx = math.min(4, total)
+				frameIdx1 =
+					math.clamp(startIdx + math.floor(u * (total - startIdx + 1)), startIdx, total)
 			elseif elapsed >= 0 and elapsed < 0.46 then
 				clipName = "attack"
 				if elapsed < 0.14 then

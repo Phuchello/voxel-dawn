@@ -102,3 +102,24 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
   - Console: **0 lỗi Luau** từ start đến stop (chỉ còn 3 cảnh báo audio cũ `rbxassetid://203785492` không liên quan PR này).
   - Pass 1 (`HideSecondaryVFX = false`): **Crimson Warden**, **Eclipse Pilgrim**, **Eclipse Wolf**, vầng ấn nguyệt thực và telegraph đường lao hiển thị sắc nét, đúng tỉ lệ `12 px/stud`, không nhòe/mixel/viền hồng.
   - Pass 2 (`HideSecondaryVFX = true`): kiểm chứng độ rõ ràng silhouette Pilgrim, Wolf, Hero và vòng cảnh báo Slam mà không bị VFX phụ che lấp.
+
+## 6. Nâng cấp Part 3: Concept-Locked Mob Sheets (`v2.2.0`) & Vòng Mặt Trăng Sau Lưng Cổ (`v10`)
+
+- **Nâng cấp 2 mob thường từ 6 concept sheet khóa cứng (`tools/build_pr30_sprites.py`):**
+  - `mob_walker` (`Eclipse Pilgrim`): `atlas_walker_nightfiend.png` (`512×512`, `42 frame`, `h=56px`, `FeetAnchorPx = [32, 59]`, `1px` transparent gutter), đồng bộ windup cast `1..4` → launch `5..12` trong `0.54s`.
+  - `mob_runner` (`Eclipse Wolf`): `atlas_runner_crawler.png` (`1024×512`, `46 frame`, `h=44px`, `FeetAnchorPx = [48, 58]`, `1px` transparent gutter), đồng bộ pounce windup `1..3` → lunge/claw/skid `4..14` trong `0.58s`.
+  - `atlas_manifest.json` nâng lên `version = "2.2.0"` và export lại `src/shared/Config/PixelAtlasData.luau`.
+  - Cập nhật bảng kiểm chứng [`docs/assets/preview_pr30_warden_deai_sheets.png`](../../../assets/preview_pr30_warden_deai_sheets.png).
+- **Hiệu ứng vòng mặt trăng / nhật thực sau lưng cổ (`src/client/PixelSpriteRenderer.luau`):**
+  - **`Eclipse Pilgrim` (`mob_walker`):** thêm `PilgrimHaloImg` (`ZIndex = 1`, `Position = (0.5, 0.24)`, `Size = (0.76, 0.76)`, dùng `vfx_boss_floor/decal_boss_aura`, fallback `env_arena_pack/glow_pool`) xoay `24 deg/s` khi đi/đứng (vàng `RGB(255, 198, 92)`, `Transparency = 0.44` / `0.54` khi `ReduceFlashes`) và bùng sáng `95 deg/s`, `×1.18` (cam `RGB(255, 152, 76)`, `0.22` / `0.36`) khi tung chiêu, tự ẩn khi `HideSecondaryVFX = true`.
+  - **`Crimson Warden` (`mob_boss_crimson_warden`):** căn lại cụm hào quang sau gáy/sừng/vầng nhật thực lõi đen:
+    - `BodyGlowImg.Position = (0.5, 0.34)`
+    - `BodySigilImg.Position = (0.5, 0.30)`
+    - `BodySigilInnerImg.Position = (0.5, 0.23)`, `Size = (0.68, 0.68)` xoay ngược chiều `-36 deg/s` (P1) / `-82 deg/s` (P2) / `-130 deg/s` (skill).
+- **Kiểm thử bản `v10` (`VD-PR30-v10-MoonHalo-Live.rbxlx`):**
+  - `python tools/build_pr30_sprites.py` & `python tools/export_atlas_luau.py`: **pass**.
+  - `stylua --check src/`: **pass** (exit `0`).
+  - `selene src/`: **pass** (`0 errors / 0 warnings / 0 parse errors`).
+  - `rojo build default.project.json`: **pass**.
+  - `git diff --check`: **pass**, `non-ascii: []`.
+  - **Roblox Studio Live Playtest (`VD-PR30-v10-MoonHalo-Live.rbxlx`):** **0 lỗi Luau** (chỉ còn 3 cảnh báo audio cũ `rbxassetid://203785492`), xác nhận live `pilgrimHalos = 6` (`ZIndex = 1`, `(0.5, 0.24)`) và `BossBodyGlow`/`BossBodySigil`/`BossBodySigilInner` (`(0.5, 0.34)` / `(0.5, 0.30)` / `(0.5, 0.23)`, `Size = 0.68+`) hiển thị sắc nét sau gáy Boss và toàn bộ Pilgrim, đang để mở trực tiếp ở chế độ `Play`.

@@ -45,6 +45,14 @@ NB_SLAM_PNG = NB_RAW_DIR / "18_warden_slam_8f.png"
 NB_CR_PNG = NB_RAW_DIR / "19_warden_charge_rain_8f.png"
 NB_MASTER_P1 = NB_RAW_DIR / "warden_master_ref.png"
 NB_MASTER_P2 = NB_RAW_DIR / "warden_master_p2_ref.png"
+NB_PILGRIM_REF = NB_RAW_DIR / "pilgrim_master_ref.png"
+NB_WOLF_REF = NB_RAW_DIR / "wolf_master_ref.png"
+NB_PILGRIM_IW = NB_RAW_DIR / "20_pilgrim_idle_walk_8f.png"
+NB_PILGRIM_CAST = NB_RAW_DIR / "21_pilgrim_cast_orb_8f.png"
+NB_PILGRIM_HD = NB_RAW_DIR / "22_pilgrim_hit_death_8f.png"
+NB_WOLF_IR = NB_RAW_DIR / "23_wolf_idle_run_8f.png"
+NB_WOLF_ATK = NB_RAW_DIR / "24_wolf_pounce_attack_8f.png"
+NB_WOLF_HD = NB_RAW_DIR / "25_wolf_hit_death_8f.png"
 
 PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
 MANIFEST_PATH = PKG_A_DIR / "atlas_manifest.json"
@@ -85,13 +93,13 @@ def is_magenta_jpeg(r: int, g: int, b: int) -> bool:
     return r >= 132 and b >= 132 and g <= 128 and (r - g) >= 50 and (b - g) >= 50
 
 
-def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False) -> Image.Image:
+def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False, wm_box: int = 195) -> Image.Image:
     rgba = cell_rgb.convert("RGBA")
     arr = np.array(rgba)
     h, w = arr.shape[:2]
 
     if mask_watermark:
-        arr[h - 195 :, w - 195 :, :] = (255, 0, 255, 255)
+        arr[max(0, h - wm_box) :, max(0, w - wm_box) :, :] = (255, 0, 255, 255)
 
     R = arr[:, :, 0].astype(np.int16)
     G = arr[:, :, 1].astype(np.int16)
@@ -146,7 +154,11 @@ def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False) -> Imag
     return Image.fromarray(arr, mode="RGBA")
 
 
-def split_sheet_cells(path: Path, mask_last_watermark: bool = True) -> list[list[Image.Image]]:
+def split_sheet_cells(
+    path: Path,
+    mask_last_watermark: bool = True,
+    wm_box: int = 195,
+) -> list[list[Image.Image]]:
     sheet = Image.open(path).convert("RGB")
     arr = np.array(sheet)
     h, w = arr.shape[:2]
@@ -171,9 +183,304 @@ def split_sheet_cells(path: Path, mask_last_watermark: bool = True) -> list[list
         row_cells: list[Image.Image] = []
         for c in range(4):
             cell = sheet.crop((xs[c], y0, xs[c + 1], y1))
-            row_cells.append(chroma_key_cell(cell, mask_watermark=(mask_last_watermark and r == 1 and c == 3)))
+            row_cells.append(
+                chroma_key_cell(
+                    cell,
+                    mask_watermark=(mask_last_watermark and r == 1 and c == 3),
+                    wm_box=wm_box,
+                )
+            )
         rows_out.append(row_cells)
     return rows_out
+
+
+def extract_quantized_palette(
+    ref_path: Path,
+    n_colors: int = 20,
+    extra_colors: list[tuple[int, int, int]] | None = None,
+) -> np.ndarray:
+    """Extract clean limited palette from concept ref PNG (flood-filling white bg first)."""
+    rgba = np.array(Image.open(ref_path).convert("RGBA"))
+    h, w = rgba.shape[:2]
+    is_white = (rgba[:, :, 0] > 240) & (rgba[:, :, 1] > 240) & (rgba[:, :, 2] > 240)
+    visited = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if is_white[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                q.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            if is_white[y, x] and not visited[y, x]:
+                visited[y, x] = True
+                q.append((x, y))
+    while q:
+        cx, cy = q.popleft()
+        rgba[cy, cx, 3] = 0
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h and not visited[ny, nx] and is_white[ny, nx]:
+                visited[ny, nx] = True
+                q.append((nx, ny))
+    op = rgba[rgba[:, :, 3] > 200][:, :3]
+    # Build compact RGB strip to quantize deterministically without dithering
+    sample = op[:: max(1, len(op) // 8000)]
+    strip = Image.fromarray(sample.reshape(1, -1, 3).astype(np.uint8), mode="RGB")
+    q_im = strip.quantize(colors=n_colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal_raw = q_im.getpalette() or []
+    cols: list[tuple[int, int, int]] = []
+    for i in range(n_colors):
+        rgb = (pal_raw[i * 3], pal_raw[i * 3 + 1], pal_raw[i * 3 + 2])
+        if rgb not in cols:
+            cols.append(rgb)
+    # Lock outline + bright VFX accents so orb/claw/shard streaks stay sharp & vivid
+    for ec in (extra_colors or []):
+        if ec not in cols:
+            cols.append(ec)
+    if OUTLINE_RGB not in cols:
+        cols.append(OUTLINE_RGB)
+    return np.array(cols, dtype=np.float32)
+
+
+def deai_mob_cell(
+    cell: Image.Image,
+    palette: np.ndarray,
+    scale: float,
+    cell_w: int,
+    cell_h: int,
+    feet_x: int,
+    feet_y: int,
+    anchor_mode: str = "feet",
+    src_ref_w: int = 0,
+    src_ref_h: int = 0,
+) -> Image.Image:
+    """De-AI a Nano Banana 3 mob cell to exact logical resolution, locked palette & 1px outline."""
+    bb = cell.getbbox()
+    if not bb:
+        return Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
+    crop = cell.crop(bb)
+
+    nw = max(1, round(crop.width * scale))
+    nh = max(1, round(crop.height * scale))
+    if nw > cell_w - 4:
+        s2 = (cell_w - 4) / crop.width
+        nw = max(1, round(crop.width * s2))
+        nh = max(1, round(crop.height * s2))
+    if nh > feet_y - 2:
+        s2 = (feet_y - 2) / crop.height
+        nw = max(1, round(crop.width * s2))
+        nh = max(1, round(crop.height * s2))
+
+    down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+    rgb_enh = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.75, percent=92, threshold=2))
+    rgb_enh = ImageEnhance.Contrast(rgb_enh).enhance(1.16)
+    rgb_enh = ImageEnhance.Color(rgb_enh).enhance(1.12)
+    down_rgba = rgb_enh.convert("RGBA")
+    down_rgba.putalpha(down.getchannel("A"))
+    q = quantize_to_palette(down_rgba, palette)
+
+    if anchor_mode == "preserve_float":
+        cx_src = (bb[0] + bb[2]) / 2.0
+        cy_src = (bb[1] + bb[3]) / 2.0
+        rw = max(1, src_ref_w or cell.width)
+        rh = max(1, src_ref_h or cell.height)
+        px = round((cx_src / rw) * cell_w - nw / 2.0)
+        py = round((cy_src / rh) * cell_h - nh / 2.0)
+    else:
+        ca = np.array(crop)[:, :, 3] > 100
+        ys, xs = np.where(ca)
+        boot_cut = int(crop.height * 0.82)
+        boot_xs = xs[ys >= boot_cut]
+        src_foot_cx = float(boot_xs.mean()) if len(boot_xs) else crop.width / 2.0
+        dest_foot_cx = round(src_foot_cx * (nw / crop.width))
+        px = feet_x - dest_foot_cx
+        py = feet_y - nh
+
+    px = max(2, min(cell_w - 2 - nw, px))
+    py = max(2, min(cell_h - 2 - nh, py))
+
+    canvas = Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
+    canvas.alpha_composite(q, (px, py))
+    return add_crisp_outline(canvas)
+
+
+def _mob_fade(img: Image.Image, keep_frac: float, seed: int) -> Image.Image:
+    """Crisp pixel-sparse dissolve keeping 100% opaque pixels (no mushy alpha)."""
+    arr = np.array(img.convert("RGBA")).copy()
+    ys, xs = np.where(arr[:, :, 3] > 0)
+    rng_f = random.Random(seed)
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        if rng_f.random() > keep_frac:
+            arr[y, x, 3] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def build_concept_pilgrim_42f() -> tuple[dict[str, tuple[float, bool, list[Image.Image]]], int]:
+    """Build concept-locked 42-frame Eclipse Pilgrim (64x64, fits 512x512 = 49 slots)."""
+    accents = [
+        (223, 34, 66),   # crimson
+        (255, 139, 38),  # orange
+        (255, 223, 53),  # solar gold
+        (255, 243, 204), # white gold
+        (230, 236, 248), # crisp highlight
+    ]
+    pal = extract_quantized_palette(NB_PILGRIM_REF, n_colors=20, extra_colors=accents)
+    iw_rows = split_sheet_cells(NB_PILGRIM_IW, mask_last_watermark=True, wm_box=155)
+    cast_rows = split_sheet_cells(NB_PILGRIM_CAST, mask_last_watermark=True, wm_box=155)
+    hd_rows = split_sheet_cells(NB_PILGRIM_HD, mask_last_watermark=True, wm_box=175)
+
+    sc = auto_scale_for_height(iw_rows[0][0], 54.0)
+    CW, CH, FX, FY = 64, 64, 32, 59
+
+    I = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in iw_rows[0]]
+    W = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in iw_rows[1]]
+    C = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in (cast_rows[0] + cast_rows[1])]
+    H = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in hd_rows[0]]
+    D = [
+        deai_mob_cell(hd_rows[1][0], pal, sc, CW, CH, FX, FY),
+        deai_mob_cell(hd_rows[1][1], pal, sc, CW, CH, FX, FY),
+        deai_mob_cell(hd_rows[1][2], pal, sc, CW, CH, FX, FY),
+        deai_mob_cell(hd_rows[1][3], pal, sc, CW, CH, FX, FY, anchor_mode="preserve_float"),
+    ]
+
+    P_GOLD = (255, 223, 53, 255)
+    P_WHITE_GOLD = (255, 243, 204, 255)
+    P_CRIM = (223, 34, 66, 255)
+
+    i2_pulse = _tint_mob_rim(I[2], (255, 210, 110), 0.16)
+    i0_glow = _tint_mob_rim(I[0], (255, 198, 96), 0.10)
+    idle = [I[0], I[1], I[2], I[3], i2_pulse, I[1], i0_glow, I[3]]
+
+    run = [
+        W[0],
+        _blend_pixel_inbetween(W[0], W[1], CW, CH, 0.5),
+        W[1],
+        _blend_pixel_inbetween(W[1], W[2], CW, CH, 0.5),
+        W[2],
+        _blend_pixel_inbetween(W[2], W[3], CW, CH, 0.5),
+        W[3],
+        _blend_pixel_inbetween(W[3], W[0], CW, CH, 0.5),
+    ]
+
+    c4_flare = _tint_mob_rim(C[4], (255, 228, 150), 0.24)
+    draw_star_spark(ImageDraw.Draw(c4_flare), 46, 30, 3, P_GOLD, P_WHITE_GOLD)
+    c5_trails = C[5].copy()
+    dt = ImageDraw.Draw(c5_trails)
+    for sx, sy, col in ((50, 26, P_GOLD), (55, 32, P_CRIM), (52, 37, P_WHITE_GOLD)):
+        dt.point((sx, sy), fill=col)
+    c6_fade = _tint_mob_rim(C[6], (255, 198, 112), 0.08)
+    attack = [C[0], C[1], C[2], C[3], C[4], c4_flare, C[5], c5_trails, C[6], c6_fade, C[7], I[0]]
+
+    h0_flash = _tint_mob_rim(H[0], (255, 243, 204), 0.68)
+    hit = [h0_flash, H[0], H[1], H[2], H[3], I[0]]
+
+    d0_crack = _tint_mob_rim(D[0], (255, 210, 96), 0.28)
+    d1_puff = D[1].copy()
+    dp = ImageDraw.Draw(d1_puff)
+    for sx, sy, col in ((22, 32, P_GOLD), (42, 30, P_CRIM), (32, 24, P_WHITE_GOLD)):
+        draw_star_spark(dp, sx, sy, 1, col, P_WHITE_GOLD)
+    d2_ash = shift_frame(D[2], 0, -1)
+    da = ImageDraw.Draw(d2_ash)
+    for sx, sy, col in ((24, 24, P_GOLD), (34, 18, P_WHITE_GOLD), (42, 28, P_CRIM)):
+        da.point((sx, sy), fill=col)
+    d3_fade = _mob_fade(shift_frame(D[3], 0, -3), 0.50, 901)
+    death = [D[0], d0_crack, D[1], d1_puff, D[2], d2_ash, D[3], d3_fade]
+
+    assert len(idle) + len(run) + len(attack) + len(hit) + len(death) == 42
+    return (
+        {
+            "idle": (9, True, idle),
+            "run": (11, True, run),
+            "attack": (15, False, attack),
+            "hit": (20, False, hit),
+            "death": (11, False, death),
+        },
+        opaque_body_height(I[0]),
+    )
+
+
+def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Image]]], int]:
+    """Build concept-locked 46-frame Eclipse Wolf (96x64, fits 1024x512 = 70 slots)."""
+    accents = [
+        (223, 34, 66),   # crimson
+        (255, 139, 38),  # orange
+        (255, 223, 53),  # solar gold
+        (255, 243, 204), # white gold
+        (230, 236, 248), # silver moonlight
+    ]
+    pal = extract_quantized_palette(NB_WOLF_REF, n_colors=20, extra_colors=accents)
+    ir_rows = split_sheet_cells(NB_WOLF_IR, mask_last_watermark=True, wm_box=175)
+    atk_rows = split_sheet_cells(NB_WOLF_ATK, mask_last_watermark=True, wm_box=175)
+    hd_rows = split_sheet_cells(NB_WOLF_HD, mask_last_watermark=True, wm_box=175)
+
+    sc = auto_scale_for_height(ir_rows[0][0], 42.0)
+    CW, CH, FX, FY = 96, 64, 48, 58
+
+    I = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in ir_rows[0]]
+    R = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in ir_rows[1]]
+    A = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in (atk_rows[0] + atk_rows[1])]
+    H = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in hd_rows[0]]
+    D = [
+        deai_mob_cell(hd_rows[1][0], pal, sc, CW, CH, FX, FY),
+        deai_mob_cell(hd_rows[1][1], pal, sc, CW, CH, FX, FY),
+        deai_mob_cell(hd_rows[1][2], pal, sc, CW, CH, FX, FY),
+        deai_mob_cell(hd_rows[1][3], pal, sc, CW, CH, FX, FY, anchor_mode="preserve_float"),
+    ]
+
+    W_SILVER = (230, 236, 248, 255)
+    W_WHITE = (255, 243, 204, 255)
+    W_CRIM = (223, 34, 66, 255)
+
+    i0_glint = I[0].copy()
+    draw_star_spark(ImageDraw.Draw(i0_glint), 70, 32, 1, W_CRIM, W_WHITE)
+    idle = [I[0], I[1], I[2], I[3], I[2], I[1], i0_glint, I[3]]
+
+    run = [
+        R[0],
+        _blend_pixel_inbetween(R[0], R[1], CW, CH, 0.5),
+        R[1],
+        _blend_pixel_inbetween(R[1], R[2], CW, CH, 0.5),
+        R[2],
+        _blend_pixel_inbetween(R[2], R[3], CW, CH, 0.5),
+        R[3],
+        _blend_pixel_inbetween(R[3], R[0], CW, CH, 0.5),
+    ]
+
+    a1_eye = _tint_mob_rim(A[1], (255, 110, 120), 0.22)
+    draw_star_spark(ImageDraw.Draw(a1_eye), 74, 34, 2, W_CRIM, W_WHITE)
+    a3_streak = A[3].copy()
+    ImageDraw.Draw(a3_streak).line([(14, 30), (34, 30)], fill=W_CRIM, width=1)
+    a4_smear = _tint_mob_rim(A[4], (255, 224, 212), 0.20)
+    a5_skid = shift_frame(A[5], 1, 0)
+    ImageDraw.Draw(a5_skid).line([(54, 57), (78, 57)], fill=W_SILVER, width=1)
+    a6_dust = A[6].copy()
+    dd = ImageDraw.Draw(a6_dust)
+    for sx, sy in ((28, 55), (36, 56), (48, 55)):
+        dd.point((sx, sy), fill=W_SILVER)
+    attack = [A[0], A[1], a1_eye, A[2], A[3], a3_streak, A[4], a4_smear, A[5], a5_skid, A[6], a6_dust, A[7], I[0]]
+
+    h0_flash = _tint_mob_rim(H[0], (255, 243, 204), 0.68)
+    hit = [h0_flash, H[0], H[1], H[2], H[3], I[0]]
+
+    d0_bolt = _tint_mob_rim(D[0], (255, 118, 126), 0.30)
+    d1_shatter = _tint_mob_rim(D[1], (230, 236, 248), 0.20)
+    d2_swirl = shift_frame(D[2], 0, -1)
+    d2_rise = _mob_fade(shift_frame(D[2], 0, -3), 0.72, 902)
+    d3_fade1 = _mob_fade(shift_frame(D[3], 0, -2), 0.65, 903)
+    d3_fade2 = _mob_fade(shift_frame(D[3], 0, -4), 0.35, 904)
+    death = [D[0], d0_bolt, D[1], d1_shatter, D[2], d2_swirl, d2_rise, D[3], d3_fade1, d3_fade2]
+
+    assert len(idle) + len(run) + len(attack) + len(hit) + len(death) == 46
+    return (
+        {
+            "idle": (9, True, idle),
+            "run": (14, True, run),
+            "attack": (18, False, attack),
+            "hit": (20, False, hit),
+            "death": (12, False, death),
+        },
+        opaque_body_height(I[0]),
+    )
 
 
 def auto_scale_for_height(ref_cell: Image.Image, target_h: float = 112.0) -> float:
@@ -1287,19 +1594,18 @@ def build_contact_sheet(
     bg = (28, 33, 48, 255)
     panel_w = 1920
     rows_spec: list[tuple[str, list[Image.Image], int, int]] = [
-        ("PILGRIM (Walker, 48f) - idle/run/attack/hit/death samples (64x64 @ 1x)", [
+        (f"PILGRIM (Walker, concept-locked) - idle/run/attack/hit/death samples (64x64 @ 1x)", [
             pilgrim_clips["idle"][0], pilgrim_clips["idle"][4],
-            pilgrim_clips["run"][1], pilgrim_clips["run"][5], pilgrim_clips["run"][9],
-            pilgrim_clips["attack"][3], pilgrim_clips["attack"][4],
-            pilgrim_clips["hit"][0], pilgrim_clips["hit"][1],
-            pilgrim_clips["death"][4], pilgrim_clips["death"][7], pilgrim_clips["death"][10],
+            pilgrim_clips["run"][0], pilgrim_clips["run"][4],
+            pilgrim_clips["attack"][0], pilgrim_clips["attack"][2], pilgrim_clips["attack"][3],
+            pilgrim_clips["attack"][4], pilgrim_clips["attack"][6],
+            pilgrim_clips["hit"][0], pilgrim_clips["death"][2], pilgrim_clips["death"][4], pilgrim_clips["death"][6],
         ], 64, 64),
-        ("WOLF (Runner, 52f) - idle/run/attack/hit/death samples (96x64 @ 1x)", [
-            wolf_clips["idle"][0], wolf_clips["idle"][4],
-            wolf_clips["run"][1], wolf_clips["run"][5], wolf_clips["run"][9],
-            wolf_clips["attack"][4], wolf_clips["attack"][5],
-            wolf_clips["hit"][0], wolf_clips["hit"][1],
-            wolf_clips["death"][4], wolf_clips["death"][8], wolf_clips["death"][11],
+        (f"WOLF (Runner, concept-locked) - idle/run/attack/hit/death samples (96x64 @ 1x)", [
+            wolf_clips["idle"][0], wolf_clips["run"][0], wolf_clips["run"][2], wolf_clips["run"][4],
+            wolf_clips["attack"][1], wolf_clips["attack"][4], wolf_clips["attack"][6],
+            wolf_clips["attack"][8], wolf_clips["hit"][0],
+            wolf_clips["death"][2], wolf_clips["death"][4], wolf_clips["death"][7],
         ], 96, 64),
         ("WARDEN idle P1 (10f @ 9fps) - living cape/flame breath (128x128)", warden_states["idle"], 128, 128),
         ("WARDEN idle P2 (10f @ 10fps) - blazing chest/halo pulse (128x128)", warden_states["idle_phase2"], 128, 128),
@@ -1358,12 +1664,38 @@ def verify_atlas_gutters(atlas: Image.Image, rects: list[list[int]], name: str) 
 def main() -> None:
     c01_manifest = json.loads((COMBAT01_DIR / "manifest.json").read_text(encoding="utf-8"))
 
-    # 1. Expand & pack Pilgrim (48f, 64x64 in 512x512=49 slots) & Wolf (52f, 96x64 in 1024x512=70 slots)
-    pilgrim_raw = slice_existing_grid(COMBAT01_DIR / "Pilgrim.png", 8, 4, 64, 64)
-    wolf_raw = slice_existing_grid(COMBAT01_DIR / "Wolf.png", 8, 4, 96, 64)
-
-    pilgrim_map = upgrade_pilgrim_48f(pilgrim_raw)
-    wolf_map = upgrade_wolf_52f(wolf_raw)
+    # 1. Use concept-locked Nano Banana 3 Pilgrim (42f) & Wolf (46f) when present; fallback to VD-Combat-01
+    use_concept_mobs = all(
+        p.exists()
+        for p in (
+            NB_PILGRIM_REF,
+            NB_WOLF_REF,
+            NB_PILGRIM_IW,
+            NB_PILGRIM_CAST,
+            NB_PILGRIM_HD,
+            NB_WOLF_IR,
+            NB_WOLF_ATK,
+            NB_WOLF_HD,
+        )
+    )
+    if use_concept_mobs:
+        pilgrim_map, pilgrim_h = build_concept_pilgrim_42f()
+        wolf_map, wolf_h = build_concept_wolf_46f()
+        pilgrim_anchor = [32, 59]
+        wolf_anchor = [48, 58]
+        pilgrim_src_label = "Nano Banana 3 Concept-Locked Eclipse Pilgrim (42f)"
+        wolf_src_label = "Nano Banana 3 Concept-Locked Eclipse Wolf (46f)"
+    else:
+        pilgrim_raw = slice_existing_grid(COMBAT01_DIR / "Pilgrim.png", 8, 4, 64, 64)
+        wolf_raw = slice_existing_grid(COMBAT01_DIR / "Wolf.png", 8, 4, 96, 64)
+        pilgrim_map = upgrade_pilgrim_48f(pilgrim_raw)
+        wolf_map = upgrade_wolf_52f(wolf_raw)
+        pilgrim_h = opaque_body_height(pilgrim_raw[0])
+        wolf_h = opaque_body_height(wolf_raw[0])
+        pilgrim_anchor = [32, 56]
+        wolf_anchor = [47, 53]
+        pilgrim_src_label = "VD-Combat-01/Pilgrim.png (expanded 48f)"
+        wolf_src_label = "VD-Combat-01/Wolf.png (expanded 52f)"
 
     pilgrim_seq: list[Image.Image] = []
     pilgrim_clips_preview: dict[str, list[Image.Image]] = {}
@@ -1382,9 +1714,6 @@ def main() -> None:
         wolf_seq.extend(flist)
         wolf_ranges[cname] = (s0, len(wolf_seq), fps, loop)
         wolf_clips_preview[cname] = flist
-
-    assert len(pilgrim_seq) == 48
-    assert len(wolf_seq) == 52
 
     pilgrim_atlas, pilgrim_rects = pack_grid_atlas(pilgrim_seq, 64, 64, 512, 512)
     wolf_atlas, wolf_rects = pack_grid_atlas(wolf_seq, 96, 64, 1024, 512)
@@ -1549,30 +1878,30 @@ def main() -> None:
 
     # 5. Update atlas_manifest.json (keeping beacon, vfx, env, crate, ui untouched!)
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    manifest["version"] = "2.1.0"
-    manifest["sourceRepo"] = "VD-Combat-01 Expanded (Pilgrim 48f, Wolf 52f) + De-AI Nano Banana 3 (Warden 90f) + CC0 Duelyst"
-    manifest["atlases"]["atlas_walker_nightfiend.png"] = {"size": [512, 512], "frameCount": 48, "emptyFrames": []}
-    manifest["atlases"]["atlas_runner_crawler.png"] = {"size": [1024, 512], "frameCount": 52, "emptyFrames": []}
+    manifest["version"] = "2.2.0"
+    manifest["sourceRepo"] = (
+        f"De-AI Nano Banana 3 Concept-Locked (Pilgrim {len(pilgrim_seq)}f, Wolf {len(wolf_seq)}f, Warden 90f) + CC0 Duelyst"
+    )
+    manifest["atlases"]["atlas_walker_nightfiend.png"] = {"size": [512, 512], "frameCount": len(pilgrim_seq), "emptyFrames": []}
+    manifest["atlases"]["atlas_runner_crawler.png"] = {"size": [1024, 512], "frameCount": len(wolf_seq), "emptyFrames": []}
     manifest["atlases"]["atlas_boss_crimson_warden_states.png"] = {"size": [1024, 1024], "frameCount": 44, "emptyFrames": []}
     manifest["atlases"]["atlas_boss_crimson_warden_combat.png"] = {"size": [1024, 1024], "frameCount": 46, "emptyFrames": []}
 
-    pilgrim_h = opaque_body_height(pilgrim_raw[0])
-    wolf_h = opaque_body_height(wolf_raw[0])
     warden_h = opaque_body_height(p1_idle[0])
 
     manifest["entities"]["mob_walker"] = {
-        "sourceSheet": "VD-Combat-01/Pilgrim.png (expanded 48f)",
+        "sourceSheet": pilgrim_src_label,
         "cellSize": [64, 64],
-        "feetAnchorPx": [32, 56],
+        "feetAnchorPx": pilgrim_anchor,
         "nativeBodyHeightPx": pilgrim_h,
         "recommendedDisplayScale": 1.0,
         "recommendedWorldHeightStuds": round(pilgrim_h / 12.0, 2),
         "clips": build_mob_clips_from_ranges(pilgrim_ranges, pilgrim_rects, "atlas_walker_nightfiend.png"),
     }
     manifest["entities"]["mob_runner"] = {
-        "sourceSheet": "VD-Combat-01/Wolf.png (expanded 52f)",
+        "sourceSheet": wolf_src_label,
         "cellSize": [96, 64],
-        "feetAnchorPx": [47, 53],
+        "feetAnchorPx": wolf_anchor,
         "nativeBodyHeightPx": wolf_h,
         "recommendedDisplayScale": 1.0,
         "recommendedWorldHeightStuds": round(wolf_h / 12.0, 2),
@@ -1637,7 +1966,7 @@ def main() -> None:
 
     print(
         f"OK PR #30 sprites built: "
-        f"Pilgrim h={pilgrim_h}px (48f), Wolf h={wolf_h}px (52f), Warden h={warden_h}px (90f: 44 states + 46 combat). "
+        f"Pilgrim h={pilgrim_h}px ({len(pilgrim_seq)}f), Wolf h={wolf_h}px ({len(wolf_seq)}f), Warden h={warden_h}px (90f: 44 states + 46 combat). "
         f"Palette={len(palette)} colors. Contact sheet -> {PREVIEW_PATH}"
     )
 
