@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local HudLayout = require(ReplicatedStorage.Shared.HudLayout)
+local addIcon = require(script.Parent:WaitForChild("PlayerIcons"))
+local iconVisibility: { [string]: (boolean) -> () } = {}
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 
@@ -299,6 +301,7 @@ local function buildClasses(playerGui: Instance, choose: (string) -> ())
 		button.Text = offer.Label .. "\n" .. offer.Hint
 		button.TextSize = 12
 		button.Parent = classPanel
+		iconVisibility[offer.Id] = addIcon(button, offer.Id)
 		addCorner(button, 5)
 		classButtons[offer.Id] = button
 		button.Activated:Connect(function()
@@ -354,6 +357,7 @@ local function buildFatePicker(choose: (string, number) -> ())
 		button.TextSize = 12
 		button.Text = `[{index + 5}] {option.Id}\nTier {option.Tier}`
 		button.Parent = fatePanel
+		iconVisibility[button.Name] = addIcon(button, option.Id)
 		addCorner(button, 5)
 		button.Activated:Connect(function()
 			choose(option.Id, option.Tier)
@@ -397,6 +401,7 @@ local function buildBuyPanel()
 		button.Text = offer.Label
 		button.Active = false
 		button.Parent = buyPanel
+		iconVisibility[offer.Id] = addIcon(button, offer.Id)
 		addCorner(button, 5)
 		buyButtons[offer.Id] = button
 		button.Activated:Connect(function()
@@ -798,6 +803,9 @@ function CombatHUD.Init(
 		centerScale.Scale = bounds.CenterWidth / centerPanel.Size.X.Offset
 		-- In landscape reserve the strip 134-180 px above the bottom for #19.
 		shortBuy = bounds.Short
+		for id, show in iconVisibility do
+			show(if buyButtons[id] then not shortBuy else width >= 380)
+		end
 		buyTitle.Visible = not compact and not shortBuy
 		for index, offer in ipairs(offers) do
 			local button = buyButtons[offer.Id]

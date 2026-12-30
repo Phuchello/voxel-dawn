@@ -533,6 +533,22 @@ function VoxelAssetRegistry.EnsureFolders(): Folder
 		end
 	end
 
+	-- Install bundled templates only in vacant slots. Studio imports retain priority.
+	local kit = script.Parent:FindFirstChild("PlayerKit")
+	if kit then
+		for _, model in kit:GetChildren() do
+			local category = ASSET_CATEGORIES[model.Name]
+			local folder = category and root:FindFirstChild(category)
+			if
+				folder
+				and model:IsA("Model")
+				and model.PrimaryPart
+				and not folder:FindFirstChild(model.Name)
+			then
+				model:Clone().Parent = folder
+			end
+		end
+	end
 	return root :: Folder
 end
 

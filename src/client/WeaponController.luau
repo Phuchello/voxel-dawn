@@ -9,6 +9,7 @@ local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local CombatHUD = require(script.Parent:WaitForChild("CombatHUD"))
+local playShot = require(script.Parent:WaitForChild("PlayerAudio"))
 local CombatVFX = require(script.Parent:WaitForChild("CombatVFX"))
 local TopDownCamera = require(script.Parent:WaitForChild("TopDownCamera"))
 
@@ -147,6 +148,7 @@ function WeaponController.Init()
 		if payload.ShooterUserId == localPlayer.UserId then
 			local def = WeaponsConfig[payload.WeaponId]
 			if def then
+				playShot(payload.WeaponId)
 				TopDownCamera.AddShake(def.CameraShake)
 				CombatHUD.AddCrosshairBloom(if payload.WeaponId == "PixelShotgun" then 10 else 4.5)
 			end
