@@ -363,7 +363,12 @@ function CombatVFX.PlayShotEffect(payload: any): (boolean, boolean, boolean)
 	local thickness = if payload.WeaponId == "PixelShotgun" then 0.16 else 0.22
 
 	spawnMuzzleFlash(origin)
-	spawnShellCasing(origin, rightVec)
+	if payload.WeaponId == "Sentry" then
+		color = Color3.fromRGB(93, 255, 210)
+		thickness = 0.13
+	else
+		spawnShellCasing(origin, rightVec)
+	end
 
 	local anyHit = false
 	local anyCrit = false

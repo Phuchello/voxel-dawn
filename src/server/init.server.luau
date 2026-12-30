@@ -22,6 +22,8 @@ local DummyTargetService = require(script:WaitForChild("DummyTargetService"))
 local WeaponService = require(script:WaitForChild("WeaponService"))
 local WaveService = require(script:WaitForChild("WaveService"))
 
+local TurretService = require(script:WaitForChild("TurretService"))
+
 local CORE_EVENTS = {
 	"FireWeapon",
 	"WeaponEffect",
@@ -38,6 +40,7 @@ local CORE_EVENTS = {
 	"BeaconNotice",
 	"BuyUpgrade",
 	"SelectClass",
+	"PlaceSentry",
 }
 
 local function countEntries(tbl: { [string]: any }): number
@@ -63,8 +66,10 @@ WeaponService.Init(
 	CharacterAppearanceService,
 	WaveService.GetPhase,
 	WaveService.GetCurrentWave,
-	BeaconService.GetCritBonus
+	BeaconService.GetCritBonus,
+	TurretService.ResetAll
 )
+TurretService.Init(WeaponService, DummyTargetService, WaveService.GetPhase)
 DummyTargetService.SetBeaconQuery(BeaconService.IsPointInActiveBeacon)
 WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap, BossService, BeaconService)
 

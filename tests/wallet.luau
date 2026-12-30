@@ -138,6 +138,7 @@ local env = {
 }
 local wallet = luau.load(fs.readFile("src/server/WeaponService.luau"), { environment = env })()
 local damage
+local resetCount = 0
 wallet.Init({
 	GetAliveCount = function()
 		return 1
@@ -165,6 +166,8 @@ end, function()
 	return wave
 end, function()
 	return crit
+end, function()
+	resetCount += 1
 end)
 local function join()
 	local player = { Parent = players, CharacterAdded = signal() }
@@ -309,3 +312,16 @@ wallet.ResetAllPlayers()
 assert(wallet.GetClassId(a) == "Marksman" and a.Character.Humanoid.MaxHealth == 100)
 assert(wallet.GetClassId(b) == nil)
 print("PASS: class window, rig request, HP stacking, crit, rate, reload, personal mark and reset")
+
+assert(resetCount > 0)
+wallet.ResetAllPlayers()
+wallet.AwardDiamondsToAll(30)
+purchase("Boost")
+local before = snapshots[late].Diamonds
+kill = true
+wallet.FireSentry(a, enemy, rbx.Vector3.zero, 18)
+assert(snapshots[a].Diamonds == 14 and snapshots[a].Kills == 1)
+wallet.FireSentry(a, enemy, rbx.Vector3.zero, 18)
+assert(snapshots[a].Diamonds == 29 and snapshots[a].Combo == 2)
+assert(snapshots[late].Diamonds == before and snapshots[late].Kills == 0)
+print("PASS: sentry owner, Boost, combo and reset hook")
