@@ -45,6 +45,71 @@ local function addSafeShake(intensity: number, preset: string?)
 	end
 end
 
+local function makePixelFloorDecal(
+	center: Vector3,
+	sizeX: number,
+	sizeZ: number,
+	y: number,
+	clipName: string,
+	tintColor: Color3,
+	transparency: number,
+	zOffset: number,
+	yawRad: number?
+): (Part, ImageLabel?)
+	local part = Instance.new("Part")
+	part.Name = `FloorDecal_{clipName}`
+	part.Size = Vector3.new(sizeX, 0.04, sizeZ)
+	part.CFrame = CFrame.new(center.X, y, center.Z) * CFrame.Angles(0, yawRad or 0, 0)
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = vfxFolder
+
+	local floorDef = PixelAtlasData.Entities["vfx_boss_floor"]
+	local clip = floorDef and floorDef.Clips[clipName]
+	if clip and #clip.Frames > 0 and PixelSpriteAssets.ready(clip.Atlas) then
+		local r = clip.Frames[1]
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Top
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		sg.CanvasSize = Vector2.new(r[3], r[4])
+		sg.LightInfluence = 0
+		sg.Brightness = 1.4
+		sg.ZOffset = zOffset
+		sg.AlwaysOnTop = false
+		sg.ResetOnSpawn = false
+		sg.Adornee = part
+		sg.Parent = part
+
+		local img = Instance.new("ImageLabel")
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundTransparency = 1
+		img.BorderSizePixel = 0
+		img.ResampleMode = Enum.ResamplerMode.Pixelated
+		img.ImageRectOffset = Vector2.new(r[1], r[2])
+		img.ImageRectSize = Vector2.new(r[3], r[4])
+		img.ImageColor3 = tintColor
+		img.ImageTransparency = transparency
+		PixelSpriteAssets.assign(img, clip.Atlas)
+		img.Parent = sg
+		return part, img
+	end
+
+	-- Safe geometric fallback when pixel atlas has not finished loading
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = Vector3.new(0.06, sizeX, sizeZ)
+	part.CFrame = CFrame.new(center.X, y, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	part.Color = tintColor
+	part.Material = Enum.Material.Neon
+	part.Transparency = transparency
+	return part, nil
+end
+
 local function makeFloorCircle(
 	center: Vector3,
 	radius: number,
@@ -225,11 +290,17 @@ local function spawnRainChannelHalo(center: Vector3, duration: number)
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
-	local ring = makeFloorCircle(
-		Vector3.new(center.X, 1.05, center.Z),
-		5.5,
-		Color3.fromRGB(255, 186, 68),
-		if shouldReduceFlashes() then 0.62 else 0.40
+	local baseTrans = if shouldReduceFlashes() then 0.42 else 0.16
+	local ring, ringImg = makePixelFloorDecal(
+		center,
+		11.0,
+		11.0,
+		1.055,
+		"decal_rain_sigil",
+		Color3.new(1, 1, 1),
+		baseTrans,
+		-80,
+		0
 	)
 	local startT = os.clock()
 	local epoch = actionEpoch
@@ -242,10 +313,15 @@ local function spawnRainChannelHalo(center: Vector3, duration: number)
 			return
 		end
 		local u = elapsed / math.max(0.05, duration)
-		local pulse = 1 + math.sin(elapsed * 12) * 0.12
-		local d = (9.5 + u * 4.5) * pulse
-		ring.Size = Vector3.new(0.06, d, d)
-		ring.Transparency = (if shouldReduceFlashes() then 0.62 else 0.40) + u * 0.35
+		local pulse = 1 + math.sin(elapsed * 10) * 0.10
+		local d = (11.0 + u * 4.0) * pulse
+		ring.Size = Vector3.new(d, 0.04, d)
+		if ringImg then
+			ringImg.Rotation = (elapsed * 65) % 360
+			ringImg.ImageTransparency = baseTrans + u * 0.35
+		else
+			ring.Transparency = baseTrans + u * 0.35
+		end
 	end)
 end
 
@@ -397,17 +473,21 @@ local function spawnScorchMark(center: Vector3, radius: number)
 	if not vfxFolder then
 		return
 	end
-	local scar = makeFloorCircle(
-		Vector3.new(center.X, 1.03, center.Z),
-		radius * 0.85,
-		Color3.fromRGB(22, 16, 20),
-		0.35
+	local hotTint = if bossPhase == 2 then Color3.fromRGB(255, 224, 128) else Color3.new(1, 1, 1)
+	local coolTint = Color3.fromRGB(92, 68, 76)
+	local scar, scarImg = makePixelFloorDecal(
+		center,
+		radius * 1.65,
+		radius * 1.65,
+		1.038,
+		"decal_slam_crater",
+		hotTint,
+		0.05,
+		-110,
+		(math.random() * math.pi * 2)
 	)
-	scar.Material = Enum.Material.SmoothPlastic
-	scar.CFrame = CFrame.new(center.X, 1.03, center.Z) * CFrame.Angles(0, 0, math.rad(90))
-
 	local startTime = os.clock()
-	local duration = 5.0
+	local duration = 4.6
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
 		local t = (os.clock() - startTime) / duration
@@ -416,7 +496,12 @@ local function spawnScorchMark(center: Vector3, radius: number)
 			scar:Destroy()
 			return
 		end
-		scar.Transparency = 0.35 + t * 0.65
+		if scarImg then
+			scarImg.ImageColor3 = hotTint:Lerp(coolTint, math.min(1, t * 1.35))
+			scarImg.ImageTransparency = 0.05 + t * 0.95
+		else
+			scar.Transparency = 0.35 + t * 0.65
+		end
 	end)
 end
 
@@ -605,30 +690,52 @@ local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: bo
 	end
 	local colOuter = if isGold then Color3.fromRGB(255, 212, 82) else Color3.fromRGB(246, 52, 72)
 	local colInner = if isGold then Color3.fromRGB(255, 248, 198) else Color3.fromRGB(255, 196, 98)
-	local outer = makeFloorCircle(
-		Vector3.new(center.X, 1.07, center.Z),
-		1.0,
+	local baseO = if shouldReduceFlashes() then 0.42 else 0.10
+	local baseI = if shouldReduceFlashes() then 0.50 else 0.18
+	local outer, outerImg = makePixelFloorDecal(
+		center,
+		2.0,
+		2.0,
+		1.072,
+		"decal_shockwave_ring",
 		colOuter,
-		if shouldReduceFlashes() then 0.52 else 0.25
+		baseO,
+		-70,
+		0
 	)
-	local inner = makeFloorCircle(
-		Vector3.new(center.X, 1.11, center.Z),
-		0.6,
+	local inner, innerImg = makePixelFloorDecal(
+		center,
+		1.2,
+		1.2,
+		1.088,
+		"decal_shockwave_ring",
 		colInner,
-		if shouldReduceFlashes() then 0.62 else 0.35
+		baseI,
+		-65,
+		math.rad(22.5)
 	)
 	local startT = os.clock()
-	local dur = 0.32
+	local dur = 0.34
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
 		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
 		local ease = 1 - (1 - u) * (1 - u)
-		local d1 = math.max(1, maxRadius * 2 * ease)
-		local d2 = math.max(0.6, maxRadius * 1.48 * ease)
-		outer.Size = Vector3.new(0.08, d1, d1)
-		inner.Size = Vector3.new(0.08, d2, d2)
-		outer.Transparency = (if shouldReduceFlashes() then 0.52 else 0.25) + u * 0.75
-		inner.Transparency = (if shouldReduceFlashes() then 0.62 else 0.35) + u * 0.65
+		local d1 = math.max(1.2, maxRadius * 2 * ease)
+		local d2 = math.max(0.8, maxRadius * 1.48 * ease)
+		outer.Size = Vector3.new(d1, 0.04, d1)
+		inner.Size = Vector3.new(d2, 0.04, d2)
+		if outerImg then
+			outerImg.Rotation = u * 35
+			outerImg.ImageTransparency = baseO + u * (1 - baseO)
+		else
+			outer.Transparency = baseO + u * (1 - baseO)
+		end
+		if innerImg then
+			innerImg.Rotation = -u * 50
+			innerImg.ImageTransparency = baseI + u * (1 - baseI)
+		else
+			inner.Transparency = baseI + u * (1 - baseI)
+		end
 		if u >= 1 then
 			conn:Disconnect()
 			outer:Destroy()
@@ -683,16 +790,31 @@ local function playCircleTelegraph(
 		return
 	end
 
-	local outerColor = if isPhaseShift
-		then Color3.fromRGB(255, 200, 56)
-		else Color3.fromRGB(220, 34, 48)
-	local innerColor = if isPhaseShift
-		then Color3.fromRGB(255, 240, 120)
-		else Color3.fromRGB(255, 76, 86)
+	local outerColor = if isPhaseShift then Color3.fromRGB(255, 224, 96) else Color3.new(1, 1, 1)
+	local innerColor = if isPhaseShift then Color3.fromRGB(255, 232, 120) else Color3.new(1, 1, 1)
 
-	local outer = makeFloorCircle(center, radius, outerColor, 0.68)
-	local inner = makeFloorCircle(center, 0.4, innerColor, 0.35)
-	inner.CFrame = CFrame.new(center.X, 1.09, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	local outer, outerImg = makePixelFloorDecal(
+		center,
+		radius * 2,
+		radius * 2,
+		1.058,
+		"telegraph_ring_outer",
+		outerColor,
+		0.12,
+		-88,
+		0
+	)
+	local inner, innerImg = makePixelFloorDecal(
+		center,
+		0.8,
+		0.8,
+		1.070,
+		"telegraph_ring_fill",
+		innerColor,
+		0.38,
+		-84,
+		0
+	)
 	local lanceFired = false
 
 	local epoch = actionEpoch
@@ -705,9 +827,16 @@ local function playCircleTelegraph(
 			return
 		end
 		local t = math.clamp((Workspace:GetServerTimeNow() - startTime) / duration, 0, 1)
-		local d = math.max(0.4, radius * 2 * t)
-		inner.Size = Vector3.new(0.08, d, d)
-		inner.Transparency = 0.45 - t * 0.25
+		local d = math.max(0.8, radius * 2 * t)
+		inner.Size = Vector3.new(d, 0.04, d)
+		if outerImg then
+			outerImg.Rotation = t * 42
+		end
+		if innerImg then
+			innerImg.ImageTransparency = 0.42 - t * 0.22
+		else
+			inner.Transparency = 0.45 - t * 0.25
+		end
 
 		if not lanceFired and not isPhaseShift and not leaveScorch and t >= 0.72 then
 			lanceFired = true
@@ -716,13 +845,16 @@ local function playCircleTelegraph(
 
 		if t >= 1 then
 			conn:Disconnect()
-			outer.Transparency = if shouldReduceFlashes() then 0.28 else 0.1
-			inner.Transparency = if shouldReduceFlashes() then 0.25 else 0.05
-			inner.Color = if shouldReduceFlashes()
-				then (if isPhaseShift
-					then Color3.fromRGB(240, 192, 64)
-					else Color3.fromRGB(216, 48, 62))
-				else Color3.fromRGB(255, 232, 180)
+			if outerImg then
+				outerImg.ImageTransparency = if shouldReduceFlashes() then 0.30 else 0.08
+			else
+				outer.Transparency = if shouldReduceFlashes() then 0.28 else 0.1
+			end
+			if innerImg then
+				innerImg.ImageTransparency = if shouldReduceFlashes() then 0.28 else 0.05
+			else
+				inner.Transparency = if shouldReduceFlashes() then 0.25 else 0.05
+			end
 			addSafeShake(
 				if isPhaseShift then 0.95 else (if leaveScorch then 0.7 else 0.35),
 				if isPhaseShift then "PhaseShift" else (if leaveScorch then "Slam" else "Rain")
@@ -785,43 +917,60 @@ local function playChargeTelegraph(
 	local flatDir = Vector3.new(dir.X, 0, dir.Z).Unit
 	local radius = capRadius or (width * 0.5)
 	local endPoint = origin + flatDir * length
+	local yaw = math.atan2(-flatDir.X, -flatDir.Z)
 
 	-- Rounded start & end caps match exact swept-circle collision (3.6 stud radius -> 7.2 stud width)
-	local startCap = makeFloorCircle(origin, radius, Color3.fromRGB(220, 34, 48), 0.68)
-	local endCap = makeFloorCircle(endPoint, radius, Color3.fromRGB(220, 34, 48), 0.68)
-
-	local mid = origin + flatDir * (length * 0.5)
-	local baseCF =
-		CFrame.lookAt(Vector3.new(mid.X, 1.06, mid.Z), Vector3.new(mid.X, 1.06, mid.Z) + flatDir)
-
-	local outer = Instance.new("Part")
-	outer.Size = Vector3.new(width, 0.08, math.max(0.1, length))
-	outer.CFrame = baseCF
-	outer.Color = Color3.fromRGB(220, 34, 48)
-	outer.Material = Enum.Material.Neon
-	outer.Transparency = 0.68
-	outer.Anchored = true
-	outer.CanCollide = false
-	outer.CanQuery = false
-	outer.CanTouch = false
-	outer.CastShadow = false
-	outer.Parent = vfxFolder
-
-	local inner = Instance.new("Part")
-	inner.Size = Vector3.new(width * 0.88, 0.08, 0.5)
-	inner.CFrame = CFrame.lookAt(
-		Vector3.new(origin.X, 1.09, origin.Z),
-		Vector3.new(origin.X, 1.09, origin.Z) + flatDir
+	local startCap, startCapImg = makePixelFloorDecal(
+		origin,
+		radius * 2,
+		radius * 2,
+		1.056,
+		"telegraph_ring_outer",
+		Color3.new(1, 1, 1),
+		0.25,
+		-86,
+		yaw
 	)
-	inner.Color = Color3.fromRGB(255, 92, 92)
+	local endCap, endCapImg = makePixelFloorDecal(
+		endPoint,
+		radius * 2,
+		radius * 2,
+		1.056,
+		"telegraph_ring_outer",
+		Color3.new(1, 1, 1),
+		0.20,
+		-86,
+		yaw
+	)
+	local mid = origin + flatDir * (length * 0.5)
+	local outer, outerImg = makePixelFloorDecal(
+		mid,
+		width,
+		math.max(0.2, length),
+		1.058,
+		"telegraph_charge_lane",
+		Color3.new(1, 1, 1),
+		0.18,
+		-84,
+		yaw
+	)
+	local inner = Instance.new("Part")
+	inner.Size = Vector3.new(width * 0.72, 0.05, 0.5)
+	inner.CFrame = CFrame.lookAt(
+		Vector3.new(origin.X, 1.075, origin.Z),
+		Vector3.new(origin.X, 1.075, origin.Z) + flatDir
+	)
+	inner.Color = Color3.fromRGB(255, 198, 72)
 	inner.Material = Enum.Material.Neon
-	inner.Transparency = 0.35
+	inner.Transparency = 0.65
 	inner.Anchored = true
 	inner.CanCollide = false
 	inner.CanQuery = false
 	inner.CanTouch = false
 	inner.CastShadow = false
 	inner.Parent = vfxFolder
+	local _ = startCapImg
+	local _2 = endCapImg
 
 	local epoch = actionEpoch
 	local conn: RBXScriptConnection
@@ -837,11 +986,14 @@ local function playChargeTelegraph(
 		local t = math.clamp((Workspace:GetServerTimeNow() - startTime) / duration, 0, 1)
 		local curLen = math.max(0.2, length * t)
 		local fillMid = origin + flatDir * (curLen * 0.5)
-		inner.Size = Vector3.new(width * 0.88, 0.08, curLen)
+		inner.Size = Vector3.new(width * 0.72, 0.05, curLen)
 		inner.CFrame = CFrame.lookAt(
-			Vector3.new(fillMid.X, 1.09, fillMid.Z),
-			Vector3.new(fillMid.X, 1.09, fillMid.Z) + flatDir
+			Vector3.new(fillMid.X, 1.075, fillMid.Z),
+			Vector3.new(fillMid.X, 1.075, fillMid.Z) + flatDir
 		)
+		if outerImg then
+			outerImg.ImageTransparency = 0.24 - math.sin(t * math.pi * 4) * 0.08
+		end
 		if t >= 1 then
 			conn:Disconnect()
 			addSafeShake(0.6, "Charge")

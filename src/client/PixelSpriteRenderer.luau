@@ -11,6 +11,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 type SpriteEntry = {
 	Model: Model,
 	Root: BasePart,
+	VisualAnchor: Part,
+	VisualPos: Vector3,
 	EntityId: string,
 	Billboard: BillboardGui,
 	Image: ImageLabel,
@@ -41,6 +43,7 @@ type SpriteEntry = {
 	IsBoss: boolean,
 	IsBeacon: boolean,
 	BeaconActivated: boolean,
+	NudgeX: number,
 }
 
 type GhostVFX = {
@@ -85,9 +88,60 @@ local bossState = {
 	HitstopUntil = 0,
 	HitstopClip = "",
 	HitstopFrame = 1,
+	ForcedFlip = nil :: boolean?,
 	LastPos = Vector3.new(0, 1.06, -34),
 	LastFlip = false,
 	DefeatEndsAt = 0,
+}
+
+local function evalTimedCurve(u: number, stops: { { number } }): number
+	local frame = stops[1][2]
+	for _, pair in ipairs(stops) do
+		if u >= pair[1] then
+			frame = pair[2]
+		else
+			break
+		end
+	end
+	return frame
+end
+
+local SLAM_WINDUP_CURVE = {
+	{ 0.00, 1 },
+	{ 0.14, 2 },
+	{ 0.30, 3 },
+	{ 0.46, 4 },
+	{ 0.64, 5 },
+	{ 0.82, 6 },
+}
+local SLAM_RECOVERY_CURVE = {
+	{ 0.00, 7 },
+	{ 0.06, 8 },
+	{ 0.14, 9 },
+	{ 0.28, 10 },
+	{ 0.48, 11 },
+	{ 0.66, 12 },
+	{ 0.82, 13 },
+	{ 0.92, 14 },
+}
+local CHARGE_WINDUP_CURVE = {
+	{ 0.00, 1 },
+	{ 0.22, 2 },
+	{ 0.48, 3 },
+	{ 0.74, 4 },
+}
+local CHARGE_RECOVER_CURVE = {
+	{ 0.00, 9 },
+	{ 0.28, 10 },
+	{ 0.62, 11 },
+	{ 0.84, 12 },
+}
+local RAIN_WINDUP_CURVE = {
+	{ 0.00, 1 },
+	{ 0.20, 2 },
+	{ 0.42, 3 },
+	{ 0.65, 4 },
+	{ 0.84, 5 },
 }
 
 local function getBossIdleClip(bossClips: { [string]: any }, isP2: boolean): string
@@ -230,6 +284,9 @@ local function detachSprite(model: Model)
 		entry.AuraSealImg = nil
 		entry.AuraGlowImg = nil
 	end
+	if entry.VisualAnchor then
+		entry.VisualAnchor:Destroy()
+	end
 	entry.Billboard:Destroy()
 	sprites[model] = nil
 end
@@ -243,14 +300,27 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		return
 	end
 
+	-- Invisible anchored VisualAnchor allows smooth 60 FPS exponential damping (zero 20Hz PivotTo stutter)
+	local visualAnchor = Instance.new("Part")
+	visualAnchor.Name = `SpriteAnchor_{entityId}`
+	visualAnchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	visualAnchor.Position = root.Position
+	visualAnchor.Transparency = 1
+	visualAnchor.Anchored = true
+	visualAnchor.CanCollide = false
+	visualAnchor.CanQuery = false
+	visualAnchor.CanTouch = false
+	visualAnchor.CastShadow = false
+	visualAnchor.Parent = vfxAnchorFolder or Workspace
+
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "PixelSpriteBB"
-	bb.Adornee = root
+	bb.Adornee = visualAnchor
 	bb.StudsOffsetWorldSpace = Vector3.new(0, 1 - root.Position.Y, 0)
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.ResetOnSpawn = false
-	bb.Parent = root
+	bb.Parent = visualAnchor
 
 	local img = Instance.new("ImageLabel")
 	img.Name = "Sprite"
@@ -272,6 +342,8 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 	local entry: SpriteEntry = {
 		Model = model,
 		Root = root,
+		VisualAnchor = visualAnchor,
+		VisualPos = root.Position,
 		EntityId = entityId,
 		Billboard = bb,
 		Image = img,
@@ -302,6 +374,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		IsBoss = entityId == "mob_boss_crimson_warden",
 		IsBeacon = entityId == "dawn_beacon",
 		BeaconActivated = false,
+		NudgeX = 0,
 	}
 
 	-- Grounded contact shadow disc for depth & crisp 2.5D spatial anchoring
@@ -336,8 +409,14 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		aura.CastShadow = false
 		aura.Parent = vfxAnchorFolder or Workspace
 
-		if assets.ready("atlas_env_package_a.png") then
+		if assets.ready("atlas_vfx_boss_floor.png") or assets.ready("atlas_env_package_a.png") then
+			local floorEntity = PixelAtlasData.Entities["vfx_boss_floor"]
 			local envEntity = PixelAtlasData.Entities["env_arena_pack"]
+			local auraClip = floorEntity and floorEntity.Clips["decal_boss_aura"]
+			local useFloorAura = auraClip ~= nil
+				and #auraClip.Frames > 0
+				and assets.ready(auraClip.Atlas)
+
 			local sg = Instance.new("SurfaceGui")
 			sg.Name = "BossAuraGui"
 			sg.Face = Enum.NormalId.Top
@@ -352,7 +431,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			sg.Parent = aura
 
 			local glowClip = envEntity and envEntity.Clips["glow_pool"]
-			if glowClip and #glowClip.Frames > 0 then
+			if glowClip and #glowClip.Frames > 0 and assets.ready("atlas_env_package_a.png") then
 				local gr = glowClip.Frames[1]
 				local glowImg = Instance.new("ImageLabel")
 				glowImg.Size = UDim2.fromScale(1, 1)
@@ -368,8 +447,10 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 				entry.AuraGlowImg = glowImg
 			end
 
-			local sealClip = envEntity and envEntity.Clips["sundial_seal"]
-			if sealClip and #sealClip.Frames > 0 then
+			local sealClip = if useFloorAura
+				then auraClip
+				else envEntity and envEntity.Clips["sundial_seal"]
+			if sealClip and #sealClip.Frames > 0 and assets.ready(sealClip.Atlas) then
 				local sr = sealClip.Frames[1]
 				local sealImg = Instance.new("ImageLabel")
 				sealImg.Size = UDim2.fromScale(1, 1)
@@ -379,10 +460,12 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 				sealImg.ResampleMode = Enum.ResamplerMode.Pixelated
 				sealImg.ImageRectOffset = Vector2.new(sr[1], sr[2])
 				sealImg.ImageRectSize = Vector2.new(sr[3], sr[4])
-				sealImg.ImageColor3 = Color3.fromRGB(255, 78, 92)
-				sealImg.ImageTransparency = 0.18
+				sealImg.ImageColor3 = if useFloorAura
+					then Color3.new(1, 1, 1)
+					else Color3.fromRGB(255, 78, 92)
+				sealImg.ImageTransparency = if useFloorAura then 0.14 else 0.18
 				sealImg.ZIndex = 2
-				assets.assign(sealImg, "atlas_env_package_a.png")
+				assets.assign(sealImg, sealClip.Atlas)
 				sealImg.Parent = sg
 				entry.AuraSealImg = sealImg
 			end
@@ -542,20 +625,37 @@ local function stepSprites(dt: number)
 			continue
 		end
 
-		local pos = entry.Root.Position
+		local targetPos = entry.Root.Position
+		local jump = (targetPos - entry.VisualPos).Magnitude
+		if jump > 12 or entry.IsBeacon then
+			entry.VisualPos = targetPos
+		else
+			local dampRate = if entry.IsBoss and bossState.ActionClip == "Charge"
+				then 40
+				elseif entry.IsBoss then 22
+				else 26
+			local alpha = 1 - math.exp(-dampRate * math.min(dt, 0.1))
+			entry.VisualPos = entry.VisualPos:Lerp(targetPos, alpha)
+		end
+		entry.VisualAnchor.Position = entry.VisualPos
+		entry.Billboard.StudsOffsetWorldSpace = Vector3.new(0, 1 - entry.VisualPos.Y, 0)
+
+		local pos = entry.VisualPos
 		if entry.ShadowPart then
 			entry.ShadowPart.CFrame = CFrame.new(pos.X, 1.02, pos.Z)
 				* CFrame.Angles(0, 0, math.rad(90))
 		end
-		local delta = Vector3.new(pos.X - entry.LastPos.X, 0, pos.Z - entry.LastPos.Z)
-		if delta.Magnitude > 0.04 then
-			entry.MovingUntil = now + 0.12
+		local delta = Vector3.new(targetPos.X - entry.LastPos.X, 0, targetPos.Z - entry.LastPos.Z)
+		if delta.Magnitude > 0.03 then
+			entry.MovingUntil = now + 0.14
 		end
 		local moving = now < entry.MovingUntil
-		if math.abs(delta.X) > 0.03 then
+		if entry.IsBoss and bossState.ForcedFlip ~= nil then
+			entry.LastFlip = bossState.ForcedFlip
+		elseif math.abs(delta.X) > 0.06 then
 			entry.LastFlip = delta.X < 0
 		end
-		entry.LastPos = pos
+		entry.LastPos = targetPos
 		entry.AnimTime += dt
 		if delta.Magnitude > 0.01 then
 			entry.WalkDist += delta.Magnitude
@@ -564,6 +664,7 @@ local function stepSprites(dt: number)
 		local hideSecondaryVfx = Workspace:GetAttribute("HideSecondaryVFX") == true
 		local clipName = "idle"
 		local frameIdx1 = 1
+		local targetNudgeX = 0.0
 
 		if entry.IsBoss then
 			bossState.LastPos = pos
@@ -596,9 +697,9 @@ local function stepSprites(dt: number)
 				end
 				if entry.AuraSealImg then
 					entry.AuraSealImg.ImageColor3 = if isP2
-						then Color3.fromRGB(255, 226, 98)
-						else Color3.fromRGB(255, 78, 92)
-					entry.AuraSealImg.ImageTransparency = if isP2 then 0.10 else 0.18
+						then Color3.fromRGB(255, 232, 138)
+						else Color3.new(1, 1, 1)
+					entry.AuraSealImg.ImageTransparency = if isP2 then 0.08 else 0.14
 				end
 			end
 			if entry.Phase2Emitter then
@@ -665,6 +766,7 @@ local function stepSprites(dt: number)
 					frameIdx1 = math.clamp(math.floor(u * #psClip.Frames) + 1, 1, #psClip.Frames)
 				else
 					bossState.ActionClip = nil
+					bossState.ForcedFlip = nil
 					clipName = getBossIdleClip(bossClips, isP2)
 					local idleClip = bossClips[clipName]
 					frameIdx1 = if idleClip
@@ -677,21 +779,27 @@ local function stepSprites(dt: number)
 				local windupDur = math.max(0.05, bossState.ActionDuration)
 				local dashDur = math.max(0.05, bossState.ChargeDuration)
 				local recoverDur = 0.55
-				if chargeClip and #chargeClip.Frames >= 10 then
+				if chargeClip and #chargeClip.Frames >= 12 then
 					clipName = "charge_windup"
 					if elapsed < windupDur then
-						-- F1..F3 crouch, pull-back, visor glint charge lock
-						local u = elapsed / windupDur
-						frameIdx1 = 1 + math.clamp(math.floor(u * 3), 0, 2)
+						local u = math.clamp(elapsed / windupDur, 0, 1)
+						frameIdx1 = evalTimedCurve(u, CHARGE_WINDUP_CURVE)
+						if frameIdx1 >= 3 then
+							targetNudgeX = if entry.LastFlip then 0.42 else -0.42
+						end
 					elseif elapsed < windupDur + dashDur then
-						-- F4..F6 blazing dash wake loop (18 fps)
-						frameIdx1 = 4 + (math.floor((elapsed - windupDur) * 18) % 3)
+						-- F5..F8 smooth 4-frame blazing dash wake loop (20 fps)
+						frameIdx1 = 5 + (math.floor((elapsed - windupDur) * 20) % 4)
+						targetNudgeX = if entry.LastFlip then -0.25 else 0.25
 					elseif elapsed < windupDur + dashDur + recoverDur then
-						-- F7..F10 fiery boot-skid anchor-brake & recovery
-						local u = (elapsed - windupDur - dashDur) / recoverDur
-						frameIdx1 = 7 + math.clamp(math.floor(u * 4), 0, 3)
+						local u = math.clamp((elapsed - windupDur - dashDur) / recoverDur, 0, 1)
+						frameIdx1 = evalTimedCurve(u, CHARGE_RECOVER_CURVE)
+						if frameIdx1 <= 10 then
+							targetNudgeX = if entry.LastFlip then -0.35 else 0.35
+						end
 					else
 						bossState.ActionClip = nil
+						bossState.ForcedFlip = nil
 						clipName = getBossIdleClip(bossClips, isP2)
 						local idleClip = bossClips[clipName]
 						frameIdx1 = if idleClip
@@ -700,6 +808,7 @@ local function stepSprites(dt: number)
 					end
 				else
 					bossState.ActionClip = nil
+					bossState.ForcedFlip = nil
 					clipName = getBossIdleClip(bossClips, isP2)
 					local idleClip = bossClips[clipName]
 					frameIdx1 = if idleClip
@@ -711,21 +820,21 @@ local function stepSprites(dt: number)
 				local elapsed = now - bossState.ActionStartedAt
 				local windupDur = math.max(0.05, bossState.ActionDuration)
 				local recoverDur = 0.35
-				if rainClip and #rainClip.Frames >= 10 then
+				if rainClip and #rainClip.Frames >= 12 then
 					clipName = "rain_windup"
 					if elapsed < windupDur then
-						-- F1..F4 staff plant & halo crack
-						local u = elapsed / windupDur
-						frameIdx1 = 1 + math.clamp(math.floor(u * 4), 0, 3)
+						local u = math.clamp(elapsed / windupDur, 0, 1)
+						frameIdx1 = evalTimedCurve(u, RAIN_WINDUP_CURVE)
 					elseif now < bossState.RainChannelEndsAt then
-						-- F5..F7 halo-shatter sky channeling loop (10 fps)
-						frameIdx1 = 5 + (math.floor((elapsed - windupDur) * 10) % 3)
+						-- F6..F9 smooth 4-frame halo-shatter channeling loop (12 fps)
+						frameIdx1 = 6 + (math.floor((elapsed - windupDur) * 12) % 4)
 					elseif now < bossState.RainChannelEndsAt + recoverDur then
-						-- F8..F10 shards descend & arm lowers
-						local u = (now - bossState.RainChannelEndsAt) / recoverDur
-						frameIdx1 = 8 + math.clamp(math.floor(u * 3), 0, 2)
+						local u =
+							math.clamp((now - bossState.RainChannelEndsAt) / recoverDur, 0, 0.999)
+						frameIdx1 = 10 + math.clamp(math.floor(u * 3), 0, 2)
 					else
 						bossState.ActionClip = nil
+						bossState.ForcedFlip = nil
 						clipName = getBossIdleClip(bossClips, isP2)
 						local idleClip = bossClips[clipName]
 						frameIdx1 = if idleClip
@@ -734,6 +843,7 @@ local function stepSprites(dt: number)
 					end
 				else
 					bossState.ActionClip = nil
+					bossState.ForcedFlip = nil
 					clipName = getBossIdleClip(bossClips, isP2)
 					local idleClip = bossClips[clipName]
 					frameIdx1 = if idleClip
@@ -744,22 +854,28 @@ local function stepSprites(dt: number)
 				local slamClip = bossClips["slam"]
 				local elapsed = now - bossState.ActionStartedAt
 				local windupDur = math.max(0.05, bossState.ActionDuration)
-				if slamClip and #slamClip.Frames >= 12 then
+				if slamClip and #slamClip.Frames >= 14 then
 					clipName = "slam"
 					if elapsed < windupDur then
-						-- F1..F5 wind-up -> overhead lock -> blazing peak hold
-						local u = elapsed / windupDur
-						frameIdx1 = 1 + math.clamp(math.floor(u * 5), 0, 4)
+						local u = math.clamp(elapsed / windupDur, 0, 1)
+						frameIdx1 = evalTimedCurve(u, SLAM_WINDUP_CURVE)
+						if frameIdx1 >= 5 then
+							targetNudgeX = if entry.LastFlip then 0.30 else -0.30
+						end
 					else
 						local after = elapsed - windupDur
 						if after < 0.8 then
-							-- F6 (impact flash, skipped if ReduceFlashes!) -> F7 smear -> F8 eruption -> F9..F12 recovery
-							frameIdx1 = 6 + math.clamp(math.floor((after / 0.8) * 7), 0, 6)
-							if reduceFlashes and frameIdx1 == 6 then
-								frameIdx1 = 7
+							local u = math.clamp(after / 0.8, 0, 1)
+							frameIdx1 = evalTimedCurve(u, SLAM_RECOVERY_CURVE)
+							if reduceFlashes and frameIdx1 == 7 then
+								frameIdx1 = 8
+							end
+							if frameIdx1 >= 7 and frameIdx1 <= 9 then
+								targetNudgeX = if entry.LastFlip then -0.55 else 0.55
 							end
 						else
 							bossState.ActionClip = nil
+							bossState.ForcedFlip = nil
 							clipName = getBossIdleClip(bossClips, isP2)
 							local idleClip = bossClips[clipName]
 							frameIdx1 = if idleClip
@@ -769,6 +885,7 @@ local function stepSprites(dt: number)
 					end
 				else
 					bossState.ActionClip = nil
+					bossState.ForcedFlip = nil
 					clipName = getBossIdleClip(bossClips, isP2)
 					local idleClip = bossClips[clipName]
 					frameIdx1 = if idleClip
@@ -880,8 +997,12 @@ local function stepSprites(dt: number)
 		local def = PixelAtlasData.Entities[entry.EntityId]
 		local flip = entry.LastFlip and def.Clips[clipName].FlipXAllowed
 		local scale = getDisplayScale(entry.EntityId)
-		if scale ~= entry.Scale or flip ~= entry.RenderedFlip then
+		entry.NudgeX += (targetNudgeX - entry.NudgeX) * (1 - math.exp(-18 * math.min(dt, 0.1)))
+		if scale ~= entry.Scale or flip ~= entry.RenderedFlip or math.abs(entry.NudgeX) > 0.01 then
 			place(entry.Billboard, def, def.CellSize, scale, flip)
+			if math.abs(entry.NudgeX) > 0.01 then
+				entry.Billboard.StudsOffset += Vector3.new(entry.NudgeX, 0, 0)
+			end
 			entry.Scale = scale
 		end
 		entry.LastAtlas, entry.LastClip, entry.LastFrame, entry.RenderedFlip = applyFrame(
@@ -997,6 +1118,27 @@ function PixelSpriteRenderer.Init()
 		if state.IntroActive == true then
 			bossState.Phase = 1
 			bossState.ActionClip = nil
+			bossState.ForcedFlip = nil
+			local dur = math.max(0.001, bossState.IntroEndsAt - bossState.IntroStartedAt)
+			local slamDelay =
+				math.max(0, bossState.IntroStartedAt + dur * 0.24 - Workspace:GetServerTimeNow())
+			local epoch = actionEpoch
+			task.delay(slamDelay, function()
+				if
+					epoch == actionEpoch
+					and bossState.IntroActive
+					and Workspace:GetAttribute("HideSecondaryVFX") ~= true
+				then
+					spawnGhostClip(
+						Vector3.new(0, 1.06, -34),
+						"vfx_boss_skills",
+						"vfx_solar_pillar",
+						false,
+						1.95,
+						nil
+					)
+				end
+			end)
 		end
 	end)
 
@@ -1017,13 +1159,27 @@ function PixelSpriteRenderer.Init()
 			bossState.ActionDuration = payload.Duration or 1.1
 			if atk == "Charge" then
 				bossState.ChargeDuration = payload.ChargeDuration or 0.42
-			elseif atk == "Rain" then
-				local positions = payload.Positions
-				local count = if typeof(positions) == "table" then #positions else 4
-				local stagger = payload.Stagger or 0.18
-				bossState.RainChannelEndsAt = started
-					+ (payload.Duration or 1.05)
-					+ math.max(0, count - 1) * stagger
+				local cDir = payload.Direction
+				if typeof(cDir) == "Vector3" and math.abs(cDir.X) > 0.08 then
+					bossState.ForcedFlip = cDir.X < 0
+				end
+			elseif atk == "Slam" or atk == "Rain" then
+				local lpChar = localPlayer.Character
+				local lpRoot = lpChar and lpChar:FindFirstChild("HumanoidRootPart")
+				if lpRoot and lpRoot:IsA("BasePart") then
+					local dx = lpRoot.Position.X - bossState.LastPos.X
+					if math.abs(dx) > 0.5 then
+						bossState.ForcedFlip = dx < 0
+					end
+				end
+				if atk == "Rain" then
+					local positions = payload.Positions
+					local count = if typeof(positions) == "table" then #positions else 4
+					local stagger = payload.Stagger or 0.18
+					bossState.RainChannelEndsAt = started
+						+ (payload.Duration or 1.05)
+						+ math.max(0, count - 1) * stagger
+				end
 			end
 		end
 		if atk == "Slam" then
@@ -1036,20 +1192,26 @@ function PixelSpriteRenderer.Init()
 					if localPlayer:GetAttribute("ReduceFlashes") == false then
 						bossState.HitstopUntil = Workspace:GetServerTimeNow() + 0.05
 						bossState.HitstopClip = "slam"
-						bossState.HitstopFrame = 6
+						bossState.HitstopFrame = 7
 					end
 					if Workspace:GetAttribute("HideSecondaryVFX") ~= true then
 						local center = payload.Center or bossState.LastPos
 						spawnGhostClip(
 							center,
-							"vfx_package_a",
-							"fire_slash",
+							"vfx_boss_skills",
+							"vfx_crimson_cleave",
 							bossState.LastFlip,
 							1.85,
 							nil
 						)
-						spawnGhostClip(center, "vfx_package_a", "explosion_big", false, 1.9, nil)
-						spawnGhostClip(center, "vfx_package_a", "impact_red_big", false, 1.6, nil)
+						spawnGhostClip(
+							center,
+							"vfx_boss_skills",
+							"vfx_slam_eruption",
+							false,
+							1.65,
+							nil
+						)
 					end
 				end
 			)
@@ -1062,8 +1224,22 @@ function PixelSpriteRenderer.Init()
 						and Workspace:GetAttribute("HideSecondaryVFX") ~= true
 					then
 						local center = payload.Center or bossState.LastPos
-						spawnGhostClip(center, "vfx_package_a", "explosion_big", false, 2.1, nil)
-						spawnGhostClip(center, "vfx_package_a", "impact_red_big", false, 1.8, nil)
+						spawnGhostClip(
+							center,
+							"vfx_boss_skills",
+							"vfx_solar_pillar",
+							false,
+							1.95,
+							nil
+						)
+						spawnGhostClip(
+							center,
+							"vfx_boss_skills",
+							"vfx_eclipse_burst",
+							false,
+							2.05,
+							nil
+						)
 					end
 				end
 			)
@@ -1076,7 +1252,8 @@ function PixelSpriteRenderer.Init()
 			end
 			local len = payload.Length or 32
 			local travel = payload.ChargeDuration or 0.42
-			for _, frac in ipairs({ 0.15, 0.50, 0.85 }) do
+			local flipDir = flatDir.X < -0.05
+			for _, frac in ipairs({ 0.20, 0.55 }) do
 				local delaySec = math.max(
 					0,
 					started
@@ -1091,36 +1268,52 @@ function PixelSpriteRenderer.Init()
 					then
 						spawnGhostClip(
 							origin + flatDir * (len * frac),
-							"vfx_package_a",
-							"fire_slash",
-							bossState.LastFlip,
-							1.5,
+							"vfx_boss_skills",
+							"vfx_crimson_cleave",
+							flipDir,
+							1.40,
 							nil
 						)
 					end
 				end)
 			end
+			-- Heavy fiery boot-skid sparks at Charge braking endpoint
+			local endDelay = math.max(
+				0,
+				started + (payload.Duration or 0.9) + travel - Workspace:GetServerTimeNow()
+			)
+			task.delay(endDelay, function()
+				if epoch == actionEpoch and Workspace:GetAttribute("HideSecondaryVFX") ~= true then
+					spawnGhostClip(
+						origin + flatDir * len,
+						"vfx_boss_skills",
+						"vfx_charge_skid",
+						flipDir,
+						1.60,
+						nil
+					)
+				end
+			end)
 		elseif atk == "Rain" then
 			local positions = payload.Positions
 			local stagger = payload.Stagger or 0.18
 			local dur = payload.Duration or 1.05
 			if typeof(positions) == "table" then
 				for i, spot in ipairs(positions) do
-					task.delay(
-						math.max(
-							0,
-							started + dur + (i - 1) * stagger - Workspace:GetServerTimeNow()
-						),
-						function()
-							if
-								epoch ~= actionEpoch
-								or Workspace:GetAttribute("HideSecondaryVFX") == true
-							then
-								return
-							end
-							spawnGhostClip(spot, "vfx_package_a", "blood_burst_big", false, 1.4)
-						end
+					-- Spawn meteor 0.34s BEFORE server damage so plunge lands cleanly on impact tick
+					local leadSec = math.max(
+						0,
+						started + dur + (i - 1) * stagger - 0.34 - Workspace:GetServerTimeNow()
 					)
+					task.delay(leadSec, function()
+						if
+							epoch ~= actionEpoch
+							or Workspace:GetAttribute("HideSecondaryVFX") == true
+						then
+							return
+						end
+						spawnGhostClip(spot, "vfx_boss_skills", "vfx_blood_meteor", false, 1.35)
+					end)
 				end
 			end
 		elseif atk == "BossDefeat" then
@@ -1144,10 +1337,11 @@ function PixelSpriteRenderer.Init()
 			)
 			spawnGhostClip(
 				payload.Center or bossState.LastPos,
-				"vfx_package_a",
-				"impact_red_big",
+				"vfx_boss_skills",
+				"vfx_boss_ash_burst",
 				false,
-				2.0
+				1.95,
+				nil
 			)
 		end
 	end)
@@ -1182,6 +1376,7 @@ function PixelSpriteRenderer.Init()
 				end
 			end
 			bossState.ActionClip = nil
+			bossState.ForcedFlip = nil
 			bossState.IntroActive = false
 		end
 	end)

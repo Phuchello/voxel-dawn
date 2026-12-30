@@ -53,6 +53,33 @@ Xem ảnh đối chiếu đầy đủ (`#1C2130`, `1×`, kiểm chứng không b
 
 Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_night_empty_12px.png`, `backdrop_night_populated_12px.png`, `backdrop_bloodmoon_empty_12px.png`, `backdrop_bloodmoon_populated_12px.png`) và bảng so sánh màu/ảnh xám `docs/assets/preview_v01_lore_contrast_comparison.png`.
 
+## 5. Nâng cấp Part 2: Pixel-Art Boss Skill VFX từ Nano Banana 3 & Chuyển động mượt 60 FPS
+
+Đáp ứng trực tiếp góp ý về hiệu ứng chiêu thức còn kiểu "lóe màu" và thao tác Boss chưa đủ mềm — **thay hoàn toàn VFX vẽ tay Python bằng 16 bộ ảnh thật từ Nano Banana 3** đã tách nền sạch viền hồng, bỏ watermark, khóa đúng **20 màu gốc `Warden.png`** (`1px` gutter, không nhòe):
+
+### 5.1. Ba atlas Pixel-Art VFX & Floor Decals (`tools/build_boss_vfx_assets.py`)
+Ảnh kiểm chứng: [`docs/assets/preview_pr30_boss_vfx_assets.png`](../../../assets/preview_pr30_boss_vfx_assets.png).
+
+- **`atlas_vfx_boss_skills.png` (`1024×1024`, `28 frame` `128×128`):**
+  - `vfx_crimson_cleave` (`8f @ 18fps`): lưỡi liêm lửa cong quét chéo.
+  - `vfx_slam_eruption` (`8f @ 16fps`): cột nổ nham thạch + khói đỏ + đá obsidian văng.
+  - `vfx_charge_skid` (`4f @ 14fps`): tia lửa & bụi đá cày đất khi Boss phanh dừng cuối đường lao.
+  - `vfx_blood_meteor` (`8f @ 16fps`): thiên thạch máu obsidian rơi chéo đúng nhịp nổ `0.34s` trước tick sát thương.
+- **`atlas_vfx_boss_cinematics.png` (`1024×1024`, `24 frame` `128×128`):**
+  - `vfx_solar_pillar` (`8f @ 14fps`): cột sáng nhật thực có vòng rune vàng xoay xoắn (`Intro` & `Phase 2`).
+  - `vfx_eclipse_burst` (`8f @ 16fps`): vòng nổ mặt trời nứt vỡ khi chuyển `Phase 2`.
+  - `vfx_boss_ash_burst` (`8f @ 12fps`): mưa tro tàn vàng-đỏ bốc lên khi `BossDefeat`.
+- **`atlas_vfx_boss_floor.png` (`1024×512`, `7 decal` `SurfaceGui` Top-Down 90°):**
+  - `telegraph_ring_outer` (`192×192`), `telegraph_ring_fill` (`192×192`), `telegraph_charge_lane` (`128×256`), `decal_slam_crater` (`192×192`), `decal_shockwave_ring` (`192×192`, tông trắng trung tính để nhuộm P1 đỏ / P2 vàng), `decal_rain_sigil` (`192×192`), `decal_boss_aura` (`192×192`).
+- *(Chưa thấy file `03_vfx_charge_spearwave` trong Downloads nên tạm dùng `vfx_crimson_cleave` dọc đường lao + `vfx_charge_skid` tại điểm phanh — có thể thay thế ngay khi bổ sung file 03.)*
+
+### 5.2. Chuyển động Boss mượt 60 FPS & `86 frame` (`40 states + 46 combat`)
+- **Thay `intro 8f`, `death 8f`, `run 8f` bằng bản Nano Banana 3 thật** (`15_warden_walk_8f`, `16_warden_intro_8f`, `17_warden_death_8f`, khớp tỉ lệ `P1_0.png` & khóa 20 màu `Warden.png`).
+- **Nội suy `VisualAnchor` phía client (`RenderStepped`):** tách hiển thị `BillboardGui` khỏi bước `PivotTo` ~20 Hz của server bằng damping mũ (`rate = 40` khi Charge, `22` Boss thường, `26` mob; snap khi jump `> 12 studs`) → hết khựng hình.
+- **Đường cong keyframe phi tuyến (`evalTimedCurve`) & lực nảy định hướng (`NudgeX`):** giữ nhịp căng trên đỉnh giơ liêm (`slam F5–F6`), quét nhanh qua đòn chém (`F7–F9`), kéo lùi nén lực trước khi lao (`charge F3–F4`) và khựng phanh cuối đường lao.
+- **Khóa hướng quay có trễ (`ForcedFlip` + hysteresis `0.06`):** không giật lật trái/phải khi di chuyển sát trục X.
+- **Tăng thêm 6 frame chuyển tiếp mượt** (`slam 12→14f`, `charge_windup 10→12f`, `rain_windup 10→12f`).
+
 ## Kiểm thử
 
 - `python tools/build_pr30_sprites.py`: **pass** (`Pilgrim h=50px 32f`, `Wolf h=35px 32f`, `Warden h=114px 82f: 42 states + 40 combat`, khóa đúng 20 màu `Warden.png`, kiểm tra `1px` transparent gutter toàn bộ frame không bleed).
