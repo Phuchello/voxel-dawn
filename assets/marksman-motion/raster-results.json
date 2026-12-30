@@ -1,0 +1,529 @@
+{
+  "environment": {
+    "engine": "@napi-rs/canvas",
+    "version": "0.1.100",
+    "node": "v24.24.0",
+    "scope": "Native Canvas raster checks; no browser, Chromium or Roblox Studio validation."
+  },
+  "tests": [
+    {
+      "name": "24 static combinations retain normalized soles, boots and head/face samples",
+      "status": "PASS",
+      "combinations": 24,
+      "samples": [
+        {
+          "back": false,
+          "hair": 0,
+          "hat": 0,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 0,
+          "hat": 0,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 1,
+          "hat": 0,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 1,
+          "hat": 0,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 2,
+          "hat": 0,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 2,
+          "hat": 0,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 0,
+          "hat": 1,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 0,
+          "hat": 1,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 1,
+          "hat": 1,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 1,
+          "hat": 1,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 2,
+          "hat": 1,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": false,
+          "hair": 2,
+          "hat": 1,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 65,
+            "right": 63
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 0,
+          "hat": 0,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 0,
+          "hat": 0,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 1,
+          "hat": 0,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 1,
+          "hat": 0,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 2,
+          "hat": 0,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 2,
+          "hat": 0,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 0,
+          "hat": 1,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 0,
+          "hat": 1,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 1,
+          "hat": 1,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 1,
+          "hat": 1,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 2,
+          "hat": 1,
+          "outfit": 0,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        },
+        {
+          "back": true,
+          "hair": 2,
+          "hat": 1,
+          "outfit": 1,
+          "sole": 100,
+          "boots": {
+            "left": 66,
+            "right": 61
+          },
+          "headSamples": 315
+        }
+      ]
+    },
+    {
+      "name": "Iris hat changes preserve the same distal tail pixels and side without cap-brim overlap",
+      "status": "PASS",
+      "samples": [
+        {
+          "facing": "front",
+          "flipX": false,
+          "loose": {
+            "x": 92.40384615384616,
+            "y": 56.24038461538461,
+            "pixels": 104
+          },
+          "capped": {
+            "x": 92.40384615384616,
+            "y": 64.24038461538461,
+            "pixels": 104
+          }
+        },
+        {
+          "facing": "front",
+          "flipX": true,
+          "loose": {
+            "x": 34.59615384615385,
+            "y": 56.24038461538461,
+            "pixels": 104
+          },
+          "capped": {
+            "x": 34.59615384615385,
+            "y": 64.24038461538461,
+            "pixels": 104
+          }
+        },
+        {
+          "facing": "back",
+          "flipX": false,
+          "loose": {
+            "x": 34.59615384615385,
+            "y": 56.24038461538461,
+            "pixels": 104
+          },
+          "capped": {
+            "x": 34.59615384615385,
+            "y": 64.24038461538461,
+            "pixels": 104
+          }
+        },
+        {
+          "facing": "back",
+          "flipX": true,
+          "loose": {
+            "x": 92.40384615384616,
+            "y": 56.24038461538461,
+            "pixels": 104
+          },
+          "capped": {
+            "x": 92.40384615384616,
+            "y": 64.24038461538461,
+            "pixels": 104
+          }
+        }
+      ],
+      "maskPixelsChecked": 416,
+      "capConfigurations": 20,
+      "capPixelsChecked": 13580,
+      "capOverlapPixels": 0,
+      "sourceMask": "Front x>=61, back x<=18; y28..38 loose / y36..46 capped; excludes scalp, tie and five back-fringe boundary pixels",
+      "backScalpBoundary": [
+        [
+          17,
+          32
+        ],
+        [
+          18,
+          32
+        ],
+        [
+          17,
+          33
+        ],
+        [
+          18,
+          33
+        ],
+        [
+          18,
+          34
+        ]
+      ],
+      "retainedScalpPixels": 5
+    },
+    {
+      "name": "Iris turn lag visibly deforms the tail, keeps its root fixed and settles after rest",
+      "status": "PASS",
+      "frames": 300,
+      "frameRate": 120,
+      "changedFrames": 22,
+      "peakChangedPixels": 28,
+      "finalChangedPixels": 0,
+      "maxLagX": 0.9362468792329005,
+      "maxLagY": 0.43070239700946383,
+      "tailRootRowDrift": 0,
+      "actorRootDrift": 0
+    },
+    {
+      "name": "2 s run and 8 Hz fire retain raster foot contacts through a mid-burst turn",
+      "status": "PASS",
+      "frames": 240,
+      "frameRate": 120,
+      "shots": 16,
+      "supportIntervals": 8,
+      "independentSamples": 225,
+      "skippedOverlap": 15,
+      "rasterDeltaFrames": 191,
+      "maxReportedDrift": 0.5,
+      "independentDrift": 0.5,
+      "reportError": 0,
+      "fixedCamera": true,
+      "fixedFloorReference": {
+        "x": 120,
+        "y": 180
+      }
+    },
+    {
+      "name": "Weapon-specific muzzle projection and flash pixels share a transform; Camp suppresses flash",
+      "status": "PASS",
+      "samples": [
+        {
+          "weapon": "Rifle",
+          "facing": "front",
+          "muzzle": {
+            "x": 153.53970182928697,
+            "y": 149.32011845044462
+          },
+          "flashCenter": {
+            "x": 154,
+            "y": 149
+          },
+          "flashError": 0.5606694465340788
+        },
+        {
+          "weapon": "Shotgun",
+          "facing": "front",
+          "muzzle": {
+            "x": 150.44980686098143,
+            "y": 147.75119899525237
+          },
+          "flashCenter": {
+            "x": 150,
+            "y": 148
+          },
+          "flashError": 0.5140312754584058
+        },
+        {
+          "weapon": "Rifle",
+          "facing": "back",
+          "muzzle": {
+            "x": 88.51196207365673,
+            "y": 137.13082114472024
+          },
+          "flashCenter": {
+            "x": 89,
+            "y": 137
+          },
+          "flashError": 0.5052674434943848
+        },
+        {
+          "weapon": "Shotgun",
+          "facing": "back",
+          "muzzle": {
+            "x": 91.96391537777588,
+            "y": 137.49287948053382
+          },
+          "flashCenter": {
+            "x": 92,
+            "y": 137
+          },
+          "flashError": 0.49419862635618655
+        }
+      ],
+      "campShots": 0,
+      "campFlashPixels": 0
+    }
+  ],
+  "exports": {
+    "contactSheet": "contact-sheet.png",
+    "contactDimensions": [
+      1536,
+      1088
+    ],
+    "frames": 60,
+    "fps": 12,
+    "durationSeconds": 5,
+    "frameDimensions": [
+      1024,
+      304
+    ],
+    "framePattern": "frames/frame-%03d.png",
+    "scale": "2x nearest-neighbor",
+    "timeline": "Idle, walk, run/fire, mid-burst turn, stop, Camp lower, hat change, Shotgun switch, reload",
+    "background": "Neutral measured floor; no V7/V8 assets or claimed integration",
+    "audio": false
+  },
+  "provenance": {
+    "baselineSha": "dfe84aab4ce18b3730208302e9d4ac1d37797144",
+    "atlasPath": "assets/marksman-wardrobe/layers.png",
+    "irisSha": "14040743e06a83b247cdd4fb2ff6dfb3e1e69988",
+    "irisPath": "assets/marksman-motion/sources/iris-layers.png",
+    "sourceHashes": {
+      "assets/marksman-wardrobe/layers.png": "cdb32de76387",
+      "assets/marksman-motion/sources/iris-layers.png": "adbd8a7a6b7d",
+      "assets/models/wpn_voxel_rifle.bbmodel": "7bfe55770f85",
+      "assets/models/wpn_pixel_shotgun.bbmodel": "d54ccbe17f3c",
+      "assets/marksman-motion/template.html": "339fabcfceca",
+      "assets/marksman-motion/motion.mjs": "dfac118f3d30",
+      "assets/marksman-motion/renderer.mjs": "680922e471fd",
+      "assets/marksman-motion/app.mjs": "4ad3f934ce7f"
+    },
+    "sourceCell": 80,
+    "soleY": 76
+  },
+  "moduleHashes": {
+    "motion.mjs": "dfac118f3d30",
+    "renderer.mjs": "680922e471fd"
+  },
+  "status": "PASS"
+}
