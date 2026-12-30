@@ -950,19 +950,23 @@ local function playChargeTelegraph(
 		1.058,
 		"telegraph_charge_lane",
 		Color3.new(1, 1, 1),
-		0.18,
+		0.14,
 		-84,
 		yaw
 	)
+	if outerImg then
+		-- SurfaceGui Top maps image top (y=0) to local +Z; rotate 180 deg so chevrons point forward along -Z/flatDir
+		outerImg.Rotation = 180
+	end
 	local inner = Instance.new("Part")
-	inner.Size = Vector3.new(width * 0.72, 0.05, 0.5)
+	inner.Size = Vector3.new(width * 0.66, 0.05, 0.5)
 	inner.CFrame = CFrame.lookAt(
 		Vector3.new(origin.X, 1.075, origin.Z),
 		Vector3.new(origin.X, 1.075, origin.Z) + flatDir
 	)
-	inner.Color = Color3.fromRGB(255, 198, 72)
+	inner.Color = Color3.fromRGB(255, 168, 56)
 	inner.Material = Enum.Material.Neon
-	inner.Transparency = 0.65
+	inner.Transparency = 0.78
 	inner.Anchored = true
 	inner.CanCollide = false
 	inner.CanQuery = false

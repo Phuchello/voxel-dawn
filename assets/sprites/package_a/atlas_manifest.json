@@ -84,7 +84,7 @@
         1024,
         1024
       ],
-      "frameCount": 28,
+      "frameCount": 36,
       "emptyFrames": []
     },
     "atlas_vfx_boss_floor.png": {
@@ -3559,9 +3559,9 @@
             }
           ]
         },
-        "vfx_charge_skid": {
+        "vfx_charge_spearwave": {
           "atlas": "atlas_vfx_boss_skills.png",
-          "fps": 14,
+          "fps": 20,
           "loop": false,
           "flipXAllowed": true,
           "cellSize": [
@@ -3608,19 +3608,7 @@
                 128,
                 128
               ]
-            }
-          ]
-        },
-        "vfx_blood_meteor": {
-          "atlas": "atlas_vfx_boss_skills.png",
-          "fps": 16,
-          "loop": false,
-          "flipXAllowed": true,
-          "cellSize": [
-            128,
-            128
-          ],
-          "frames": [
+            },
             {
               "offset": [
                 775,
@@ -3660,7 +3648,19 @@
                 128,
                 128
               ]
-            },
+            }
+          ]
+        },
+        "vfx_charge_skid": {
+          "atlas": "atlas_vfx_boss_skills.png",
+          "fps": 14,
+          "loop": false,
+          "flipXAllowed": true,
+          "cellSize": [
+            128,
+            128
+          ],
+          "frames": [
             {
               "offset": [
                 388,
@@ -3695,6 +3695,98 @@
               "offset": [
                 775,
                 388
+              ],
+              "size": [
+                128,
+                128
+              ]
+            }
+          ]
+        },
+        "vfx_blood_meteor": {
+          "atlas": "atlas_vfx_boss_skills.png",
+          "fps": 16,
+          "loop": false,
+          "flipXAllowed": true,
+          "cellSize": [
+            128,
+            128
+          ],
+          "frames": [
+            {
+              "offset": [
+                1,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                130,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                259,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                388,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                517,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                646,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                775,
+                517
+              ],
+              "size": [
+                128,
+                128
+              ]
+            },
+            {
+              "offset": [
+                1,
+                646
               ],
               "size": [
                 128,

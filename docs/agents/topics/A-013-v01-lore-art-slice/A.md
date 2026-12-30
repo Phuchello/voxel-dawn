@@ -53,16 +53,17 @@ Xem ảnh đối chiếu đầy đủ (`#1C2130`, `1×`, kiểm chứng không b
 
 Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_night_empty_12px.png`, `backdrop_night_populated_12px.png`, `backdrop_bloodmoon_empty_12px.png`, `backdrop_bloodmoon_populated_12px.png`) và bảng so sánh màu/ảnh xám `docs/assets/preview_v01_lore_contrast_comparison.png`.
 
-## 5. Nâng cấp Part 2: Pixel-Art Boss Skill VFX từ Nano Banana 3 & Chuyển động mượt 60 FPS
+## 5. Nâng cấp Part 2: 17/17 Asset Boss VFX Nano Banana 3 & Đồng nhất 9/9 Clip `Crimson Warden` Có Sừng
 
-Đáp ứng trực tiếp góp ý về hiệu ứng chiêu thức còn kiểu "lóe màu" và thao tác Boss chưa đủ mềm — **thay hoàn toàn VFX vẽ tay Python bằng 16 bộ ảnh thật từ Nano Banana 3** đã tách nền sạch viền hồng, bỏ watermark, khóa đúng **20 màu gốc `Warden.png`** (`1px` gutter, không nhòe):
+Đáp ứng đủ cả 3 phản hồi: hiệu ứng chiêu thức pixel thật, chuyển động mượt 60 FPS, và **đồng nhất 100% cùng một nhân vật Boss duy nhất** across cả 9 clip (bỏ hoàn toàn trộn lẫn 3 phiên bản Boss cũ/không sừng/có sừng):
 
 ### 5.1. Ba atlas Pixel-Art VFX & Floor Decals (`tools/build_boss_vfx_assets.py`)
 Ảnh kiểm chứng: [`docs/assets/preview_pr30_boss_vfx_assets.png`](../../../assets/preview_pr30_boss_vfx_assets.png).
 
-- **`atlas_vfx_boss_skills.png` (`1024×1024`, `28 frame` `128×128`):**
+- **`atlas_vfx_boss_skills.png` (`1024×1024`, `36 frame` `128×128`):**
   - `vfx_crimson_cleave` (`8f @ 18fps`): lưỡi liêm lửa cong quét chéo.
   - `vfx_slam_eruption` (`8f @ 16fps`): cột nổ nham thạch + khói đỏ + đá obsidian văng.
+  - `vfx_charge_spearwave` (`8f @ 20fps`): sóng xung kích mũi lao lửa xé ngang (`03_vfx_charge_spearwave`).
   - `vfx_charge_skid` (`4f @ 14fps`): tia lửa & bụi đá cày đất khi Boss phanh dừng cuối đường lao.
   - `vfx_blood_meteor` (`8f @ 16fps`): thiên thạch máu obsidian rơi chéo đúng nhịp nổ `0.34s` trước tick sát thương.
 - **`atlas_vfx_boss_cinematics.png` (`1024×1024`, `24 frame` `128×128`):**
@@ -70,15 +71,22 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
   - `vfx_eclipse_burst` (`8f @ 16fps`): vòng nổ mặt trời nứt vỡ khi chuyển `Phase 2`.
   - `vfx_boss_ash_burst` (`8f @ 12fps`): mưa tro tàn vàng-đỏ bốc lên khi `BossDefeat`.
 - **`atlas_vfx_boss_floor.png` (`1024×512`, `7 decal` `SurfaceGui` Top-Down 90°):**
-  - `telegraph_ring_outer` (`192×192`), `telegraph_ring_fill` (`192×192`), `telegraph_charge_lane` (`128×256`), `decal_slam_crater` (`192×192`), `decal_shockwave_ring` (`192×192`, tông trắng trung tính để nhuộm P1 đỏ / P2 vàng), `decal_rain_sigil` (`192×192`), `decal_boss_aura` (`192×192`).
-- *(Chưa thấy file `03_vfx_charge_spearwave` trong Downloads nên tạm dùng `vfx_crimson_cleave` dọc đường lao + `vfx_charge_skid` tại điểm phanh — có thể thay thế ngay khi bổ sung file 03.)*
+  - `telegraph_ring_outer`, `telegraph_ring_fill`, `telegraph_charge_lane`, `decal_slam_crater`, `decal_shockwave_ring` (tông trắng trung tính nhuộm P1 đỏ / P2 vàng), `decal_rain_sigil`, `decal_boss_aura`.
 
-### 5.2. Chuyển động Boss mượt 60 FPS & `86 frame` (`40 states + 46 combat`)
-- **Thay `intro 8f`, `death 8f`, `run 8f` bằng bản Nano Banana 3 thật** (`15_warden_walk_8f`, `16_warden_intro_8f`, `17_warden_death_8f`, khớp tỉ lệ `P1_0.png` & khóa 20 màu `Warden.png`).
-- **Nội suy `VisualAnchor` phía client (`RenderStepped`):** tách hiển thị `BillboardGui` khỏi bước `PivotTo` ~20 Hz của server bằng damping mũ (`rate = 40` khi Charge, `22` Boss thường, `26` mob; snap khi jump `> 12 studs`) → hết khựng hình.
-- **Đường cong keyframe phi tuyến (`evalTimedCurve`) & lực nảy định hướng (`NudgeX`):** giữ nhịp căng trên đỉnh giơ liêm (`slam F5–F6`), quét nhanh qua đòn chém (`F7–F9`), kéo lùi nén lực trước khi lao (`charge F3–F4`) và khựng phanh cuối đường lao.
-- **Khóa hướng quay có trễ (`ForcedFlip` + hysteresis `0.06`):** không giật lật trái/phải khi di chuyển sát trục X.
-- **Tăng thêm 6 frame chuyển tiếp mượt** (`slam 12→14f`, `charge_windup 10→12f`, `rain_windup 10→12f`).
+### 5.2. Đồng nhất 100% `Crimson Warden` Có Sừng (`86 frame`, `9/9 clip`) & Mượt 60 FPS
+Ảnh kiểm chứng: [`docs/assets/preview_pr30_warden_deai_sheets.png`](../../../assets/preview_pr30_warden_deai_sheets.png).
+
+- Khóa cứng **1 mẫu gốc duy nhất** (`warden_master_ref.png` Phase 1 & `warden_master_p2_ref.png` Phase 2, cùng 2 sừng cong, vòng nhật thực lõi đen đặc, giáp sắt tím & liêm lửa sắt đen):
+  - `idle (8f)`: `h=114`, `bot=121`, `steel=37.7%`, `bronze=5.2%`, `crim=15.0%`, `fire=12.4%`.
+  - `idle_phase2 (8f)`: `h=114`, `bot=121`, `steel=35.1%`, `bronze=5.2%`, `crim=15.2%`, `fire=15.6%`.
+  - `intro (8f)`: `h=114`, `bot=121`, `steel=37.9%`, `bronze=5.2%`, `crim=14.9%`, `fire=12.6%`.
+  - `phase_shift (8f)`: `h=114`, `bot=123`, `steel=37.7%`, `bronze=5.2%`, `crim=15.0%`, `fire=12.4%`.
+  - `run (8f)`: `h=114`, `bot=121`, `steel=41.3%`, `bronze=5.4%`, `crim=13.5%`, `fire=13.0%`.
+  - `slam (14f)`: `h=114`, `bot=121`, `steel=38.5%`, `bronze=5.3%`, `crim=14.3%`, `fire=12.6%`.
+  - `charge_windup (12f)`: `h=95` (dáng cúi lao), `bot=121`, `steel=38.1%`, `bronze=5.6%`, `crim=12.8%`, `fire=14.0%`.
+  - `rain_windup (12f)`: `h=113`, `bot=121`, `steel=38.4%`, `bronze=5.3%`, `crim=15.2%`, `fire=11.9%` (đã lật khóa liêm bên phải).
+  - `death (8f)`: `h=114`, `bot=121`, `steel=35.0%`, `bronze=5.5%`, `crim=15.2%`, `fire=15.5%`.
+- **Nội suy `VisualAnchor` phía client (`RenderStepped`)** tách hiển thị khỏi bước `PivotTo` 20 Hz của server + **đường cong easing phi tuyến (`evalTimedCurve`)** + **khóa hướng có trễ (`ForcedFlip` + hysteresis `0.06`)** + **`NudgeX` kéo lùi / bổ tới trước**.
 
 ## Kiểm thử
 

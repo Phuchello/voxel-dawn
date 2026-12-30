@@ -41,6 +41,10 @@ NB_RAW_DIR = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\NanoBanana-Bo
 NB_WALK_PNG = NB_RAW_DIR / "15_warden_walk_8f.png"
 NB_INTRO_PNG = NB_RAW_DIR / "16_warden_intro_8f.png"
 NB_DEATH_PNG = NB_RAW_DIR / "17_warden_death_8f.png"
+NB_SLAM_PNG = NB_RAW_DIR / "18_warden_slam_8f.png"
+NB_CR_PNG = NB_RAW_DIR / "19_warden_charge_rain_8f.png"
+NB_MASTER_P1 = NB_RAW_DIR / "warden_master_ref.png"
+NB_MASTER_P2 = NB_RAW_DIR / "warden_master_p2_ref.png"
 
 PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
 MANIFEST_PATH = PKG_A_DIR / "atlas_manifest.json"
@@ -87,7 +91,7 @@ def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False) -> Imag
     h, w = arr.shape[:2]
 
     if mask_watermark:
-        arr[h - 118 :, w - 118 :, :] = (255, 0, 255, 255)
+        arr[h - 195 :, w - 195 :, :] = (255, 0, 255, 255)
 
     R = arr[:, :, 0].astype(np.int16)
     G = arr[:, :, 1].astype(np.int16)
@@ -142,7 +146,7 @@ def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False) -> Imag
     return Image.fromarray(arr, mode="RGBA")
 
 
-def split_sheet_cells(path: Path) -> list[list[Image.Image]]:
+def split_sheet_cells(path: Path, mask_last_watermark: bool = True) -> list[list[Image.Image]]:
     sheet = Image.open(path).convert("RGB")
     arr = np.array(sheet)
     h, w = arr.shape[:2]
@@ -167,9 +171,17 @@ def split_sheet_cells(path: Path) -> list[list[Image.Image]]:
         row_cells: list[Image.Image] = []
         for c in range(4):
             cell = sheet.crop((xs[c], y0, xs[c + 1], y1))
-            row_cells.append(chroma_key_cell(cell, mask_watermark=(r == 1 and c == 3)))
+            row_cells.append(chroma_key_cell(cell, mask_watermark=(mask_last_watermark and r == 1 and c == 3)))
         rows_out.append(row_cells)
     return rows_out
+
+
+def auto_scale_for_height(ref_cell: Image.Image, target_h: float = 112.0) -> float:
+    bb = ref_cell.getbbox()
+    if not bb:
+        return 0.18
+    h = max(1, bb[3] - bb[1])
+    return target_h / float(h)
 
 
 def quantize_to_palette(img: Image.Image, palette: np.ndarray) -> Image.Image:
@@ -929,36 +941,85 @@ def main() -> None:
         "death": wolf_all[24:32],
     }
 
-    # 2. Extract exact 20-color palette & P1/P2 idle from VD-Combat-01/Warden.png
+    # 2. Extract exact 20-color palette from VD-Combat-01/Warden.png; use Horned Master refs if present!
     warden_sheet = Image.open(COMBAT01_DIR / "Warden.png").convert("RGBA")
     palette = extract_palette(warden_sheet)
     warden_all = slice_existing_grid(COMBAT01_DIR / "Warden.png", 4, 4, 128, 128)
-    p1_idle = warden_all[0:8]
-    p2_idle = warden_all[8:16]
+    if NB_MASTER_P1.exists() and NB_MASTER_P2.exists():
+        raw_m1 = chroma_key_cell(Image.open(NB_MASTER_P1).convert("RGB"))
+        raw_m2 = chroma_key_cell(Image.open(NB_MASTER_P2).convert("RGB"))
+        m1 = deai_cell(raw_m1, palette, auto_scale_for_height(raw_m1, 112.0))
+        m2 = deai_cell(raw_m2, palette, auto_scale_for_height(raw_m2, 112.0))
+        # Build smooth 8-frame living idle breathing + cape/flame shimmer from Horned Master P1 & P2
+        def make_master_idle(base_im: Image.Image, p2_mode: bool) -> list[Image.Image]:
+            bob_seq = [0, 0, 1, 1, 0, 0, -1, -1]
+            arr_b = np.array(base_im.convert("RGBA"))
+            out_i: list[Image.Image] = []
+            for idx_i, dy in enumerate(bob_seq):
+                fr = np.zeros_like(arr_b)
+                for y in range(96):
+                    ny = max(0, min(BOSS_CELL - 1, y + dy))
+                    rxs = np.where(arr_b[y, :, 3] > 0)[0]
+                    if len(rxs):
+                        cape_dx = (-1 if idx_i in (2, 3, 4) else (1 if idx_i in (6, 7) else 0))
+                        is_cape = (y >= 34) & (rxs < 44)
+                        shifts = np.where(is_cape, cape_dx, 0)
+                        nxs = np.clip(rxs + shifts, 1, BOSS_CELL - 2)
+                        fr[ny, nxs] = arr_b[y, rxs]
+                # Keep planted boots steady on floor
+                fr[96:, :, :] = arr_b[96:, :, :]
+                im_f = Image.fromarray(fr, mode="RGBA")
+                if idx_i % 2 == 1:
+                    d = ImageDraw.Draw(im_f)
+                    draw_star_spark(d, 96 + (idx_i % 3) * 3, 28 + (idx_i % 2) * 8, 2, C_SOLAR_GOLD if p2_mode else C_ORANGE)
+                    if p2_mode:
+                        draw_star_spark(d, 64, 52 + dy, 2, C_WHITE_GOLD)
+                out_i.append(im_f)
+            return out_i
+        p1_idle = make_master_idle(m1, False)
+        p2_idle = make_master_idle(m2, True)
+    else:
+        p1_idle = warden_all[0:8]
+        p2_idle = warden_all[8:16]
 
-    # 3. Slice & De-AI user-uploaded Nano Banana 3 Boss action sheets
-    slam_rows = split_sheet_cells(SLAM_JPG)
-    cr_rows = split_sheet_cells(CHARGE_RAIN_JPG)
-    raw_slam = slam_rows[0] + slam_rows[1]  # 8 cells: S1..S8
-    raw_charge = cr_rows[0]                  # 4 cells: C1..C4
-    raw_rain = cr_rows[1]                    # 4 cells: R1..R4
+    # 3. Slice & De-AI Boss action sheets — EVERY sheet auto-matched to 112px standing height!
+    if NB_SLAM_PNG.exists():
+        slam_rows = split_sheet_cells(NB_SLAM_PNG, mask_last_watermark=True)
+        raw_slam = slam_rows[0] + slam_rows[1]
+        slam_scale = auto_scale_for_height(raw_slam[0], 112.0)
+    else:
+        slam_rows = split_sheet_cells(SLAM_JPG)
+        raw_slam = slam_rows[0] + slam_rows[1]
+        slam_scale = 0.228
+    if NB_CR_PNG.exists():
+        # mask_last_watermark=False because sparkle slightly overlaps shin on Rain F4 in 1152x864 sheet
+        cr_rows = split_sheet_cells(NB_CR_PNG, mask_last_watermark=False)
+        raw_charge = cr_rows[0]
+        raw_rain = cr_rows[1]
+        cr_scale = auto_scale_for_height(raw_rain[0], 112.0)
+        flip_rain = True  # Keep scythe consistently on RIGHT across all 4 Rain frames!
+    else:
+        cr_rows = split_sheet_cells(CHARGE_RAIN_JPG)
+        raw_charge = cr_rows[0]
+        raw_rain = cr_rows[1]
+        cr_scale = 0.228
+        flip_rain = True
 
-    # Uniform scale matching Warden.png P1_0 height while keeping tall overhead scythe <= 122px
-    uniform_scale = 0.228
-    S = [deai_cell(c, palette, uniform_scale, flip_x=False) for c in raw_slam]
-    C = [deai_cell(c, palette, uniform_scale, flip_x=False) for c in raw_charge]
-    # FIX AI weapon-teleport bug in Rain: horizontally flip R3 & R4 so scythe stays consistently on RIGHT!
+    S = [deai_cell(c, palette, slam_scale, flip_x=False) for c in raw_slam]
+    C = [deai_cell(c, palette, cr_scale, flip_x=False) for c in raw_charge]
     R = [
-        deai_cell(raw_rain[0], palette, uniform_scale, flip_x=False),
-        deai_cell(raw_rain[1], palette, uniform_scale, flip_x=False),
-        deai_cell(raw_rain[2], palette, uniform_scale, flip_x=True),
-        deai_cell(raw_rain[3], palette, uniform_scale, flip_x=True),
+        deai_cell(raw_rain[0], palette, cr_scale, flip_x=False, anchor_offset_x=-3),
+        deai_cell(raw_rain[1], palette, cr_scale, flip_x=False, anchor_offset_x=-3),
+        deai_cell(raw_rain[2], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2),
+        deai_cell(raw_rain[3], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2),
     ]
 
-    # 4. Upgrade frame counts & craft WOW pixel animation punch (real Nano Banana 3 walk/intro/death!)
+    # 4. Build intro, phase_shift, death, walk — ALL matched to 112px standing height!
     if NB_INTRO_PNG.exists():
-        intro_rows = split_sheet_cells(NB_INTRO_PNG)
-        intro_frames = [deai_cell(c, palette, 0.182, flip_x=False) for c in (intro_rows[0] + intro_rows[1])]
+        intro_rows = split_sheet_cells(NB_INTRO_PNG, mask_last_watermark=True)
+        intro_raw = intro_rows[0] + intro_rows[1]
+        intro_sc = auto_scale_for_height(intro_raw[7], 112.0)
+        intro_frames = [deai_cell(c, palette, intro_sc, flip_x=False) for c in intro_raw]
     else:
         intro_frames = [
             make_pillar_frame(R[1], 0.10),
@@ -972,17 +1033,21 @@ def main() -> None:
         ]
     phase_shift_frames = make_phase_shift_frames(p1_idle[0], p2_idle[0])
     if NB_DEATH_PNG.exists():
-        death_rows = split_sheet_cells(NB_DEATH_PNG)
-        death_frames = [deai_cell(c, palette, 0.182, flip_x=False) for c in (death_rows[0] + death_rows[1])]
+        death_rows = split_sheet_cells(NB_DEATH_PNG, mask_last_watermark=True)
+        death_raw = death_rows[0] + death_rows[1]
+        death_sc = auto_scale_for_height(death_raw[0], 112.0)
+        death_frames = [deai_cell(c, palette, death_sc, flip_x=False) for c in death_raw]
     else:
         death_frames = make_death_frames(p2_idle[0], S[5])
     if NB_WALK_PNG.exists():
-        walk_rows = split_sheet_cells(NB_WALK_PNG)
-        run_frames = [deai_cell(c, palette, 0.182, flip_x=False) for c in (walk_rows[0] + walk_rows[1])]
+        walk_rows = split_sheet_cells(NB_WALK_PNG, mask_last_watermark=True)
+        walk_raw = walk_rows[0] + walk_rows[1]
+        walk_sc = auto_scale_for_height(walk_raw[0], 112.0)
+        run_frames = [deai_cell(c, palette, walk_sc, flip_x=False) for c in walk_raw]
     else:
         run_frames = make_run_cycle(p1_idle)
     slam_frames = upgrade_slam_14f(S)
-    charge_frames = upgrade_charge_12f(C, S[5])
+    charge_frames = upgrade_charge_12f(C, C[3] if NB_CR_PNG.exists() else S[5])
     rain_frames = upgrade_rain_12f(R)
 
     states_seq = p1_idle + p2_idle + intro_frames + phase_shift_frames + death_frames

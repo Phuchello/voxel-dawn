@@ -319,10 +319,11 @@ def verify_gutters(atlas: Image.Image, rects: list[list[int]], name: str) -> Non
 def main() -> None:
     palette = extract_palette(COMBAT01_WARDEN)
 
-    # 1. Combat skill VFX atlas (28 frames <= 49)
+    # 1. Combat skill VFX atlas (36 frames <= 49)
     skills_clips = {
         "vfx_crimson_cleave": (18, normalize_vfx_frames(split_sheet(RAW_DIR / "01_vfx_crimson_cleave.png", 4, 2), palette, "center", pad=4)),
         "vfx_slam_eruption": (16, normalize_vfx_frames(split_sheet(RAW_DIR / "02_vfx_slam_eruption.png", 4, 2), palette, "bottom", pad=4, bottom_y=118)),
+        "vfx_charge_spearwave": (20, normalize_vfx_frames(split_sheet(RAW_DIR / "03_vfx_charge_spearwave.png", 4, 2), palette, "center", pad=4)),
         "vfx_charge_skid": (14, normalize_vfx_frames(split_sheet(RAW_DIR / "04_vfx_charge_skid.png", 4, 1), palette, "bottom", pad=4, bottom_y=116)),
         "vfx_blood_meteor": (16, normalize_vfx_frames(split_sheet(RAW_DIR / "05_vfx_blood_meteor.png", 4, 2), palette, "bottom", pad=4, bottom_y=116)),
     }
@@ -394,7 +395,7 @@ def main() -> None:
     draw = ImageDraw.Draw(sheet)
     draw.text(
         (20, 18),
-        "VOXEL DAWN PR #30 - Real Nano Banana 3 Boss VFX (52f, exact 20-color Warden lock) + 7 Floor Decals (#1C2130)",
+        "VOXEL DAWN PR #30 - Real Nano Banana 3 Boss VFX (60f, exact 20-color Warden lock) + 7 Floor Decals (#1C2130)",
         fill=(255, 226, 126, 255),
     )
     y = 54
