@@ -9,6 +9,7 @@ local cyan, enabled = true, true
 local class, weapon = "Marksman", "VoxelRifle"
 local lastShot = -100
 local stride = 0
+local southFacing = 0
 local hidden = {}
 local attached = {}
 local rig, gun, root, billboard, shadow, sprite
@@ -109,13 +110,22 @@ local function tickPreview(dt)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, 1 - pos.Y, 0)
 	shadow.CFrame = CFrame.new(pos.X, 1.085, pos.Z) * CFrame.Angles(0, 0, math.pi / 2)
 	local aim = hrp.CFrame.LookVector
-	local direction = if aim.Z > 0.35 then 0 elseif math.abs(aim.X) < 0.383 then 1 elseif aim.X < 0 then 2 else 3
+	if aim.X < -0.08 then
+		southFacing = 4
+	elseif aim.X > 0.08 then
+		southFacing = 0
+	end
+	local direction = if aim.Z > 0.35
+		then southFacing
+		elseif math.abs(aim.X) < 0.383 then 1
+		elseif aim.X < 0 then 2
+		else 3
 	local velocity = hrp.AssemblyLinearVelocity
 	local speed = math.sqrt(velocity.X ^ 2 + velocity.Z ^ 2)
 	local now = os.clock()
 	local frame
 	if speed > 0.8 then
-		stride = (stride + dt * speed * 1.6) % 8
+		stride = (stride + dt * speed * 2) % 8
 		frame = 2 + math.floor(stride)
 	else
 		frame = math.floor(now * 2) % 2
@@ -128,7 +138,7 @@ local function tickPreview(dt)
 	elseif age < 0.13 then
 		frame = 12
 	end
-	local offset = Vector2.new(frame * 48, (direction + (if cyan then 4 else 0)) * 48)
+	local offset = Vector2.new(frame * 48, (direction + (if cyan then 5 else 0)) * 48)
 	if sprite.ImageRectOffset ~= offset then
 		sprite.ImageRectOffset = offset
 	end

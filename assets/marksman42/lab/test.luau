@@ -75,12 +75,16 @@ local env = {
 	require = function(m)
 		return m
 	end,
-	script = { Parent = { PixelSpriteAssets = {
-		ready = function()
-			return ready
-		end,
-		assign = function() end,
-	} } },
+	script = {
+		Parent = {
+			PixelSpriteAssets = {
+				ready = function()
+					return ready
+				end,
+				assign = function() end,
+			},
+		},
+	},
 	Instance = {
 		new = function(k)
 			local inst = {
@@ -125,10 +129,15 @@ tick(false)
 press(r.Enum.KeyCode.J)
 tick(true)
 for _, pair in
-	{ { "Marksman", "PixelShotgun" }, { "Engineer", "VoxelRifle" }, { "MechGunner", "VoxelRifle" }, {
-		"Marksman",
-		"VoxelRifle",
-	} }
+	{
+		{ "Marksman", "PixelShotgun" },
+		{ "Engineer", "VoxelRifle" },
+		{ "MechGunner", "VoxelRifle" },
+		{
+			"Marksman",
+			"VoxelRifle",
+		},
+	}
 do
 	state.fire({ ClassId = pair[1], WeaponId = pair[2] })
 	tick(pair[1] == "Marksman" and pair[2] == "VoxelRifle")
@@ -141,3 +150,17 @@ tick(true)
 player.CharacterRemoving.fire()
 assert(hero.part.LocalTransparencyModifier == 0.25 and gun.part.LocalTransparencyModifier == 0.25)
 print("PASS: atlas readiness, masking, scarf, firing, toggle, shotgun, classes, death, respawn, removal")
+hero, gun = model(), model()
+root.AssemblyLinearVelocity = r.Vector3.new(9, 0, 0)
+for _, pair in { { -1, 4 }, { -0.01, 4 }, { 0.01, 4 }, { 1, 0 }, { 0, 0 } } do
+	root.CFrame = { LookVector = r.Vector3.new(pair[1], 0, 1).Unit }
+	tick(true)
+	assert(objects.ImageLabel.ImageRectOffset.Y == 48 * pair[2])
+	fx.fire({ ShooterUserId = 2, WeaponId = "VoxelRifle" })
+	tick(true)
+	assert(objects.ImageLabel.ImageRectOffset.X == 480)
+end
+press(r.Enum.KeyCode.K)
+tick(true)
+assert(objects.ImageLabel.ImageRectOffset.Y == 240)
+print("PASS: south left/right, deadband, horizontal movement, flash, cyan")

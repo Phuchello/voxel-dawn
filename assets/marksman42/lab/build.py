@@ -4,7 +4,7 @@ import sys, subprocess, itertools, xml.etree.ElementTree as ET
 folder,atlas,dest=map(Path,sys.argv[1:])
 dest.mkdir(parents=True,exist_ok=True)
 rgba=subprocess.check_output(['convert',str(atlas),'-depth','8','rgba:-'])
-assert len(rgba)==624*384*4
+assert len(rgba)==624*480*4
 pixels=(int.from_bytes(rgba[i:i+4],'little') for i in range(0,len(rgba),4))
 packed=''.join(f'{sum(1 for _ in rows):x}:{value:x};' for value,rows in itertools.groupby(pixels))
 for name in ['Pixel','Boss']:
@@ -19,7 +19,7 @@ for name in ['Pixel','Boss']:
     client=get(xml.getroot(),'Client')
     images=src(get(client,'StudioAtlasPreview'))
     assert images.text.count('return images')==1 and 'marksman-preview' not in images.text
-    images.text=images.text.replace('return images',f'local ok,err=pcall(add,"marksman-preview",624,384,"{packed}")\nif not ok then warn(err) end\nreturn images')
+    images.text=images.text.replace('return images',f'local ok,err=pcall(add,"marksman-preview",624,480,"{packed}")\nif not ok then warn(err) end\nreturn images')
     module=ET.SubElement(client,'Item',{'class':'ModuleScript','referent':str(max(int(x.attrib['referent']) for x in xml.iter('Item'))+1)})
     props=ET.SubElement(module,'Properties')
     ET.SubElement(props,'string',name='Name').text='MarksmanPreview'
