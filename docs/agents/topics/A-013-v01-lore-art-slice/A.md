@@ -212,3 +212,23 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
      - `ClientClearProjectiles=PASS (ack=true orbsSeen=4 clearedAll=true activeOrbs=0)`
      - `WolfOvershoot=PASS (telegraphs=1 maxProj=7.642 maxOvershoot=0.0000)`
      - **`SUMMARY=ALL_PASS`** (`0` lỗi Luau).
+
+## 10. PR #30 `v15` — Khôi phục vòng mặt trăng sau cổ & lửa lưỡi hái Boss, chuẩn hóa `Eclipse Wolf` 16 màu (de-AI)
+
+1. **Khôi phục vòng nhật thực sau lưng cổ & lửa sống trên lưỡi hái Boss (`src/client/PixelSpriteRenderer.luau`):**
+   - `BossBodySigilInner` (vòng mặt trăng/nhật thực sau cổ): đặt tại `Position = (0.5, 0.22)`, `Size = 0.86`, `Transparency = 0.16 / 0.24`, sắc vàng nhật thực (`RGB(255,214,98)` P1 / `RGB(255,238,148)` P2), xoay rõ bên ngoài sừng và giáp vai Boss mà vẫn giữ ẩn vòng ngoài `BossBodySigil` khi P1 đi/đứng.
+   - `BossBodyGlow`: giữ gọn sau cổ tại `Position = (0.5, 0.24)`, `Size = 0.92`, vàng ấm dịu (`Transparency = 0.56 / 0.64`) để không nuốt Hero ở chân Boss.
+   - `BossScytheGlow` (`ZIndex = 3`, `glow_pool` nhấp nháy trên lưỡi hái tại `(0.19/0.81, 0.36)`, `Size = 0.34×0.40`, vàng cam nóng chảy) kết hợp `BossScytheFlameAnchor` (`2.6×3.2×1.0`, `Rate = 34` P1 / `50` P2 `+22` khi tung chiêu, `LightEmission = 0.85 / 0.68`, nhân `0.8` khi `ReduceFlashes`).
+2. **De-AI & đồng bộ bảng màu `Eclipse Wolf` (`tools/build_pr30_sprites.py`):**
+   - Khóa toàn bộ `atlas_runner_crawler.png` về đúng **`16` màu RGB đục** (giảm từ `153` màu pha đục) bằng `WOLF_GOTHIC_PALETTE`, thêm `despeckle_pixel_art()`, bỏ lớp nhuộm `_tint_mob_rim(...)` gây ám hồng/be, và đổi hit flash sang `_wolf_hit_flash()` giữ nguyên viền tối `#0A0812`.
+   - Xuất lại `assets/sprites/package_a/v01_concepts/eclipse_wolf_concept_34px.png` đúng kích thước **`59×34`** (`34 px` chiều cao alpha) và giữ nguyên `version = "2.3.0"` cùng provenance/license riêng từng atlas trong `atlas_manifest.json`.
+   - Cập nhật `src/shared/Config/PixelAtlasData.luau` và `docs/assets/preview_pr30_warden_deai_sheets.png`.
+3. **Tinh chỉnh VFX vồ của Sói (`spawnWolfAfterimages`):**
+   - Thay dư ảnh đỏ nhòe bằng vệt lướt bạc ánh trăng trong suốt (`RGB(214,224,255)`, `Transparency = 0.64`), vệt cào mảnh sắc gọn đỏ bạc (`vfx_boss_skills / vfx_crimson_cleave`, `scale = 0.82`, `24 fps`) và `4` tia lửa lúc bật nhảy.
+4. **Kiểm chứng (`v15`):**
+   - `stylua --check src/`: pass (`0`).
+   - `selene src/`: `0 errors / 0 warnings / 0 parse errors`.
+   - `rojo build default.project.json`: pass.
+   - `git diff --check origin/main`: pass (`0`); `hardcoded-paths: 0`.
+   - Build sẵn `VD-PR30-v15-BossHaloWolf-Live.rbxlx` (mortal, không `ForceField`) và `VD-PR30-v15-Preview.rbxlx` (`--godmode` chỉ để chụp ảnh kiểm chứng).
+   - Studio live (`Play` mode, `0` lỗi Luau): xác nhận trực quan giữa sân đấu vòng nhật thực vàng sau cổ Boss, lửa lưỡi hái cháy rõ và đàn Sói 16 màu sắc nét cùng vệt cào gọn gàng.

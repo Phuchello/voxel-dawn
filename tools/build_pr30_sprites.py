@@ -309,6 +309,81 @@ def deai_mob_cell(
     return add_crisp_outline(canvas)
 
 
+WOLF_GOTHIC_PALETTE = np.array([
+    [10, 8, 18],     # #0A0812 1px outline
+    [22, 18, 36],    # #161224 obsidian shadow
+    [36, 30, 58],    # #241E3A deep indigo coat
+    [58, 50, 88],    # #3A3258 mid indigo fur
+    [88, 78, 126],   # #584E7E cool slate highlight
+    [106, 116, 158], # #6A749E lunar mist / shards
+    [132, 130, 166], # #8482A6 cool mane shadow
+    [180, 184, 212], # #B4B8D4 moonlit silver mid
+    [222, 228, 246], # #DEE4F6 frost silver rim
+    [248, 250, 255], # #F8FAFF crisp moonlight white
+    [142, 20, 50],   # #8E1432 dark crimson brand
+    [223, 34, 66],   # #DF2242 crimson eclipse edge
+    [255, 100, 118], # #FF6476 bright crimson spark
+    [255, 139, 38],  # #FF8B26 ember gold accent
+    [255, 223, 53],  # #FFDF35 molten eclipse-gold eye
+    [255, 243, 204], # #FFF3CC white-gold highlight
+], dtype=np.float32)
+
+_WOLF_PROTECTED_ACCENTS = {
+    (223, 34, 66),
+    (255, 100, 118),
+    (255, 223, 53),
+    (255, 243, 204),
+}
+
+
+def despeckle_pixel_art(img: Image.Image) -> Image.Image:
+    """Replace isolated 1px interior AI noise speckles with dominant neighbor color."""
+    arr = np.array(img.convert("RGBA")).copy()
+    h, w = arr.shape[:2]
+    src = arr.copy()
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            if src[y, x, 3] == 0:
+                continue
+            cur = (int(src[y, x, 0]), int(src[y, x, 1]), int(src[y, x, 2]))
+            if cur in _WOLF_PROTECTED_ACCENTS:
+                continue
+            counts: dict[tuple[int, int, int], int] = {}
+            diff_total = 0
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    if src[y + dy, x + dx, 3] == 0:
+                        continue
+                    nc = (int(src[y + dy, x + dx, 0]), int(src[y + dy, x + dx, 1]), int(src[y + dy, x + dx, 2]))
+                    if nc != cur:
+                        diff_total += 1
+                        counts[nc] = counts.get(nc, 0) + 1
+            if diff_total >= 6 and counts:
+                dom_col, dom_cnt = max(counts.items(), key=lambda kv: kv[1])
+                if dom_cnt >= 4:
+                    arr[y, x, 0] = dom_col[0]
+                    arr[y, x, 1] = dom_col[1]
+                    arr[y, x, 2] = dom_col[2]
+    return Image.fromarray(arr, mode="RGBA")
+
+
+def _wolf_hit_flash(img: Image.Image) -> Image.Image:
+    """Retro crisp pixel hit-flash: silver/white interior preserving #0A0812 outer outline."""
+    arr = np.array(img.convert("RGBA")).copy()
+    a = arr[:, :, 3] > 0
+    rgb = arr[:, :, :3]
+    is_outline = a & (rgb[:, :, 0] <= 14) & (rgb[:, :, 1] <= 12) & (rgb[:, :, 2] <= 24)
+    lum = (rgb[:, :, 0].astype(np.int32) * 3 + rgb[:, :, 1].astype(np.int32) * 4 + rgb[:, :, 2].astype(np.int32)) // 8
+    inner = a & (~is_outline)
+    bright_mask = inner & (lum >= 110)
+    mid_mask = inner & (lum < 110)
+    arr[bright_mask, :3] = (248, 250, 255) # #F8FAFF
+    arr[mid_mask, :3] = (222, 228, 246)    # #DEE4F6
+    return Image.fromarray(arr, mode="RGBA")
+
+
 def _mob_fade(img: Image.Image, keep_frac: float, seed: int) -> Image.Image:
     """Crisp pixel-sparse dissolve keeping 100% opaque pixels (no mushy alpha)."""
     arr = np.array(img.convert("RGBA")).copy()
@@ -405,15 +480,8 @@ def build_concept_pilgrim_42f() -> tuple[dict[str, tuple[float, bool, list[Image
 
 
 def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Image]]], int]:
-    """Build concept-locked 46-frame Eclipse Wolf (96x64, fits 1024x512 = 70 slots)."""
-    accents = [
-        (223, 34, 66),   # crimson
-        (255, 139, 38),  # orange
-        (255, 223, 53),  # solar gold
-        (255, 243, 204), # white gold
-        (230, 236, 248), # silver moonlight
-    ]
-    pal = extract_quantized_palette(NB_WOLF_REF, n_colors=20, extra_colors=accents)
+    """Build concept-locked 46-frame Eclipse Wolf strictly locked to 16-color gothic palette."""
+    pal = WOLF_GOTHIC_PALETTE
     ir_rows = split_sheet_cells(NB_WOLF_IR, mask_last_watermark=True, wm_box=175)
     atk_rows = split_sheet_cells(NB_WOLF_ATK, mask_last_watermark=True, wm_box=175)
     hd_rows = split_sheet_cells(NB_WOLF_HD, mask_last_watermark=True, wm_box=175)
@@ -421,23 +489,30 @@ def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Im
     sc = auto_scale_for_height(ir_rows[0][0], 42.0)
     CW, CH, FX, FY = 96, 64, 48, 58
 
-    I = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in ir_rows[0]]
-    R = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in ir_rows[1]]
-    A = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in (atk_rows[0] + atk_rows[1])]
-    H = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in hd_rows[0]]
+    def clean_wolf(c: Image.Image, anchor_mode: str = "feet") -> Image.Image:
+        q = deai_mob_cell(c, pal, sc, CW, CH, FX, FY, anchor_mode=anchor_mode)
+        return add_crisp_outline(despeckle_pixel_art(q))
+
+    I = [clean_wolf(c) for c in ir_rows[0]]
+    R = [clean_wolf(c) for c in ir_rows[1]]
+    A = [clean_wolf(c) for c in (atk_rows[0] + atk_rows[1])]
+    H = [clean_wolf(c) for c in hd_rows[0]]
     D = [
-        deai_mob_cell(hd_rows[1][0], pal, sc, CW, CH, FX, FY),
-        deai_mob_cell(hd_rows[1][1], pal, sc, CW, CH, FX, FY),
-        deai_mob_cell(hd_rows[1][2], pal, sc, CW, CH, FX, FY),
-        deai_mob_cell(hd_rows[1][3], pal, sc, CW, CH, FX, FY, anchor_mode="preserve_float"),
+        clean_wolf(hd_rows[1][0]),
+        clean_wolf(hd_rows[1][1]),
+        clean_wolf(hd_rows[1][2]),
+        clean_wolf(hd_rows[1][3], anchor_mode="preserve_float"),
     ]
 
-    W_SILVER = (230, 236, 248, 255)
-    W_WHITE = (255, 243, 204, 255)
-    W_CRIM = (223, 34, 66, 255)
+    W_MIST = (106, 116, 158, 255)   # #6A749E
+    W_SILVER = (222, 228, 246, 255) # #DEE4F6
+    W_WHITE = (248, 250, 255, 255)  # #F8FAFF
+    W_CRIM = (223, 34, 66, 255)     # #DF2242
+    W_GOLD = (255, 223, 53, 255)    # #FFDF35
+    W_WGOLD = (255, 243, 204, 255)  # #FFF3CC
 
     i0_glint = I[0].copy()
-    draw_star_spark(ImageDraw.Draw(i0_glint), 70, 32, 1, W_CRIM, W_WHITE)
+    draw_star_spark(ImageDraw.Draw(i0_glint), 70, 32, 1, W_CRIM, W_WGOLD)
     idle = [I[0], I[1], I[2], I[3], I[2], I[1], i0_glint, I[3]]
 
     run = [
@@ -451,29 +526,49 @@ def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Im
         _blend_pixel_inbetween(R[3], R[0], CW, CH, 0.5),
     ]
 
-    a1_eye = _tint_mob_rim(A[1], (255, 110, 120), 0.22)
-    draw_star_spark(ImageDraw.Draw(a1_eye), 74, 34, 2, W_CRIM, W_WHITE)
+    a1_eye = A[1].copy()
+    draw_star_spark(ImageDraw.Draw(a1_eye), 74, 34, 2, W_CRIM, W_WGOLD)
     a3_streak = A[3].copy()
     ImageDraw.Draw(a3_streak).line([(14, 30), (34, 30)], fill=W_CRIM, width=1)
-    a4_smear = _tint_mob_rim(A[4], (255, 224, 212), 0.20)
+    a4_smear = A[4].copy()
+    draw_pixel_arc(a4_smear, 56, 36, 20, 16, -42, 48, 2, W_CRIM, W_SILVER, W_WHITE)
     a5_skid = shift_frame(A[5], 1, 0)
     ImageDraw.Draw(a5_skid).line([(54, 57), (78, 57)], fill=W_SILVER, width=1)
     a6_dust = A[6].copy()
     dd = ImageDraw.Draw(a6_dust)
     for sx, sy in ((28, 55), (36, 56), (48, 55)):
-        dd.point((sx, sy), fill=W_SILVER)
+        dd.point((sx, sy), fill=W_MIST)
     attack = [A[0], A[1], a1_eye, A[2], A[3], a3_streak, A[4], a4_smear, A[5], a5_skid, A[6], a6_dust, A[7], I[0]]
 
-    h0_flash = _tint_mob_rim(H[0], (255, 243, 204), 0.68)
+    # Pure retro white-silver hit flash preserving #0A0812 outer outline (zero muddy pink wash!)
+    h0_flash = _wolf_hit_flash(H[0])
     hit = [h0_flash, H[0], H[1], H[2], H[3], I[0]]
 
-    d0_bolt = _tint_mob_rim(D[0], (255, 118, 126), 0.30)
-    d1_shatter = _tint_mob_rim(D[1], (230, 236, 248), 0.20)
+    # Crisp crimson/gold/silver shatter sparks on clean coat (zero pink wash!)
+    d0_bolt = D[0].copy()
+    db = ImageDraw.Draw(d0_bolt)
+    for sx, sy, col in ((46, 32, W_CRIM), (54, 28, W_GOLD), (40, 38, W_SILVER)):
+        draw_star_spark(db, sx, sy, 1, col, W_WGOLD)
+    d1_shatter = D[1].copy()
+    ds = ImageDraw.Draw(d1_shatter)
+    for sx, sy, col in ((34, 28, W_SILVER), (52, 24, W_CRIM), (62, 34, W_MIST)):
+        ds.point((sx, sy), fill=col)
     d2_swirl = shift_frame(D[2], 0, -1)
     d2_rise = _mob_fade(shift_frame(D[2], 0, -3), 0.72, 902)
     d3_fade1 = _mob_fade(shift_frame(D[3], 0, -2), 0.65, 903)
     d3_fade2 = _mob_fade(shift_frame(D[3], 0, -4), 0.35, 904)
     death = [D[0], d0_bolt, D[1], d1_shatter, D[2], d2_swirl, d2_rise, D[3], d3_fade1, d3_fade2]
+
+    # Strict final lock guarantee: <= 16 unique opaque RGB colors across EVERY Wolf frame
+    strict_all = []
+    for seq in (idle, run, attack, hit, death):
+        strict_all.extend(quantize_to_palette(fr, pal) for fr in seq)
+    p_end = 0
+    idle = strict_all[p_end : p_end + len(idle)]; p_end += len(idle)
+    run = strict_all[p_end : p_end + len(run)]; p_end += len(run)
+    attack = strict_all[p_end : p_end + len(attack)]; p_end += len(attack)
+    hit = strict_all[p_end : p_end + len(hit)]; p_end += len(hit)
+    death = strict_all[p_end : p_end + len(death)]; p_end += len(death)
 
     assert len(idle) + len(run) + len(attack) + len(hit) + len(death) == 46
     return (
@@ -1881,16 +1976,20 @@ def main() -> None:
             "frames": [{"offset": [ox, oy], "size": [fw, fh]} for ox, oy, fw, fh in rects_slice],
         }
 
-    # 5. Update atlas_manifest.json (keeping beacon, vfx, env, crate, ui untouched!)
+    # 5. Update atlas_manifest.json (preserving v2.3.0 provenance & Solar Sanctuary entries!)
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    manifest["version"] = "2.2.0"
-    manifest["sourceRepo"] = (
-        f"De-AI Nano Banana 3 Concept-Locked (Pilgrim {len(pilgrim_seq)}f, Wolf {len(wolf_seq)}f, Warden 90f) + CC0 Duelyst"
-    )
-    manifest["atlases"]["atlas_walker_nightfiend.png"] = {"size": [512, 512], "frameCount": len(pilgrim_seq), "emptyFrames": []}
-    manifest["atlases"]["atlas_runner_crawler.png"] = {"size": [1024, 512], "frameCount": len(wolf_seq), "emptyFrames": []}
-    manifest["atlases"]["atlas_boss_crimson_warden_states.png"] = {"size": [1024, 1024], "frameCount": 44, "emptyFrames": []}
-    manifest["atlases"]["atlas_boss_crimson_warden_combat.png"] = {"size": [1024, 1024], "frameCount": 46, "emptyFrames": []}
+    manifest.setdefault("version", "2.3.0")
+    for k, size, fc in (
+        ("atlas_walker_nightfiend.png", [512, 512], len(pilgrim_seq)),
+        ("atlas_runner_crawler.png", [1024, 512], len(wolf_seq)),
+        ("atlas_boss_crimson_warden_states.png", [1024, 1024], 44),
+        ("atlas_boss_crimson_warden_combat.png", [1024, 1024], 46),
+    ):
+        entry_a = manifest["atlases"].get(k, {})
+        entry_a["size"] = size
+        entry_a["frameCount"] = fc
+        entry_a["emptyFrames"] = []
+        manifest["atlases"][k] = entry_a
 
     warden_h = opaque_body_height(p1_idle[0])
 

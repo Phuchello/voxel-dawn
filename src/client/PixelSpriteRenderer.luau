@@ -46,6 +46,7 @@ type SpriteEntry = {
 	BodySigilImg: ImageLabel?,
 	BodySigilInnerImg: ImageLabel?,
 	PilgrimHaloImg: ImageLabel?,
+	ScytheGlowImg: ImageLabel?,
 	BodyFrontImg: ImageLabel?,
 	BodyFrontLastAtlas: string,
 	BodyFrontLastFrame: number,
@@ -347,6 +348,7 @@ local function detachSprite(model: Model)
 	entry.BodySigilImg = nil
 	entry.BodySigilInnerImg = nil
 	entry.PilgrimHaloImg = nil
+	entry.ScytheGlowImg = nil
 	entry.BodyFrontImg = nil
 	if entry.VisualAnchor then
 		entry.VisualAnchor:Destroy()
@@ -458,6 +460,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		BodySigilImg = nil,
 		BodySigilInnerImg = nil,
 		PilgrimHaloImg = nil,
+		ScytheGlowImg = nil,
 		BodyFrontImg = nil,
 		BodyFrontLastAtlas = "",
 		BodyFrontLastFrame = 0,
@@ -605,15 +608,15 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			local bodyGlow = Instance.new("ImageLabel")
 			bodyGlow.Name = "BossBodyGlow"
 			bodyGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-			bodyGlow.Position = UDim2.fromScale(0.5, 0.34)
-			bodyGlow.Size = UDim2.fromScale(1.30, 1.24)
+			bodyGlow.Position = UDim2.fromScale(0.5, 0.24)
+			bodyGlow.Size = UDim2.fromScale(0.92, 0.92)
 			bodyGlow.BackgroundTransparency = 1
 			bodyGlow.BorderSizePixel = 0
 			bodyGlow.ResampleMode = Enum.ResamplerMode.Pixelated
 			bodyGlow.ImageRectOffset = Vector2.new(bgr[1], bgr[2])
 			bodyGlow.ImageRectSize = Vector2.new(bgr[3], bgr[4])
-			bodyGlow.ImageColor3 = Color3.fromRGB(224, 38, 62)
-			bodyGlow.ImageTransparency = 0.44
+			bodyGlow.ImageColor3 = Color3.fromRGB(255, 198, 76)
+			bodyGlow.ImageTransparency = 0.56
 			bodyGlow.ZIndex = 0
 			assets.assign(bodyGlow, "atlas_env_package_a.png")
 			bodyGlow.Parent = bb
@@ -650,15 +653,15 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			local innerSigil = Instance.new("ImageLabel")
 			innerSigil.Name = "BossBodySigilInner"
 			innerSigil.AnchorPoint = Vector2.new(0.5, 0.5)
-			innerSigil.Position = UDim2.fromScale(0.5, 0.23)
-			innerSigil.Size = UDim2.fromScale(0.68, 0.68)
+			innerSigil.Position = UDim2.fromScale(0.5, 0.22)
+			innerSigil.Size = UDim2.fromScale(0.86, 0.86)
 			innerSigil.BackgroundTransparency = 1
 			innerSigil.BorderSizePixel = 0
 			innerSigil.ResampleMode = Enum.ResamplerMode.Pixelated
 			innerSigil.ImageRectOffset = Vector2.new(isr[1], isr[2])
 			innerSigil.ImageRectSize = Vector2.new(isr[3], isr[4])
-			innerSigil.ImageColor3 = Color3.fromRGB(255, 152, 102)
-			innerSigil.ImageTransparency = 0.34
+			innerSigil.ImageColor3 = Color3.fromRGB(255, 214, 98)
+			innerSigil.ImageTransparency = 0.16
 			innerSigil.Visible = true
 			innerSigil.ZIndex = 1
 			assets.assign(innerSigil, innerSigilClip.Atlas)
@@ -759,8 +762,8 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		-- Continuous 60-FPS living flame plume anchored dynamically over Boss flaming scythe blade
 		local scythePart = Instance.new("Part")
 		scythePart.Name = "BossScytheFlameAnchor"
-		scythePart.Size = Vector3.new(1.4, 2.2, 1.4)
-		scythePart.Position = root.Position + Vector3.new(3.8, 5.3, -0.15)
+		scythePart.Size = Vector3.new(2.6, 3.2, 1.0)
+		scythePart.Position = root.Position + Vector3.new(4.2, 5.6, 0.35)
 		scythePart.Transparency = 1
 		scythePart.Anchored = true
 		scythePart.CanCollide = false
@@ -773,25 +776,50 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		scytheEm.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		scytheEm.EmissionDirection = Enum.NormalId.Top
 		scytheEm.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 152)),
-			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 138, 38)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(223, 34, 66)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 248, 186)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 178, 58)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(242, 86, 34)),
 		})
 		scytheEm.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.55),
-			NumberSequenceKeypoint.new(0.55, 0.25),
+			NumberSequenceKeypoint.new(0, 0.72),
+			NumberSequenceKeypoint.new(0.55, 0.38),
 			NumberSequenceKeypoint.new(1, 0),
 		})
-		scytheEm.Acceleration = Vector3.new(0, 6.5, 0)
+		scytheEm.Acceleration = Vector3.new(0, 8.5, 0)
 		scytheEm.Drag = 1.6
-		scytheEm.Lifetime = NumberRange.new(0.28, 0.55)
-		scytheEm.Rate = 26
+		scytheEm.Lifetime = NumberRange.new(0.26, 0.52)
+		scytheEm.Rate = 34
 		scytheEm.Speed = NumberRange.new(2.0, 4.4)
 		scytheEm.SpreadAngle = Vector2.new(38, 38)
-		scytheEm.LightEmission = 0.88
+		scytheEm.LightEmission = 0.85
 		scytheEm.Parent = scythePart
 		entry.ScytheFlamePart = scythePart
 		entry.ScytheFlameEmitter = scytheEm
+
+		-- Soft flickering pixel-art flame aura mounted directly over the curved scythe blade
+		if
+			bodyGlowClip
+			and #bodyGlowClip.Frames > 0
+			and assets.ready("atlas_env_package_a.png")
+		then
+			local sgr = bodyGlowClip.Frames[1]
+			local scytheGlow = Instance.new("ImageLabel")
+			scytheGlow.Name = "BossScytheGlow"
+			scytheGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+			scytheGlow.Position = UDim2.fromScale(0.81, 0.36)
+			scytheGlow.Size = UDim2.fromScale(0.34, 0.40)
+			scytheGlow.BackgroundTransparency = 1
+			scytheGlow.BorderSizePixel = 0
+			scytheGlow.ResampleMode = Enum.ResamplerMode.Pixelated
+			scytheGlow.ImageRectOffset = Vector2.new(sgr[1], sgr[2])
+			scytheGlow.ImageRectSize = Vector2.new(sgr[3], sgr[4])
+			scytheGlow.ImageColor3 = Color3.fromRGB(255, 174, 58)
+			scytheGlow.ImageTransparency = 0.42
+			scytheGlow.ZIndex = 3
+			assets.assign(scytheGlow, "atlas_env_package_a.png")
+			scytheGlow.Parent = bb
+			entry.ScytheGlowImg = scytheGlow
+		end
 
 		-- Front-body charge/cast burst overlay (visible only during active skills)
 		local bodyFront = Instance.new("ImageLabel")
@@ -1322,7 +1350,7 @@ local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
 	local flipX = flatDir.X < -0.05
 	spawnOrbBurst(Vector3.new(origin.X, 1.4, origin.Z), 4)
 	spawnGhostClip(
-		Vector3.new(origin.X, 1.0, origin.Z) + flatDir * 2.0,
+		Vector3.new(origin.X, 1.0, origin.Z) + flatDir * 1.8,
 		"mob_runner",
 		"attack",
 		flipX,
@@ -1330,9 +1358,26 @@ local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
 		28,
 		nil,
 		nil,
-		Color3.fromRGB(236, 172, 180),
-		0.58
+		Color3.fromRGB(214, 224, 255),
+		0.64
 	)
+	task.delay(0.06, function()
+		if Workspace:GetAttribute("HideSecondaryVFX") == true then
+			return
+		end
+		spawnGhostClip(
+			Vector3.new(origin.X, 1.5, origin.Z) + flatDir * 3.8,
+			"vfx_boss_skills",
+			"vfx_crimson_cleave",
+			flipX,
+			0.82,
+			24,
+			nil,
+			nil,
+			Color3.fromRGB(255, 118, 134),
+			0.24
+		)
+	end)
 end
 
 local function stepSprites(dt: number)
@@ -1432,19 +1477,22 @@ local function stepSprites(dt: number)
 				entry.BossVfxVolume.Position = Vector3.new(pos.X, 4.2, pos.Z)
 			end
 			if entry.BodyGlowImg then
-				local showGlow = (not hideSecondaryVfx) and (inSkillAction or isP2)
+				local showGlow = not hideSecondaryVfx
 				entry.BodyGlowImg.Visible = showGlow
 				if showGlow then
 					local gPulse = 1 + math.sin(now * (if isP2 then 4.2 else 2.8)) * 0.06
-					local gBoost = if inSkillAction then 1.12 else 1.0
+					local gBoost = if inSkillAction then 1.14 else 1.0
+					entry.BodyGlowImg.Position = UDim2.fromScale(0.5, 0.24)
 					entry.BodyGlowImg.Size =
-						UDim2.fromScale(1.18 * gPulse * gBoost, 1.12 * gPulse * gBoost)
-					entry.BodyGlowImg.ImageColor3 = Color3.fromRGB(255, 190, 74)
-					local baseTrans = if inSkillAction then 0.46 else 0.56
+						UDim2.fromScale(0.92 * gPulse * gBoost, 0.92 * gPulse * gBoost)
+					entry.BodyGlowImg.ImageColor3 = if isP2
+						then Color3.fromRGB(255, 224, 112)
+						else Color3.fromRGB(255, 198, 76)
+					local baseTrans = if inSkillAction or isP2 then 0.40 else 0.56
 					if reduceFlashes then
-						baseTrans += 0.12
+						baseTrans += 0.08
 					end
-					entry.BodyGlowImg.ImageTransparency = math.clamp(baseTrans, 0.38, 0.88)
+					entry.BodyGlowImg.ImageTransparency = math.clamp(baseTrans, 0.32, 0.80)
 				end
 			end
 			if entry.BodySigilImg then
@@ -1468,33 +1516,47 @@ local function stepSprites(dt: number)
 				entry.BodySigilInnerImg.Visible = showInner
 				if showInner then
 					entry.BodySigilInnerImg.Rotation = (
-						-now * (if inSkillAction then 120 elseif isP2 then 72 else 26)
+						-now * (if inSkillAction then 125 elseif isP2 then 76 else 32)
 					) % 360
-					local iPulse = 1 + math.sin(now * 3.4 + 1.1) * 0.045
-					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.64 * iPulse, 0.64 * iPulse)
+					local iPulse = 1 + math.sin(now * 3.4 + 1.1) * 0.05
+					entry.BodySigilInnerImg.Position = UDim2.fromScale(0.5, 0.22)
+					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.86 * iPulse, 0.86 * iPulse)
 					entry.BodySigilInnerImg.ImageColor3 = if isP2
-						then Color3.fromRGB(255, 234, 138)
-						else Color3.fromRGB(255, 208, 92)
-					local baseIT = if isP2 then 0.24 else 0.36
+						then Color3.fromRGB(255, 238, 148)
+						else Color3.fromRGB(255, 214, 98)
+					local baseIT = if isP2 then 0.10 else 0.16
 					entry.BodySigilInnerImg.ImageTransparency = if reduceFlashes
-						then math.min(0.68, baseIT + 0.12)
+						then math.min(0.45, baseIT + 0.08)
 						else baseIT
 				end
 			end
 			if entry.ScytheFlamePart then
 				entry.ScytheFlamePart.Position =
-					Vector3.new(pos.X + (if entry.LastFlip then -3.8 else 3.8), 5.3, pos.Z - 0.15)
+					Vector3.new(pos.X + (if entry.LastFlip then -4.2 else 4.2), 5.6, pos.Z + 0.35)
 			end
 			if entry.ScytheFlameEmitter then
 				entry.ScytheFlameEmitter.Enabled = not hideSecondaryVfx
-				local sfBase = if isP2 then 24 else 14
-				if inSkillAction then
-					sfBase += 18
+				local sfBase = (if isP2 then 50 else 34) + (if inSkillAction then 22 else 0)
+				entry.ScytheFlameEmitter.Rate =
+					math.floor(sfBase * (if reduceFlashes then 0.8 else 1.0))
+				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.68 else 0.85
+			end
+			if entry.ScytheGlowImg then
+				entry.ScytheGlowImg.Visible = not hideSecondaryVfx
+				if not hideSecondaryVfx then
+					entry.ScytheGlowImg.Position =
+						UDim2.fromScale(if entry.LastFlip then 0.19 else 0.81, 0.36)
+					local fPulse = 1 + math.sin(now * 9.5) * 0.10
+					local fBoost = if inSkillAction then 1.2 else 1.0
+					entry.ScytheGlowImg.Size =
+						UDim2.fromScale(0.34 * fPulse * fBoost, 0.40 * fPulse * fBoost)
+					entry.ScytheGlowImg.ImageColor3 = if isP2
+						then Color3.fromRGB(255, 214, 92)
+						else Color3.fromRGB(255, 174, 58)
+					local gT = (if inSkillAction then 0.30 else 0.42)
+						+ (if reduceFlashes then 0.10 else 0)
+					entry.ScytheGlowImg.ImageTransparency = math.clamp(gT, 0.24, 0.78)
 				end
-				entry.ScytheFlameEmitter.Rate = if reduceFlashes
-					then math.floor(sfBase * 0.7)
-					else sfBase
-				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.48 else 0.76
 			end
 
 			-- Orbiting Eclipse Rune Shards (2 subtle gold in P1, 3 in P2)

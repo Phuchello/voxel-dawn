@@ -1792,9 +1792,9 @@
         48,
         58
       ],
-      "nativeBodyHeightPx": 44,
+      "nativeBodyHeightPx": 46,
       "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 3.67,
+      "recommendedWorldHeightStuds": 3.83,
       "clips": {
         "idle": {
           "atlas": "atlas_runner_crawler.png",
