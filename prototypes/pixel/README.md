@@ -1,5 +1,11 @@
 # Voxel Dawn · Pixel Prototype
 
+## v4.1 · Thử nhịp né và phản công
+
+Dùng cùng môi trường và commit như v3. Chạy `python -B prototypes/pixel/build_v4.py`, mở `build/Pixel-v4.1/VoxelDawn-2D-Boss-v4.1.rbxlx` và bấm F5. Bản Pixel bắt đầu Wave 1, bản Stress dùng để đo tải. Các thay đổi áp dụng trong bản sao tạm khi build.
+
+Khi thấy mũi tên đỏ vàng, Dash ngang bằng Shift. Sau Húc hoặc Đập đất, bắn lúc hiện HỞ GIÁP và so sát thương cùng loại đạn trước và sau khi đếm ngược kết thúc. Server nhân 1,5 trong 1,25 giây cho cả đội trước khi tính Beacon, kể cả khi cú húc trúng người. Mưa máu không mở thời gian phản công. Kích thước hình tăng, vùng nhận đạn giữ nguyên. Kiểm tra riêng trường hợp ngắm vào lưỡi hái và khi Boss áp sát Hero.
+
 ## v3 · Test 2.5D trong Studio
 
 Dùng Git, Python 3 có Pillow và Rojo. Nếu thiếu commit `51de924`, chạy `git fetch origin feat/a-boss01-intro-and-sprite-kit`. Từ gốc repo chạy `python -B prototypes/pixel/build_v3.py`.

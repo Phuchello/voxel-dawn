@@ -1,5 +1,11 @@
 # A-006 · Góc nhìn pixel trong trận
 
+## v4.1 · Thử tỉ lệ và nhịp phản công
+
+PR #12 thử riêng Boss 2,24, Walker 1,08, Runner 1,56 và camera bám hai mục tiêu. HUD tạm ẩn TopBanner trong lúc đấu Boss. Sau Húc hoặc Đập đất, Boss nhận ×1,5 sát thương trong 1,25 giây. Không thay đổi main hay hợp đồng của B.
+
+Đã thấy cảnh báo Húc, Hero, Boss và trụ Beacon trong Studio solo. 8 script trong bản build biên dịch được bằng luau-web, 6 ca logic sát thương với đồng hồ giả lập đạt. Chưa xác nhận đồng bộ HUD hở giáp với đạn thực tế, co-op, hiệu năng và Phase 2. Hero có thể che thân Boss khi đứng sát. B vui lòng đối chiếu [nhận xét A-009](https://github.com/Phuchello/voxel-dawn/pull/18#issuecomment-8205575324) trước khi chốt chiều cao, thứ tự lớp và nòng súng.
+
 ## v3 · Ghép PR #12 và #17 để nghiệm thu
 
 A đã ghép bản thử riêng theo [hướng dẫn v3](../../../../prototypes/pixel/README.md). Đã chạy solo Wave 5 và Play Again trong Studio, thấy Hero, súng, thùng, sàn, Walker và Runner dạng pixel. HUD có thể che Boss ở mép trên và dưới. Co-op và hiệu năng bản ghép chưa xác nhận.
