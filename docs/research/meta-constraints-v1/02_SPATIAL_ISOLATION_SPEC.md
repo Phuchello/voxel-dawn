@@ -26,8 +26,8 @@ So chiếu với chuẩn ngành (đã xác minh):
 | Hạng mục | Hiện tại | Đề xuất `A-014` | Lý do thiết kế |
 | --- | --- | --- | --- |
 | Hình dáng & kích thước | Vuông phẳng `96×96` | **Bát giác `64×64` (`~3,840 studs²`, `-58%`)** | Chặt góc chết; **mục tiêu thử nghiệm framing chặt hơn** (chưa có phép đo chứng minh 100%; cần đo thực tế khi Hero đứng giữa lẫn sát mép sân trên cả `16:9` và màn hẹp `640×360` có HUD) |
-| Wave 5 Blood Moon | Không đổi | **Thu hẹp viền nguy hiểm về `52×52`** | Tạo áp lực không gian rõ rệt khi Boss xuất hiện, chặn chiến thuật chạy vòng mép vô hạn |
-| 4 Dawn Beacon | `(±30, ±30)` cách `60` | **`(±18, ±18)` cách `36 studs` (4 vùng sáng riêng)** | Với bán kính `14 studs`, hai trụ kề cách nhau **`36 − 2×14 = 8 studs`** và cách tâm `(0, 0)` **`25.46 studs`** (`18√2`). Nghĩa là đây là **4 túi sáng độc lập có khe hở `8 studs`**, buộc người chơi di chuyển/dash giữa các trụ thay vì đứng im tại tâm. *(Nếu sau playtest muốn có vùng giao chung ở tâm, cần tăng bán kính `> 25.46 studs` hoặc dịch trụ vào trong `(±12, ±12)`.)* |
+| Wave 5 Blood Moon | Không đổi | **Thu hẹp viền nguy hiểm về `52×52`** | Tạo áp lực không gian rõ rệt khi Boss xuất hiện, chặn chiến thuật chạy vòng mép vô hạn. Lưu ý biên an toàn nằm ở `±26` trong khi vùng sáng Beacon `(±18, ±18)` bán kính `14` vươn tới `18 + 14 = 32 studs` (`6 studs` vượt mỗi mép): **quy ước thử nghiệm là cắt hiệu ứng & buff Beacon đúng tại biên an toàn `±26`** (vùng nguy hiểm Blood Moon luôn ưu tiên hơn ngoài `±26`; không được nhận buff trong `6 studs` ngoài mép) |
+| 4 Dawn Beacon | `(±30, ±30)` cách `60` | **`(±18, ±18)` cách `36 studs` (4 vùng sáng riêng)** | Với bán kính `14 studs`, hai trụ kề cách nhau **`36 − 2×14 = 8 studs`** và cách tâm `(0, 0)` **`25.46 studs`** (`18√2`). Nghĩa là đây là **4 túi sáng độc lập có khe hở `8 studs`**, buộc người chơi di chuyển/dash giữa các trụ thay vì đứng im tại tâm. *(Nếu sau playtest muốn có vùng giao chung diện tích dương ở tâm `(0, 0)` mà vẫn giữ `r = 14 studs`, cần đặt trụ với `|x| = |z| < 14/√2 ≈ 9.90` — ví dụ `(±9, ±9)`, cách tâm `9√2 ≈ 12.73 < 14`; còn nếu đặt ở `(±12, ±12)` thì cách tâm `12√2 ≈ 16.97 > 14` nên chỉ hai trụ kề giao nhau mà tâm vẫn chưa sáng, muốn sáng tâm phải tăng bán kính `r ≥ 17 studs`.)* |
 | Vật cản chiến thuật | 4 thùng giống nhau | **2 `TallSunPillar` + 2 `LowReliquaryBarricade`** | `TallSunPillar` (`x=±11, z=0`): chặn orb Pilgrim & **dừng/choáng Boss `Charge`** (vạch đỏ phải dừng cùng điểm hitbox server). `LowReliquaryBarricade` (`x=0, z=±13`): bắn xuyên qua, **làm chậm Sói** (xem ma trận tương tác ở mục 3) |
 | Tầm bắn `VoxelRifle` | `120 studs` | **`44 studs` (`0.69×` sân)** | Buộc tiến gần trung tâm, giữ nhịp giao tranh sắc nét |
 | Tầm bắn `PixelShotgun` | `55 studs` | **`22 studs` (`0.34×` sân)** | Đúng bản sắc cận chiến sát thương lớn (`Risk ↔ Reward`) |
@@ -50,7 +50,7 @@ So chiếu với chuẩn ngành (đã xác minh):
 ### Lộ trình thử nghiệm cô lập biến (giữ nguyên wave & đội hình)
 
 1. **Bước 1:** Nén sân **`96×96 → 64×64`** (giữ nguyên tầm bắn & không thu hẹp). Đo độ phủ khung hình khi Hero đứng giữa lẫn sát mép trên `16:9` và màn hẹp có HUD.
-2. **Bước 2:** Bổ sung thu hẹp **Blood Moon `64×64 → 52×52`**.
+2. **Bước 2:** Bổ sung thu hẹp **Blood Moon `64×64 → 52×52`** (cắt buff/hiệu ứng sáng Beacon tại biên `±26`). **Bài kiểm tra bắt buộc sát mép:** đứng lần lượt tại **`25.5`, `26.0`, `26.5 studs`** để xác nhận người chơi **không bao giờ nhận đồng thời cả buff Dawn Beacon lẫn sát thương viền Blood Moon**.
 3. **Bước 3:** Sau khi chốt bước 1–2 mới đổi tầm bắn **`VoxelRifle 120 → 44`** và **`PixelShotgun 55 → 22`**.
 
 ## 4. Đối chiếu trực quan Framing & Mật độ với chuẩn thể loại
