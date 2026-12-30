@@ -61,13 +61,21 @@ do
 				and socket.CFrame.LookVector.Z < 0
 				and (group == "Turrets" or socket.Transparency == 1)
 		)
+		local positions = {}
 		local lo, hi = math.huge, -math.huge
 		for _, p in m:GetChildren() do
 			assert(not p.CanCollide and not p.CanTouch and not p.CanQuery and p.Massless)
 			assert(p.Anchored == (group == "Turrets"))
 			if not p.Anchored and p ~= m.PrimaryPart then
-				assert(p.WeldConstraint.Part0 == m.PrimaryPart and p.WeldConstraint.Part1 == p)
+				local weld = p.Weld
+				assert(weld.Part0 == m.PrimaryPart and weld.Part1 == p)
+				local expected = m.PrimaryPart.CFrame:ToObjectSpace(p.CFrame)
+				local actual = weld.C0 * weld.C1:Inverse()
+				assert((actual.Position - expected.Position).Magnitude < 1e-5, id .. "/" .. p.Name)
+				assert((actual.LookVector - expected.LookVector).Magnitude < 1e-5)
+				assert((actual.UpVector - expected.UpVector).Magnitude < 1e-5)
 			end
+			positions[tostring(p.CFrame.Position)] = true
 			local axis = if group == "Weapons" then "Z" else "Y"
 			local center, half = p.CFrame.Position[axis], p.Size[axis] / 2
 			lo = math.min(lo, center - half)
@@ -76,6 +84,18 @@ do
 		local size = hi - lo
 		local range = ({ Heroes = { 4.8, 5.2 }, Weapons = { 2.2, 3.5 }, Turrets = { 3.2, 4 } })[group]
 		assert(size >= range[1] and size <= range[2], id)
-		print("PASS", id, size)
+		local n = 0
+		for _ in positions do
+			n += 1
+		end
+		local counts = {
+			hero_marksman = 46,
+			hero_engineer = 46,
+			hero_mech_gunner = 47,
+			wpn_voxel_rifle = 24,
+			wpn_pixel_shotgun = 26,
+		}
+		print("PASS", id, size, n)
+		assert(group == "Turrets" or counts[id] == n, id)
 	end
 end

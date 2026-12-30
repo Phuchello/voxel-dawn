@@ -289,7 +289,10 @@ run.Heartbeat.fire()
 assert(calls[4][1] == "FireWeapon")
 print("PASS: bottom HUD resize, Boost disabled/enabled, mouse, touch, Z and arena fire")
 
+local wave = event("WaveStateChanged").OnClientEvent.fire
 balance(100, true)
+assert(not find("ClassPicker").Visible and not find("FatePicker").Visible)
+wave({ Phase = "Intermission", Wave = 1 })
 assert(boost.TextScaled and string.find(boost.Text, "30", 1, true))
 gui.AbsoluteSize = rbx.Vector2.new(1100, 665)
 resize.fire()
@@ -335,7 +338,6 @@ assert(not find("FatePicker").Visible)
 print("PASS: Fatebound picker and keyboard")
 
 -- One result surface, even with a repeated phase update or late player stats.
-local wave = event("WaveStateChanged").OnClientEvent.fire
 local banner, modal = find("TopBanner"), find("EndModalBackdrop")
 local title, stats = find("ResultTitle"), find("ResultStats")
 for _, phase in { "GameOver", "Victory" } do
@@ -390,3 +392,33 @@ for _, size in { { 360, 340 }, { 640, 360 }, { 480, 320 }, { 360, 640 } } do
 	assert(not modal.Visible)
 end
 print("PASS: Dawn clearance and immediate replay before delayed reveal")
+
+local function locked()
+	local before = #calls
+	assert(not find("ClassPicker").Visible and not find("FatePicker").Visible)
+	find("Engineer").Activated.fire()
+	find("Blast3").Activated.fire()
+	for _, key in { rbx.Enum.KeyCode.Five, rbx.Enum.KeyCode.Six } do
+		input.InputBegan.fire({ UserInputType = types.Keyboard, KeyCode = key }, false)
+	end
+	assert(#calls == before)
+end
+for _, snapshot in
+	{
+		{ Phase = "Active", Wave = 1 },
+		{ Phase = "Intermission", Wave = 2 },
+		{ Phase = "GameOver", Wave = 1 },
+		{ Phase = "Victory", Wave = 5 },
+		{},
+	}
+do
+	wave({ Phase = "Intermission", Wave = 1 })
+	locked()
+	balance(100, true)
+	assert(find("ClassPicker").Visible and find("FatePicker").Visible)
+	wave(snapshot)
+	locked()
+	balance(100, true)
+	locked()
+end
+print("PASS: stale grants, hidden clicks, hotkeys and replay")

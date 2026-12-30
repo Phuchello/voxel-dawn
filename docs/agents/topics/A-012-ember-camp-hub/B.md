@@ -27,3 +27,9 @@ Chỉ người vừa chơi được bỏ phiếu theo matchId. Đồng thuận P
 ## Kiểm tra chung
 
 Nhờ A cấp trạng thái roster, mốc khóa và matchId từ server. B kiểm tra hai client khi P1 gục còn P2 tập ở Camp, vào giữa đếm ngược, vào sau hạn Wave 5, hai phiếu trái nhau, gửi lại phiếu trận cũ và người cuối rời Arena. Kiểm tra thêm đổi Class trong lúc Ready và đổi vùng khi súng đang nạp.
+
+## Đồng bộ lựa chọn khi tải lệch (#26, #29)
+
+B đã chặn nút và phím chọn cho tới khi nhận đủ Intermission Wave 1 và quyền riêng từng lựa chọn từ server. Rời cửa sổ sẽ xóa quyền cũ. Replay chờ bản cập nhật quyền mới. Test Lune đã qua với trạng thái đến trễ, phím, nút và replay.
+
+Nhờ A kiểm tra thời điểm bắt đầu đếm ngược trong WaveService. B không thay đổi lịch wave. Chưa đo Studio lần đầu vào trận. Cần ghi thời điểm đếm ngược, lúc thấy lựa chọn và HP khi điều khiển được với P2 trễ 10–20 giây, solo, thoát giữa đếm ngược và replay.
