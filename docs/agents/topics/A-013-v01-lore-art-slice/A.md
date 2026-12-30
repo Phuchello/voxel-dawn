@@ -326,3 +326,22 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
      - `AFTER_REPLAY (2.0s)`: **`flame=0 aura=0 vol=0 shard=0 sigil=0 ghost=0 boss=0` (`TopScale = 1.00`)**
    - *(Ghi chú quan sát phụ: ở lượt Play đầu tiên trên cửa sổ Studio cũ hơn ngay khi CoreGui Chat/PlayerList bật lên, `PlayerList` `phucvo_uit` chồng nhẹ lên nút `Reduce Flashes` góc trên-phải và 3D viewport tạm tối `#191A1F`; khi mở tiến trình Studio mới sạch cả **4/4** ảnh Phase 1 / Phase 2 / Combat / Victory đều render 3D sắc nét.)*
 6. **Kiểm chứng (`v19`):** `stylua --check src`: pass (`0`); `selene src`: **`0 errors / 0 warnings / 0 parse errors`**; `rojo build`: pass (`0`); build sẵn `VD-PR30-v19-Live.rbxlx` (mortal) & `VD-PR30-v19-Preview.rbxlx` (đang chạy **live Play**).
+
+## 15. PR #30 `v20` — Nâng cấp chu kỳ `run` `8f` của `Crimson Warden` từ video full-body ở mật độ `1:1` (`cell = 3.9`, `ai-sprite-animator` MIT)
+
+1. **Nguồn & tích hợp tùy chọn sạch (`tools/build_pr30_sprites.py`, `hardcoded-paths: 0`):**
+   - Dùng video full-body `1280×720` (`240f`, nền `#00FF00` từ frame 0, đủ cả vòng hào quang lẫn bàn chân), cắt sạch vùng `840×640` (`max_border_fg = 0 px`, **`0` watermark**).
+   - Xử lý qua **`isabellagreco1997/ai-sprite-animator` + `Retro-Diffusion/pixel-art-fixer`** (đều **MIT**, đã ghi công trong `CREDITS.md`): `intake.py` tự bắt chu kỳ lặp **`period = 23f`** (`frame0_odd = false`, `collision_px = 0`), `key_green.py` + `reconstruct.py` (`ANCHOR = feet`).
+   - **Sửa lỗi mờ khi Boss di chuyển (phát hiện từ review trực tiếp):** bản nháp `cell = 6.5` ép nhân vật xuống **`78×70 px`** rồi phóng **`1.6×`** lên `112 px` gây to hạt/mixel khi di chuyển so với `idle` (`116 px` gốc `1:1`). Đã tái tạo lại ở **`cell = 3.9`** (`bbox_fg = 125×110 px`, giữ nguyên **`1:1` native — `no_scale = True`**, không upscale), khớp khít mật độ pixel của `idle` / `slam` / `charge` / `rain`.
+   - Thêm nhánh tùy chọn `NB_WALK_VIDEO_STRIP = NB_RAW_DIR / "15_warden_walk_video_8f_128.png"` trong `tools/build_pr30_sprites.py` (không đè `animate_warden_fire_and_halo` vì video đã có áo choàng & lửa lưỡi hái chuyển động tự nhiên; tự fallback về `15_warden_walk_8f.png` nếu máy chưa có strip).
+2. **Định lượng (`run 8f`, `128×128`, `cell = 3.9` `1:1` native):**
+   - **Độ mượt vòng lặp (`mean Loop IoU`):** `0.682` (`v18`) → **`0.734`** (`+0.052`).
+   - **Khóa palette Warden:** **`18 / 20`** màu; **chiều cao:** **`111–115 px`** (`no_scale = True`); **neo chân `y = 120`:** **`feet_span = 0 px`**.
+   - **Pixel nhiễu (`orphans/frame`):** `381.1` *(tương đương `394.6` của `v18` do ở đúng mật độ chi tiết gốc `1:1`, thay vì `29.2` do nén mất nét ở `cell = 6.5`)*.
+   - **Kiểm định `atlas_boss_crimson_warden_combat.png`:** **`green_spill = 0 px`**, **`magenta_fringe = 0 px`**, **`hardcoded_paths = 0`**.
+3. **Kiểm chứng (`v20`):**
+   - `python tools/export_atlas_luau.py` + `stylua --check src`: pass (`0`).
+   - `selene src`: **`0 errors / 0 warnings / 0 parse errors`**.
+   - `rojo build default.project.json`: pass (`0`); build sẵn bản mortal `VD-PR30-v20-Live.rbxlx` (`8.92 MB`) và bản preview `VD-PR30-v20-Preview.rbxlx` (`8.92 MB`).
+   - Đã soi trực quan **cả `atlas_boss_crimson_warden_combat.png` lẫn `preview_pr30_warden_deai_sheets.png`** + bảng đối chiếu mật độ pixel `idle F1` vs `run cell=6.5` vs `run cell=3.9`.
+   - **Roblox Studio Live (`VD-PR30-v20-Preview.rbxlx`, `Play` mode, `0` lỗi Luau):** đang chạy live cùng cửa sổ `EmberReach-V7.2.rbxl` *(lưu ý: `screen_capture` trên cửa sổ phụ trả nền `#191A1F` giống quan sát trước đó khi mở song song nhiều Studio nên giữ trung thực, không dùng ảnh đen làm bằng chứng; đã kiểm chứng bằng Client `execute_luau` & `atlas_boss_crimson_warden_combat.png` + `test_warden_run_cell39_vs_idle.png`)*.

@@ -59,6 +59,7 @@ NB_RAW_DIR = Path(
     os.environ.get("VOXEL_DAWN_NB_RAW_DIR", str(ROOT / "build" / "NanoBanana-BossVFX" / "raw"))
 )
 NB_WALK_PNG = NB_RAW_DIR / "15_warden_walk_8f.png"
+NB_WALK_VIDEO_STRIP = NB_RAW_DIR / "15_warden_walk_video_8f_128.png"
 NB_INTRO_PNG = NB_RAW_DIR / "16_warden_intro_8f.png"
 NB_DEATH_PNG = NB_RAW_DIR / "17_warden_death_8f.png"
 NB_SLAM_PNG = NB_RAW_DIR / "18_warden_slam_8f.png"
@@ -2175,7 +2176,10 @@ def main() -> None:
         death_frames = [deai_cell(c, palette, death_sc, flip_x=False, grid_step=death_step) for c in death_raw]
     else:
         death_frames = make_death_frames(p2_idle[0], S[5])
-    if NB_WALK_PNG.exists():
+    if NB_WALK_VIDEO_STRIP.exists():
+        run_frames = slice_existing_grid(NB_WALK_VIDEO_STRIP, 8, 1, BOSS_CELL, BOSS_CELL)
+        print(f"[video-sprite] Loaded 8f Crimson Warden run strip from {NB_WALK_VIDEO_STRIP.name}")
+    elif NB_WALK_PNG.exists():
         walk_rows, walk_step = split_sheet_cells_with_grid(NB_WALK_PNG, 112.0, mask_last_watermark=True)
         walk_raw = walk_rows[0] + walk_rows[1]
         walk_sc = auto_scale_for_height(walk_raw[0], 112.0)

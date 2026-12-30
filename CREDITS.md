@@ -17,6 +17,7 @@ Tất cả tài nguyên bên ngoài được **nhập thực tế vào game** (�
 | *Stack Worlds* | PlayDrop Inc. and contributors | https://github.com/playdrop-ai/stack-worlds | **CC BY 4.0** (art) · **MIT** (code) | *(Chưa nhập — mẫu credit chuẩn: "Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.")* | Tham khảo | ⏳ Chưa dùng |
 | *Bộ mẫu Python nội bộ* (`tools/`) | Nhóm Voxel Dawn | Trong repo | Tự tạo | — | Gói A | ✅ Đang thử |
 | *`pixel-art-fixer`* (tùy chọn build-time qua `VOXEL_DAWN_PIXEL_FIXER_DIR`) | Retro-Diffusion | https://github.com/Retro-Diffusion/pixel-art-fixer | **MIT** | Tích hợp tùy chọn vào [`tools/build_pr30_sprites.py`](tools/build_pr30_sprites.py) để phát hiện lưới & tái tạo pixel thật trước khi lượng tử hóa palette (có fallback `LANCZOS` nếu chưa cài) | Gói A (`PR #30 v18`) | ✅ Đã tích hợp |
+| *`ai-sprite-animator`* (pipeline video nền xanh → sprite sheet) | Isa Greco (`isabellagreco1997`) | https://github.com/isabellagreco1997/ai-sprite-animator | **MIT** | Dùng cùng `pixel-art-fixer` để trích chu kỳ `run` `8f` (`128×128`) từ video full-body `Crimson Warden` (`15_warden_walk_video_8f_128.png`) kèm khóa `20` màu gốc Voxel Dawn | Gói A (`PR #30 v20`) | ✅ Đã tích hợp |
 
 ## Tài nguyên tự sinh của dự án (v2.3.0 — tách biệt khỏi nguồn CC0-1.0)
 
