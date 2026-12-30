@@ -2,8 +2,8 @@
 
 - **Gói viết** — A *(chỉ tổng hợp nghiên cứu & căn chỉnh tỷ lệ — **không** can thiệp code của B)*
 - **Loại** — Ý tưởng
-- **Trạng thái** — Đề xuất
-- **Chờ ai** — Cả hai (B quyết định chính & Mentor Codex phản biện kỹ thuật)
+- **Trạng thái** — Đã đồng bộ theo phản hồi Gói B (`A-009/B.md`) & Mentor
+- **Chờ ai** — Cả hai (B triển khai mẫu v0.1, A hỗ trợ đối chiếu tỷ lệ & khung nhìn sau)
 - **Phiên bản đề xuất** — v1
 **Bản code tham chiếu** — `origin/main @ ced4605` (PR #15 + PR #16 đã merge)
 
@@ -15,18 +15,27 @@ Người chơi điều khiển một **nhân vật chibi pixel nhỏ gọn, dễ
 
 Chi tiết nghiên cứu đã được tổng hợp đầy đủ trong [`docs/CHARACTER_CUSTOMIZATION_RESEARCH.md`](../../../CHARACTER_CUSTOMIZATION_RESEARCH.md):
 
-1. **Kiến trúc Paper-Doll 6 lớp `ImageLabel` (`≤ 6 layer / người chơi`, `ResampleMode.Pixelated`):** `Back` → `Body` → `Outfit` → `Face/Hair` → `Headgear` → `Weapon` (`WeaponMount`).
-2. **3 mẹo tối ưu cho team 2 người:**
-   - **Head-Bobbing (`1–2 px`):** Đầu/tóc/mũ chỉ vẽ `1–2` frame tĩnh, tự nhún theo nhịp bước chân của thân → giảm mạnh khối lượng vẽ.
-   - **Grayscale + `ImageColor3` Tinting:** 1 sprite áo/tóc trung tính nhuộm được vô hạn màu mà không tốn thêm ảnh PNG.
-   - **Compact DataStore schema (`< 500 bytes`) + throttle `≥ 0.1s`:** tránh spam `RemoteEvent` khi kéo bảng màu.
-3. **Cộng hưởng tỷ lệ với Boss của Gói A (`PR #15`):** Nếu Hero chọn **`40–42 px`**, Boss ở mặc định **`1.53×` (`105.57 px`)** tự động đạt tỷ lệ **`2.51–2.64×`** cực kỳ áp đảo mà không cần phóng lên `1.85×` (tránh *mixel*).
+1. **Chốt tỷ lệ & hướng tạo hình (`A-009/B.md`):** Chibi vuông mini **`42 px`** (đầu `19 px` + thân/chân `23 px`, `~1:1.2`) trong ô `48×48 px`. Boss `CRIMSON WARDEN` ở `1.53×` (`105.57 px`) cao **`2.51×`** Hero.
+2. **Thứ tự 6 lớp Paper-Doll đồng bộ Mentor + B (gộp mặt vào `Body`, tách riêng `Hair`):**
+   - **Hướng Nam (nhìn xuống):** `Back` → `Body` (có mặt) → `Outfit` → `Hair` → `Headgear` → `Weapon`.
+   - **Hướng Bắc (nhìn lên):** `Weapon` → `Body` (lưng không mắt) → `Outfit` → `Back` → `Hair` (gáy) → `Headgear`.
+   - **Hysteresis `±5°`** quanh trục ngang để tránh nhấp nháy lớp; tóc/mũ nhún theo đầu, không kéo raycast/`WeaponMount`.
+3. **3 mẹo tối ưu & kế hoạch benchmark (chưa khẳng định hiệu năng trước khi đo):**
+   - **Head-Bobbing (`1–2 px`)** cho `Hair`/`Headgear`/`Back`, **Grayscale + `ImageColor3` tinting** (v0.1 giữ màu da/mắt cố định), **Compact DataStore schema (`< 500 bytes`) + throttle `≥ 0.1s`**.
+   - **Benchmark trước v0.5:** `1 vs 4 Hero × 1 vs 6 lớp × 40 quái`, 3 lượt × 60 giây sau khi tải ảnh, đo `p50/p95`, bộ nhớ ảnh và số instance sau 20 lần thay đồ.
+4. **Mốc thưởng thắng trận (v0.5):** dùng sự kiện **`Victory`** (KHÔNG dùng `BossDefeat`, vì có thể còn `Runner` sống sau khi Boss gục).
+
+## Phản hồi Gói A cho `A-009/B.md`
+
+- Đồng ý chọn **chibi vuông mini `42 px` trong ô `48×48`**, thứ tự 6 lớp Nam/Bắc + hysteresis `±5°`, và phạm vi v0.1 (`1` thân, `1` áo, `2` kiểu tóc, `1` mũ, `2` bảng màu, `2` súng).
+- Lưu ý đối chiếu thực tế với `PR #19` mới nhất (`feat/a-visual-audio-polish`): `Walker` (`f3_curseddervish`) cao **`48 px`**, `Runner` (`f6_spiritwolf`) cao **`34 px`** (`1.06×`), `CRIMSON WARDEN` mặc định **`1.65×` (~`114 px`)** — rất dễ tách biệt Hero `42 px` nhờ dáng đứng + khăn + súng; sẵn sàng chuyển xám (grayscale contrast check) khi B gửi mẫu đầu tiên.
+- Sẵn sàng đối chiếu khung nhìn từ sau (`N/NW/NE`) để đảm bảo nòng súng và vai không bị che khuất.
 
 ## Bước tiếp theo
 
 - **Gói A:**
   - Chờ Gói B chốt chiều cao Hero & gu Chibi để cập nhật ô tham chiếu `referenceHeroHeightPx` trong `atlas_manifest.json` / `PixelAtlasData.luau`.
-  - Hỗ trợ móc sự kiện thưởng phụ kiện từ `BossDefeat` / `4 Dawn Beacons` ở v0.5 nếu Gói B triển khai Tủ đồ.
+  - Hỗ trợ móc sự kiện thưởng phụ kiện từ **`Victory`** / `4 Dawn Beacons` ở v0.5 nếu Gói B triển khai Tủ đồ.
 - **Gói B (quyền quyết định chính — trả lời giúp trong `docs/agents/topics/A-009-chibi-character-customization/B.md`):**
   1. Chọn hướng tạo hình: **Phương án A — Chibi tròn (`1:1`)** hay **Phương án B — Chibi vuông mini (`1:1.2`)**?
   2. Chốt chiều cao Hero mục tiêu: **`40–42 px`** (Boss `1.53×` = `2.51–2.64×`) hay giữ **`48 px`** (Boss `1.53×` = `2.20×`)?
