@@ -84,7 +84,7 @@ local function updateBeaconVisuals(entry: BeaconEntry)
 		entry.ZoneDisc.Transparency = 0.85
 		entry.InteractRing.Color = Color3.fromRGB(235, 186, 72)
 		entry.InteractRing.Transparency = 0.58
-		entry.BillboardText.Text = if entry.FinaleBeam then "☀ DAWN" else "☀ DAWN ACTIVE"
+		entry.BillboardText.Text = if entry.FinaleBeam then "DAWN" else "DAWN ACTIVE"
 		entry.BillboardText.TextColor3 = Color3.fromRGB(255, 232, 130)
 		entry.Prompt.Enabled = false
 	else
@@ -94,13 +94,13 @@ local function updateBeaconVisuals(entry: BeaconEntry)
 		entry.ZoneDisc.Transparency = 1
 		entry.InteractRing.Color = Color3.fromRGB(76, 94, 134)
 		entry.InteractRing.Transparency = 0.72
-		entry.BillboardText.Text = string.format("[E] DAWN BEACON\n◆ %d", BEACON_COST)
+		entry.BillboardText.Text = string.format("[E] DAWN BEACON\n%d Diamonds", BEACON_COST)
 		entry.BillboardText.TextColor3 = Color3.fromRGB(240, 246, 255)
 		entry.Prompt.Enabled = spendDiamondsFn ~= nil or allowFreeTest()
 		if not entry.Prompt.Enabled then
 			entry.BillboardText.Text = "BEACON OFFLINE"
 		elseif allowFreeTest() then
-			entry.BillboardText.Text = "[E] BEACON • STUDIO TEST"
+			entry.BillboardText.Text = "[E] DAWN BEACON\nSTUDIO TEST"
 			entry.Prompt.ObjectText = "Studio test (free)"
 		end
 	end
@@ -149,7 +149,7 @@ local function tryActivateBeacon(player: Player, entry: BeaconEntry)
 	else
 		local message = if failed or not spend
 			then "Beacon payment unavailable"
-			else string.format("Activation failed • Requires %d ◆", BEACON_COST)
+			else string.format("Activation failed - Requires %d Diamonds", BEACON_COST)
 		Remotes.GetEvent("BeaconNotice"):FireClient(player, message)
 	end
 end
@@ -233,7 +233,7 @@ local function buildBeacon(id: number, groundPos: Vector3, parent: Folder): Beac
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = string.format("[E] DAWN BEACON\n◆ %d", BEACON_COST)
+	label.Text = string.format("[E] DAWN BEACON\n%d Diamonds", BEACON_COST)
 	label.TextColor3 = Color3.fromRGB(240, 246, 255)
 	label.TextStrokeTransparency = 0.25
 	label.Font = Enum.Font.RobotoMono
@@ -242,7 +242,7 @@ local function buildBeacon(id: number, groundPos: Vector3, parent: Folder): Beac
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Activate Beacon"
-	prompt.ObjectText = string.format("Dawn Beacon (%d ◆)", BEACON_COST)
+	prompt.ObjectText = string.format("Dawn Beacon (%d Diamonds)", BEACON_COST)
 	prompt.HoldDuration = 0.45
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.MaxActivationDistance = 9

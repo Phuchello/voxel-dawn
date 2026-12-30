@@ -5,7 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local PixelAtlasData = require(ReplicatedStorage.Shared.Config.PixelAtlasData)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PixelSpriteAssets = require(script.Parent.PixelSpriteAssets)
 local ScreenParticle2D = require(script.Parent.ScreenParticle2D)
 
 type CameraApi = {
@@ -130,7 +132,17 @@ local function spawnChargeAfterimages(
 	if not vfxFolder then
 		return
 	end
+	local bossDef = PixelAtlasData.Entities["mob_boss_crimson_warden"]
+	local atkClip = bossDef and bossDef.Clips["attack"]
+	local useSprite = bossDef ~= nil
+		and atkClip ~= nil
+		and #atkClip.Frames > 0
+		and PixelSpriteAssets.ready(atkClip.Atlas)
+	local flipX = flatDir.X < -0.05
 	local ghostCount = 5
+	local startTrans = if shouldReduceFlashes() then 0.62 else 0.45
+	local fadeDur = 0.28
+
 	for i = 1, ghostCount do
 		local frac = (i - 0.5) / ghostCount
 		local delaySec = travelDuration * frac
@@ -139,34 +151,97 @@ local function spawnChargeAfterimages(
 				return
 			end
 			local pos = origin + flatDir * (length * frac)
-			local sil = Instance.new("Part")
-			sil.Size = Vector3.new(3.2, 5.2, 1.4)
-			sil.CFrame = CFrame.lookAt(
-				Vector3.new(pos.X, 3.6, pos.Z),
-				Vector3.new(pos.X, 3.6, pos.Z) + flatDir
-			)
-			sil.Color = Color3.fromRGB(238, 52, 72)
-			sil.Material = Enum.Material.Neon
-			sil.Transparency = if shouldReduceFlashes() then 0.58 else 0.40
-			sil.Anchored = true
-			sil.CanCollide = false
-			sil.CanQuery = false
-			sil.CanTouch = false
-			sil.CastShadow = false
-			sil.Parent = vfxFolder
+			if useSprite and bossDef and atkClip then
+				local unit = (bossDef.RecommendedDisplayScale or 1.65)
+					/ PixelAtlasData.Metadata.TargetTexelDensity
+				local cell = bossDef.CellSize
+				local anchor = Instance.new("Part")
+				anchor.Name = "ChargeSpriteGhost"
+				anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+				anchor.Position = Vector3.new(pos.X, 1.0, pos.Z)
+				anchor.Transparency = 1
+				anchor.Anchored = true
+				anchor.CanCollide = false
+				anchor.CanQuery = false
+				anchor.CanTouch = false
+				anchor.CastShadow = false
+				anchor.Parent = vfxFolder
 
-			local startT = os.clock()
-			local fadeDur = 0.30
-			local c: RBXScriptConnection
-			c = RunService.RenderStepped:Connect(function()
-				local u = (os.clock() - startT) / fadeDur
-				if u >= 1 or not sil.Parent then
-					c:Disconnect()
-					sil:Destroy()
-					return
+				local bb = Instance.new("BillboardGui")
+				bb.Adornee = anchor
+				bb.Size = UDim2.fromScale(cell[1] * unit, cell[2] * unit)
+				if bossDef.FeetAnchorPx then
+					bb.StudsOffset = Vector3.new(
+						(cell[1] / 2 - bossDef.FeetAnchorPx[1]) * unit * (if flipX then -1 else 1),
+						(bossDef.FeetAnchorPx[2] - cell[2] / 2) * unit,
+						0
+					)
 				end
-				sil.Transparency = (if shouldReduceFlashes() then 0.58 else 0.40) + u * 0.60
-			end)
+				bb.AlwaysOnTop = false
+				bb.LightInfluence = 0
+				bb.Parent = anchor
+
+				local img = Instance.new("ImageLabel")
+				img.Size = UDim2.fromScale(1, 1)
+				img.AnchorPoint = Vector2.new(0.5, 1)
+				img.Position = UDim2.fromScale(0.5, 1)
+				img.BackgroundTransparency = 1
+				img.BorderSizePixel = 0
+				img.ResampleMode = Enum.ResamplerMode.Pixelated
+				img.ImageColor3 = Color3.fromRGB(246, 62, 82)
+				img.ImageTransparency = startTrans
+				local frameIdx = math.clamp(math.floor(frac * 10) + 1, 1, #atkClip.Frames)
+				local r = atkClip.Frames[frameIdx]
+				PixelSpriteAssets.assign(img, atkClip.Atlas)
+				if flipX and atkClip.FlipXAllowed then
+					img.ImageRectOffset = Vector2.new(r[1] + r[3], r[2])
+					img.ImageRectSize = Vector2.new(-r[3], r[4])
+				else
+					img.ImageRectOffset = Vector2.new(r[1], r[2])
+					img.ImageRectSize = Vector2.new(r[3], r[4])
+				end
+				img.Parent = bb
+
+				local startT = os.clock()
+				local c: RBXScriptConnection
+				c = RunService.RenderStepped:Connect(function()
+					local u = (os.clock() - startT) / fadeDur
+					if u >= 1 or not anchor.Parent then
+						c:Disconnect()
+						anchor:Destroy()
+						return
+					end
+					img.ImageTransparency = startTrans + u * (1 - startTrans)
+				end)
+			else
+				local sil = Instance.new("Part")
+				sil.Size = Vector3.new(3.2, 5.2, 1.4)
+				sil.CFrame = CFrame.lookAt(
+					Vector3.new(pos.X, 3.6, pos.Z),
+					Vector3.new(pos.X, 3.6, pos.Z) + flatDir
+				)
+				sil.Color = Color3.fromRGB(238, 52, 72)
+				sil.Material = Enum.Material.Neon
+				sil.Transparency = startTrans
+				sil.Anchored = true
+				sil.CanCollide = false
+				sil.CanQuery = false
+				sil.CanTouch = false
+				sil.CastShadow = false
+				sil.Parent = vfxFolder
+
+				local startT = os.clock()
+				local c: RBXScriptConnection
+				c = RunService.RenderStepped:Connect(function()
+					local u = (os.clock() - startT) / fadeDur
+					if u >= 1 or not sil.Parent then
+						c:Disconnect()
+						sil:Destroy()
+						return
+					end
+					sil.Transparency = startTrans + u * (1 - startTrans)
+				end)
+			end
 		end)
 	end
 end
@@ -594,16 +669,18 @@ local function playChargeTelegraph(
 			conn:Disconnect()
 			addSafeShake(0.6, "Charge")
 			spawnChargeAfterimages(origin, flatDir, length, travelDuration, epoch)
-			spawnPixelBurst(
-				Vector3.new(endPoint.X, 2.0, endPoint.Z),
-				Color3.fromRGB(255, 92, 88),
-				Color3.fromRGB(255, 214, 112),
-				12,
-				12
-			)
 			task.delay(
 				math.max(0, startTime + duration + travelDuration - Workspace:GetServerTimeNow()),
 				function()
+					if epoch == actionEpoch and vfxFolder ~= nil then
+						spawnPixelBurst(
+							Vector3.new(endPoint.X, 2.0, endPoint.Z),
+							Color3.fromRGB(255, 92, 88),
+							Color3.fromRGB(255, 214, 112),
+							12,
+							12
+						)
+					end
 					outer:Destroy()
 					inner:Destroy()
 					startCap:Destroy()

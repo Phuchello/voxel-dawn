@@ -1,7 +1,7 @@
-# A-010 — Package A Visual, Audio & Plugin Craft Overhaul (PR #19)
+# A-011 — Package A Visual, Audio & Plugin Craft Overhaul (PR #19)
 
 - **Branch / PR:** `feat/a-visual-audio-polish` (PR #19 — do NOT merge until Mentor & B review)
-- **Scope:** Strictly **Package A** files only. Zero changes to `CombatHUD`, `CombatVFX`, `WeaponController`, `WeaponService`, `Classes`, `Weapons`, `Fatebounds`, or `B.md`.
+- **Scope:** Strictly **Package A** files only. Zero changes to `TopDownCamera.luau`, `CombatHUD`, `CombatVFX`, `WeaponController`, `WeaponService`, `Classes`, `Weapons`, `Fatebounds`, or `B.md`. *(Topic renamed from `A-010` → `A-011` after `origin/main` merged `A-010-english-game-text`.)*
 
 ## 1. What Changed (and Why)
 
@@ -24,7 +24,7 @@ Comparing the earlier live 2D capture (`pr19_2d_studio_live.jpg`) showed three v
   - Refactored `BossHUD.Mount(parent)` for both live runtime and isolated **Flipbook 2.9.0** previewing (`Phase`, `HpPercent`, `ShowIntro`, `ShowDawn`, `ReduceFlashes`).
   - Async loads CC0 Duelyst brackets, shield crest, and gold-crimson filigree corners once `atlas_ui_package_a.png` finishes preloading.
 - **Game Feel & 2D Atmosphere:**
-  - Vendored **`Sleitnick/RbxCameraShaker` (MIT)** into `src/shared/ThirdParty/CameraShaker/`, integrated into `TopDownCamera.ShakePreset(...)` and `BossTelegraphVFX.luau` (`Intro`, `Slam`, `Charge`, `PhaseShift`, `Death`, `Rain`), strictly honoring `ReduceCameraShake`.
+  - `BossTelegraphVFX.luau` uses Package B's existing `TopDownCamera.AddShake(intensity)` hook (strictly honoring `ReduceCameraShake`). `TopDownCamera.luau` was reverted to `origin/main` and unused vendored `CameraShaker` removed to respect Package B ownership.
   - Added **`src/client/ScreenParticle2D.luau`** (pooled 48 pixel square motes/embers/bursts) synced to Night/Blood Moon/Dawn and honoring `ReduceFlashes`.
 - **Real CC0-1.0 Audio (`assets/audio/`, `1.86 MB` total `.ogg`):**
   - Replaced Python-synthesized `.wav` placeholders with 11 real Duelyst combat SFX + 3 crossfading `55s` BGM tracks (`bgm_night` ← `music_battlemap_duskfall`, `bgm_bloodmoon` ← `music_battlemap_abyssian`, `bgm_dawn` ← `music_battlemap_risensun2`).
@@ -64,7 +64,35 @@ Following the third round of live QA feedback (Boss felt faint and under-effecte
   - `Blood Rain`: descending vertical sky-lance beams right before `blood_burst_big` detonates.
 - **Verified live in Roblox Studio MCP (`VD-2D-Overhaul-PR19-v8.rbxlx`):** 0 Luau errors; 2 sequential captures confirmed crisp gleaming Boss armor/scythe, rotating Eclipse Aura Ring beneath Boss, `Crimson Slam` ring & `Blood Charge` scythe cleave arc towering cleanly above the arena.
 
-## 5. Handoff Suggestions for Package B (Optional, Not Edited by A)
+## 5. Mentor Review Fixes (A-010 Sync, Responsive HUD, Audio/Timing, Ownership & Animation)
+
+1. **Topic Rename (`A-010 → A-011`) & `origin/main` Sync:** Merged `origin/main` (`PR #22`) keeping `AGENTS.md` and `A-010-english-game-text/A.md` intact; renamed this topic folder to `A-011-visual-overhaul/`.
+2. **A-010 English-Only ASCII Player-Facing Text:** Updated `BossHUD.luau`, `WorldIndicatorVFX.luau`, and `BeaconService.luau` to pure ASCII English (`"Do not wake the dawn."`, `"See? The light is bleeding."`, `"I tried to stop you..."`, `"DAWN RECLAIMED"`, `"Reduce Flashes"` / `"Reduce Shake"` / `"ON"` / `"OFF"`, `"BLOOD MOON | +15% Speed | +30% Diamonds"`, `"^"`, `"[E] DAWN BEACON\n100 Diamonds"`, no Unicode/emojis).
+3. **4-Viewport Non-Overlapping Responsive HUD (`1100×665`, `640×360`, `360×640`, `360×400`):** Matched Package B's `HudLayout.Bottom` rectangles cleanly; hid flanking brackets on narrow viewports with an `Allowed` attribute guard so async preload never re-shows them; compact `190×21` Boss bar & side-by-side `72×22` toggles on `360×400`.
+4. **Audio & Timing Bug Fixes:**
+   - `CombatAudio.luau`: replaced `BeaconNotice` (fired on purchase failure) with `BeaconActive` `false → true` attribute transition watcher.
+   - `CombatAudio.luau`: wired `sfx_hit_confirm` to `WeaponEffect` (local `ShooterUserId`, once per trigger pull on hit/kill).
+   - `CombatAudio.luau`: synced Intro pillar slam SFX to `startedAt + (endsAt - startedAt) * 0.46` (matching `BossTelegraphVFX.luau`, fixing the 408 ms desync) and skipped expired late-join cues.
+   - `BossTelegraphVFX.luau`: delayed Charge endpoint `spawnPixelBurst` until `duration + travelDuration` (with `actionEpoch` guard) and replaced 3D neon box afterimages with crimson-tinted `BillboardGui` pixel sprite ghosts from `mob_boss_crimson_warden` `attack` atlas (safe fallback if atlas isn't ready).
+5. **Package B Ownership Restored:** Reverted `src/client/TopDownCamera.luau` to `origin/main` and removed unused `src/shared/ThirdParty/CameraShaker/`. *(B can optionally add `RbxCameraShaker` later if desired.)*
+6. **Animation Polish:**
+   - **Dawn Beacon:** pedestal kept strictly stationary (`sx=1, sy=1, yLift=0, rot=0`); animated only the core sprite and a `BeaconFlameEmitter` (`ParticleEmitter`, cool idle wisp → warm golden flame embers, honoring `ReduceFlashes`).
+   - **CoverCrate:** remains completely stationary (no loot shimmer).
+   - **Toned-down wobble/hit recoil:** Boss hit `1.06×0.96, rot=0` (no telegraph-disturbing tilt); Boss move `rot=±0.8°`; Runner move `±10%/12%, rot=±2.8°`, hit `1.14×0.88, rot=±3.5°`; Walker move `±9%/10%, rot=±2.2°`, hit `1.14×0.88, rot=±3.5°`.
+7. **Live Roblox Studio Verification (`VD-2D-Overhaul-PR19-v10.rbxlx`):**
+   - Console: **0 Luau errors** (only external default avatar warning `rbxassetid://203785492`).
+   - ASCII check: **`NonASCII = 0`** across `VoxelDawnBossHUD`, `VoxelDawnWorldHUD`, and `VoxelDawnBeacons`.
+   - 4-viewport analytical overlap check against Package B `HudLayout.Bottom` (`b4` and `b2` `BUY`, `TopBanner`, `KillsCard`, `ComboBadge`, `CenterPanel`, `Sentry`) at `1100×665`, `640×360`, `360×640`, and `360×400`: **`Overlaps = 0`** (including `A_BossBar`, `A_BossQuote`, `A_Toggle1`, `A_Toggle2`, and `A_Mutator`).
+   - Stationary Beacon check: `BeaconFlameEmitters = 4`, `BeaconPad_1` sprite verified at `Size={1,0},{1,0}`, `Pos={0.5,0},{1,0}`, `Rot=0.00` with active golden embers rising cleanly from the top core.
+   - 35-enemy visual readability test (11 live Wave 5 enemies + 24 cloned QA horde sprites across `Walker` + `Runner` = `35` total in `VoxelDawnEnemies`): silhouettes stayed crisp & distinct against dark indigo tiles and the crimson Sundial Seal. *(Note: actual 50-mob AI simulation benchmark and published `rbxassetid://` audio playback remain pending.)*
+
+## 6. Cross-Topic Reply to Package B (`PR #20`)
+
+- **`A-008` (Story & Lore):** Package A approves B's 1-line lore drafts for all 3 Classes, 2 Weapons, and 2 Fatebounds. Agree with Mentor that the **"5th lantern / signal"** fits best as a subtle end-of-Act-I narrative hint (Rifle notch / faint dawn crack) while keeping strictly **4 interactive Dawn Beacons**.
+- **`A-009` (Chibi Hero Scale):** Confirmed `42 px` mini-chibi Hero reference (`19 px` head + `23 px` body/legs in `48×48` cell) against PR #19's `Walker` (`48 px`), `Runner` (`34 px`), and `CRIMSON WARDEN` (`106–114 px`). Ready to review back-view shoulder `WeaponMount` once B shares samples.
+- **`TopDownCamera.luau`:** Reverted from PR #19; Package B retains full ownership.
+
+## 7. Handoff Suggestions for Package B (Optional, Not Edited by A)
 
 The arena, crates, Boss, enemies, Beacon, and BossHUD now share one cohesive dark-fantasy pixel art language (`12 px/stud`). The two remaining elements still in prototype style are **Package B's domain**:
 1. **Hero sprite (`40–42 px` chibi or `48 px` `12 px/stud`):** Replacing the blocky placeholder Hero with a hand-drawn pixel Hero matching the Boss/Crate outline (`#120E18`) & shading density will instantly unify the entire screen. *(Studio QA preview in `tools/build_2d_qa.py` temporarily previews CC0-1.0 Duelyst `f1_general_skinroguelegacy` — silver-white armor, crimson cape & glowing blade — with zero `src/` edits; strongly recommended as a reference/candidate for Package B!)*

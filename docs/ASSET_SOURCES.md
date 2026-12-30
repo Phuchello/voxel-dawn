@@ -54,7 +54,6 @@ Kiểm tra định dạng có sẵn trên trang của từng gói trước khi c
     - `atlas_env_package_a.png` (`512×512`, `18.4 KB`): 4 gạch đền cổ tím chàm `64×64` + viền đinh đồng + ấn ký nhật quỹ Dong Son × Duelyst (`f3_runes` + `f4_runes`, `192×192` alpha trắng) + hòm thánh tích `66×48` (`12 px/stud`, lấy cảm hứng bảng màu `tiles/item_treasurechest`) + glow pool (`decals/glow`). Xem [`docs/assets/preview_env_ui_package_a.png`](assets/preview_env_ui_package_a.png).
     - `atlas_ui_package_a.png` (`512×256`, `9.7 KB`): cặp bracket đỏ thẫm (`ui/bracket_enemy`), huy hiệu khiên Boss (`ui/icon_hp`), crest `vs_crest`, diamond badge (đã đồng bộ màu vàng đồng/đỏ thẫm) và 4 góc hoa văn `16×16`.
   - **Âm thanh thật Gói A (`assets/audio/`, tổng `1.86 MB` `.ogg` Vorbis):** 11 SFX chiến đấu thật + 3 track BGM crossfade `55s` (`bgm_night` ← `music_battlemap_duskfall`, `bgm_bloodmoon` ← `music_battlemap_abyssian`, `bgm_dawn` ← `music_battlemap_risensun2`).
-- **[Sleitnick/RbxCameraShaker](https://github.com/Sleitnick/RbxCameraShaker)** (**MIT**) — tích hợp vào `src/shared/ThirdParty/CameraShaker/` cho rung camera mượt chuẩn EZ Camera Shake (`TopDownCamera.ShakePreset`).
 
 ### Boss & Hiệp sĩ Dark Fantasy (nguồn bổ sung)
 - [Bringer Of Death (Free) — Clembod](https://clembod.itch.io/bringer-of-death-free) — Boss hắc ám có animation chém & smear mượt *(kiểm tra license trên trang itch.io trước khi dùng)*.

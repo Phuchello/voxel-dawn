@@ -71,7 +71,7 @@ local function makeBadge(gui: ScreenGui, side: string): Badge
 	arrow.Size = UDim2.fromOffset(18, 18)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrow.Font = Enum.Font.RobotoMono
-	arrow.Text = "▲"
+	arrow.Text = "^"
 	arrow.TextSize = 16
 	arrow.TextColor3 = Color3.fromRGB(255, 178, 124)
 	arrow.TextStrokeTransparency = 0.15
@@ -142,8 +142,9 @@ function WorldIndicatorVFX.Init()
 
 	local mutatorPill = Instance.new("Frame")
 	mutatorPill.Name = "MutatorPill"
-	mutatorPill.Size = UDim2.fromOffset(316, 34)
-	mutatorPill.Position = UDim2.fromOffset(18, 118)
+	mutatorPill.Size = UDim2.fromOffset(300, 26)
+	mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
+	mutatorPill.Position = UDim2.new(0.5, 0, 0, 76)
 	mutatorPill.BackgroundColor3 = Color3.fromRGB(48, 12, 22)
 	mutatorPill.BackgroundTransparency = 0.08
 	mutatorPill.Visible = false
@@ -154,12 +155,52 @@ function WorldIndicatorVFX.Init()
 	local mutatorLabel = Instance.new("TextLabel")
 	mutatorLabel.Size = UDim2.fromScale(1, 1)
 	mutatorLabel.BackgroundTransparency = 1
-	mutatorLabel.Text = "☄ HUYẾT NGUYỆT • +15% Speed • +30% ◆"
+	mutatorLabel.Text = "BLOOD MOON | +15% Speed | +30% Diamonds"
 	mutatorLabel.TextColor3 = Color3.fromRGB(255, 226, 200)
 	mutatorLabel.Font = Enum.Font.RobotoMono
-	mutatorLabel.TextSize = 12
+	mutatorLabel.TextSize = 11
 	mutatorLabel.TextStrokeTransparency = 0.35
+	mutatorLabel.TextScaled = false
+	mutatorLabel.TextWrapped = true
 	mutatorLabel.Parent = mutatorPill
+
+	local function updateHudLayout()
+		local abs = screenGui.AbsoluteSize
+		local w, h = abs.X, abs.Y
+		if w <= 0 or h <= 0 then
+			return
+		end
+		if w >= 780 then
+			mutatorPill.Size = UDim2.fromOffset(300, 26)
+			mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
+			mutatorPill.Position = UDim2.new(0.5, 0, 0, 76)
+			mutatorLabel.Text = "BLOOD MOON | +15% Speed | +30% Diamonds"
+			mutatorLabel.TextSize = 11
+		elseif w >= 480 then
+			local pillW = math.clamp(w - 368, 200, 280)
+			mutatorPill.Size = UDim2.fromOffset(pillW, 24)
+			mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
+			mutatorPill.Position = UDim2.new(0.5, 0, 0, 76)
+			mutatorLabel.Text = "BLOOD MOON | +15% Speed | +30% Diamonds"
+			mutatorLabel.TextSize = 10
+		elseif h >= 480 then
+			-- Portrait 360x640: left column beside right toggles (y=104..150), above BossBar (156) & BUY (226)
+			mutatorPill.Size = UDim2.fromOffset(188, 38)
+			mutatorPill.AnchorPoint = Vector2.new(0, 0)
+			mutatorPill.Position = UDim2.fromOffset(8, 104)
+			mutatorLabel.Text = "BLOOD MOON\n+15% SPD | +30% DIA"
+			mutatorLabel.TextSize = 10
+		else
+			-- Compact 360x400: below TopBanner (72), above BossBar (94), left of ComboBadge (204)
+			mutatorPill.Size = UDim2.fromOffset(190, 18)
+			mutatorPill.AnchorPoint = Vector2.new(0, 0)
+			mutatorPill.Position = UDim2.fromOffset(8, 75)
+			mutatorLabel.Text = "BLOOD MOON +15% SPD +30% DIA"
+			mutatorLabel.TextSize = 9
+		end
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateHudLayout)
+	task.defer(updateHudLayout)
 
 	for side in pairs(SIDE_ANCHORS) do
 		badges[side] = makeBadge(screenGui, side)

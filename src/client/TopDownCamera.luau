@@ -6,13 +6,14 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local CameraShaker = require(ReplicatedStorage.Shared.ThirdParty.CameraShaker)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
 local TopDownCamera = {}
 
 local localPlayer = Players.LocalPlayer
+local rng = Random.new()
 
+local shakeIntensity = 0
 local currentCamPos = Vector3.new(0, GameConfig.CAMERA_HEIGHT, GameConfig.CAMERA_BACK_OFFSET)
 local currentLookPos = Vector3.zero
 local currentAimWorldPos = Vector3.zero
@@ -20,13 +21,6 @@ local lastDashTime = -10
 local isDashing = false
 local dashVelocity = Vector3.zero
 local dashEndTime = 0
-
--- Powered by Sleitnick/RbxCameraShaker (MIT) updated directly inside RenderStepped
-local shaker = CameraShaker.new(Enum.RenderPriority.Camera.Value, function() end)
-
-local function shakeScale(): number
-	return if localPlayer:GetAttribute("ReduceCameraShake") == true then 0.22 else 1.0
-end
 
 local function getCharacterParts(): (BasePart?, Humanoid?)
 	local character = localPlayer.Character
@@ -59,76 +53,7 @@ local function computeAimPoint(hrp: BasePart): Vector3
 end
 
 function TopDownCamera.AddShake(amount: number)
-	local s = math.clamp(amount, 0.05, 2.0) * shakeScale()
-	shaker:ShakeOnce(
-		s * 1.65,
-		9.0,
-		0.02,
-		0.34,
-		Vector3.new(0.42, 0.22, 0.42),
-		Vector3.new(0.25, 0.15, 0.35)
-	)
-end
-
-function TopDownCamera.ShakePreset(kind: string)
-	local mult = shakeScale()
-	if kind == "Intro" then
-		shaker:ShakeOnce(
-			2.8 * mult,
-			11,
-			0.02,
-			0.55,
-			Vector3.new(0.55, 0.35, 0.55),
-			Vector3.new(0.5, 0.2, 0.4)
-		)
-	elseif kind == "PhaseShift" then
-		shaker:ShakeOnce(
-			3.2 * mult,
-			13,
-			0.03,
-			0.72,
-			Vector3.new(0.60, 0.35, 0.60),
-			Vector3.new(0.65, 0.2, 0.55)
-		)
-	elseif kind == "Death" then
-		shaker:ShakeOnce(
-			3.8 * mult,
-			9.5,
-			0.04,
-			0.95,
-			Vector3.new(0.75, 0.40, 0.75),
-			Vector3.new(0.75, 0.25, 0.65)
-		)
-	elseif kind == "Slam" then
-		shaker:ShakeOnce(
-			2.2 * mult,
-			10,
-			0.01,
-			0.42,
-			Vector3.new(0.48, 0.28, 0.48),
-			Vector3.new(0.35, 0.1, 0.35)
-		)
-	elseif kind == "Charge" then
-		shaker:ShakeOnce(
-			1.65 * mult,
-			12,
-			0.02,
-			0.36,
-			Vector3.new(0.42, 0.18, 0.42),
-			Vector3.new(0.25, 0.15, 0.25)
-		)
-	elseif kind == "Rain" then
-		shaker:ShakeOnce(
-			0.85 * mult,
-			8.5,
-			0.01,
-			0.22,
-			Vector3.new(0.28, 0.18, 0.28),
-			Vector3.new(0.15, 0.1, 0.15)
-		)
-	else
-		TopDownCamera.AddShake(0.6)
-	end
+	shakeIntensity = math.min(shakeIntensity + amount, 1.8)
 end
 
 function TopDownCamera.GetAimPosition(): Vector3
@@ -163,14 +88,7 @@ local function tryDash()
 	isDashing = true
 	dashEndTime = now + GameConfig.DASH_DURATION
 	dashVelocity = dashDir * GameConfig.DASH_SPEED
-	shaker:ShakeOnce(
-		0.75 * shakeScale(),
-		8.0,
-		0.01,
-		0.18,
-		Vector3.new(0.25, 0.1, 0.25),
-		Vector3.new(0.08, 0.04, 0.08)
-	)
+	shakeIntensity = math.min(shakeIntensity + 0.35, 1.8)
 end
 
 function TopDownCamera.Init()
@@ -256,9 +174,19 @@ function TopDownCamera.Init()
 		currentCamPos = currentCamPos:Lerp(desiredCam, alpha)
 		currentLookPos = currentLookPos:Lerp(desiredLook, alpha)
 
-		-- Smooth EZ-Camera-Shake offset layered cleanly on top of top-down & FOV=9 2D views
-		local shakeCF = shaker:Update(dt)
-		activeCam.CFrame = CFrame.lookAt(currentCamPos, currentLookPos) * shakeCF
+		-- Decaying camera shake
+		local shakeOffset = Vector3.zero
+		if shakeIntensity > 0.01 then
+			shakeOffset = Vector3.new(
+				rng:NextNumber(-shakeIntensity, shakeIntensity),
+				rng:NextNumber(-shakeIntensity * 0.6, shakeIntensity * 0.6),
+				rng:NextNumber(-shakeIntensity, shakeIntensity)
+			)
+			shakeIntensity = math.max(0, shakeIntensity - dt * 6.5)
+		end
+
+		activeCam.CFrame =
+			CFrame.lookAt(currentCamPos + shakeOffset, currentLookPos + shakeOffset * 0.4)
 	end)
 end
 

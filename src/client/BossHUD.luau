@@ -12,9 +12,9 @@ local assets = require(script.Parent.PixelSpriteAssets)
 local BossHUD = {}
 
 local UI_ATLAS = "atlas_ui_package_a.png"
-local QUOTE_INTRO = "Đừng đánh thức Bình Minh."
-local QUOTE_PHASE2 = "Thấy chưa? Ánh sáng đang chảy máu."
-local QUOTE_DEFEAT = "Ta đã cố giữ ngươi lại..."
+local QUOTE_INTRO = "Do not wake the dawn."
+local QUOTE_PHASE2 = "See? The light is bleeding."
+local QUOTE_DEFEAT = "I tried to stop you..."
 local BOSS_DEATH_DURATION = 1.30
 
 export type BossHudHandle = {
@@ -61,7 +61,7 @@ local function attachUiSprite(
 	local function applyIfReady(): boolean
 		if assets.ready(UI_ATLAS) and img.Parent then
 			assets.assign(img, UI_ATLAS)
-			img.Visible = true
+			img.Visible = img:GetAttribute("Allowed") ~= false
 			return true
 		end
 		return false
@@ -249,7 +249,7 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		Color3.fromRGB(255, 204, 112),
 		true
 	)
-	attachUiSprite(
+	local introBracketLeft = attachUiSprite(
 		introBanner,
 		"bracket_left",
 		UDim2.fromOffset(22, 62),
@@ -257,7 +257,7 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		Vector2.new(1, 0.5),
 		4
 	)
-	attachUiSprite(
+	local introBracketRight = attachUiSprite(
 		introBanner,
 		"bracket_right",
 		UDim2.fromOffset(22, 62),
@@ -281,10 +281,11 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	introSubtitle.Size = UDim2.new(1, -24, 0, 18)
 	introSubtitle.Position = UDim2.fromOffset(12, 41)
 	introSubtitle.BackgroundTransparency = 1
-	introSubtitle.Text = "❖ KẺ GÁC NGƯỠNG HUYẾT THỰC ❖"
+	introSubtitle.Text = "KEEPER OF THE ECLIPSE THRESHOLD"
 	introSubtitle.TextColor3 = Color3.fromRGB(248, 204, 126)
 	introSubtitle.Font = Enum.Font.RobotoMono
 	introSubtitle.TextSize = 13
+	introSubtitle.TextWrapped = true
 	introSubtitle.ZIndex = 4
 	introSubtitle.Parent = introBanner
 
@@ -301,10 +302,11 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	introQuote.Size = UDim2.new(1, -24, 0, 24)
 	introQuote.Position = UDim2.fromOffset(12, 70)
 	introQuote.BackgroundTransparency = 1
-	introQuote.Text = `“{QUOTE_INTRO}”`
+	introQuote.Text = string.format('"%s"', QUOTE_INTRO)
 	introQuote.TextColor3 = Color3.fromRGB(244, 246, 252)
 	introQuote.Font = Enum.Font.RobotoMono
 	introQuote.TextSize = 14
+	introQuote.TextWrapped = true
 	introQuote.ZIndex = 4
 	introQuote.Parent = introBanner
 
@@ -329,7 +331,7 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	)
 
 	-- Flanking CC0 Duelyst crimson brackets + shield crest badge
-	attachUiSprite(
+	local bossBracketLeft = attachUiSprite(
 		container,
 		"bracket_left",
 		UDim2.fromOffset(18, 42),
@@ -337,7 +339,7 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		Vector2.new(1, 0.5),
 		4
 	)
-	attachUiSprite(
+	local bossBracketRight = attachUiSprite(
 		container,
 		"bracket_right",
 		UDim2.fromOffset(18, 42),
@@ -359,10 +361,11 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	titleLabel.Position = UDim2.fromOffset(contentLeft, 4)
 	titleLabel.BackgroundTransparency = 1
 	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-	titleLabel.Text = "CRIMSON WARDEN  •  KẺ GÁC NGƯỠNG"
+	titleLabel.Text = "CRIMSON WARDEN - PHASE 1"
 	titleLabel.TextColor3 = Color3.fromRGB(255, 122, 126)
 	titleLabel.Font = Enum.Font.RobotoMono
 	titleLabel.TextSize = 12
+	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.ZIndex = 4
 	titleLabel.Parent = container
 
@@ -374,15 +377,29 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	hpBg.ZIndex = 4
 	hpBg.Parent = container
 
+	local isCompactBar = false
+	local lastBossName = "CRIMSON WARDEN"
+	local lastHp = 2400
+	local lastMaxHp = 2400
+
+	local function syncCrestLayout()
+		if isCompactBar then
+			titleLabel.Visible = false
+			hpBg.Position = UDim2.fromOffset(3, 3)
+			hpBg.Size = UDim2.new(1, -6, 1, -6)
+			return
+		end
+		titleLabel.Visible = true
+		local showCrest = crest ~= nil and crest.Visible and crest:GetAttribute("Allowed") ~= false
+		local pad = if showCrest then 48 else 12
+		titleLabel.Position = UDim2.fromOffset(pad, 4)
+		titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 18)
+		hpBg.Position = UDim2.fromOffset(pad, 24)
+		hpBg.Size = UDim2.new(1, -(pad + 12), 0, 16)
+	end
+
 	-- Shift content right cleanly once CC0 Duelyst crest loads
 	if crest then
-		local function syncCrestLayout()
-			local pad = if crest.Visible then 48 else 12
-			titleLabel.Position = UDim2.fromOffset(pad, 4)
-			titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 18)
-			hpBg.Position = UDim2.fromOffset(pad, 24)
-			hpBg.Size = UDim2.new(1, -(pad + 12), 0, 16)
-		end
 		syncCrestLayout()
 		crest:GetPropertyChangedSignal("Visible"):Connect(syncCrestLayout)
 	end
@@ -473,10 +490,11 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	dawnText.Size = UDim2.new(1, -20, 0, 34)
 	dawnText.Position = UDim2.fromOffset(10, 8)
 	dawnText.BackgroundTransparency = 1
-	dawnText.Text = "❖ DAWN RECLAIMED ❖"
+	dawnText.Text = "DAWN RECLAIMED"
 	dawnText.TextColor3 = Color3.fromRGB(255, 226, 124)
 	dawnText.Font = Enum.Font.RobotoMono
 	dawnText.TextSize = 23
+	dawnText.TextWrapped = true
 	dawnText.ZIndex = 5
 	dawnText.Parent = dawnBanner
 
@@ -484,12 +502,127 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 	crackHint.Size = UDim2.new(1, -20, 0, 20)
 	crackHint.Position = UDim2.fromOffset(10, 44)
 	crackHint.BackgroundTransparency = 1
-	crackHint.Text = "— ...một vết nứt mảnh thoáng hiện trên vầng sáng... —"
+	crackHint.Text = "...a faint crack fractures the rising light..."
 	crackHint.TextColor3 = Color3.fromRGB(246, 176, 168)
 	crackHint.Font = Enum.Font.RobotoMono
 	crackHint.TextSize = 11
+	crackHint.TextWrapped = true
 	crackHint.ZIndex = 5
 	crackHint.Parent = dawnBanner
+
+	local function setSpriteAllowed(img: ImageLabel?, allowed: boolean)
+		if not img then
+			return
+		end
+		img:SetAttribute("Allowed", allowed)
+		if not allowed then
+			img.Visible = false
+		elseif assets.ready(UI_ATLAS) then
+			img.Visible = true
+		end
+	end
+
+	local function refreshHpValueLabel()
+		if isCompactBar then
+			hpValueLabel.Text = string.format("WARDEN %d/%d", lastHp, lastMaxHp)
+			hpValueLabel.TextSize = 10
+		else
+			hpValueLabel.Text = string.format("%d / %d", lastHp, lastMaxHp)
+			hpValueLabel.TextSize = 11
+		end
+	end
+
+	local function updateLayout()
+		local abs = root.AbsoluteSize
+		local w, h = abs.X, abs.Y
+		if w <= 0 or h <= 0 then
+			return
+		end
+
+		-- Responsive Boss Intro Banner
+		local introW = math.min(540, w - 20)
+		local narrow = w < 480
+		introBanner.Size = UDim2.fromOffset(introW, if narrow then 92 else 102)
+		introTitle.TextSize = if narrow then 20 else 25
+		introSubtitle.TextSize = if narrow then 10 else 13
+		introQuote.TextSize = if narrow then 11 else 14
+		introDivider.Position = UDim2.new(0.5, 0, 0, if narrow then 58 else 64)
+		introQuote.Position = UDim2.fromOffset(12, if narrow then 63 else 70)
+		local introBrackets = w >= 620
+		setSpriteAllowed(introBracketLeft, introBrackets)
+		setSpriteAllowed(introBracketRight, introBrackets)
+
+		-- Responsive Dawn Reclaimed Banner
+		dawnBanner.Size = UDim2.fromOffset(math.min(490, w - 20), if narrow then 68 else 76)
+		dawnText.TextSize = if narrow then 18 else 23
+		crackHint.TextSize = if narrow then 10 else 11
+		crackHint.Position = UDim2.fromOffset(10, if narrow then 40 else 44)
+
+		-- Responsive Boss HP Bar (aligned against Package B HudLayout.Bottom)
+		if w >= 780 then
+			isCompactBar = false
+			container.Size = UDim2.fromOffset(404, 46)
+			container.AnchorPoint = Vector2.new(0.5, 1)
+			container.Position = UDim2.new(0.5, 0, 1, -134)
+			quoteLabel.Size = UDim2.fromOffset(500, 22)
+			quoteLabel.AnchorPoint = Vector2.new(0.5, 1)
+			quoteLabel.Position = UDim2.new(0.5, 0, 1, -186)
+			quoteLabel.TextSize = 13
+			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
+			setSpriteAllowed(bossBracketLeft, true)
+			setSpriteAllowed(bossBracketRight, true)
+			setSpriteAllowed(crest, true)
+		elseif w >= 480 then
+			isCompactBar = false
+			local side = math.min(170, math.floor((w - 320) / 2) - 16)
+			local barW = math.clamp(w - 2 * (8 + side + 8), 260, 404)
+			container.Size = UDim2.fromOffset(barW, 44)
+			container.AnchorPoint = Vector2.new(0.5, 1)
+			container.Position = UDim2.new(0.5, 0, 1, -134)
+			quoteLabel.Size = UDim2.fromOffset(math.min(340, w - 24), 20)
+			quoteLabel.AnchorPoint = Vector2.new(0.5, 1)
+			quoteLabel.Position = UDim2.new(0.5, 0, 1, -182)
+			quoteLabel.TextSize = 12
+			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
+			setSpriteAllowed(bossBracketLeft, false)
+			setSpriteAllowed(bossBracketRight, false)
+			setSpriteAllowed(crest, barW >= 290)
+		elseif h >= 480 then
+			isCompactBar = false
+			local barW = math.min(w - 20, 340)
+			container.Size = UDim2.fromOffset(barW, 42)
+			container.AnchorPoint = Vector2.new(0.5, 0)
+			container.Position = UDim2.new(0.5, 0, 0, 156)
+			quoteLabel.Size = UDim2.fromOffset(barW, 20)
+			quoteLabel.AnchorPoint = Vector2.new(0.5, 0)
+			quoteLabel.Position = UDim2.new(0.5, 0, 0, 202)
+			quoteLabel.TextSize = 11
+			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
+			setSpriteAllowed(bossBracketLeft, false)
+			setSpriteAllowed(bossBracketRight, false)
+			setSpriteAllowed(crest, barW >= 280)
+		else
+			-- Compact 360x400 tier: BossBar strictly between MutatorPill (75..93) and BUY (116);
+			-- brief 2s BossQuote sits in the clear 16px bottom strip below CenterPanel (384..400).
+			isCompactBar = true
+			container.Size = UDim2.fromOffset(190, 21)
+			container.AnchorPoint = Vector2.new(0, 0)
+			container.Position = UDim2.fromOffset(8, 94)
+			quoteLabel.Size = UDim2.fromOffset(math.min(w - 16, 340), 15)
+			quoteLabel.AnchorPoint = Vector2.new(0.5, 1)
+			quoteLabel.Position = UDim2.new(0.5, 0, 1, 0)
+			quoteLabel.TextSize = 10
+			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
+			setSpriteAllowed(bossBracketLeft, false)
+			setSpriteAllowed(bossBracketRight, false)
+			setSpriteAllowed(crest, false)
+		end
+		syncCrestLayout()
+		refreshHpValueLabel()
+	end
+
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateLayout)
+	task.defer(updateLayout)
 
 	local targetHpRatio = 1
 	local trailHpRatio = 1
@@ -571,26 +704,29 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		container.Visible = true
 		local maxHp = math.max(1, state.MaxHP or 1)
 		local hp = math.clamp(state.HP or 0, 0, maxHp)
+		lastBossName = state.Name or "CRIMSON WARDEN"
+		lastHp = hp
+		lastMaxHp = maxHp
 		targetHpRatio = hp / maxHp
 		if trailHpRatio < targetHpRatio then
 			trailHpRatio = targetHpRatio
 			hpTrail.Size = UDim2.fromScale(trailHpRatio, 1)
 		end
 		hpFill.Size = UDim2.fromScale(targetHpRatio, 1)
-		hpValueLabel.Text = string.format("%d / %d", hp, maxHp)
+		refreshHpValueLabel()
 
 		if state.Phase == 2 then
 			if lastPhaseSeen < 2 then
-				showQuote(`“{QUOTE_PHASE2}”`, 2.4, Color3.fromRGB(255, 224, 78))
+				showQuote(string.format('"%s"', QUOTE_PHASE2), 2.4, Color3.fromRGB(255, 224, 78))
 			end
 			lastPhaseSeen = 2
-			titleLabel.Text = `{state.Name or "CRIMSON WARDEN"} — PHASE 2`
+			titleLabel.Text = `{lastBossName} - PHASE 2`
 			titleLabel.TextColor3 = Color3.fromRGB(255, 222, 82)
 			innerStroke.Color = Color3.fromRGB(255, 198, 62)
 			hpFill.BackgroundColor3 = Color3.fromRGB(255, 120, 44)
 		else
 			lastPhaseSeen = 1
-			titleLabel.Text = `{state.Name or "CRIMSON WARDEN"}  •  KẺ GÁC NGƯỠNG`
+			titleLabel.Text = `{lastBossName} - PHASE 1`
 			titleLabel.TextColor3 = Color3.fromRGB(255, 122, 126)
 			innerStroke.Color = Color3.fromRGB(236, 62, 74)
 			hpFill.BackgroundColor3 = Color3.fromRGB(224, 42, 58)
@@ -628,14 +764,14 @@ local function makeToggleButton(
 	attrName: string,
 	labelPrefix: string,
 	defaultVal: boolean
-)
+): TextButton
 	if localPlayer:GetAttribute(attrName) == nil then
 		localPlayer:SetAttribute(attrName, defaultVal)
 	end
 
 	local btn = Instance.new("TextButton")
 	btn.Name = name
-	btn.Size = UDim2.fromOffset(142, 24)
+	btn.Size = UDim2.fromOffset(148, 22)
 	btn.Position = pos
 	btn.AnchorPoint = Vector2.new(1, 0)
 	btn.BackgroundColor3 = Color3.fromRGB(20, 24, 36)
@@ -644,7 +780,13 @@ local function makeToggleButton(
 	btn.AutoButtonColor = true
 	btn.Font = Enum.Font.RobotoMono
 	btn.TextSize = 11
+	btn.TextWrapped = true
 	btn.Parent = parent
+
+	local sizeConstraint = Instance.new("UITextSizeConstraint")
+	sizeConstraint.MinTextSize = 7
+	sizeConstraint.MaxTextSize = 11
+	sizeConstraint.Parent = btn
 
 	local st = Instance.new("UIStroke")
 	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -653,7 +795,7 @@ local function makeToggleButton(
 
 	local function refresh()
 		local enabled = localPlayer:GetAttribute(attrName) == true
-		btn.Text = `{labelPrefix}: {if enabled then "BẬT" else "TẮT"}`
+		btn.Text = `{labelPrefix}: {if enabled then "ON" else "OFF"}`
 		btn.TextColor3 = if enabled
 			then Color3.fromRGB(164, 244, 172)
 			else Color3.fromRGB(210, 214, 228)
@@ -667,6 +809,7 @@ local function makeToggleButton(
 		refresh()
 	end)
 	localPlayer:GetAttributeChangedSignal(attrName):Connect(refresh)
+	return btn
 end
 
 function BossHUD.Init()
@@ -683,24 +826,65 @@ function BossHUD.Init()
 	screenGui.IgnoreGuiInset = true
 	screenGui.Parent = playerGui
 
-	makeToggleButton(
+	local toggleFlashesBtn = makeToggleButton(
 		localPlayer,
 		screenGui,
 		"ToggleReduceFlashes",
-		UDim2.new(1, -18, 0, 16),
+		UDim2.new(1, -16, 0, 104),
 		"ReduceFlashes",
-		"Giảm chớp",
+		"Reduce Flashes",
 		true
 	)
-	makeToggleButton(
+	local toggleShakeBtn = makeToggleButton(
 		localPlayer,
 		screenGui,
 		"ToggleReduceShake",
-		UDim2.new(1, -18, 0, 46),
+		UDim2.new(1, -16, 0, 130),
 		"ReduceCameraShake",
-		"Giảm rung",
+		"Reduce Shake",
 		false
 	)
+
+	local function updateToggleLayout()
+		local abs = screenGui.AbsoluteSize
+		local w, h = abs.X, abs.Y
+		if w <= 0 or h <= 0 then
+			return
+		end
+		if w >= 780 then
+			toggleFlashesBtn.Size = UDim2.fromOffset(148, 22)
+			toggleShakeBtn.Size = UDim2.fromOffset(148, 22)
+			toggleFlashesBtn.Position = UDim2.new(1, -16, 0, 104)
+			toggleShakeBtn.Position = UDim2.new(1, -16, 0, 130)
+		elseif w >= 480 then
+			toggleFlashesBtn.Size = UDim2.fromOffset(138, 22)
+			toggleShakeBtn.Size = UDim2.fromOffset(138, 22)
+			toggleFlashesBtn.Position = UDim2.new(1, -12, 0, 104)
+			toggleShakeBtn.Position = UDim2.new(1, -12, 0, 128)
+		elseif h >= 480 then
+			toggleFlashesBtn.Size = UDim2.fromOffset(148, 22)
+			toggleShakeBtn.Size = UDim2.fromOffset(148, 22)
+			toggleFlashesBtn.Position = UDim2.new(1, -10, 0, 104)
+			toggleShakeBtn.Position = UDim2.new(1, -10, 0, 128)
+		else
+			-- Compact 360x400 tier: side-by-side right column, below ComboBadge (98), above Sentry (126)
+			toggleFlashesBtn.Size = UDim2.fromOffset(72, 22)
+			toggleShakeBtn.Size = UDim2.fromOffset(72, 22)
+			toggleFlashesBtn.Position = UDim2.new(1, -84, 0, 101)
+			toggleShakeBtn.Position = UDim2.new(1, -8, 0, 101)
+		end
+		local flashesConstraint = toggleFlashesBtn:FindFirstChildOfClass("UITextSizeConstraint")
+		local shakeConstraint = toggleShakeBtn:FindFirstChildOfClass("UITextSizeConstraint")
+		local compact = w < 480 and h < 480
+		if flashesConstraint then
+			flashesConstraint.MaxTextSize = if compact then 9 else 11
+		end
+		if shakeConstraint then
+			shakeConstraint.MaxTextSize = if compact then 9 else 11
+		end
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateToggleLayout)
+	task.defer(updateToggleLayout)
 
 	local hud = BossHUD.Mount(screenGui)
 	local activeIntro: {
@@ -779,7 +963,7 @@ function BossHUD.Init()
 		if payload.AttackType == "BossDefeat" then
 			bossDefeatEndsAt = Workspace:GetServerTimeNow()
 				+ (payload.Duration or BOSS_DEATH_DURATION)
-			hud.ShowQuote(`“{QUOTE_DEFEAT}”`, 2.0, Color3.fromRGB(255, 198, 178))
+			hud.ShowQuote(string.format('"%s"', QUOTE_DEFEAT), 2.0, Color3.fromRGB(255, 198, 178))
 		end
 	end)
 

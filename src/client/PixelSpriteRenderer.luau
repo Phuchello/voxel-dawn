@@ -32,6 +32,7 @@ type SpriteEntry = {
 	PartConn: RBXScriptConnection?,
 	ShadowPart: Part?,
 	Phase2Emitter: ParticleEmitter?,
+	BeaconFlameEmitter: ParticleEmitter?,
 	AuraPart: Part?,
 	AuraSealImg: ImageLabel?,
 	AuraGlowImg: ImageLabel?,
@@ -206,6 +207,10 @@ local function detachSprite(model: Model)
 		entry.Phase2Emitter:Destroy()
 		entry.Phase2Emitter = nil
 	end
+	if entry.BeaconFlameEmitter then
+		entry.BeaconFlameEmitter:Destroy()
+		entry.BeaconFlameEmitter = nil
+	end
 	if entry.AuraPart then
 		entry.AuraPart:Destroy()
 		entry.AuraPart = nil
@@ -275,6 +280,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		PartConn = nil,
 		ShadowPart = nil,
 		Phase2Emitter = nil,
+		BeaconFlameEmitter = nil,
 		AuraPart = nil,
 		AuraSealImg = nil,
 		AuraGlowImg = nil,
@@ -384,6 +390,25 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		em.LightEmission = 0.85
 		em.Parent = root
 		entry.Phase2Emitter = em
+	elseif entry.IsBeacon then
+		local lampPart = model:FindFirstChild("BeaconLamp")
+		local emitterParent = if lampPart and lampPart:IsA("BasePart") then lampPart else root
+		local bEm = Instance.new("ParticleEmitter")
+		bEm.Name = "BeaconFlameEmitter"
+		bEm.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		bEm.EmissionDirection = Enum.NormalId.Top
+		bEm.Color = ColorSequence.new(Color3.fromRGB(160, 186, 224), Color3.fromRGB(108, 130, 172))
+		bEm.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.22),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		bEm.Lifetime = NumberRange.new(0.45, 0.90)
+		bEm.Rate = 2
+		bEm.Speed = NumberRange.new(1.0, 2.2)
+		bEm.SpreadAngle = Vector2.new(22, 22)
+		bEm.LightEmission = 0.35
+		bEm.Parent = emitterParent
+		entry.BeaconFlameEmitter = bEm
 	end
 
 	entry.PartConn = model.DescendantAdded:Connect(function(inst: Instance)
@@ -653,6 +678,33 @@ local function stepSprites(dt: number)
 			entry.Image.ImageColor3 = if entry.BeaconActivated
 				then Color3.new(1, 1, 1)
 				else Color3.fromRGB(145, 155, 175)
+			if entry.BeaconFlameEmitter then
+				if entry.BeaconActivated then
+					entry.BeaconFlameEmitter.Rate = if reduceFlashes then 6 else 12
+					entry.BeaconFlameEmitter.Color = ColorSequence.new(
+						Color3.fromRGB(255, 226, 122),
+						Color3.fromRGB(255, 152, 56)
+					)
+					entry.BeaconFlameEmitter.Size = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.38),
+						NumberSequenceKeypoint.new(1, 0),
+					})
+					entry.BeaconFlameEmitter.Speed = NumberRange.new(1.8, 3.6)
+					entry.BeaconFlameEmitter.LightEmission = if reduceFlashes then 0.45 else 0.85
+				else
+					entry.BeaconFlameEmitter.Rate = 2
+					entry.BeaconFlameEmitter.Color = ColorSequence.new(
+						Color3.fromRGB(160, 186, 224),
+						Color3.fromRGB(108, 130, 172)
+					)
+					entry.BeaconFlameEmitter.Size = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.22),
+						NumberSequenceKeypoint.new(1, 0),
+					})
+					entry.BeaconFlameEmitter.Speed = NumberRange.new(1.0, 2.2)
+					entry.BeaconFlameEmitter.LightEmission = 0.35
+				end
+			end
 			clipName = if entry.BeaconActivated then "activate" else "idle"
 			local clip = PixelAtlasData.Entities[entry.EntityId].Clips[clipName]
 			if clip then
@@ -702,67 +754,75 @@ local function stepSprites(dt: number)
 			entry.RenderedFlip
 		)
 
-		-- 60 FPS feet-anchored "nhún nhún" squash-and-stretch + bouncy hop + tilt wobble
+		-- 60 FPS feet-anchored squash-and-stretch + toned-down hop + stationary Beacon pedestal
 		local sx = 1.0
 		local sy = 1.0
 		local yLift = 0.0
 		local rot = 0.0
-		if not entry.IsBeacon and now < entry.HitUntil then
-			-- Punchy recoil squash on hit
-			sx = 1.24
-			sy = 0.78
-			rot = if entry.LastFlip then 8 else -8
-		elseif entry.IsBeacon then
-			local b = math.sin(now * 2.8 + entry.BobPhase)
-			sx = 1 - b * 0.016
-			sy = 1 + b * 0.024
-			yLift = -math.max(0, b) * 0.025
+		if entry.IsBeacon then
+			-- Keep stone Beacon pedestal strictly stationary; only core sprite & flame particles animate
+			sx = 1.0
+			sy = 1.0
+			yLift = 0.0
+			rot = 0.0
 		elseif entry.IsBoss then
-			local impactBoost = if (
-					bossState.ActionClip == "Slam"
-					and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-					and (now - bossState.ActionStartedAt) < bossState.ActionDuration + 0.25
-				)
-					or (
-						bossState.ActionClip == "Charge"
-						and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-					)
-				then 1.12
-				else 1.0
-			if moving then
-				local hop = math.abs(math.sin(now * 5.2 + entry.BobPhase))
-				sx = (1 + (0.5 - hop) * 0.06) * impactBoost
-				sy = (1 + (hop - 0.5) * 0.07) * impactBoost
-				yLift = -hop * 0.03
-				rot = math.sin(now * 5.2 + entry.BobPhase) * 1.8
+			if now < entry.HitUntil then
+				-- Subtle weighty recoil without tilting/disturbing Boss telegraphs
+				sx = 1.06
+				sy = 0.96
+				rot = 0
 			else
-				local b = math.sin(now * 2.5 + entry.BobPhase)
-				sx = (1 - b * 0.03) * impactBoost
-				sy = (1 + b * 0.038) * impactBoost
+				local impactBoost = if (
+						bossState.ActionClip == "Slam"
+						and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
+						and (now - bossState.ActionStartedAt) < bossState.ActionDuration + 0.25
+					)
+						or (
+							bossState.ActionClip == "Charge"
+							and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
+						)
+					then 1.08
+					else 1.0
+				if moving then
+					local hop = math.abs(math.sin(now * 5.2 + entry.BobPhase))
+					sx = (1 + (0.5 - hop) * 0.06) * impactBoost
+					sy = (1 + (hop - 0.5) * 0.06) * impactBoost
+					yLift = -hop * 0.015
+					rot = math.sin(now * 5.2 + entry.BobPhase) * 0.8
+				else
+					local b = math.sin(now * 2.5 + entry.BobPhase)
+					sx = (1 - b * 0.025) * impactBoost
+					sy = (1 + b * 0.03) * impactBoost
+				end
 			end
+		elseif now < entry.HitUntil then
+			-- Controlled recoil squash for regular enemies
+			sx = 1.14
+			sy = 0.88
+			rot = if entry.LastFlip then 3.5 else -3.5
 		elseif entry.EntityId == "mob_runner" then
 			if moving then
 				local hop = math.abs(math.sin(now * 11.5 + entry.BobPhase))
-				sx = 1 + (0.5 - hop) * 0.18
-				sy = 1 + (hop - 0.5) * 0.20
-				yLift = -hop * 0.10
-				rot = math.sin(now * 11.5 + entry.BobPhase) * 6.0
+				sx = 1 + (0.5 - hop) * 0.10
+				sy = 1 + (hop - 0.5) * 0.12
+				yLift = -hop * 0.06
+				rot = math.sin(now * 11.5 + entry.BobPhase) * 2.8
 			else
 				local b = math.sin(now * 4.8 + entry.BobPhase)
-				sx = 1 - b * 0.055
-				sy = 1 + b * 0.065
+				sx = 1 - b * 0.04
+				sy = 1 + b * 0.05
 			end
 		else
 			if moving then
 				local hop = math.abs(math.sin(now * 7.8 + entry.BobPhase))
-				sx = 1 + (0.5 - hop) * 0.14
-				sy = 1 + (hop - 0.5) * 0.16
-				yLift = -hop * 0.075
-				rot = math.sin(now * 7.8 + entry.BobPhase) * 4.2
+				sx = 1 + (0.5 - hop) * 0.09
+				sy = 1 + (hop - 0.5) * 0.10
+				yLift = -hop * 0.045
+				rot = math.sin(now * 7.8 + entry.BobPhase) * 2.2
 			else
 				local b = math.sin(now * 4.4 + entry.BobPhase)
-				sx = 1 - b * 0.05
-				sy = 1 + b * 0.06
+				sx = 1 - b * 0.035
+				sy = 1 + b * 0.045
 			end
 		end
 

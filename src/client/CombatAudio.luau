@@ -1,5 +1,6 @@
 --!strict
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -112,70 +113,134 @@ function CombatAudio.Init()
 
 	CombatAudio.SetMusicPhase("Night")
 
+	local function watchBeaconModel(child: Instance)
+		if not child:IsA("Model") then
+			return
+		end
+		local prevActive = child:GetAttribute("BeaconActive") == true
+		child:GetAttributeChangedSignal("BeaconActive"):Connect(function()
+			local curActive = child:GetAttribute("BeaconActive") == true
+			if not prevActive and curActive then
+				playCue("sfx_beacon_on")
+			end
+			prevActive = curActive
+		end)
+	end
+
+	local function watchBeaconFolder(beaconFolder: Instance)
+		beaconFolder.ChildAdded:Connect(watchBeaconModel)
+		for _, child in ipairs(beaconFolder:GetChildren()) do
+			watchBeaconModel(child)
+		end
+	end
+
+	local existingBeacons = Workspace:FindFirstChild("VoxelDawnBeacons")
+	if existingBeacons then
+		watchBeaconFolder(existingBeacons)
+	end
+	Workspace.ChildAdded:Connect(function(child: Instance)
+		if child.Name == "VoxelDawnBeacons" then
+			watchBeaconFolder(child)
+		end
+	end)
+
 	Remotes.GetEvent("BossIntroState").OnClientEvent:Connect(function(state: any)
 		if state.IntroActive == true then
+			local startedAt = state.IntroStartedAt
+			local endsAt = state.IntroEndsAt
+			local now = Workspace:GetServerTimeNow()
+			if
+				typeof(startedAt) ~= "number"
+				or typeof(endsAt) ~= "number"
+				or endsAt <= startedAt
+				or now >= endsAt
+			then
+				return
+			end
 			local epoch = actionEpoch
 			CombatAudio.SetMusicPhase("BloodMoon")
-			playCue("sfx_boss_drum_intro")
-			local startedAt = state.IntroStartedAt or Workspace:GetServerTimeNow()
-			local slamDelay = math.max(0, startedAt + 0.42 - Workspace:GetServerTimeNow())
-			task.delay(slamDelay, function()
-				if actionEpoch == epoch then
-					playCue("sfx_boss_pillar_slam")
-				end
-			end)
+			if now - startedAt <= 0.35 then
+				playCue("sfx_boss_drum_intro")
+			end
+			-- Exact parity with BossTelegraphVFX impact trigger (progress == 0.46)
+			local impactAt = startedAt + (endsAt - startedAt) * 0.46
+			local slamDelay = impactAt - now
+			if slamDelay >= -0.05 then
+				task.delay(math.max(0, slamDelay), function()
+					if actionEpoch == epoch then
+						playCue("sfx_boss_pillar_slam")
+					end
+				end)
+			end
 		end
 	end)
 
 	Remotes.GetEvent("BossTelegraph").OnClientEvent:Connect(function(payload: any)
 		local atk = payload.AttackType
-		local startedAt = payload.ServerTime or Workspace:GetServerTimeNow()
+		local now = Workspace:GetServerTimeNow()
+		local startedAt = payload.ServerTime or now
 		local epoch = actionEpoch
 
 		if atk == "Slam" then
-			local waitSec =
-				math.max(0, startedAt + (payload.Duration or 1.1) - Workspace:GetServerTimeNow())
-			task.delay(waitSec, function()
-				if actionEpoch == epoch then
-					playCue("sfx_boss_slam")
-				end
-			end)
+			local cueAt = startedAt + (payload.Duration or 1.1)
+			local waitSec = cueAt - now
+			if waitSec >= -0.15 then
+				task.delay(math.max(0, waitSec), function()
+					if actionEpoch == epoch then
+						playCue("sfx_boss_slam")
+					end
+				end)
+			end
 		elseif atk == "Charge" then
-			local waitSec =
-				math.max(0, startedAt + (payload.Duration or 0.9) - Workspace:GetServerTimeNow())
-			task.delay(waitSec, function()
-				if actionEpoch == epoch then
-					playCue("sfx_boss_scythe_charge")
-				end
-			end)
+			local cueAt = startedAt + (payload.Duration or 0.9)
+			local waitSec = cueAt - now
+			if waitSec >= -0.15 then
+				task.delay(math.max(0, waitSec), function()
+					if actionEpoch == epoch then
+						playCue("sfx_boss_scythe_charge")
+					end
+				end)
+			end
 		elseif atk == "Rain" then
 			local positions = payload.Positions
 			local stagger = payload.Stagger or 0.18
 			local dur = payload.Duration or 1.05
 			if typeof(positions) == "table" then
 				for i = 1, #positions do
-					local waitSec = math.max(
-						0,
-						startedAt + dur + (i - 1) * stagger - Workspace:GetServerTimeNow()
-					)
-					task.delay(waitSec, function()
-						if actionEpoch == epoch then
-							playCue("sfx_boss_rain_burst")
-						end
-					end)
+					local cueAt = startedAt + dur + (i - 1) * stagger
+					local waitSec = cueAt - now
+					if waitSec >= -0.15 then
+						task.delay(math.max(0, waitSec), function()
+							if actionEpoch == epoch then
+								playCue("sfx_boss_rain_burst")
+							end
+						end)
+					end
 				end
 			end
 		elseif atk == "PhaseShift" then
 			playCue("sfx_boss_phase2_crack")
 		elseif atk == "BossDefeat" then
 			actionEpoch += 1
-			bossDefeatEndsAt = Workspace:GetServerTimeNow() + (payload.Duration or 1.30)
+			bossDefeatEndsAt = now + (payload.Duration or 1.30)
 			playCue("sfx_boss_defeat")
 		end
 	end)
 
-	Remotes.GetEvent("BeaconNotice").OnClientEvent:Connect(function()
-		playCue("sfx_beacon_on")
+	Remotes.GetEvent("WeaponEffect").OnClientEvent:Connect(function(payload: any)
+		local localPlayer = Players.LocalPlayer
+		if not localPlayer or typeof(payload) ~= "table" then
+			return
+		end
+		if payload.ShooterUserId ~= localPlayer.UserId or typeof(payload.Shots) ~= "table" then
+			return
+		end
+		for _, shot in ipairs(payload.Shots) do
+			if typeof(shot) == "table" and (shot.HitModel ~= nil or shot.Killed == true) then
+				playCue("sfx_hit_confirm")
+				break
+			end
+		end
 	end)
 
 	Remotes.GetEvent("EnemyBatchUpdate").OnClientEvent:Connect(function(kind: any)
