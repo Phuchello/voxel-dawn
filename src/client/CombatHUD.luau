@@ -194,6 +194,7 @@ local function buildEndModal()
 		screenGui
 	)
 	endModalBackdrop.Visible = false
+	endModalBackdrop.Active = true
 	endModalBackdrop.ZIndex = 30
 
 	local card = makeFrame(
@@ -218,6 +219,7 @@ local function buildEndModal()
 	endModalStroke = addStroke(card, Color3.fromRGB(240, 82, 82), 3)
 
 	endModalTitle = Instance.new("TextLabel")
+	endModalTitle.Name = "ResultTitle"
 	endModalTitle.Size = UDim2.new(1, -32, 0, 46)
 	endModalTitle.Position = UDim2.fromOffset(16, 20)
 	endModalTitle.BackgroundTransparency = 1
@@ -232,6 +234,7 @@ local function buildEndModal()
 	endModalTitle.Parent = card
 
 	endModalStats = Instance.new("TextLabel")
+	endModalStats.Name = "ResultStats"
 	endModalStats.Size = UDim2.new(1, -32, 0, 62)
 	endModalStats.Position = UDim2.fromOffset(16, 74)
 	endModalStats.BackgroundTransparency = 1
@@ -962,7 +965,10 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		fatePanel.Visible = false
 	end
 	currentMaxWaves = waveState.MaxWaves or 5
-	canSkipCurrent = waveState.CanSkip == true
+	local finished = currentPhase == "GameOver" or currentPhase == "Victory"
+	banner.Visible = not finished
+	endModalBackdrop.Visible = finished
+	canSkipCurrent = currentPhase == "Intermission" and waveState.CanSkip == true
 	local isBloodMoon = waveState.IsBloodMoon == true
 
 	skipWaveBtn.Visible = canSkipCurrent
@@ -978,7 +984,6 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			then Color3.fromRGB(255, 110, 110)
 			else Color3.fromRGB(255, 224, 110)
 		aliveLabel.Text = string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
-		endModalBackdrop.Visible = false
 	elseif currentPhase == "Active" then
 		bannerStroke.Color = if isBloodMoon
 			then Color3.fromRGB(255, 58, 72)
@@ -990,11 +995,7 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			then Color3.fromRGB(255, 92, 92)
 			else Color3.fromRGB(255, 224, 110)
 		aliveLabel.Text = string.format("%d zombies left", waveState.EnemiesRemaining or 0)
-		endModalBackdrop.Visible = false
 	elseif currentPhase == "Victory" then
-		bannerTitle.Text = "DAWN REACHED"
-		aliveLabel.Text = "All waves cleared!"
-		endModalBackdrop.Visible = true
 		endModalTitle.Text = "DAWN REACHED - VICTORY!"
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 218, 96)
 		endModalStroke.Color = Color3.fromRGB(255, 206, 82)
@@ -1006,9 +1007,6 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			lastDiamonds
 		)
 	elseif currentPhase == "GameOver" then
-		bannerTitle.Text = "GAME OVER"
-		aliveLabel.Text = "Squad defeated"
-		endModalBackdrop.Visible = true
 		endModalTitle.Text = "GAME OVER"
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
 		endModalStroke.Color = Color3.fromRGB(240, 82, 82)

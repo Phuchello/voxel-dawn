@@ -333,3 +333,39 @@ assert(calls[8][2] == "Split" and calls[8][3] == 2)
 balance(100, false)
 assert(not find("FatePicker").Visible)
 print("PASS: Fatebound picker and keyboard")
+
+-- One result surface, even with a repeated phase update or late player stats.
+local wave = event("WaveStateChanged").OnClientEvent.fire
+local banner, modal = find("TopBanner"), find("EndModalBackdrop")
+local title, stats = find("ResultTitle"), find("ResultStats")
+for _, phase in { "GameOver", "Victory" } do
+	local number = if phase == "GameOver" then 1 else 5
+	wave({ Phase = "Active", Wave = number })
+	assert(banner.Visible and not modal.Visible)
+	for _ = 1, 2 do
+		wave({ Phase = phase, Wave = number, CanSkip = true })
+		assert(
+			modal.Visible
+				and modal.Active
+				and not banner.Visible
+				and not find("SkipWaveBtn").Visible
+		)
+	end
+	event("PlayerStateUpdate").OnClientEvent.fire({
+		WeaponId = "VoxelRifle",
+		Ammo = 12,
+		MaxAmmo = 30,
+		FireRate = 8.64,
+		Kills = 3,
+		Diamonds = 39,
+		Levels = { HP = 0, Damage = 0, Boost = 0 },
+	})
+	assert(title.Text == (if phase == "GameOver" then "GAME OVER" else "DAWN REACHED - VICTORY!"))
+	assert(stats.Text:find("Kills: 3  -  39 Diamonds", 1, true))
+	local before = #calls
+	find("RestartBtn").Activated.fire()
+	assert(#calls == before + 1 and calls[#calls][1] == "RestartMatch")
+	wave({ Phase = "Intermission", Wave = 1, CanSkip = true })
+	assert(banner.Visible and not modal.Visible and find("SkipWaveBtn").Visible)
+end
+print("PASS: single end card, late stats, Play Again and restored banner")
