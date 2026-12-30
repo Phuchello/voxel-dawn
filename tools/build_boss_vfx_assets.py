@@ -176,8 +176,74 @@ def normalize_vfx_frames(
     pad: int = 4,
     bottom_y: int = 114,
     contrast: float = 1.14,
+    preserve_layout: bool = False,
 ) -> list[Image.Image]:
     """Scale whole clip uniformly inside 128x128 so size progression stays dramatic & consistent."""
+    if preserve_layout:
+        # Preserve each frame's true relative position inside the clip's union bbox
+        # (prevents falling meteors from teleporting onto the floor on F1-F3!).
+        norm_w = max(1, max(c.width for c in raw_cells))
+        norm_h = max(1, max(c.height for c in raw_cells))
+        std_cells: list[Image.Image] = []
+        boxes: list[tuple[int, int, int, int]] = []
+        for c in raw_cells:
+            if c.size != (norm_w, norm_h):
+                tmp = Image.new("RGBA", (norm_w, norm_h), (0, 0, 0, 0))
+                tmp.alpha_composite(c, ((norm_w - c.width) // 2, norm_h - c.height))
+                c = tmp
+            std_cells.append(c)
+            bb = c.getbbox()
+            if bb:
+                boxes.append(bb)
+        if not boxes:
+            return [Image.new("RGBA", (SZ, SZ), (0, 0, 0, 0)) for _ in raw_cells]
+        ux0 = min(b[0] for b in boxes)
+        uy0 = min(b[1] for b in boxes)
+        ux1 = max(b[2] for b in boxes)
+        uy1 = max(b[3] for b in boxes)
+        # Anchor impact X around bottom-most eruption frames (last 5 frames) so center hits dead-center
+        erupt_boxes = [c.getbbox() for c in std_cells[3:] if c.getbbox()]
+        if erupt_boxes:
+            impact_cx = sum((b[0] + b[2]) / 2.0 for b in erupt_boxes) / len(erupt_boxes)
+        else:
+            impact_cx = (ux0 + ux1) / 2.0
+        half_w = max(impact_cx - ux0, ux1 - impact_cx, 1.0)
+        union_w = half_w * 2.0
+        union_h = max(1.0, float(uy1 - uy0))
+        usable_w = SZ - pad * 2
+        usable_h = bottom_y - pad
+        scale = min(usable_w / union_w, usable_h / union_h)
+        out_p: list[Image.Image] = []
+        for c in std_cells:
+            bb = c.getbbox()
+            if not bb:
+                out_p.append(Image.new("RGBA", (SZ, SZ), (0, 0, 0, 0)))
+                continue
+            crop = c.crop(bb)
+            nw = max(1, round(crop.width * scale))
+            nh = max(1, round(crop.height * scale))
+            down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+            rgb = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.7, percent=85, threshold=2))
+            rgb = ImageEnhance.Contrast(rgb).enhance(contrast)
+            rgb = ImageEnhance.Color(rgb).enhance(1.12)
+            rgba = rgb.convert("RGBA")
+            rgba.putalpha(down.getchannel("A"))
+            q = quantize_to_palette(rgba, palette, alpha_cut=105)
+            px = round((SZ / 2.0) + (bb[0] - impact_cx) * scale)
+            py = round(bottom_y - (uy1 - bb[1]) * scale)
+            # Clip cleanly inside 128x128 preserving 1px margin for atlas gutter integrity
+            canvas = Image.new("RGBA", (SZ, SZ), (0, 0, 0, 0))
+            dst_x = max(1, min(SZ - 1, px))
+            dst_y = max(1, min(SZ - 1, py))
+            src_x0 = max(0, dst_x - px)
+            src_y0 = max(0, dst_y - py)
+            src_x1 = min(q.width, SZ - 1 - px)
+            src_y1 = min(q.height, SZ - 1 - py)
+            if src_x1 > src_x0 and src_y1 > src_y0:
+                canvas.alpha_composite(q.crop((src_x0, src_y0, src_x1, src_y1)), (px + src_x0, py + src_y0))
+            out_p.append(canvas)
+        return out_p
+
     # Compute shared scale from largest cell bbox across the clip
     max_w = max(1, max((c.getbbox()[2] - c.getbbox()[0]) if c.getbbox() else 1 for c in raw_cells))
     max_h = max(1, max((c.getbbox()[3] - c.getbbox()[1]) if c.getbbox() else 1 for c in raw_cells))
@@ -325,7 +391,17 @@ def main() -> None:
         "vfx_slam_eruption": (16, normalize_vfx_frames(split_sheet(RAW_DIR / "02_vfx_slam_eruption.png", 4, 2), palette, "bottom", pad=4, bottom_y=118)),
         "vfx_charge_spearwave": (20, normalize_vfx_frames(split_sheet(RAW_DIR / "03_vfx_charge_spearwave.png", 4, 2), palette, "center", pad=4)),
         "vfx_charge_skid": (14, normalize_vfx_frames(split_sheet(RAW_DIR / "04_vfx_charge_skid.png", 4, 1), palette, "bottom", pad=4, bottom_y=116)),
-        "vfx_blood_meteor": (16, normalize_vfx_frames(split_sheet(RAW_DIR / "05_vfx_blood_meteor.png", 4, 2), palette, "bottom", pad=4, bottom_y=116)),
+        "vfx_blood_meteor": (
+            14,
+            normalize_vfx_frames(
+                split_sheet(RAW_DIR / "05_vfx_blood_meteor.png", 4, 2),
+                palette,
+                "bottom",
+                pad=2,
+                bottom_y=118,
+                preserve_layout=True,
+            ),
+        ),
     }
     skills_atlas, skills_meta, skills_rects = pack_clips(skills_clips, "atlas_vfx_boss_skills.png")
     verify_gutters(skills_atlas, skills_rects, "atlas_vfx_boss_skills.png")
