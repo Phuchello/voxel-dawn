@@ -72,7 +72,21 @@ function draw(row,t){
  const runCycle=t>=6&&t<14,phase=t-6;
  if(female)tail(hair,back,hat,dy,lag[t]);
  // Hips continue under the jacket at passing poses.
- fill(boots,44,66+dy,5,6,0x392837ff);
+ // Draw behind the moving pieces, from the hip to each boot's own cuff.
+ const legs=[true,false].map(left=>{
+  const k=(phase+(left?0:4))%8;
+  const rise=runCycle?[0,0,0,0,2,5,6,3][k]:0;
+  const dx=(back?-1:1)*(runCycle?[2,1,0,-1,-2,-1,0,1][k]:0);
+  const down=left?0:(back?1:2);
+  const hip=(left?34:46),start=59+dy,end=69+down-rise;
+  for(let y=start;y<=end;y++){
+   const center=hip+round(dx*(y-start)/(end-start));
+   fill(boots,center-3,y,7,1,0x191525ff);
+   fill(boots,center-2,y,5,1,0x392837ff);
+   fill(boots,center-2,y,2,1,0x543834ff);
+  }
+  return {k,rise,dx,down};
+ });
  if(t>=6&&t<=15){
   fill(torso,31,57+dy,18,7,0x422d35ff);
   fill(torso,26,48+dy,27,11,0x623821ff);
@@ -84,10 +98,7 @@ function draw(row,t){
   let c=(a|255)>>>0;
   const v=y+Number(back), left=x<41,side=left?1:-1;
   if(v>=63 && (v>=71||(x>=30&&x<=50)) && (!female||v>=67)){
-   const k=(phase+(left?0:4))%8;
-   const rise=runCycle?[0,0,0,0,2,5,6,3][k]:0;
-   const dx=(back?-1:1)*(runCycle?[2,1,0,-1,-2,-1,0,1][k]:0);
-   const down=!left?(back?1:2):0;
+   const {k,rise,dx,down}=legs[left?0:1];
    const yy=v+down-rise;
    if(yy<=76)put(boots,x+dx,yy,c);
    if(runCycle&&k<4&&v+down===76)contact=Math.max(contact??0,x+dx);
