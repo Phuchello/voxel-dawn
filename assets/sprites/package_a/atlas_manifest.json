@@ -128,7 +128,7 @@
   },
   "entities": {
     "mob_boss_crimson_warden": {
-      "sourceSheet": "VD-Combat-01/Warden.png + De-AI Nano Banana 3 Slam/Charge/Rain",
+      "sourceSheet": "VD-Combat-01/Warden.png + De-AI Nano Banana 3 Slam/Charge/Rain + repo video_strips/14_warden_idle_video_10f_128.png & 15_warden_walk_video_8f_128.png",
       "cellSize": [
         128,
         128
@@ -1783,7 +1783,7 @@
       }
     },
     "mob_runner": {
-      "sourceSheet": "Nano Banana 3 Concept-Locked Eclipse Wolf (46f)",
+      "sourceSheet": "Nano Banana 3 Concept-Locked Eclipse Wolf (46f) + repo video_strips/23_wolf_run_video_8f_96x64.png",
       "cellSize": [
         96,
         64

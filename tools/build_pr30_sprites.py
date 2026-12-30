@@ -55,12 +55,31 @@ UPLOADED_DIR = Path(
 )
 SLAM_JPG = UPLOADED_DIR / "media_1798605270518_8f67b6ec.jpg"
 CHARGE_RAIN_JPG = UPLOADED_DIR / "media_1798605270205_89dd90a4.jpg"
+PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
+VIDEO_STRIP_DIR = PKG_A_DIR / "video_strips"
 NB_RAW_DIR = Path(
     os.environ.get("VOXEL_DAWN_NB_RAW_DIR", str(ROOT / "build" / "NanoBanana-BossVFX" / "raw"))
 )
-NB_IDLE_VIDEO_STRIP = NB_RAW_DIR / "14_warden_idle_video_10f_128.png"
+
+
+def _resolve_video_strip(filename: str) -> Path:
+    """Prefer repo-tracked strips under assets/sprites/package_a/video_strips/."""
+    repo_strip = VIDEO_STRIP_DIR / filename
+    if repo_strip.exists():
+        return repo_strip
+    return NB_RAW_DIR / filename
+
+
+def _display_rel_path(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
+NB_IDLE_VIDEO_STRIP = _resolve_video_strip("14_warden_idle_video_10f_128.png")
 NB_WALK_PNG = NB_RAW_DIR / "15_warden_walk_8f.png"
-NB_WALK_VIDEO_STRIP = NB_RAW_DIR / "15_warden_walk_video_8f_128.png"
+NB_WALK_VIDEO_STRIP = _resolve_video_strip("15_warden_walk_video_8f_128.png")
 NB_INTRO_PNG = NB_RAW_DIR / "16_warden_intro_8f.png"
 NB_DEATH_PNG = NB_RAW_DIR / "17_warden_death_8f.png"
 NB_SLAM_PNG = NB_RAW_DIR / "18_warden_slam_8f.png"
@@ -73,11 +92,10 @@ NB_PILGRIM_IW = NB_RAW_DIR / "20_pilgrim_idle_walk_8f.png"
 NB_PILGRIM_CAST = NB_RAW_DIR / "21_pilgrim_cast_orb_8f.png"
 NB_PILGRIM_HD = NB_RAW_DIR / "22_pilgrim_hit_death_8f.png"
 NB_WOLF_IR = NB_RAW_DIR / "23_wolf_idle_run_8f.png"
-NB_WOLF_RUN_VIDEO_STRIP = NB_RAW_DIR / "23_wolf_run_video_8f_96x64.png"
+NB_WOLF_RUN_VIDEO_STRIP = _resolve_video_strip("23_wolf_run_video_8f_96x64.png")
 NB_WOLF_ATK = NB_RAW_DIR / "24_wolf_pounce_attack_8f.png"
 NB_WOLF_HD = NB_RAW_DIR / "25_wolf_hit_death_8f.png"
 
-PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
 MANIFEST_PATH = PKG_A_DIR / "atlas_manifest.json"
 PREVIEW_PATH = ROOT / "docs" / "assets" / "preview_pr30_warden_deai_sheets.png"
 ARTIFACT_PREVIEW_PATH = Path(
@@ -718,7 +736,7 @@ def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Im
 
     if NB_WOLF_RUN_VIDEO_STRIP.exists():
         run = slice_existing_grid(NB_WOLF_RUN_VIDEO_STRIP, 8, 1, CW, CH)
-        print(f"[video-sprite] Loaded 8f Eclipse Wolf run strip from {NB_WOLF_RUN_VIDEO_STRIP.name}")
+        print(f"[video-sprite] Loaded 8f Eclipse Wolf run strip from {_display_rel_path(NB_WOLF_RUN_VIDEO_STRIP)}")
     else:
         run = [
             R[0],
@@ -1912,40 +1930,62 @@ def build_contact_sheet(
     wolf_clips: dict[str, list[Image.Image]],
     warden_states: dict[str, list[Image.Image]],
     warden_combat: dict[str, list[Image.Image]],
+    manifest: dict[str, Any],
+    pilgrim_count: int,
+    wolf_count: int,
 ) -> Image.Image:
-    """Render clean #1C2130 PNG verification sheet (NO GIF)."""
+    """Render clean #1C2130 PNG verification sheet (NO GIF) synced directly to atlas_manifest.json."""
     bg = (28, 33, 48, 255)
     panel_w = 1920
+    pilgrim_meta = manifest["entities"]["mob_walker"]["clips"]
+    wolf_meta = manifest["entities"]["mob_runner"]["clips"]
+    warden_meta = manifest["entities"]["mob_boss_crimson_warden"]["clips"]
+
+    def _wlabel(clip_key: str, display_name: str, frames: list[Image.Image], desc: str) -> str:
+        fps = warden_meta[clip_key]["fps"]
+        return f"WARDEN {display_name} ({len(frames)}f @ {fps}fps) - {desc}"
+
+    warden_total = sum(len(v) for v in warden_states.values()) + sum(len(v) for v in warden_combat.values())
     rows_spec: list[tuple[str, list[Image.Image], int, int]] = [
-        (f"PILGRIM (Walker, concept-locked) - idle/run/attack/hit/death samples (64x64 @ 1x)", [
-            pilgrim_clips["idle"][0], pilgrim_clips["idle"][4],
-            pilgrim_clips["run"][0], pilgrim_clips["run"][4],
-            pilgrim_clips["attack"][0], pilgrim_clips["attack"][2], pilgrim_clips["attack"][3],
-            pilgrim_clips["attack"][4], pilgrim_clips["attack"][6],
-            pilgrim_clips["hit"][0], pilgrim_clips["death"][2], pilgrim_clips["death"][4], pilgrim_clips["death"][6],
-        ], 64, 64),
-        (f"WOLF (Runner, concept-locked) - idle/run/attack/hit/death samples (96x64 @ 1x)", [
-            wolf_clips["idle"][0], wolf_clips["run"][0], wolf_clips["run"][2], wolf_clips["run"][4],
-            wolf_clips["attack"][1], wolf_clips["attack"][4], wolf_clips["attack"][6],
-            wolf_clips["attack"][8], wolf_clips["hit"][0],
-            wolf_clips["death"][2], wolf_clips["death"][4], wolf_clips["death"][7],
-        ], 96, 64),
-        ("WARDEN idle P1 (10f @ 9fps) - living cape/flame breath (128x128)", warden_states["idle"], 128, 128),
-        ("WARDEN idle P2 (10f @ 10fps) - blazing chest/halo pulse (128x128)", warden_states["idle_phase2"], 128, 128),
-        ("WARDEN intro (8f @ 10fps) - pillar descent & landing", warden_states["intro"], 128, 128),
-        ("WARDEN phase_shift (8f @ 12fps) - solar eruption awakening", warden_states["phase_shift"], 128, 128),
-        ("WARDEN death (8f @ 10fps) - kneel, shatter & ash dissolve", warden_states["death"], 128, 128),
-        ("WARDEN run (8f @ 10fps) - heavy armored stride", warden_combat["run"], 128, 128),
-        ("WARDEN slam (14f @ 16fps) - F7=flash impact (skipped ReduceFlashes)", warden_combat["slam"], 128, 128),
-        ("WARDEN charge_windup (12f @ 16fps) - coil, dash wake & boot-skid", warden_combat["charge_windup"], 128, 128),
-        ("WARDEN rain_windup (12f @ 14fps) - FIXED right-side scythe + halo shatter", warden_combat["rain_windup"], 128, 128),
+        (
+            f"PILGRIM (Walker, {pilgrim_count}f total; run @ {pilgrim_meta['run']['fps']}fps, atk @ {pilgrim_meta['attack']['fps']}fps) - idle/run/attack/hit/death samples (64x64 @ 1x)",
+            [
+                pilgrim_clips["idle"][0], pilgrim_clips["idle"][4],
+                pilgrim_clips["run"][0], pilgrim_clips["run"][4],
+                pilgrim_clips["attack"][0], pilgrim_clips["attack"][2], pilgrim_clips["attack"][3],
+                pilgrim_clips["attack"][4], pilgrim_clips["attack"][6],
+                pilgrim_clips["hit"][0], pilgrim_clips["death"][2], pilgrim_clips["death"][4], pilgrim_clips["death"][6],
+            ],
+            64,
+            64,
+        ),
+        (
+            f"WOLF (Runner, {wolf_count}f total; run @ {wolf_meta['run']['fps']}fps, atk @ {wolf_meta['attack']['fps']}fps) - idle/run/attack/hit/death samples (96x64 @ 1x)",
+            [
+                wolf_clips["idle"][0], wolf_clips["run"][0], wolf_clips["run"][2], wolf_clips["run"][4],
+                wolf_clips["attack"][1], wolf_clips["attack"][4], wolf_clips["attack"][6],
+                wolf_clips["attack"][8], wolf_clips["hit"][0],
+                wolf_clips["death"][2], wolf_clips["death"][4], wolf_clips["death"][7],
+            ],
+            96,
+            64,
+        ),
+        (_wlabel("idle", "idle P1", warden_states["idle"], "1:1 native video idle (128x128)"), warden_states["idle"], 128, 128),
+        (_wlabel("idle_phase2", "idle P2", warden_states["idle_phase2"], "blazing chest/halo pulse (128x128)"), warden_states["idle_phase2"], 128, 128),
+        (_wlabel("intro", "intro", warden_states["intro"], "pillar descent & landing"), warden_states["intro"], 128, 128),
+        (_wlabel("phase_shift", "phase_shift", warden_states["phase_shift"], "solar eruption awakening"), warden_states["phase_shift"], 128, 128),
+        (_wlabel("death", "death", warden_states["death"], "kneel, shatter & ash dissolve"), warden_states["death"], 128, 128),
+        (_wlabel("run", "run", warden_combat["run"], "1:1 native video armored stride"), warden_combat["run"], 128, 128),
+        (_wlabel("slam", "slam", warden_combat["slam"], "F7=flash impact (skipped ReduceFlashes)"), warden_combat["slam"], 128, 128),
+        (_wlabel("charge_windup", "charge_windup", warden_combat["charge_windup"], "coil, dash wake & boot-skid"), warden_combat["charge_windup"], 128, 128),
+        (_wlabel("rain_windup", "rain_windup", warden_combat["rain_windup"], "FIXED right-side scythe + halo shatter"), warden_combat["rain_windup"], 128, 128),
     ]
     total_h = 64 + sum(max(92, ch + 46) for _, _, _, ch in rows_spec)
     sheet = Image.new("RGBA", (panel_w, total_h), bg)
     draw = ImageDraw.Draw(sheet)
     draw.text(
         (20, 18),
-        "VOXEL DAWN PR #30 - Upgraded Mobs (Pilgrim 48f, Wolf 52f) + De-AI'd Gothic Warden (90f, exact 20-color palette lock, 1px outline, #1C2130)",
+        f"VOXEL DAWN PR #30 v22 - Upgraded Mobs (Pilgrim {pilgrim_count}f, Wolf {wolf_count}f) + De-AI'd Gothic Warden ({warden_total}f, 1:1 native video idle/run, #1C2130)",
         fill=(255, 226, 126, 255),
     )
     y = 54
@@ -2007,7 +2047,7 @@ def main() -> None:
         pilgrim_anchor = [32, 59]
         wolf_anchor = [48, 58]
         pilgrim_src_label = "Nano Banana 3 Concept-Locked Eclipse Pilgrim (42f)"
-        wolf_src_label = "Nano Banana 3 Concept-Locked Eclipse Wolf (46f)"
+        wolf_src_label = "Nano Banana 3 Concept-Locked Eclipse Wolf (46f) + repo video_strips/23_wolf_run_video_8f_96x64.png"
     else:
         pilgrim_raw = slice_existing_grid(COMBAT01_DIR / "Pilgrim.png", 8, 4, 64, 64)
         wolf_raw = slice_existing_grid(COMBAT01_DIR / "Wolf.png", 8, 4, 96, 64)
@@ -2112,7 +2152,7 @@ def main() -> None:
             return out_i
         if NB_IDLE_VIDEO_STRIP.exists():
             p1_idle = slice_existing_grid(NB_IDLE_VIDEO_STRIP, 10, 1, BOSS_CELL, BOSS_CELL)
-            print(f"[video-sprite] Loaded 10f Crimson Warden idle strip from {NB_IDLE_VIDEO_STRIP.name}")
+            print(f"[video-sprite] Loaded 10f Crimson Warden idle strip from {_display_rel_path(NB_IDLE_VIDEO_STRIP)}")
         else:
             p1_idle = make_master_idle(m1, False)
         p2_idle = make_master_idle(m2, True)
@@ -2188,7 +2228,7 @@ def main() -> None:
         death_frames = make_death_frames(p2_idle[0], S[5])
     if NB_WALK_VIDEO_STRIP.exists():
         run_frames = slice_existing_grid(NB_WALK_VIDEO_STRIP, 8, 1, BOSS_CELL, BOSS_CELL)
-        print(f"[video-sprite] Loaded 8f Crimson Warden run strip from {NB_WALK_VIDEO_STRIP.name}")
+        print(f"[video-sprite] Loaded 8f Crimson Warden run strip from {_display_rel_path(NB_WALK_VIDEO_STRIP)}")
     elif NB_WALK_PNG.exists():
         walk_rows, walk_step = split_sheet_cells_with_grid(NB_WALK_PNG, 112.0, mask_last_watermark=True)
         walk_raw = walk_rows[0] + walk_rows[1]
@@ -2265,7 +2305,7 @@ def main() -> None:
         "clips": build_mob_clips_from_ranges(wolf_ranges, wolf_rects, "atlas_runner_crawler.png"),
     }
     manifest["entities"]["mob_boss_crimson_warden"] = {
-        "sourceSheet": "VD-Combat-01/Warden.png + De-AI Nano Banana 3 Slam/Charge/Rain",
+        "sourceSheet": "VD-Combat-01/Warden.png + De-AI Nano Banana 3 Slam/Charge/Rain + repo video_strips/14_warden_idle_video_10f_128.png & 15_warden_walk_video_8f_128.png",
         "cellSize": [BOSS_CELL, BOSS_CELL],
         "feetAnchorPx": [BOSS_FEET_X, BOSS_FEET_Y],
         "nativeBodyHeightPx": warden_h,
@@ -2316,6 +2356,9 @@ def main() -> None:
             "charge_windup": charge_frames,
             "rain_windup": rain_frames,
         },
+        manifest,
+        len(pilgrim_seq),
+        len(wolf_seq),
     )
     PREVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
     preview.save(PREVIEW_PATH)
