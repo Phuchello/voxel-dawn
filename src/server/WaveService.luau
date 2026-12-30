@@ -396,7 +396,7 @@ local function runMatchLoop()
 
 	while true do
 		local dt = task.wait(0.1)
-		if #Players:GetPlayers() == 0 then
+		if not matchStarted or #Players:GetPlayers() == 0 then
 			continue
 		end
 

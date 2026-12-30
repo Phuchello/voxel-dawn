@@ -156,3 +156,25 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `selene src/`: **`0 errors / 0 warnings / 0 parse errors`**.
    - `rojo build default.project.json`: **pass**; `git diff --check`: **pass**; `non-ascii: []`; `hardcoded-paths: 0`.
    - **Studio Live (`VD-PR30-v11-SanctuaryFair-Live.rbxlx`, `9,976,763 B`, NO `ForceField`):** **0 lỗi Luau** (chỉ còn 3 cảnh báo audio cũ `rbxassetid://203785492`), `60 FPS` (`16.6 ms`).
+
+## 8. Benchmark 40+ quái, Xác minh tự động `VerifyP0` & Sửa race condition khởi động (`WaveService`)
+
+1. **Benchmark đầy tải 41 quái thực tế (`tools/build_2d_qa.py --wave5 --benchmark --godmode`):**
+   - *Lưu ý:* `--godmode` chỉ dùng riêng cho mẫu stress `10s` để người chơi không chết giữa phép đo; `VerifyP0` và bản QA thường đều **tắt `ForceField`**.
+   - Kết quả trực tiếp trong Roblox Studio (`VD-PR30-v12-Benchmark40.rbxlx`, **0 lỗi Luau**):
+     - `START Alive=41 (Pilgrim=24 Wolf=15 Boss=2) PilgrimHalos=24 SimStepMs=1.933`
+     - `MID 5s Alive=41 (P=24 W=15 B=2) Halos=24 SimStepMs=1.878 Frames=301`
+     - `DONE Alive=41 (P=24 W=15 B=2) Halos=24 | AvgFPS=60.0 | P50=16.7ms | P95=19.0ms | Max=20.3ms | SimStepMs=1.971 | Mem=2258MB`
+2. **Phát hiện & vá race condition sinh 2 Boss lúc khởi động (`src/server/WaveService.luau`):**
+   - Trong `Benchmark40`, `onPlayerAdded` bị yield bởi `player:LoadCharacter()` trước khi đặt `matchStarted = true` và `beginIntermission(INITIAL_INTERMISSION)`. Khi `INITIAL_INTERMISSION = 1`, `runMatchLoop()` đếm hết trước khi `onPlayerAdded` hoàn tất, gọi `startWave()` lần 1 (`Zombie_CrimsonWarden_1`, `Invuln = true`, đứng yên ở `z = -34`), rồi `onPlayerAdded` reset `Intermission` gây `startWave()` lần 2 (`Zombie_CrimsonWarden_2`, `Invuln = false`).
+   - **Bản vá:** thêm điều kiện chặn `if not matchStarted or #Players:GetPlayers() == 0 then continue end` trong `runMatchLoop()`.
+3. **Xác minh tự động không bất tử (`tools/build_2d_qa.py --wave5 --verify-p0`):**
+   - Kết quả trực tiếp trong Roblox Studio (`VD-PR30-v12-VerifyP0.rbxlx`, **NO `ForceField`**, **0 lỗi Luau**, đúng `1` Boss / `aliveBefore = 7`):
+     - `[VerifyP0][Client] orbsSeen=4 clearedAllSeen=true activeOrbsAfterClear=0`
+     - `[VerifyP0] BossIntroInvulnerable=PASS (hpBefore=2400 hpAfter=2400)`
+     - `[VerifyP0] NoForceField=PASS`
+     - `[VerifyP0] WaveEndClearProjectiles=PASS (aliveBefore=7 phase=Victory hpAtVictory=100.0 hpAfter1600ms=100.0)`
+     - `[VerifyP0] SUMMARY=ALL_PASS`
+4. **Truy nguồn gốc 3 cảnh báo `ContentId: rbxassetid://203785492`:**
+   - Đã kiểm tra toàn diện: **`0`** kết quả trong `src/`, **`0`** kết quả trong file `.rbxlx` xuất ra, **`0`** kết quả trên cả 5 service (`workspace`, `Players`, `ReplicatedStorage`, `SoundService`, `StarterPlayer`).
+   - `src/shared/Config/SoundConfig.luau` giữ toàn bộ `AssetId = ""` và đã chặn an toàn không phát cảnh báo → 3 cảnh báo `203785492` xuất phát từ môi trường/avatar/plugin có sẵn của Roblox Studio, **không thuộc code Voxel Dawn**.

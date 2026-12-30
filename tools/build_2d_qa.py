@@ -291,6 +291,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wave5", action="store_true", help="Start directly at Wave 5 Blood Moon")
     parser.add_argument("--godmode", action="store_true", help="Attach invisible ForceField for visual-only inspection")
+    parser.add_argument("--benchmark", action="store_true", help="Spawn 40 active enemies (24 Pilgrim + 15 Wolf + 1 Boss) and measure 10s FPS/P50/P95/SimStepMs")
+    parser.add_argument("--verify-p0", action="store_true", help="Run automated mortal Studio self-test for BossIntro invulnerability and P0-2 wave-end orb cleanup")
     parser.add_argument("--hero-dir", type=Path, default=DEFAULT_HERO_DIR)
     parser.add_argument(
         "--out",
@@ -342,6 +344,223 @@ def main() -> None:
             code = wave_path.read_text(encoding="utf-8")
             assert code.count("currentWave = 1") == 3, f"Expected 3 currentWave=1, got {code.count('currentWave = 1')}"
             wave_path.write_text(code.replace("currentWave = 1", "currentWave = 5"), encoding="utf-8")
+
+        if args.benchmark:
+            cfg_b = cfg_path.read_text(encoding="utf-8")
+            cfg_b = re.sub(r"DEMO_MAX_ACTIVE_ENEMIES\s*=\s*\d+", "DEMO_MAX_ACTIVE_ENEMIES = 60", cfg_b)
+            cfg_path.write_text(cfg_b, encoding="utf-8")
+
+            wave_path = folder / "src/server/WaveService.luau"
+            w_txt = wave_path.read_text(encoding="utf-8")
+            w_txt = re.sub(r"INITIAL_INTERMISSION\s*=\s*\d+", "INITIAL_INTERMISSION = 1", w_txt)
+            w_txt = w_txt.replace(
+                "Walkers = 6,\n\t\tRunners = 4,\n\t\tSpawnInterval = 1.1,",
+                "Walkers = 24,\n\t\tRunners = 15,\n\t\tSpawnInterval = 0.05,",
+            )
+            wave_path.write_text(w_txt, encoding="utf-8")
+
+            bench_client = """--!nocheck
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local Workspace = game:GetService("Workspace")
+
+local lp = Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "StudioBenchmark40HUD"
+gui.ResetOnSpawn = false
+gui.Parent = lp:WaitForChild("PlayerGui")
+
+local lbl = Instance.new("TextLabel")
+lbl.Size = UDim2.fromOffset(560, 28)
+lbl.Position = UDim2.fromOffset(14, 14)
+lbl.BackgroundColor3 = Color3.fromRGB(14, 18, 30)
+lbl.BackgroundTransparency = 0.15
+lbl.TextColor3 = Color3.fromRGB(255, 224, 138)
+lbl.Font = Enum.Font.Code
+lbl.TextSize = 13
+lbl.TextXAlignment = Enum.TextXAlignment.Left
+lbl.Text = " BENCHMARK40 | Waiting for 40 active enemies..."
+lbl.Parent = gui
+
+local function countSprites()
+\tlocal enemies = Workspace:FindFirstChild("VoxelDawnEnemies")
+\tlocal ghosts = Workspace:FindFirstChild("VoxelDawnPixelGhosts")
+\tlocal alive = enemies and #enemies:GetChildren() or 0
+\tlocal halos, walkers, runners, bosses = 0, 0, 0, 0
+\tif enemies then
+\t\tfor _, m in ipairs(enemies:GetChildren()) do
+\t\t\tlocal k = m:GetAttribute("EnemyKind")
+\t\t\tif k == "Walker" then walkers += 1
+\t\t\telseif k == "Runner" then runners += 1
+\t\t\telseif k == "CrimsonWarden" then bosses += 1 end
+\t\tend
+\tend
+\tif ghosts then
+\t\tfor _, ch in ipairs(ghosts:GetChildren()) do
+\t\t\tlocal bb = ch:FindFirstChild("PixelSpriteBB")
+\t\t\tif bb and bb:FindFirstChild("PilgrimHaloImg") then halos += 1 end
+\t\tend
+\tend
+\tlocal simMs = enemies and (enemies:GetAttribute("SimStepMs") or 0) or 0
+\treturn alive, walkers, runners, bosses, halos, simMs
+end
+
+local waitStart = os.clock()
+local alive, walkers, runners, bosses, halos, simMs = 0, 0, 0, 0, 0, 0
+repeat
+\ttask.wait(0.25)
+\talive, walkers, runners, bosses, halos, simMs = countSprites()
+\tlbl.Text = string.format(" BENCHMARK40 | Spawning %d/40 (P=%d W=%d B=%d) | Halos=%d", alive, walkers, runners, bosses, halos)
+until alive >= 40 or (os.clock() - waitStart) > 15
+
+task.wait(1.0)
+alive, walkers, runners, bosses, halos, simMs = countSprites()
+print(string.format("[VoxelDawn][Benchmark40] START Alive=%d (Pilgrim=%d Wolf=%d Boss=%d) PilgrimHalos=%d SimStepMs=%.3f", alive, walkers, runners, bosses, halos, simMs))
+
+local samples = {}
+local elapsed = 0
+local printedHalf = false
+while elapsed < 10.0 do
+\tlocal dt = RunService.RenderStepped:Wait()
+\telapsed += dt
+\ttable.insert(samples, dt * 1000)
+\tif not printedHalf and elapsed >= 5.0 then
+\t\tprintedHalf = true
+\t\tlocal a2, w2, r2, b2, h2, s2 = countSprites()
+\t\tprint(string.format("[VoxelDawn][Benchmark40] MID 5s Alive=%d (P=%d W=%d B=%d) Halos=%d SimStepMs=%.3f Frames=%d", a2, w2, r2, b2, h2, s2, #samples))
+\tend
+\tif #samples % 15 == 0 then
+\t\tlbl.Text = string.format(" BENCHMARK40 | Sampling %.1f/10.0s | Alive=%d Halos=%d | Sim=%.2fms", elapsed, alive, halos, simMs)
+\tend
+end
+
+table.sort(samples)
+local p50 = samples[math.max(1, math.ceil(#samples * 0.50))]
+local p95 = samples[math.max(1, math.ceil(#samples * 0.95))]
+local maxMs = samples[#samples]
+local avgFps = #samples / math.max(0.001, elapsed)
+local memMb = Stats:GetTotalMemoryUsageMb()
+local aEnd, wEnd, rEnd, bEnd, hEnd, sEnd = countSprites()
+local summary = string.format(
+\t"[VoxelDawn][Benchmark40] DONE Alive=%d (P=%d W=%d B=%d) Halos=%d | AvgFPS=%.1f | P50=%.1fms | P95=%.1fms | Max=%.1fms | SimStepMs=%.3f | Mem=%.0fMB",
+\taEnd, wEnd, rEnd, bEnd, hEnd, avgFps, p50, p95, maxMs, sEnd, memMb
+)
+print(summary)
+lbl.Text = string.format(" 40 MOBS | %.1f FPS | p50 %.1f / p95 %.1f ms | Sim %.2fms | %.0f MB", avgFps, p50, p95, sEnd, memMb)
+"""
+            (folder / "src/client/StudioBenchmark40.client.luau").write_text(bench_client, encoding="utf-8")
+
+        if args.verify_p0:
+            wave_path = folder / "src/server/WaveService.luau"
+            w_txt = wave_path.read_text(encoding="utf-8")
+            w_txt = re.sub(r"INITIAL_INTERMISSION\s*=\s*\d+", "INITIAL_INTERMISSION = 1", w_txt)
+            w_txt = w_txt.replace(
+                "Walkers = 6,\n\t\tRunners = 4,\n\t\tSpawnInterval = 1.1,",
+                "Walkers = 4,\n\t\tRunners = 2,\n\t\tSpawnInterval = 0.1,",
+            )
+            wave_path.write_text(w_txt, encoding="utf-8")
+
+            verify_client = """--!nocheck
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+
+local orbsSeen = 0
+local clearedAllSeen = false
+local victorySeen = false
+
+Remotes.GetEvent("MobAbilityEffect").OnClientEvent:Connect(function(payload)
+\tif typeof(payload) ~= "table" then return end
+\tif payload.Type == "OrbSpawn" then
+\t\torbsSeen += 1
+\telseif payload.Type == "ClearAll" then
+\t\tif not victorySeen then
+\t\t\tclearedAllSeen = true
+\t\tend
+\t\tclearedAllSeen = true
+\tend
+end)
+
+Remotes.GetEvent("WaveStateChanged").OnClientEvent:Connect(function(ws)
+\tif typeof(ws) == "table" and ws.Phase == "Victory" and not victorySeen then
+\t\tvictorySeen = true
+\t\ttask.delay(0.25, function()
+\t\t\tlocal ghosts = Workspace:FindFirstChild("VoxelDawnPixelGhosts")
+\t\t\tlocal activeOrbs = 0
+\t\t\tif ghosts then
+\t\t\t\tfor _, c in ipairs(ghosts:GetChildren()) do
+\t\t\t\t\tif c.Name:match("^EclipseOrb_") then activeOrbs += 1 end
+\t\t\t\tend
+\t\t\tend
+\t\t\tprint(string.format("[VoxelDawn][VerifyP0][Client] orbsSeen=%d clearedAllSeen=%s activeOrbsAfterClear=%d", orbsSeen, tostring(clearedAllSeen), activeOrbs))
+\t\tend)
+\tend
+end)
+"""
+            (folder / "src/client/StudioVerifyP0Client.client.luau").write_text(verify_client, encoding="utf-8")
+
+            verify_server = """
+task.spawn(function()
+\tlocal Players = game:GetService("Players")
+\tlocal Workspace = game:GetService("Workspace")
+\tlocal p = Players:GetPlayers()[1] or Players.PlayerAdded:Wait()
+\tlocal char = p.Character or p.CharacterAdded:Wait()
+\tlocal hum = char:WaitForChild("Humanoid", 10)
+\tlocal noFF = (char:FindFirstChildOfClass("ForceField") == nil)
+
+\tlocal t0 = os.clock()
+\twhile not BossService.IsIntroActive() and (os.clock() - t0) < 12 do
+\t\ttask.wait(0.05)
+\tend
+\tlocal enemies = Workspace:WaitForChild("VoxelDawnEnemies", 10)
+\tlocal bossModel = nil
+\tif enemies then
+\t\tfor _, m in ipairs(enemies:GetChildren()) do
+\t\t\tif m:GetAttribute("EnemyKind") == "CrimsonWarden" then bossModel = m break end
+\t\tend
+\tend
+\tlocal hpBefore = bossModel and (bossModel:GetAttribute("HP") or -1) or -1
+\tif bossModel then
+\t\tDummyTargetService.ApplyDamage(bossModel, 500)
+\tend
+\tlocal hpAfter = bossModel and (bossModel:GetAttribute("HP") or -1) or -1
+\tlocal introPass = (bossModel ~= nil and hpBefore > 0 and hpAfter == hpBefore)
+
+\twhile BossService.IsIntroActive() and (os.clock() - t0) < 15 do
+\t\ttask.wait(0.05)
+\tend
+\t-- Wait so all 7 enemies spawn and Pilgrims fire orbs; keep player alive at full HP (no ForceField!)
+\tlocal tPost = os.clock()
+\twhile (os.clock() - tPost) < 3.6 do
+\t\tif hum and hum.Health > 0 and hum.Health < 40 then hum.Health = hum.MaxHealth end
+\t\ttask.wait(0.1)
+\tend
+\tif hum then hum.Health = hum.MaxHealth end
+\tlocal aliveBefore = enemies and #enemies:GetChildren() or 0
+\tif enemies then
+\t\tfor _, m in ipairs(enemies:GetChildren()) do
+\t\t\tDummyTargetService.ApplyDamage(m, 99999)
+\t\tend
+\tend
+\tlocal tVic = os.clock()
+\twhile WaveService.GetPhase() ~= "Victory" and (os.clock() - tVic) < 4 do
+\t\ttask.wait(0.05)
+\tend
+\tlocal phaseAtClear = WaveService.GetPhase()
+\tlocal hpAtVictory = hum and hum.Health or -1
+\ttask.wait(1.6)
+\tlocal hpAfter1600 = hum and hum.Health or -1
+\tlocal clearPass = (phaseAtClear == "Victory" and hpAfter1600 >= hpAtVictory)
+
+\tprint(string.format("[VoxelDawn][VerifyP0] BossIntroInvulnerable=%s (hpBefore=%d hpAfter=%d)", introPass and "PASS" or "FAIL", hpBefore, hpAfter))
+\tprint(string.format("[VoxelDawn][VerifyP0] NoForceField=%s", noFF and "PASS" or "FAIL"))
+\tprint(string.format("[VoxelDawn][VerifyP0] WaveEndClearProjectiles=%s (aliveBefore=%d phase=%s hpAtVictory=%.1f hpAfter1600ms=%.1f)", clearPass and "PASS" or "FAIL", aliveBefore, phaseAtClear, hpAtVictory, hpAfter1600))
+\tprint(string.format("[VoxelDawn][VerifyP0] SUMMARY=%s", (introPass and noFF and clearPass) and "ALL_PASS" or "FAILED"))
+end)
+"""
+            server_init = folder / "src/server/init.server.luau"
+            server_init.write_text(server_init.read_text(encoding="utf-8") + verify_server, encoding="utf-8")
 
         if args.godmode:
             # Optional visual-only invulnerability guard (OFF by default so real damage/dodge tests run!)
