@@ -24,6 +24,8 @@ type PlayerCombatState = {
 	Mark: { Target: Model, EnemyId: number, Owner: Model, Until: number }?,
 	WeaponId: string,
 	Ammo: number,
+	Magazines: { [string]: number },
+	NextSwitch: number,
 	IsReloading: boolean,
 	ReloadEndTime: number,
 	LastFireTime: number,
@@ -76,6 +78,8 @@ local function createPlayerState(): PlayerCombatState
 		Mark = nil,
 		WeaponId = defaultId,
 		Ammo = def.MagazineSize,
+		Magazines = {},
+		NextSwitch = 0,
 		IsReloading = false,
 		ReloadEndTime = 0,
 		LastFireTime = 0,
@@ -477,7 +481,11 @@ function WeaponService.FireSentry(player: Player, model: Model, origin: Vector3,
 end
 
 local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
-	if typeof(weaponId) ~= "string" or typeof(aimWorldPos) ~= "Vector3" then
+	if
+		typeof(weaponId) ~= "string"
+		or typeof(aimWorldPos) ~= "Vector3"
+		or not (aimWorldPos.Magnitude < math.huge)
+	then
 		return
 	end
 	local state = playerStates[player]
@@ -636,13 +644,23 @@ local function handleSwitchWeapon(player: Player, weaponId: any)
 		return
 	end
 
+	local now = os.clock()
+	if now < state.NextSwitch then
+		return
+	end
+	state.NextSwitch = now + 0.12
+	state.Magazines[state.WeaponId] = state.Ammo
 	state.WeaponId = weaponId
 	state.IsReloading = false
-	state.Ammo = def.MagazineSize
+	state.Ammo = state.Magazines[weaponId] or def.MagazineSize
 	if player.Character then
 		attachGunModel(player.Character, weaponId)
 	end
-	sendPlayerState(player, state)
+	if state.Ammo == 0 then
+		startReload(player, state)
+	else
+		sendPlayerState(player, state)
+	end
 end
 
 local function handleReloadWeapon(player: Player)

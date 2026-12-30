@@ -426,3 +426,51 @@ assert(resolve("Blast", 2, 60) == "1,2" and next(pushes) == nil)
 assert(resolve("Blast", 3, 95) == "1,2,3")
 assert(pushes[1] == 10 and pushes[2] == nil and pushes[3] == 10)
 print("PASS: Split damage and piercing, Blast radius, cover and survivor knockback")
+
+-- Same-tick input bursts, switching and stale reload callbacks in Wave 5.
+phase, wave = "Active", 5
+wallet.ResetAllPlayers()
+now += 2
+local switch = events.SwitchWeapon.OnServerEvent.fire
+switch(a, "VoxelRifle")
+local full = snapshots[a].Ammo
+for _, bad in { 0 / 0, math.huge, -math.huge } do
+	fire(a, "VoxelRifle", rbx.Vector3.new(bad, 0, 1))
+end
+assert(snapshots[a].Ammo == full)
+for _ = 1, 100 do
+	fire(a, "VoxelRifle", aim)
+end
+assert(snapshots[a].Ammo == full - 1)
+events.ReloadWeapon.OnServerEvent.fire(a)
+local oldReload = finishReload
+now += 0.25
+switch(a, "PixelShotgun")
+for _ = 1, 100 do
+	switch(a, "VoxelRifle")
+end
+assert(snapshots[a].WeaponId == "PixelShotgun")
+now += 2
+oldReload()
+switch(a, "VoxelRifle")
+assert(snapshots[a].Ammo == full - 1 and not snapshots[a].IsReloading)
+wallet.ResetAllPlayers()
+assert(snapshots[a].Ammo == full)
+print("PASS: Wave 5 fire/switch bursts, invalid aim, magazine persistence and restart")
+-- Auto-fire waits for ammo. Re-equipping an empty gun must re-arm the reload.
+services.Workspace.Raycast = function()
+	return nil
+end
+for _ = 1, full do
+	now += 1
+	fire(a, "VoxelRifle", aim)
+end
+assert(snapshots[a].Ammo == 0 and snapshots[a].IsReloading)
+switch(a, "PixelShotgun")
+now += 0.25
+switch(a, "VoxelRifle")
+assert(snapshots[a].Ammo == 0 and snapshots[a].IsReloading)
+now += reloadDelay
+finishReload()
+assert(snapshots[a].Ammo == full and not snapshots[a].IsReloading)
+print("PASS: empty re-equipped magazine resumes reload")

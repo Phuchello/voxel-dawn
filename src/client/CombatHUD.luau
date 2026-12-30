@@ -70,6 +70,7 @@ local dashFill: Frame
 local dashLabel: TextLabel
 local autoFireBtn: TextButton
 
+local fitResult: () -> ()
 local endModalBackdrop: Frame
 local endModalTitle: TextLabel
 local endModalStats: TextLabel
@@ -194,6 +195,7 @@ local function buildEndModal()
 		screenGui
 	)
 	endModalBackdrop.Visible = false
+	endModalBackdrop.Active = true
 	endModalBackdrop.ZIndex = 30
 
 	local card = makeFrame(
@@ -206,21 +208,50 @@ local function buildEndModal()
 	)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.ZIndex = 31
+	fitResult = function()
+		local width = screenGui.AbsoluteSize.X
+		if width > 0 then
+			local height = screenGui.AbsoluteSize.Y
+			local top = (height - 230) / 2
+			local cardHeight = 230
+			if currentPhase == "Victory" then
+				-- Reserve the delayed DAWN RECLAIMED banner in BossHUD.
+				local edge = math.ceil(height * 0.24 + (if width < 480 then 34 else 38))
+				top = math.max(top, edge + 6)
+				cardHeight = math.clamp(height - top - 6, 184, 230)
+				top = math.min(top, height - cardHeight - 6)
+			end
+			card.Position = UDim2.new(0.5, 0, 0, math.floor(top + cardHeight / 2))
+			card.Size = UDim2.fromOffset(math.min(420, width - 24), cardHeight)
+			if endModalStats then
+				local tight = cardHeight < 216
+				endModalTitle.Position = UDim2.fromOffset(16, if tight then 5 else 20)
+				endModalStats.Position = UDim2.fromOffset(16, if tight then 51 else 74)
+			end
+		end
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitResult)
+	fitResult()
 	addCorner(card, 12)
 	endModalStroke = addStroke(card, Color3.fromRGB(240, 82, 82), 3)
 
 	endModalTitle = Instance.new("TextLabel")
+	endModalTitle.Name = "ResultTitle"
 	endModalTitle.Size = UDim2.new(1, -32, 0, 46)
 	endModalTitle.Position = UDim2.fromOffset(16, 20)
 	endModalTitle.BackgroundTransparency = 1
 	endModalTitle.Text = "GAME OVER"
 	endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
 	endModalTitle.Font = Enum.Font.GothamBlack
-	endModalTitle.TextSize = 30
+	endModalTitle.TextScaled = true
+	local maxTitle = Instance.new("UITextSizeConstraint")
+	maxTitle.MaxTextSize = 30
+	maxTitle.Parent = endModalTitle
 	endModalTitle.ZIndex = 32
 	endModalTitle.Parent = card
 
 	endModalStats = Instance.new("TextLabel")
+	endModalStats.Name = "ResultStats"
 	endModalStats.Size = UDim2.new(1, -32, 0, 62)
 	endModalStats.Position = UDim2.fromOffset(16, 74)
 	endModalStats.BackgroundTransparency = 1
@@ -228,6 +259,7 @@ local function buildEndModal()
 	endModalStats.TextColor3 = Color3.fromRGB(224, 232, 245)
 	endModalStats.Font = Enum.Font.GothamBold
 	endModalStats.TextSize = 18
+	endModalStats.TextWrapped = true
 	endModalStats.ZIndex = 32
 	endModalStats.Parent = card
 
@@ -944,13 +976,17 @@ end
 
 function CombatHUD.UpdateWaveState(waveState: any)
 	currentPhase = waveState.Phase or "Intermission"
+	fitResult()
 	currentWave = waveState.Wave or 1
 	if currentPhase ~= "Intermission" or currentWave ~= 1 then
 		classPanel.Visible = false
 		fatePanel.Visible = false
 	end
 	currentMaxWaves = waveState.MaxWaves or 5
-	canSkipCurrent = waveState.CanSkip == true
+	local finished = currentPhase == "GameOver" or currentPhase == "Victory"
+	banner.Visible = not finished
+	endModalBackdrop.Visible = finished
+	canSkipCurrent = currentPhase == "Intermission" and waveState.CanSkip == true
 	local isBloodMoon = waveState.IsBloodMoon == true
 
 	skipWaveBtn.Visible = canSkipCurrent
@@ -966,7 +1002,6 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			then Color3.fromRGB(255, 110, 110)
 			else Color3.fromRGB(255, 224, 110)
 		aliveLabel.Text = string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
-		endModalBackdrop.Visible = false
 	elseif currentPhase == "Active" then
 		bannerStroke.Color = if isBloodMoon
 			then Color3.fromRGB(255, 58, 72)
@@ -977,12 +1012,8 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		bannerTitle.TextColor3 = if isBloodMoon
 			then Color3.fromRGB(255, 92, 92)
 			else Color3.fromRGB(255, 224, 110)
-		aliveLabel.Text = string.format("%d zombies left", waveState.EnemiesRemaining or 0)
-		endModalBackdrop.Visible = false
+		aliveLabel.Text = string.format("%d enemies left", waveState.EnemiesRemaining or 0)
 	elseif currentPhase == "Victory" then
-		bannerTitle.Text = "DAWN REACHED"
-		aliveLabel.Text = "All waves cleared!"
-		endModalBackdrop.Visible = true
 		endModalTitle.Text = "DAWN REACHED - VICTORY!"
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 218, 96)
 		endModalStroke.Color = Color3.fromRGB(255, 206, 82)
@@ -994,9 +1025,6 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			lastDiamonds
 		)
 	elseif currentPhase == "GameOver" then
-		bannerTitle.Text = "GAME OVER"
-		aliveLabel.Text = "Squad defeated"
-		endModalBackdrop.Visible = true
 		endModalTitle.Text = "GAME OVER"
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
 		endModalStroke.Color = Color3.fromRGB(240, 82, 82)

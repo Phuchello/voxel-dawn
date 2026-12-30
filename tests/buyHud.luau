@@ -6,7 +6,13 @@ local rbx = require("@lune/roblox")
 local function signal()
 	return {
 		Connect = function(self, callback)
-			self.fire = callback
+			local previous = self.fire
+			self.fire = function(...)
+				if previous then
+					previous(...)
+				end
+				callback(...)
+			end
 		end,
 	}
 end
@@ -150,6 +156,7 @@ do
 	local w, h = unpack(size)
 	gui.AbsoluteSize = rbx.Vector2.new(w, h)
 	resize.fire()
+	assert(find("Card").Size.X.Offset == math.min(420, w - 24))
 	-- Mirror #19 ba0d509. Boss and dialogue use different anchors.
 	local bounds = layout.Bottom(w, h)
 	local right = w - bounds.Margin
@@ -326,3 +333,60 @@ assert(calls[8][2] == "Split" and calls[8][3] == 2)
 balance(100, false)
 assert(not find("FatePicker").Visible)
 print("PASS: Fatebound picker and keyboard")
+
+-- One result surface, even with a repeated phase update or late player stats.
+local wave = event("WaveStateChanged").OnClientEvent.fire
+local banner, modal = find("TopBanner"), find("EndModalBackdrop")
+local title, stats = find("ResultTitle"), find("ResultStats")
+for _, phase in { "GameOver", "Victory" } do
+	local number = if phase == "GameOver" then 1 else 5
+	wave({ Phase = "Active", Wave = number })
+	assert(banner.Visible and not modal.Visible)
+	for _ = 1, 2 do
+		wave({ Phase = phase, Wave = number, CanSkip = true })
+		assert(
+			modal.Visible
+				and modal.Active
+				and not banner.Visible
+				and not find("SkipWaveBtn").Visible
+		)
+	end
+	event("PlayerStateUpdate").OnClientEvent.fire({
+		WeaponId = "VoxelRifle",
+		Ammo = 12,
+		MaxAmmo = 30,
+		FireRate = 8.64,
+		Kills = 3,
+		Diamonds = 39,
+		Levels = { HP = 0, Damage = 0, Boost = 0 },
+	})
+	assert(title.Text == (if phase == "GameOver" then "GAME OVER" else "DAWN REACHED - VICTORY!"))
+	assert(stats.Text:find("Kills: 3  -  39 Diamonds", 1, true))
+	local before = #calls
+	find("RestartBtn").Activated.fire()
+	assert(#calls == before + 1 and calls[#calls][1] == "RestartMatch")
+	wave({ Phase = "Intermission", Wave = 1, CanSkip = true })
+	assert(banner.Visible and not modal.Visible and find("SkipWaveBtn").Visible)
+end
+print("PASS: single end card, late stats, Play Again and restored banner")
+
+-- A's delayed Dawn banner is centered at 24% of the usable viewport.
+for _, size in { { 360, 340 }, { 640, 360 }, { 480, 320 }, { 360, 640 } } do
+	local w, h = table.unpack(size)
+	gui.AbsoluteSize = rbx.Vector2.new(w, h)
+	resize.fire()
+	wave({ Phase = "Victory", Wave = 5 })
+	local card = find("Card")
+	local top = card.Position.Y.Offset - card.Size.Y.Offset / 2
+	local dawnBottom = 0.24 * h + (if w < 480 then 34 else 38)
+	assert(top > dawnBottom and top + card.Size.Y.Offset <= h)
+	assert(stats.Position.Y.Offset + stats.Size.Y.Offset <= card.Size.Y.Offset - 70)
+	local before = #calls
+	find("RestartBtn").Activated.fire()
+	assert(#calls == before + 1 and calls[#calls][1] == "RestartMatch")
+	wave({ Phase = "Intermission", Wave = 1 })
+	assert(not modal.Visible and banner.Visible)
+	wave({ Phase = "Active", Wave = 1, EnemiesRemaining = 7 })
+	assert(not modal.Visible)
+end
+print("PASS: Dawn clearance and immediate replay before delayed reveal")

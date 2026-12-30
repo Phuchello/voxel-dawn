@@ -42,7 +42,7 @@ local function selectWeapon(weaponId: string)
 	if not WeaponsConfig[weaponId] or equippedWeaponId == weaponId then
 		return
 	end
-	equippedWeaponId = weaponId
+	-- Wait for the authoritative magazine and weapon together.
 	switchEvent:FireServer(weaponId)
 end
 

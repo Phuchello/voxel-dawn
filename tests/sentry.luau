@@ -132,6 +132,7 @@ local function player(id, class)
 end
 local a, b, c = player(1, "MechGunner"), player(2, "Engineer"), player(3, "Marksman")
 local hits, targets = {}, {}
+local reads = 0
 local function enemy(id, x, z)
 	local model = new("Model")
 	model:SetAttribute("EnemyId", id)
@@ -160,6 +161,7 @@ service.Init({
 		return enemies
 	end,
 	GetEnemyState = function(id)
+		reads += 1
 		return targets[id]
 	end,
 }, function()
@@ -243,10 +245,55 @@ end
 assert(b.SentryCount == 3 and #units:GetChildren() == 6)
 reject(b, v(-12, 0, -10))
 assert(b.msg == "Limit reached")
+-- Same server timestamp. A burst cannot charge for more units.
+for _ = 1, 100 do
+	place(b, spot)
+end
+assert(#units:GetChildren() == 6 and b.balance == 160)
 players.PlayerRemoving.fire(b)
 assert(#units:GetChildren() == 3)
 service.ResetAll()
 assert(#units:GetChildren() == 0 and a.SentryCount == 0 and c.SentryReady == 0)
+-- Synthetic Wave 5 stress case. Fake enemies never lose HP.
+blocked = false
+for _, model in enemies:GetChildren() do
+	model:Destroy()
+end
+table.clear(targets)
+local crew = {}
+for j, z in { -12, -6, 6, 12 } do
+	local owner = player(10 + j, "Engineer")
+	table.insert(crew, owner)
+	for _, x in { -6, 0, 6 } do
+		now += 8
+		place(owner, v(x, 0, z))
+	end
+	assert(owner.SentryCount == 3, owner.msg)
+end
+assert(#units:GetChildren() == 12)
+for _, count in { 30, 50 } do
+	for id = #enemies:GetChildren() + 1, count do
+		enemy(id, id % 7 - 3, id % 9 - 4)
+	end
+	targets[1].IsBoss = true
+	reads = 0
+	local initial = #hits
+	local start = os.clock()
+	for _ = 1, 30 do
+		tick()
+	end
+	assert(reads == count * 30 and #hits - initial == 360)
+	print(
+		"PASS: 12 Sentries",
+		count,
+		"targets, single shared scan, mock ms/scan",
+		(os.clock() - start) * 1000 / 30
+	)
+end
+service.ResetAll()
+for _, owner in crew do
+	assert(owner.SentryCount == 0)
+end
 print(
 	"PASS: footprint, invalid input, balance, contention, cooldown, caps, range, mark, cover, ties, pause, leave, reset"
 )
