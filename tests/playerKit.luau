@@ -55,6 +55,9 @@ do
 			m ~= folder[id]
 				and m.PrimaryPart.Name == (if group == "Weapons" then "Body" else "Root")
 		)
+		if group ~= "Turrets" then
+			assert(m:GetAttribute("PlayerKitId") == id)
+		end
 		local socket = m[if group == "Heroes" then "WeaponMount" else "Muzzle"]
 		assert(
 			socket.CFrame.Z < 0

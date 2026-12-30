@@ -52,6 +52,7 @@ do
 	end
 	assert(model.PrimaryPart)
 	if not turret then
+		model:SetAttribute("PlayerKitId", id)
 		for _, part in model:GetChildren() do
 			if part ~= model.PrimaryPart then
 				-- Persist the offset explicitly so a raw clone keeps its shape on physics activation.

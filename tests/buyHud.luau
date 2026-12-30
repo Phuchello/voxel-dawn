@@ -234,13 +234,13 @@ do
 		item.AbsoluteSize = rbx.Vector2.new(width, height)
 	end
 end
-local function balance(amount, canChoose)
+local function balance(amount, canChoose, canFate)
 	event("PlayerStateUpdate").OnClientEvent.fire({
 		WeaponId = "VoxelRifle",
 		Ammo = 30,
 		FireRate = 8.64,
 		CanChooseClass = canChoose,
-		CanChooseFate = canChoose,
+		CanChooseFate = if canFate == nil then canChoose else canFate,
 		MaxAmmo = 30,
 		Diamonds = amount,
 		Levels = { HP = 0, Damage = 0, Boost = 0 },
@@ -422,3 +422,28 @@ do
 	locked()
 end
 print("PASS: stale grants, hidden clicks, hotkeys and replay")
+
+-- The old round must not authorize input, even when the next grant arrives early.
+for _, classOnly in { true, false } do
+	wave({ Phase = "Victory", Wave = 5 })
+	balance(0, not classOnly, classOnly)
+	locked()
+	wave({ Phase = "Intermission", Wave = 1 })
+	locked()
+	balance(0, classOnly, not classOnly)
+	assert(find("ClassPicker").Visible == classOnly)
+	assert(find("FatePicker").Visible == not classOnly)
+	local before = #calls
+	find("Engineer").Activated.fire()
+	find("Blast3").Activated.fire()
+	for _, key in { rbx.Enum.KeyCode.Five, rbx.Enum.KeyCode.Six } do
+		input.InputBegan.fire({ UserInputType = types.Keyboard, KeyCode = key }, false)
+	end
+	local remote = if classOnly then "SelectClass" else "SelectFatebound"
+	assert(
+		#calls == before + 2 and calls[before + 1][1] == remote and calls[before + 2][1] == remote
+	)
+	assert(calls[before + 1][2] == (if classOnly then "Engineer" else "Blast"))
+	assert(calls[before + 2][2] == (if classOnly then "MechGunner" else "Split"))
+end
+print("PASS: replay discards early grants and restores only fresh Class or Fate input")
