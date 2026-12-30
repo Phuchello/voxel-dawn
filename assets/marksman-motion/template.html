@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voxel Dawn - Marksman Motion Study</title>
+<style>
+:root{color-scheme:dark;--ink:#e9eee9;--muted:#93a4ac;--line:#34444b;--gold:#efc887;--mint:#8ee0c2}
+*{box-sizing:border-box}
+body{margin:0;background:#10191e;color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+main{max-width:1170px;margin:auto;padding:28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:20px}
+.eyebrow{font:11px/1.4 monospace;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+h1{font:34px/1.2 Georgia,serif;font-weight:400;letter-spacing:-.7px;margin:5px 0}
+header p{max-width:420px;color:var(--muted);font-size:13px;margin:0}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;margin-top:24px}
+aside,.stage-card,.stats,.notes{background:#172229;border:1px solid var(--line);border-radius:12px}
+aside{padding:18px;align-self:start}
+fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}
+legend,.small-label{font:11px monospace;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:7px}
+.row{display:flex;gap:6px}
+button,select{background:#203038;color:var(--ink);font:inherit;border:1px solid #42535a;border-radius:7px;min-height:40px;padding:8px 10px;cursor:pointer}
+.row button{flex:1}
+button[aria-pressed=true]{color:#b7f2dc;border-color:#6ca98f;background:#263e39}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.primary{background:var(--gold);border-color:var(--gold);color:#252724;font-weight:600}
+select{width:100%}
+.stage-card{overflow:hidden}
+.stage-top{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:8px}
+.stage-top span{font:11px monospace;color:var(--muted)}
+.viewport{overflow:auto;max-width:100%;background:#111b24}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#stage{width:768px;height:448px}
+.stage-bottom{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.toolbar button{flex:1;min-width:72px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:12px 0}
+.stat{padding:0 14px;border-right:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat b{display:block;font:18px monospace;color:var(--mint);margin-top:4px}
+.notes{margin-top:16px;padding:14px 16px;color:var(--muted);font-size:12px}
+.notes p{margin:4px 0}
+.notes strong{color:var(--ink)}
+.tick{display:flex;align-items:center;gap:7px;font-size:12px;margin:9px 0;color:var(--muted)}
+footer{display:flex;justify-content:space-between;gap:15px;margin-top:20px;color:var(--muted);font:11px monospace}
+a{color:var(--gold)}
+#error{color:#ffaaaa;white-space:pre-wrap}
+@media(max-width:780px){main{padding:14px}header{display:block}header p{margin-top:12px}.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}fieldset{margin:0}.stats{grid-template-columns:repeat(2,1fr);gap:12px}.stat:nth-child(2){border:0}h1{font-size:29px}.viewport{max-height:448px}footer{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<main>
+<header>
+  <div><div class="eyebrow">Voxel Dawn / Character studies</div><h1>A stride of her own.</h1></div>
+  <p>Independent wardrobe layers, grounded steps and weapon actions. A motion study using the approved Marksman source.</p>
+</header>
+<div class="layout">
+<aside aria-label="Wardrobe and motion controls">
+  <fieldset><legend>Hair</legend><div class="row" id="hair"><button data-value="0" aria-pressed="false">Silver bob</button><button data-value="1" aria-pressed="false">Copper braids</button><button data-value="2" aria-pressed="true">Iris ponytail</button></div></fieldset>
+  <fieldset><legend>Headwear</legend><div class="row" id="hat"><button data-value="0" aria-pressed="true">No cap</button><button data-value="1" aria-pressed="false">Scout cap</button></div></fieldset>
+  <fieldset><legend>Outfit</legend><div class="row" id="outfit"><button data-value="0" aria-pressed="false">Trail coat</button><button data-value="1" aria-pressed="true">Tide mantle</button></div></fieldset>
+  <fieldset><legend>Weapon</legend><div class="row" id="weapon"><button data-value="Rifle" aria-pressed="true">Rifle</button><button data-value="Shotgun" aria-pressed="false">Shotgun</button></div></fieldset>
+  <fieldset><legend>Sequence</legend><select id="sequence" aria-label="Motion sequence"><option value="showcase">Walk, run, stop and turn</option><option value="strafe">Strafe + sustained fire</option><option value="reload">Reload + switch while running</option><option value="manual">Manual controls</option></select></fieldset>
+  <fieldset><legend>Light</legend><div class="row" id="theme"><button data-value="Night" aria-pressed="true">Night</button><button data-value="Blood Moon" aria-pressed="false">Blood Moon</button></div></fieldset>
+  <div>
+    <label class="tick"><input id="camp" type="checkbox">Camp rest / weapon lowered</label>
+    <label class="tick"><input id="contacts" type="checkbox" checked>Show foot contacts</label>
+    <label class="tick"><input id="foreground" type="checkbox">Foreground occlusion sample</label>
+  </div>
+  <div><div class="small-label">View</div><div class="row"><button id="front">Front</button><button id="back">Back</button></div></div>
+</aside>
+<section aria-label="Motion preview">
+  <div class="stage-card">
+    <div class="stage-top"><span id="sequence-label">WALK / RUN / STOP</span><div class="row"><button id="native">1x</button><button id="zoom" aria-pressed="true">2x</button></div></div>
+    <div class="viewport"><canvas id="stage" width="384" height="224" tabindex="0" aria-label="Marksman motion on a neutral measurement floor"></canvas></div>
+    <div class="stage-bottom"><span>Neutral measurement floor. Emberfall V8 check pending.</span><span id="clock">0.00 s</span></div>
+  </div>
+  <div class="toolbar"><button id="play" class="primary">Pause</button><button id="reset">Restart</button><button id="fire" aria-pressed="false">Hold fire</button><button id="reload">Reload</button><button id="dash">Dash</button></div>
+  <div class="stats" aria-label="Live animation measurements">
+    <div class="stat"><span class="small-label">Movement</span><b id="movement">IDLE</b></div>
+    <div class="stat"><span class="small-label">Magazine</span><b id="ammo">30 / 30</b></div>
+    <div class="stat"><span class="small-label">Shots</span><b id="shots">0</b></div>
+    <div class="stat"><span class="small-label">Toe drift</span><b id="drift">0.0 px</b></div>
+  </div>
+  <div class="notes">
+    <p><strong>Try it:</strong> choose Manual, then WASD to move, Shift to run, pointer to aim / hold to fire, R to reload, 1 / 2 to switch, Space to dash.</p>
+    <p>Source cell: 80 x 80. Both views are already registered at y=76. The current camera zoom is a preview choice.</p>
+    <p>Weapon shapes are projections of the project's separate Blockbench models, with their own Muzzle sockets. Two source views; no eight-direction claim.</p>
+    <p id="action-note">Shooting and reload never replace the leg cycle.</p>
+  </div>
+  <p id="error" role="alert"></p>
+</section>
+</div>
+<footer><span>Approved #39 wardrobe source / isolated study / no gameplay changes</span><a id="save" download="MarksmanMotion.png">Save transparent frame</a></footer>
+</main>
+<script>window.MOTION_ASSETS = @DATA@;</script>
+<script type="module">
+@MODULE@
+</script>
+</html>

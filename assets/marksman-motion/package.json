@@ -1,0 +1,19 @@
+{
+  "name": "voxel-dawn-marksman-motion-study",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline motion and wardrobe review for the approved Marksman source",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "check": "node build.cjs --check-only",
+    "test": "node --test motion.test.mjs",
+    "test:raster": "node build.cjs && node raster.test.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "pngjs": "7.0.0"
+  }
+}
