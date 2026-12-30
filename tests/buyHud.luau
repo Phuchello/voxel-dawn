@@ -126,7 +126,8 @@ do
 	local w, h = unpack(size)
 	gui.AbsoluteSize = rbx.Vector2.new(w, h)
 	resize.fire()
-	local boxes = {}
+	-- #19 at 0b68945: WorldIndicatorVFX mutator pill and BossHUD bar.
+	local boxes = { { 18, 118, 334, 152 }, { w / 2 - 226, 80, w / 2 + 226, 134 } }
 	for _, name in { "Buy", "DiamondCard", "CenterPanel", "DashBg", "AutoFireBtn" } do
 		local item = find(name)
 		local scale = if name == "CenterPanel" then find("UIScale").Scale else 1
@@ -141,6 +142,14 @@ do
 			)
 		end
 		table.insert(boxes, { x, y, x + width, y + height })
+		if name == "Buy" then
+			for _, id in { "HP", "Damage", "Boost" } do
+				local row = find(id)
+				assert(
+					row.Size.Y.Offset >= 38 and row.Position.Y.Offset + row.Size.Y.Offset <= height
+				)
+			end
+		end
 		item.AbsolutePosition = rbx.Vector2.new(x, y)
 		item.AbsoluteSize = rbx.Vector2.new(width, height)
 	end

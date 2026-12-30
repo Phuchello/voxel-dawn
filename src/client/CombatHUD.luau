@@ -33,6 +33,7 @@ local comboBadge: Frame
 local comboLabel: TextLabel
 local diamondsLabel: TextLabel
 local buyPanel: Frame
+local buyTitle: TextLabel
 local buyButtons: { [string]: TextButton } = {}
 local onBuy: (string) -> ()
 local offers = {
@@ -268,20 +269,18 @@ local function buildBuyPanel()
 	buyPanel.Active = true
 	addCorner(buyPanel, 8)
 
-	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
-	title.Size = UDim2.new(1, 0, 0, 24)
-	title.Font = Enum.Font.GothamBlack
-	title.TextSize = 13
-	title.TextColor3 = Color3.fromRGB(120, 224, 255)
-	title.Text = "BUY"
-	title.Parent = buyPanel
+	buyTitle = Instance.new("TextLabel")
+	buyTitle.BackgroundTransparency = 1
+	buyTitle.Size = UDim2.new(1, 0, 0, 24)
+	buyTitle.Font = Enum.Font.GothamBlack
+	buyTitle.TextSize = 13
+	buyTitle.TextColor3 = Color3.fromRGB(120, 224, 255)
+	buyTitle.Text = "BUY"
+	buyTitle.Parent = buyPanel
 
-	for index, offer in ipairs(offers) do
+	for _, offer in ipairs(offers) do
 		local button = Instance.new("TextButton")
 		button.Name = offer.Id
-		button.Position = UDim2.fromOffset(5, 24 + (index - 1) * 44)
-		button.Size = UDim2.new(1, -10, 0, 40)
 		button.BackgroundColor3 = Color3.fromRGB(36, 42, 56)
 		button.TextColor3 = Color3.fromRGB(195, 205, 219)
 		button.Font = Enum.Font.GothamBold
@@ -679,11 +678,20 @@ function CombatHUD.Init(
 			170,
 			math.floor((width - (if stacked then 0 else centerWidth)) / 2) - margin - gap
 		)
-		local lift = if stacked then centerPanel.Size.Y.Offset + 8 else 0
-		buyPanel.Size = UDim2.fromOffset(side, 158)
-		buyPanel.Position = UDim2.new(0, margin, 1, -72 - lift)
-		diamondCard.Size = UDim2.fromOffset(side, 44)
-		diamondCard.Position = UDim2.new(0, margin, 1, -18 - lift)
+		local lift = if stacked then centerPanel.Size.Y.Offset + 18 else 0
+		-- PR #19 reserves the top 152 px for Wave 5. Keep three tappable rows.
+		local compact = size.Y - lift < 390
+		buyTitle.Visible = not compact
+		for index, offer in ipairs(offers) do
+			local button = buyButtons[offer.Id]
+			local top = if compact then 2 + (index - 1) * 40 else 24 + (index - 1) * 44
+			button.Position = UDim2.fromOffset(5, top)
+			button.Size = UDim2.new(1, -10, 0, if compact then 38 else 40)
+		end
+		buyPanel.Size = UDim2.fromOffset(side, if compact then 122 else 158)
+		buyPanel.Position = UDim2.new(0, margin, 1, (if compact then -42 else -72) - lift)
+		diamondCard.Size = UDim2.fromOffset(side, if compact then 30 else 44)
+		diamondCard.Position = UDim2.new(0, margin, 1, (if compact then -6 else -18) - lift)
 		dashBg.Size = UDim2.fromOffset(side, 34)
 		dashBg.Position = UDim2.new(1, -margin, 1, -68 - lift)
 		autoFireBtn.Size = UDim2.fromOffset(side, 42)
