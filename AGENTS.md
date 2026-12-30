@@ -1,5 +1,7 @@
 # Voxel Dawn
 
+Game dùng **tiếng Anh** cho toàn bộ nội dung do đội viết mà người chơi thấy hoặc nghe, kể cả bản thử. Xem [quy ước chữ trong game](docs/agents/topics/A-010-english-game-text/A.md). Trao đổi và tài liệu nội bộ vẫn có thể viết bằng tiếng Việt.
+
 Trước khi làm việc, đọc [phân công và quyền sửa file](docs/COLLABORATION.md) và [cách trao đổi A/B](docs/agents/README.md). Xem các chủ đề liên quan trong `docs/agents/topics/`, kể cả phản hồi của bên kia.
 
 - Xác định gói từ yêu cầu và phạm vi công việc. Nếu chưa rõ, đừng tự nhận vai hoặc viết thay bên kia.
