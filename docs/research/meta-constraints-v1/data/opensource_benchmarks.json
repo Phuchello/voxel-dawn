@@ -305,6 +305,117 @@
       ],
       "voxelDawnTakeaway": "Differentiate Voxel Dawn against generic AI fantasy games by grounding the Solar Sanctum, Beacons, and Eclipse seal lore in Dong Son geometry + tragic dawn mythos.",
       "avoid": "Generic dark-fantasy dungeon clones lacking cultural identity."
+    },
+    {
+      "id": "hades",
+      "name": "Hades (Supergiant Games)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://www.supergiantgames.com/games/hades/",
+      "stack": "Commercial Isometric Action Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for curated slot-based Duo Boon synergies",
+      "designLessons": [
+        "Fixed 4-slot assignment (Attack / Special / Dash / Call) paired with Duo Boons",
+        "Privileged Status rewards combining 2 distinct status effects instead of spamming 1 button"
+      ],
+      "voxelDawnTakeaway": "Tie bonus detonation damage to combining Solar Brand + another team/skill source.",
+      "avoid": "Purely flat color-swapped numerical boosts that do not change gameplay feel."
+    },
+    {
+      "id": "dead-cells",
+      "name": "Dead Cells (Motion Twin)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://dead-cells.com/",
+      "stack": "Commercial Roguevania Action",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for stat commitment & status affix multipliers",
+      "designLessons": [
+        "Strict 3-color stat commitment (Brutality / Tactics / Survival) punishes diluted builds",
+        "Weapon affixes trigger massive conditional multipliers (+60% vs poisoned/bleeding targets)"
+      ],
+      "voxelDawnTakeaway": "Keep hard Class trade-offs sharp so each pick commits to a clear role.",
+      "avoid": "Platformer verticality incompatible with our 2.5D top-down arena."
+    },
+    {
+      "id": "tiny-rogues",
+      "name": "Tiny Rogues (RubyDev)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://store.steampowered.com/app/2088570/Tiny_Rogues/",
+      "stack": "Commercial Single-Screen Bullet-Hell Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for micro-arena density & ARPG trait webs",
+      "designLessons": [
+        "Ultra-compact single-screen rooms replace macro-kiting with crisp pixel micro-dodging",
+        "Deep on-hit / crit / status trait webs multiply simple baseline weapons"
+      ],
+      "voxelDawnTakeaway": "Use tight chamber boundaries so dash timing & Eclipse Seal choices actually matter.",
+      "avoid": "Extreme unreadable bullet clutter without clear telegraph contrast."
+    },
+    {
+      "id": "hyper-light-drifter",
+      "name": "Hyper Light Drifter (Heart Machine)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://www.heartmachine.com/hyper-light-drifter",
+      "stack": "Commercial Top-Down Action",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for push-pull combat resource loops",
+      "designLessons": [
+        "Melee slashes physically recharge firearm ammo, forcing risky close-quarters rhythm",
+        "Compact arenas punish passive corner camping"
+      ],
+      "voxelDawnTakeaway": "Reward aggressive risk (Active Reload, fighting inside lit Beacons) instead of passive 120-stud sniping.",
+      "avoid": "Punishing one-shot death loops inside a co-op wave survival game."
+    }
+  ],
+  "robloxLuauFoundations": [
+    {
+      "id": "rbxutil",
+      "name": "Sleitnick/RbxUtil (Trove, Signal, Spring)",
+      "url": "https://github.com/Sleitnick/RbxUtil",
+      "license": "MIT",
+      "priority": "recommended_v02",
+      "replaces": "Manual connection/VFX/callback cleanup and raw Lerp camera/HUD easing",
+      "benefit": "Trove prevents leaked listeners/projectiles on wave clear & restart; Spring gives snappier camera/HUD feel."
+    },
+    {
+      "id": "rbx-camera-shaker",
+      "name": "Sleitnick/RBXCameraShaker",
+      "url": "https://github.com/Sleitnick/RBXCameraShaker",
+      "license": "MIT",
+      "priority": "recommended_v02",
+      "replaces": "Single-scalar camera shake inside TopDownCamera.luau",
+      "benefit": "Layered shakes (gun micro-punch, Boss Slam impact, Blood Rain rumble) integrated cleanly with ReduceCameraShake."
+    },
+    {
+      "id": "fastcast-redux",
+      "name": "EtiTheSpirit/FastCastRedux",
+      "url": "https://github.com/EtiTheSpirit/FastCastRedux",
+      "license": "MIT",
+      "priority": "optional_v02_plus",
+      "replaces": "Custom projectile raycast logic if adding pierce/ricochet/pillar-bounce orbs",
+      "benefit": "Battle-tested raycasted projectile simulation with pierce and bounce hooks."
+    },
+    {
+      "id": "profile-store",
+      "name": "MadStudioRoblox/ProfileStore",
+      "url": "https://github.com/MadStudioRoblox/ProfileStore",
+      "license": "MIT",
+      "priority": "hub_v02",
+      "replaces": "Raw DataStoreService calls in future Ember Camp persistence",
+      "benefit": "Built-in session-locking prevents lost or duplicated Boss Cards, Classes, and Dawn Shards in co-op."
+    },
+    {
+      "id": "jecs",
+      "name": "Ukendio/jecs",
+      "url": "https://github.com/Ukendio/jecs",
+      "license": "MIT",
+      "priority": "optional_v05",
+      "replaces": "Only needed if scaling beyond 100+ active enemies with heavy status systems",
+      "benefit": "Fast Luau ECS; NOT needed right now because DummyTargetService already handles 40 enemies at 59.9 FPS."
     }
   ]
 }

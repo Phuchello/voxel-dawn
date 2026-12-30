@@ -34,6 +34,7 @@ Toàn bộ nghiên cứu, số liệu định lượng, JSON/CSV và 4 hình min
 - **Quyết định 2 (Gói B / Minh Anh):** Đồng ý siết *trade-off* cứng cho 3 Class (`Marksman MaxTurrets = 0`, `Engineer Gun ×0.82 + bonus vùng sáng Beacon`) và mô hình **3-Slot Eclipse Seal Binding** cho `Fatebounds` v0.2?
 - **Quyết định 3 (Mentor):** Duyệt thêm **2 cột `TallSunPillar`** (chặn orb Pilgrim + choáng Boss Charge) và **2 rào thấp `LowReliquaryBarricade`** (bắn xuyên + làm chậm Sói) vào bản A+B tích hợp?
 - **Quyết định 4 (Cả đội):** Áp dụng bắt buộc **5 cổng chống AI-slop (Gates A–E)** làm checklist mặc định cho mọi PR tiếp theo (bao gồm `PR #32` / V6.1 Hero)?
+- **Quyết định 5 (Cả đội — A, B, Mentor):** Đồng ý cắm chọn lọc **2–3 thư viện Luau MIT nhẹ** (`Sleitnick/RbxUtil`: `Trove` + `Spring`, `Sleitnick/RBXCameraShaker`, sau đó `MadStudioRoblox/ProfileStore` cho Sảnh Ember Camp) vào `src/shared/Vendor/` (hoặc Wally) thay vì viết tay lại các tiện ích lõi? *(Giữ nguyên khung Voxel Dawn hiện tại, không bê code GPL-3.0 khác engine.)*
 
 ## Kiểm thử và bàn giao
 

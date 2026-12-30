@@ -50,14 +50,41 @@
 
 ---
 
-## 4. Bối cảnh Việt Nam & lý thuyết Micro-Juice Quốc tế
+## 4. Tinh hoa thiết kế game Âu/Mỹ (`commercial_reference` — Kỷ luật không gian & Push–Pull)
+
+Nếu game **Trung Quốc** mạnh nhất ở **độ sướng khi build nổ combo**, thì game **Âu/Mỹ** mạnh nhất ở **kỷ luật không gian chặt, vòng lặp ép chấp nhận rủi ro (*push–pull*) và độ sắc của từng phản hồi nhỏ**:
+
+| Game | Triết lý ràng buộc cốt lõi | Bài học áp thẳng cho Voxel Dawn |
+| --- | --- | --- |
+| ***Hades*** (Supergiant) | Khóa 4 ô cố định (*Attack / Special / Dash / Cast*) + *Privileged Status* (chỉ nhân mạnh dmg khi mục tiêu dính **2 trạng thái khác nhau**) + *Duo Boons* | Móc nối trực tiếp `Solar Brand` + `Detonate` giữa 2 nguồn khác nhau thay vì spam 1 nút |
+| ***Dead Cells*** (Motion Twin) | Ràng buộc **3 màu chỉ số** (*Brutality / Tactics / Survival*) — nâng dàn trải là thua; vũ khí nhân dmg theo trạng thái (`+60%` lên mục tiêu chảy máu/độc) | Ép người chơi chọn hướng build rõ & *trade-off* cứng theo từng Class |
+| ***Tiny Rogues*** (RubyDev) | Micro-arena khóa gọn **1 màn hình** dày đạn + mạng lưới passive/on-hit sâu kiểu ARPG | Không có chỗ chạy vòng tròn mãi → buộc *micro-dodge* và chọn *Eclipse Seal* hợp tình huống |
+| ***Hyper Light Drifter*** (Heart Machine) | **Chém cận chiến mới hồi đạn súng** (*push–pull resource loop*) + đa dash có cái giá rõ | Muốn nạp nhanh/kích hoạt Turret mạnh phải chấp nhận rủi ro (vd: *Active Reload* chuẩn nhịp, đứng trong Beacon sáng) |
+
+---
+
+## 5. Nền móng thư viện Roblox Luau mã nguồn mở (MIT — dùng trực tiếp, không viết từ số 0)
+
+> **Lưu ý pháp lý & kỹ thuật:** Không bê code Java / Godot / Unity (nhất là **GPL-3.0** như *Mindustry* / *Shattered Pixel Dungeon*) sang Roblox Luau. Thay vào đó, **giữ nguyên khung Voxel Dawn hiện có** (`main` + `PR #30`: đã chạy 40 quái ở `59.9 FPS`) và **cắm chọn lọc** các module **MIT** chuẩn dưới đây vào `src/shared/Vendor/` (hoặc Wally) sau khi thống nhất với Gói B & Mentor:
+
+| Thư viện Luau | Giấy phép & Ưu tiên | Thay thế / bổ sung cho phần nào trong Voxel Dawn? | Lợi ích thực tế |
+| --- | --- | --- | --- |
+| [Sleitnick/RbxUtil](https://github.com/Sleitnick/RbxUtil) (`Trove`, `Signal`, `Spring`) | **MIT** · *Khuyên dùng v0.2* | Dọn rác Wave/VFX/callback & nội suy camera/HUD | `Trove` chặn triệt để leak connection/đạn khi Restart; `Spring` mượt hơn `Lerp` thô |
+| [Sleitnick/RBXCameraShaker](https://github.com/Sleitnick/RBXCameraShaker) | **MIT** · *Khuyên dùng v0.2* | Thay công thức rung đơn trong `TopDownCamera.luau` | Xếp lớp rung (*micro-punch* súng, *impact* Boss Slam, *rumble* Blood Rain) ăn khớp với `ReduceCameraShake` |
+| [EtiTheSpirit/FastCastRedux](https://github.com/EtiTheSpirit/FastCastRedux) | **MIT** · *Tùy chọn v0.2+* | Đạn xuyên, đạn dội cột, cầu lửa Pilgrim phức tạp | Pipeline đạn raycast + pierce/bounce có sẵn, khỏi tự viết vật lý đạn |
+| [MadStudioRoblox/ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) | **MIT** · *Cho Sảnh Ember Camp* | Lưu Boss Card, Class, trang bị & Dawn Shards | Chuẩn DataStore có *session-locking* chống mất/nhân bản đồ co-op |
+| [Ukendio/jecs](https://github.com/Ukendio/jecs) | **MIT** · *Chưa cần gấp (v0.5+)* | ECS hiệu năng cao cho Luau | Chỉ cân nhắc nếu mở lên `100+` quái + nhiều buff/debuff phức tạp |
+
+---
+
+## 6. Bối cảnh Việt Nam & lý thuyết Micro-Juice Quốc tế
 
 - **Hệ sinh thái mã nguồn mở Việt Nam:** Các repo công khai (VD: [greenraygames/vietquoctruyenky](https://github.com/greenraygames/vietquoctruyenky), [ndt08075-a11y/Free-Source-Game-Collection](https://github.com/ndt08075-a11y/Free-Source-Game-Collection)) chủ yếu chia sẻ kiến trúc frontend/H5 học tập; phần lớn indie thương mại VN đóng mã nguồn. **Lợi thế khác biệt lớn nhất của Voxel Dawn** trước biển game pixel fantasy AI đại trà là **chất liệu văn hóa Đông Sơn** (hoa văn trống đồng, nghi lễ phong ấn Khai Minh, bi kịch Bình Minh chảy máu).
 - **Lý thuyết Game Feel (*The Art of Screenshake* — Jan Willem Nijman, Vlambeer):** Chi tiết nhỏ tạo cảm giác "đã tay": *camera lead* theo chuột, *hitstop* tiết chế (chỉ sprite/hiệu ứng, không khóa input), chớp trắng giữ nguyên viền đen, vỏ đạn văng, rung micro giảm dần — tất cả kết hợp với không gian **chật đủ để tạo áp lực**.
 
 ---
 
-## 5. Kết luận nghiên cứu (Phân biệt nguồn thật vs Đề xuất)
+## 7. Kết luận nghiên cứu (Phân biệt nguồn thật vs Đề xuất)
 
-- **Đã xác minh từ nguồn:** kích thước phòng *Isaac* (`13×7`), *Soul Knight* (`15×15` base editor), *Brotato* (`2000×1500` units, `Old` thu còn `~67%`), cơ chế 4 ô *Warm Snow*, tam giác co-op *Gunfire Reborn*, hitstop 2.5D *Otherworld Legends*, kiến trúc phòng/cột *Mindustry* & *Shattered Pixel Dungeon*.
-- **Đề xuất riêng của Voxel Dawn (cần duyệt tại `A-014`):** nén sân `96×96 → 64×64` (thu `52×52` ở Blood Moon), đưa 4 Beacon vào `(±18, ±18)`, `3-Slot Eclipse Seal Binding`, *trade-off* cứng từng Class, và **5 cổng chống AI-slop**.
+- **Đã xác minh từ nguồn:** kích thước phòng *Isaac* (`13×7`), *Soul Knight* (`15×15` base editor), *Brotato* (`2000×1500` units, `Old` thu còn `~67%`), cơ chế 4 ô *Warm Snow*, tam giác co-op *Gunfire Reborn*, hitstop 2.5D *Otherworld Legends*, mô hình *push–pull* / *slot lock* (*Hades*, *Dead Cells*, *Tiny Rogues*, *Hyper Light Drifter*), kiến trúc phòng/cột *Mindustry* & *Shattered Pixel Dungeon*, và 5 thư viện Luau **MIT** sẵn sàng tích hợp.
+- **Đề xuất riêng của Voxel Dawn (cần duyệt tại `A-014`):** nén sân `96×96 → 64×64` (thu `52×52` ở Blood Moon), đưa 4 Beacon vào `(±18, ±18)`, `3-Slot Eclipse Seal Binding`, *trade-off* cứng từng Class, **5 cổng chống AI-slop**, và cắm chọn lọc `RbxUtil` (`Trove` + `Spring`) + `RBXCameraShaker` (+ `ProfileStore` cho sảnh).
