@@ -19,6 +19,7 @@ local TopDownCamera = require(script:WaitForChild("TopDownCamera"))
 local WeaponController = require(script:WaitForChild("WeaponController"))
 local SentryController = require(script:WaitForChild("SentryController"))
 local WorldIndicatorVFX = require(script:WaitForChild("WorldIndicatorVFX"))
+local HeroMotionController = require(script:WaitForChild("HeroMotionController"))
 
 -- Ensure core remotes are replicated and ready before combat modules attach.
 Remotes.GetEvent("FireWeapon")
@@ -46,6 +47,7 @@ ScreenParticle2D.Init()
 PixelSpriteRenderer.Init()
 task.spawn(PixelArenaRenderer.Init)
 WorldIndicatorVFX.Init()
+HeroMotionController.Init()
 Remotes.GetEvent("BossIntroState"):FireServer()
 
 print(string.format("[VoxelDawn][Client] Ready v%s (A1-A5 + World Indicators)", GameConfig.VERSION))

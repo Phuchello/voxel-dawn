@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local PixelAtlasData = require(ReplicatedStorage.Shared.Config.PixelAtlasData)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Motion = require(ReplicatedStorage.Shared.AnimationMotion)
 
 type SpriteEntry = {
 	Model: Model,
@@ -27,6 +28,7 @@ type SpriteEntry = {
 	LastPos: Vector3,
 	AnimTime: number,
 	BobPhase: number,
+	Gait: number,
 	BaseShadowDiam: number,
 	HiddenParts: { [BasePart]: number },
 	PartConn: RBXScriptConnection?,
@@ -79,6 +81,7 @@ local bossState = {
 	ActionClip = nil :: string?,
 	ActionStartedAt = 0,
 	ActionDuration = 0,
+	ActionTravel = 0,
 	LastPos = Vector3.new(0, 1.06, -34),
 	LastFlip = false,
 	DefeatEndsAt = 0,
@@ -275,6 +278,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		LastPos = root.Position,
 		AnimTime = 0,
 		BobPhase = bobRng:NextNumber(0, math.pi * 2),
+		Gait = 0,
 		BaseShadowDiam = shDiam,
 		HiddenParts = {},
 		PartConn = nil,
@@ -534,15 +538,21 @@ local function stepSprites(dt: number)
 				* CFrame.Angles(0, 0, math.rad(90))
 		end
 		local delta = Vector3.new(pos.X - entry.LastPos.X, 0, pos.Z - entry.LastPos.Z)
-		if delta.Magnitude > 0.04 then
+		if delta.Magnitude > 0.004 then
 			entry.MovingUntil = now + 0.12
 		end
 		local moving = now < entry.MovingUntil
+		entry.Gait = Motion.Damp(entry.Gait, if moving then 1 else 0, 14, dt)
 		if math.abs(delta.X) > 0.03 then
 			entry.LastFlip = delta.X < 0
 		end
 		entry.LastPos = pos
 		entry.AnimTime += dt
+		local hp = model:GetAttribute("HP") or entry.LastHP
+		if hp < entry.LastHP then
+			entry.HitUntil = now + 0.22
+		end
+		entry.LastHP = hp
 
 		local clipName = "idle"
 		local frameIdx1 = 1
@@ -603,6 +613,8 @@ local function stepSprites(dt: number)
 				or (
 					bossState.ActionClip == "Charge"
 					and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
+					and (now - bossState.ActionStartedAt)
+						< bossState.ActionDuration + bossState.ActionTravel
 				)
 			if surging and not reduceFlashes then
 				entry.Image.ImageColor3 = Color3.fromRGB(255, 232, 184)
@@ -630,37 +642,22 @@ local function stepSprites(dt: number)
 					clipName = "idle"
 					frameIdx1 = (math.floor(entry.AnimTime * 8) % 8) + 1
 				end
-			elseif bossState.ActionClip == "Charge" or bossState.ActionClip == "Rain" then
-				local t = (now - bossState.ActionStartedAt)
-					/ math.max(0.01, bossState.ActionDuration)
-				if t < 1 then
+			elseif bossState.ActionClip then
+				local frame = Motion.BossFrame(
+					bossState.ActionClip,
+					now - bossState.ActionStartedAt,
+					bossState.ActionDuration,
+					bossState.ActionTravel,
+					reduceFlashes
+				)
+				if frame then
 					clipName = "attack"
-					frameIdx1 = if bossState.ActionClip == "Charge"
-						then 1 + math.clamp(math.floor(t * 11), 0, 10)
-						else 7 + math.clamp(math.floor(t * 10), 0, 9)
+					frameIdx1 = frame
 				else
 					bossState.ActionClip = nil
-				end
-			elseif bossState.ActionClip == "Slam" then
-				local elapsed = now - bossState.ActionStartedAt
-				clipName = "attack"
-				if elapsed < bossState.ActionDuration then
-					local t = elapsed / math.max(0.05, bossState.ActionDuration)
-					frameIdx1 = 1 + math.clamp(math.floor(t * 18), 0, 17)
-				else
-					local after = elapsed - bossState.ActionDuration
-					if after < 0.8 then
-						frameIdx1 = 20 + math.clamp(math.floor((after / 0.8) * 19), 0, 18)
-						if reduceFlashes and frameIdx1 >= 28 and frameIdx1 <= 37 then
-							frameIdx1 = if frameIdx1 <= 30
-								then 30
-								elseif frameIdx1 <= 33 then 33
-								elseif frameIdx1 <= 36 then 36
-								else 37
-						end
-					else
-						bossState.ActionClip = nil
-					end
+					clipName = if moving then "run" else "idle"
+					local clip = PixelAtlasData.Entities[entry.EntityId].Clips[clipName]
+					frameIdx1 = (math.floor(entry.AnimTime * clip.Fps) % #clip.Frames) + 1
 				end
 			else
 				clipName = if moving then "run" else "idle"
@@ -717,18 +714,14 @@ local function stepSprites(dt: number)
 			end
 		else
 			local clips = PixelAtlasData.Entities[entry.EntityId].Clips
-			local hp = model:GetAttribute("HP") or entry.LastHP
-			if hp < entry.LastHP then
-				entry.HitUntil = now + 0.18
-			end
-			entry.LastHP = hp
+
 			local elapsed = now - (model:GetAttribute("MeleeAt") or -math.huge)
-			if now < entry.HitUntil then
-				clipName = "hit"
-				frameIdx1 = 1 + math.floor((1 - (entry.HitUntil - now) / 0.18) * #clips.hit.Frames)
-			elseif elapsed >= 0 and elapsed < 0.46 then
+			if elapsed >= 0 and elapsed < 0.46 then
 				clipName = "attack"
 				frameIdx1 = 1 + math.floor(elapsed / 0.46 * #clips.attack.Frames)
+			elseif now < entry.HitUntil then
+				clipName = "hit"
+				frameIdx1 = 1 + math.floor((1 - (entry.HitUntil - now) / 0.22) * #clips.hit.Frames)
 			else
 				clipName = if moving then "run" else "idle"
 				local clip = clips[clipName]
@@ -754,85 +747,36 @@ local function stepSprites(dt: number)
 			entry.RenderedFlip
 		)
 
-		-- 60 FPS feet-anchored squash-and-stretch + toned-down hop + stationary Beacon pedestal
-		local sx = 1.0
-		local sy = 1.0
-		local yLift = 0.0
-		local rot = 0.0
-		if entry.IsBeacon then
-			-- Keep stone Beacon pedestal strictly stationary; only core sprite & flame particles animate
-			sx = 1.0
-			sy = 1.0
-			yLift = 0.0
-			rot = 0.0
-		elseif entry.IsBoss then
-			if now < entry.HitUntil then
-				-- Subtle weighty recoil without tilting/disturbing Boss telegraphs
-				sx = 1.06
-				sy = 0.96
-				rot = 0
-			else
-				local impactBoost = if (
-						bossState.ActionClip == "Slam"
-						and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-						and (now - bossState.ActionStartedAt) < bossState.ActionDuration + 0.25
-					)
-						or (
-							bossState.ActionClip == "Charge"
-							and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-						)
-					then 1.08
-					else 1.0
-				if moving then
-					local hop = math.abs(math.sin(now * 5.2 + entry.BobPhase))
-					sx = (1 + (0.5 - hop) * 0.06) * impactBoost
-					sy = (1 + (hop - 0.5) * 0.06) * impactBoost
-					yLift = -hop * 0.015
-					rot = math.sin(now * 5.2 + entry.BobPhase) * 0.8
-				else
-					local b = math.sin(now * 2.5 + entry.BobPhase)
-					sx = (1 - b * 0.025) * impactBoost
-					sy = (1 + b * 0.03) * impactBoost
-				end
-			end
-		elseif now < entry.HitUntil then
-			-- Controlled recoil squash for regular enemies
-			sx = 1.14
-			sy = 0.88
-			rot = if entry.LastFlip then 3.5 else -3.5
-		elseif entry.EntityId == "mob_runner" then
-			if moving then
-				local hop = math.abs(math.sin(now * 11.5 + entry.BobPhase))
-				sx = 1 + (0.5 - hop) * 0.10
-				sy = 1 + (hop - 0.5) * 0.12
-				yLift = -hop * 0.06
-				rot = math.sin(now * 11.5 + entry.BobPhase) * 2.8
-			else
-				local b = math.sin(now * 4.8 + entry.BobPhase)
-				sx = 1 - b * 0.04
-				sy = 1 + b * 0.05
-			end
-		else
-			if moving then
-				local hop = math.abs(math.sin(now * 7.8 + entry.BobPhase))
-				sx = 1 + (0.5 - hop) * 0.09
-				sy = 1 + (hop - 0.5) * 0.10
-				yLift = -hop * 0.045
-				rot = math.sin(now * 7.8 + entry.BobPhase) * 2.2
-			else
-				local b = math.sin(now * 4.4 + entry.BobPhase)
-				sx = 1 - b * 0.035
-				sy = 1 + b * 0.045
-			end
+		-- Transform around the actual source-pixel foot pivot, including mirrored frames.
+		-- Bottom-center of the transparent canvas is not the foot location.
+		local sx, sy, yLift, rot = Motion.EnemyPose(
+			entry.EntityId,
+			entry.Gait,
+			entry.AnimTime,
+			entry.BobPhase,
+			now - (entry.HitUntil - 0.22),
+			now - (model:GetAttribute("MeleeAt") or -math.huge)
+		)
+		if entry.IsBoss and (bossState.ActionClip or bossState.IntroActive) then
+			-- Authored attack silhouettes read best without a second locomotion wobble.
+			sx, sy, yLift, rot = 1, 1, 0, 0
 		end
-
+		local anchor = def.FeetAnchorPx or { def.CellSize[1] / 2, def.CellSize[2] }
+		local ax = anchor[1] / def.CellSize[1]
+		local ay = anchor[2] / def.CellSize[2]
+		if flip then
+			ax = 1 - ax
+			rot = -rot
+		end
+		entry.Image.AnchorPoint = Vector2.new(ax, ay)
 		entry.Image.Size = UDim2.fromScale(sx, sy)
-		entry.Image.Position = UDim2.fromScale(0.5, 1 + yLift)
+		entry.Image.Position = UDim2.fromScale(ax, ay + yLift)
 		entry.Image.Rotation = rot
 		if entry.ShadowPart then
-			local shScale = math.clamp(1 + yLift * 1.4, 0.78, 1.06)
+			local shScale = math.clamp(1 + yLift * 2.5, 0.85, 1)
 			local sd = entry.BaseShadowDiam * shScale
 			entry.ShadowPart.Size = Vector3.new(0.03, sd, sd)
+			entry.ShadowPart.Transparency = 0.50 - yLift * 2
 		end
 		local loaded = assets.visible(entry.Image, entry.LastAtlas)
 		if loaded ~= entry.Hidden then
@@ -940,6 +884,7 @@ function PixelSpriteRenderer.Init()
 			bossState.ActionClip = atk
 			bossState.ActionStartedAt = started
 			bossState.ActionDuration = payload.Duration or 1.1
+			bossState.ActionTravel = if atk == "Charge" then (payload.ChargeDuration or 0.42) else 0
 		end
 		if atk == "Slam" then
 			task.delay(
