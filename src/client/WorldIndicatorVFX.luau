@@ -20,6 +20,7 @@ local SIDE_ANCHORS: { [string]: Vector3 } = {
 
 type Badge = { root: Frame, count: TextLabel, arrow: TextLabel }
 local badges: { [string]: Badge } = {}
+local bossActive = false
 
 local function addPixelBorder(frame: GuiObject, outerColor: Color3, innerColor: Color3)
 	frame.BorderSizePixel = 0
@@ -80,7 +81,7 @@ local function makeBadge(gui: ScreenGui, side: string): Badge
 	return { root = root, count = count, arrow = arrow }
 end
 
--- Keep arrows clear of the wave banner and bottom combat cards.
+-- Keep arrows clear of the top wave banner and bottom combat cards (CenterPanel).
 local function projectBadge(
 	px: number,
 	py: number,
@@ -96,13 +97,19 @@ local function projectBadge(
 	if depth <= 0 and dx == 0 and dy == 0 then
 		dy = 1
 	end
-	local boundX = math.max(1, cx - 48)
-	local boundY = math.max(1, cy - math.min(135, cy * 0.55))
-	local ratio = math.max(math.abs(dx) / boundX, math.abs(dy) / boundY)
-	if depth > 0 and ratio <= 1 then
+	local compact = h < 420
+	local minX = if compact then 38 else 48
+	local maxX = math.max(minX + 1, w - minX)
+	local minY = math.min(cy - 16, if compact then 86 else 114)
+	local bottomClear = if compact then 154 else 172
+	local maxY = math.max(cy + 16, h - bottomClear)
+	local tx = if dx > 0 then (maxX - cx) / dx elseif dx < 0 then (minX - cx) / dx else math.huge
+	local ty = if dy > 0 then (maxY - cy) / dy elseif dy < 0 then (minY - cy) / dy else math.huge
+	local t = math.min(tx, ty)
+	if depth > 0 and t >= 1 then
 		return px, py, false
 	end
-	return cx + dx / ratio, cy + dy / ratio, true
+	return cx + dx * t, cy + dy * t, true
 end
 
 local function updateBadges()
@@ -111,17 +118,24 @@ local function updateBadges()
 		return
 	end
 	local size = camera.ViewportSize
+	local compact = size.Y < 420
+	local badgeSz = if compact then UDim2.fromOffset(30, 30) else UDim2.fromOffset(40, 40)
+	local countSz = if compact then 14 else 18
+	local arrowDist = if compact then 23 else 32
 	for side, badge in pairs(badges) do
 		if not badge.root.Visible then
 			continue
 		end
+		badge.root.Size = badgeSz
+		badge.count.TextSize = countSz
 		local point = camera:WorldToViewportPoint(SIDE_ANCHORS[side])
 		local x, y, edge = projectBadge(point.X, point.Y, point.Z, size.X, size.Y)
 		badge.root.Position = UDim2.fromOffset(x, y)
 		badge.arrow.Visible = edge
 		if edge then
 			local direction = Vector2.new(x - size.X / 2, y - size.Y / 2).Unit
-			badge.arrow.Position = UDim2.new(0.5, direction.X * 32, 0.5, direction.Y * 32)
+			badge.arrow.Position =
+				UDim2.new(0.5, direction.X * arrowDist, 0.5, direction.Y * arrowDist)
 			badge.arrow.Rotation = math.deg(math.atan2(direction.Y, direction.X)) + 90
 		end
 	end
@@ -174,6 +188,30 @@ function WorldIndicatorVFX.Init()
 		return stacked, h - buyBot - buyH
 	end
 
+	local function syncTopBannerCompact(compactTop: boolean)
+		local hud = playerGui:FindFirstChild("VoxelDawnHUD")
+		local topBanner = hud and hud:FindFirstChild("TopBanner")
+		if not topBanner or not topBanner:IsA("Frame") then
+			return
+		end
+		local scaleObj = topBanner:FindFirstChild("BossCompactScale")
+		local uiScale: UIScale
+		if scaleObj and scaleObj:IsA("UIScale") then
+			uiScale = scaleObj
+		else
+			uiScale = Instance.new("UIScale")
+			uiScale.Name = "BossCompactScale"
+			uiScale.Parent = topBanner
+		end
+		if compactTop then
+			uiScale.Scale = 0.72
+			topBanner.Position = UDim2.new(0.5, 0, 0, 6)
+		else
+			uiScale.Scale = 1
+			topBanner.Position = UDim2.new(0.5, 0, 0, 14)
+		end
+	end
+
 	local function updateHudLayout()
 		local abs = screenGui.AbsoluteSize
 		local w, h = abs.X, abs.Y
@@ -181,7 +219,15 @@ function WorldIndicatorVFX.Init()
 			return
 		end
 		local stacked, buyTop = computeHudClearance(w, h)
-		if not stacked and w >= 780 then
+		syncTopBannerCompact(bossActive and not stacked)
+		if not stacked and bossActive then
+			local pillW = math.clamp(w - 328, 170, 224)
+			mutatorPill.Size = UDim2.fromOffset(pillW, 18)
+			mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
+			mutatorPill.Position = UDim2.new(0.5, 0, 0, 50)
+			mutatorLabel.Text = "BLOOD MOON +15% SPD +30% DIA"
+			mutatorLabel.TextSize = 9
+		elseif not stacked and w >= 780 then
 			mutatorPill.Size = UDim2.fromOffset(300, 26)
 			mutatorPill.AnchorPoint = Vector2.new(0.5, 0)
 			mutatorPill.Position = UDim2.new(0.5, 0, 0, 76)
@@ -259,10 +305,29 @@ function WorldIndicatorVFX.Init()
 		end)
 	end)
 
+	local bossEvent = Remotes.GetEvent("BossStateChanged")
+	bossEvent.OnClientEvent:Connect(function(state: any)
+		local active = state ~= nil and state.Active == true
+		if active ~= bossActive then
+			bossActive = active
+			updateHudLayout()
+		end
+	end)
+
 	local waveEvent = Remotes.GetEvent("WaveStateChanged")
 	waveEvent.OnClientEvent:Connect(function(waveState: any)
 		for _, badge in pairs(badges) do
 			badge.root.Visible = false
+		end
+		if
+			waveState.Phase == "Intermission"
+			or waveState.Phase == "Victory"
+			or waveState.Phase == "GameOver"
+		then
+			if bossActive then
+				bossActive = false
+				updateHudLayout()
+			end
 		end
 		if waveState.Phase == "Intermission" and typeof(waveState.SpawnDirections) == "table" then
 			for _, entry in ipairs(waveState.SpawnDirections) do

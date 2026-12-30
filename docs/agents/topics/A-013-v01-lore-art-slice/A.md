@@ -275,7 +275,7 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - Chuyển `BossBodySigilInner` và `PilgrimHaloImg` từ `decal_boss_aura` (đĩa đỏ đặc) sang **`decal_rain_sigil`** (tâm rỗng trong suốt, hoa văn vàng sắc nét), chuyển vòng ngoài `BossBodySigil` sang **`telegraph_ring_outer`**; giữ `decal_boss_aura` riêng cho vòng chân Boss trên mặt sân.
    - Đưa khối cập nhật `ScytheFlamePart` / `ScytheFlameEmitter` / `ScytheGlowImg` xuống **sau** khi xác định `clipName` & `frameIdx1` để bám sát từng tư thế (`idle`/`run`/`slam`/`charge_windup`/`rain_windup`, ẩn sạch khi `intro`/`death`), đồng thời thu gọn kích thước hạt lửa (`0.48 -> 0.24 -> 0`) và hộp neo (`1.8×2.2×0.8`).
 6. **Cập nhật bằng chứng truy nguyên lỗi màn hình đen Studio `#191A1F`:**
-   - Ngay cả khi chỉ mở `1` cửa sổ Studio cũ bị tái sử dụng qua nhiều bản build (`PID=37176`, `v14 -> v17`), sau khi `SetForegroundWindow`, tắt toàn bộ `PostEffect`, và đặt hẳn một **khối Neon xanh lá `20×20×20` cách `CurrentCamera` đúng `30 studs`**, `screen_capture` vẫn chỉ trả nền `#191A1F` + HUD 2D. Điều này chứng minh **100% bề mặt capture 3D của chính tiến trình Studio bị cũ/hỏng sau nhiều lần reload `EditableImage`**, không phải lỗi camera/lighting/GUI của Voxel Dawn. Khởi chạy **tiến trình Studio mới sạch** (`VD-PR30-v17-Preview.rbxlx`) khôi phục ngay hình ảnh 3D sắc nét ở cả **2/2** lần chụp live (`0` lỗi Luau).
+   - Ngay cả khi chỉ mở `1` cửa sổ Studio cũ bị tái sử dụng qua nhiều bản build (`PID=37176`, `v14 -> v17`), sau khi `SetForegroundWindow`, tắt toàn bộ `PostEffect`, và đặt hẳn một **khối Neon xanh lá `20×20×20` cách `CurrentCamera` đúng `30 studs`**, `screen_capture` vẫn chỉ trả nền `#191A1F` + HUD 2D. Quan sát thực tế cho thấy bề mặt capture 3D ở phiên Studio cũ vẫn tối ngay cả khi đặt khối Neon sát camera, trong khi mở tiến trình Studio mới (`VD-PR30-v17-Preview.rbxlx`) khôi phục hiển thị 3D sắc nét ở cả **2/2** lần chụp live (`0` lỗi Luau); nguyên nhân nội bộ ở phiên Studio cũ chưa được cô lập hoàn toàn.
 7. **Kiểm chứng (`v17`):**
    - `stylua --check src/`: pass (`0`); `selene src/`: `0 errors / 0 warnings`; `rojo build`: pass (`0`); `hardcoded-paths: 0`.
    - Đã soi trực tiếp cả **3 atlas** đã xuất lại + ảnh chụp live `v17` (`idle/run` áo choàng liền mạch + `Blood Rain` lửa bám đúng mũi lưỡi hái + halo rỗng sạch đẹp + Sói tím tro 16 màu). Build sẵn bản mortal (`VD-PR30-v17-Live.rbxlx`) và bản preview (`VD-PR30-v17-Preview.rbxlx`, đang chạy **live Play** trong tiến trình Studio mới).
@@ -300,3 +300,29 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `selene src/`: `0 errors / 0 warnings / 0 parse errors`.
    - `rojo build default.project.json`: pass (`0`); `git diff --check`: pass (`0`); `hardcoded-paths: 0`.
    - Soi trực quan đủ cả **4 atlas** + `preview_pr30_warden_deai_sheets.png` + **2/2 ảnh live Studio** trên tiến trình Studio mới sạch (`VD-PR30-v18-Preview.rbxlx`, **`0` lỗi Luau**, đang chạy **live Play**). Build sẵn bản mortal `VD-PR30-v18-Live.rbxlx`.
+
+## 14. PR #30 `v19` — Gọn cụm Wave/Boss HUD (`1094×663` & `640×360`), nâng `SpawnBadge_South` & nghiệm thu live `Phase 2 / Charge / Replay`
+
+1. **Thu gọn cụm Wave/Blood Moon khi Boss xuất hiện (`src/client/WorldIndicatorVFX.luau` — `0` chỉnh sửa `CombatHUD.luau`, `0` xung đột Gói B):**
+   - Lắng nghe `BossStateChanged` (và reset khi `Intermission / Victory / GameOver`), gắn `UIScale` (`BossCompactScale`) trực tiếp lên `TopBanner` của `VoxelDawnHUD`:
+     - Khi `bossActive` & màn ngang: `TopBanner` thu gọn **`0.72×`** tại `y = 6..47.8` (`230.4×41.8`, trước đây `14..72`), `MutatorPill` hạ gọn còn `18 px` tại `y = 50..68` (`224×18`, trước đây `76..102`) → **đáy cụm trên giảm từ `102 → 68 px` (`-34 px` thoáng phía Bắc cho Boss)**.
+     - Khi hết Boss / Replay: tự trả `TopBanner` về `Scale = 1.00, y = 14`.
+2. **Làm gọn & hạ thanh HP Boss (`src/client/BossHUD.luau`):**
+   - Màn ngang `>= 780` (`1094×663`): `340×34` tại `y = h - 124` (**`505..539`**, trước đây `404×46` tại `483..529` → **hạ mép trên `+22 px`, hẹp hơn `64 px`**, chừa khe `6 px` trên `CenterPanel y = 545`). Thu gọn `crest` `24×24`, `brackets` `14×30`.
+   - Màn hẹp `< 780` (`640×360`): `<= 320×30` tại `y = h - 124` (**`206..236`**, trước đây `182..226` → **hạ mép trên `+24 px`**, khe `6 px` trên `CenterPanel y = 242`). `0` chồng lấn với `BUY` (`x = 8..152`) hay `Sentry/Dash/Auto` (`x = 488..632`).
+   - *Ghi chú mỹ thuật nhỏ:* vạch mốc vàng `50%` (`1 px`) trên thanh Boss hơi chạm nhẹ dấu `/` trong chữ `2400 / 2400`, vẫn đọc rõ — sẽ cân chỉnh ở lượt polish HUD sau.
+3. **Nâng `SpawnBadge_South` tránh thanh HP người chơi (`src/client/WorldIndicatorVFX.luau`):**
+   - Thay hộp đối xứng `boundY` bằng chiếu ray-box bất đối xứng (`minY = 114 / 86`, `bottomClear = 172 / 154` cho `h >= 420 / < 420`), tự thu nhỏ badge `30×30` ở `h < 420`.
+   - Đo live `1094×663`: `SouthBadge y = 471..511` (chừa sạch `CenterPanel y = 545`); mô phỏng `640×360`: `SouthBadge 30×30 @ y = 191..221` + mũi tên đáy `236 < 242`. *(Lưu ý: `SpawnBadge` chỉ hiện khi `Intermission`, còn `BossBar` chỉ hiện khi đánh Boss → không bao giờ chồng nhau.)*
+   - Bảng so sánh trước/sau: [`docs/assets/preview_pr30_v19_hud_comparison.png`](../../../assets/preview_pr30_v19_hud_comparison.png).
+4. **Sửa câu chữ Mục 12 (`A-013`):** đổi cụm *"chứng minh 100%"* về lỗi capture `#191A1F` thành mô tả quan sát khách quan (chưa cô lập hoàn toàn nguyên nhân nội bộ ở phiên Studio cũ).
+5. **Nghiệm thu thực chiến live trong Roblox Studio mới sạch (`VD-PR30-v19-Preview.rbxlx`, `VP = 1094×663`, `0` lỗi Luau):**
+   - **Wave 5 `v19` HUD:** xác nhận trực tiếp tọa độ `TopBanner y=6..47.8 (0.72×)`, `MutatorPill y=50..68`, `BossBar y=505..539`, `CenterPanel y=545..647`.
+   - **Phase 2 thật** (bắn `PixelShotgun` `29–35` phát): kích hoạt đúng **`phase = 2`**, Boss bar chuyển vàng cam, halo mặt trăng & vòng chân bừng sáng vàng rực (`1109 / 2400 → 802 / 2400 → 267 / 2400`).
+   - **Blood Charge thật:** bắt trực tiếp `BossTelegraph Charge` (`len = 32.00, dur = 0.75`).
+   - **Hạ Boss → Victory / Replay cleanup:** quét `workspace:GetDescendants()` trước & sau:
+     - `BEFORE_KILL`: `flame=2 aura=1 vol=1 shard=4 sigil=2 ghost=0 boss=1`
+     - `AFTER_DEATH (2.2s)`: **`flame=0 aura=0 vol=0 shard=0 sigil=0 ghost=0 boss=0` (`TopScale = 1.00`)**
+     - `AFTER_REPLAY (2.0s)`: **`flame=0 aura=0 vol=0 shard=0 sigil=0 ghost=0 boss=0` (`TopScale = 1.00`)**
+   - *(Ghi chú quan sát phụ: ở lượt Play đầu tiên trên cửa sổ Studio cũ hơn ngay khi CoreGui Chat/PlayerList bật lên, `PlayerList` `phucvo_uit` chồng nhẹ lên nút `Reduce Flashes` góc trên-phải và 3D viewport tạm tối `#191A1F`; khi mở tiến trình Studio mới sạch cả **4/4** ảnh Phase 1 / Phase 2 / Combat / Victory đều render 3D sắc nét.)*
+6. **Kiểm chứng (`v19`):** `stylua --check src`: pass (`0`); `selene src`: **`0 errors / 0 warnings / 0 parse errors`**; `rojo build`: pass (`0`); build sẵn `VD-PR30-v19-Live.rbxlx` (mortal) & `VD-PR30-v19-Preview.rbxlx` (đang chạy **live Play**).
