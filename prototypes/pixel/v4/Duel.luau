@@ -131,7 +131,7 @@ function Duel.attack(p)
 	untilTime = (p.ServerTime or now) + (p.Duration or 0)
 	local left = math.max(0, untilTime - now)
 	if kind == "Charge" then
-		action = "HÚC   /   NÉ NGANG"
+		action = "CHARGE / DODGE SIDEWAYS"
 		local dir = p.Direction.Unit
 		local angle = math.atan2(dir.X, dir.Z)
 		local side = Vector3.new(dir.Z, 0, -dir.X)
@@ -156,16 +156,16 @@ function Duel.attack(p)
 			end
 		end
 	elseif kind == "Slam" then
-		action = "ĐẬP ĐẤT   /   RA KHỎI VÒNG"
+		action = "SLAM / LEAVE THE CIRCLE"
 		warning(p.Center, p.Radius, left)
 	elseif kind == "Rain" then
-		action = "MƯA MÁU   /   DI CHUYỂN"
+		action = "BLOOD RAIN / KEEP MOVING"
 		for i, pos in ipairs(p.Positions) do
 			warning(pos, p.Radius, left + (i - 1) * p.Stagger)
 		end
 		untilTime += (#p.Positions - 1) * p.Stagger
 	else
-		action = "GIAI ĐOẠN II"
+		action = "PHASE 2"
 	end
 end
 
@@ -193,7 +193,7 @@ function Duel.frame(focus, dt, camera)
 		if cue.Visible then
 			cue.TextColor3 = if expiry > now then mint else amber
 			cue.Text = if expiry > now
-				then string.format("HỞ GIÁP   ×1.5    %.1fs", expiry - now)
+				then string.format("EXPOSED   x1.5    %.1fs", expiry - now)
 				else action
 		end
 	else
