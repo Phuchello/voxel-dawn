@@ -58,6 +58,7 @@ CHARGE_RAIN_JPG = UPLOADED_DIR / "media_1798605270205_89dd90a4.jpg"
 NB_RAW_DIR = Path(
     os.environ.get("VOXEL_DAWN_NB_RAW_DIR", str(ROOT / "build" / "NanoBanana-BossVFX" / "raw"))
 )
+NB_IDLE_VIDEO_STRIP = NB_RAW_DIR / "14_warden_idle_video_10f_128.png"
 NB_WALK_PNG = NB_RAW_DIR / "15_warden_walk_8f.png"
 NB_WALK_VIDEO_STRIP = NB_RAW_DIR / "15_warden_walk_video_8f_128.png"
 NB_INTRO_PNG = NB_RAW_DIR / "16_warden_intro_8f.png"
@@ -72,6 +73,7 @@ NB_PILGRIM_IW = NB_RAW_DIR / "20_pilgrim_idle_walk_8f.png"
 NB_PILGRIM_CAST = NB_RAW_DIR / "21_pilgrim_cast_orb_8f.png"
 NB_PILGRIM_HD = NB_RAW_DIR / "22_pilgrim_hit_death_8f.png"
 NB_WOLF_IR = NB_RAW_DIR / "23_wolf_idle_run_8f.png"
+NB_WOLF_RUN_VIDEO_STRIP = NB_RAW_DIR / "23_wolf_run_video_8f_96x64.png"
 NB_WOLF_ATK = NB_RAW_DIR / "24_wolf_pounce_attack_8f.png"
 NB_WOLF_HD = NB_RAW_DIR / "25_wolf_hit_death_8f.png"
 
@@ -714,16 +716,20 @@ def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Im
     draw_star_spark(ImageDraw.Draw(i0_glint), 70, 32, 1, W_CRIM, W_WGOLD)
     idle = [I[0], I[1], I[2], I[3], I[2], I[1], i0_glint, I[3]]
 
-    run = [
-        R[0],
-        _blend_pixel_inbetween(R[0], R[1], CW, CH, 0.5),
-        R[1],
-        _blend_pixel_inbetween(R[1], R[2], CW, CH, 0.5),
-        R[2],
-        _blend_pixel_inbetween(R[2], R[3], CW, CH, 0.5),
-        R[3],
-        _blend_pixel_inbetween(R[3], R[0], CW, CH, 0.5),
-    ]
+    if NB_WOLF_RUN_VIDEO_STRIP.exists():
+        run = slice_existing_grid(NB_WOLF_RUN_VIDEO_STRIP, 8, 1, CW, CH)
+        print(f"[video-sprite] Loaded 8f Eclipse Wolf run strip from {NB_WOLF_RUN_VIDEO_STRIP.name}")
+    else:
+        run = [
+            R[0],
+            _blend_pixel_inbetween(R[0], R[1], CW, CH, 0.5),
+            R[1],
+            _blend_pixel_inbetween(R[1], R[2], CW, CH, 0.5),
+            R[2],
+            _blend_pixel_inbetween(R[2], R[3], CW, CH, 0.5),
+            R[3],
+            _blend_pixel_inbetween(R[3], R[0], CW, CH, 0.5),
+        ]
 
     a1_eye = A[1].copy()
     draw_star_spark(ImageDraw.Draw(a1_eye), 74, 34, 2, W_CRIM, W_WGOLD)
@@ -2104,7 +2110,11 @@ def main() -> None:
                     d.point((64, 52 + dy), fill=C_SOLAR_GOLD)
                 out_i.append(im_f)
             return out_i
-        p1_idle = make_master_idle(m1, False)
+        if NB_IDLE_VIDEO_STRIP.exists():
+            p1_idle = slice_existing_grid(NB_IDLE_VIDEO_STRIP, 10, 1, BOSS_CELL, BOSS_CELL)
+            print(f"[video-sprite] Loaded 10f Crimson Warden idle strip from {NB_IDLE_VIDEO_STRIP.name}")
+        else:
+            p1_idle = make_master_idle(m1, False)
         p2_idle = make_master_idle(m2, True)
     else:
         p1_idle = warden_all[0:8]

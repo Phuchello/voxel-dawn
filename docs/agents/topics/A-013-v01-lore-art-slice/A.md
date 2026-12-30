@@ -345,3 +345,22 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `rojo build default.project.json`: pass (`0`); build sẵn bản mortal `VD-PR30-v20-Live.rbxlx` (`8.92 MB`) và bản preview `VD-PR30-v20-Preview.rbxlx` (`8.92 MB`).
    - Đã soi trực quan **cả `atlas_boss_crimson_warden_combat.png` lẫn `preview_pr30_warden_deai_sheets.png`** + bảng đối chiếu mật độ pixel `idle F1` vs `run cell=6.5` vs `run cell=3.9`.
    - **Roblox Studio Live (`VD-PR30-v20-Preview.rbxlx`, `Play` mode, `0` lỗi Luau):** đang chạy live cùng cửa sổ `EmberReach-V7.2.rbxl` *(lưu ý: `screen_capture` trên cửa sổ phụ trả nền `#191A1F` giống quan sát trước đó khi mở song song nhiều Studio nên giữ trung thực, không dùng ảnh đen làm bằng chứng; đã kiểm chứng bằng Client `execute_luau` & `atlas_boss_crimson_warden_combat.png` + `test_warden_run_cell39_vs_idle.png`)*.
+
+## 16. PR #30 `v21` — Tích hợp thêm `Crimson Warden idle` (`10f`) & `Eclipse Wolf run` (`8f`) từ video thật ở mật độ `1:1`
+
+1. **Tích hợp tùy chọn sạch (`tools/build_pr30_sprites.py`, `hardcoded-paths: 0`):**
+   - `NB_IDLE_VIDEO_STRIP = NB_RAW_DIR / "14_warden_idle_video_10f_128.png"` (`p1_idle`, giữ nguyên `p2_idle` dùng `NB_MASTER_P2` để bảo toàn hiệu ứng giáp nứt phát sáng Phase 2).
+   - `NB_WOLF_RUN_VIDEO_STRIP = NB_RAW_DIR / "23_wolf_run_video_8f_96x64.png"` (`run` của Sói, vẫn giữ khóa cuối `16` màu `WOLF_GOTHIC_PALETTE`).
+   - Tự fallback về luồng cũ nếu máy chưa có các strip video trong cache local.
+2. **Định lượng (`1:1` native, **`no_scale = True`** — 0 upscale mixel):**
+   - **`Crimson Warden idle` (`10f`, `128×128`, `cell = 3.96`, `P = 25f`):**
+     - `orphans/frame`: `428.0 → 394.6` (**`-7.8%`**).
+     - `18 / 20` màu gốc Warden · chiều cao **`111–114 px`** · `feet_span = 0 px` (`y = 120`) · `v_cape_seam = 1, h_leg_gap = 0` · `green_spill = 0 px` · `magenta_fringe = 0 px`.
+   - **`Eclipse Wolf run` (`8f`, `96×64`, `cell = 5.63`, `P = 16f`):**
+     - Chu kỳ phi nước đại **4 chân thật** (`F1 → F8`).
+     - Tương phản `run ≥ 2:1` vs `#1C2130`: `28.8%` (`v20`) → **`35.7%`** (**`+6.9%`**).
+     - Toàn atlas `atlas_runner_crawler.png`: đúng **`16 / 16` màu RGB đục**, **`0.000%`** `lum > 235`, `green_spill = 0 px`, `magenta_fringe = 0 px`, concept `59×34` (`alpha_h = 34`), `feet_span = 0 px` (`y = 58`).
+3. **Đồng bộ & kiểm chứng (`v21`):**
+   - `python tools/export_atlas_luau.py` + `stylua --check src`: pass (`0`); `selene src`: **`0 errors / 0 warnings / 0 parse errors`**; `rojo build`: pass (`0`); `hardcoded-paths: 0`.
+   - Soi trực quan đủ **`atlas_boss_crimson_warden_states.png`**, **`atlas_runner_crawler.png`** và **`preview_pr30_warden_deai_sheets.png`**.
+   - Build sẵn bản mortal `VD-PR30-v21-Live.rbxlx` (`8.91 MB`) & preview `VD-PR30-v21-Preview.rbxlx` (`8.91 MB`, đang chạy live `Play`: `enemies=11, bossHP=2400, pixelatedSprites=15, 0 lỗi Luau`; MCP `screen_capture` vẫn trả `#191A1F` sau lần bật `PlayerList` tự động nên không đính kèm ảnh chụp đen làm bằng chứng).
