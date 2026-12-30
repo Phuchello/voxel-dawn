@@ -1,0 +1,56 @@
+# A-016 · Emberfall Village — First Art Slice (16 px/stud)
+
+Bộ 16 PNG nền trong suốt tách lớp từ ảnh **Nano Banana thật** (khóa phong cách theo `emberfall.png`), đã khử nền `#00FF00` / `#FF00FF`, khử viền ám màu, xóa watermark góc và chuẩn hóa mật độ **16 px / stud**.
+
+> **Phạm vi:** Chỉ bổ sung trong `prototypes/reach8/art/` trên nhánh `art/a016-emberfall-slice`. **Không sửa** `Layout.luau`, `World.client.luau`, `Camp.server.luau` hay file Gói B. Đã xóa ảnh mockup 2D Python cũ (`preview_1x_village_slice.png`) và thay bằng **5 ảnh chụp Play thật trong Roblox Studio** (bản sao riêng `build/reach8-studio-qa/out/Emberfall-A016-QA.rbxl`, dùng `EditableImage` `a16` riêng `1024×1024`).
+
+## Ảnh nghiệm thu (mở trực tiếp)
+- **Studio Play thật sau khi sửa 5 lỗi (camera 52°–55°, 0 lỗi Luau):**
+  - [studio_1_spawn.jpg](previews/studio_1_spawn.jpg) — Toàn cảnh từ Spawn `(0, 0, 0)`: tủ đồ lọt gọn dưới mái tiệm may, lều tránh rễ cây, HUD gọn góc trái trên.
+  - [studio_2_behind_tree.jpg](previews/studio_2_behind_tree.jpg) — Test mờ tán khi Hero đứng sau cây lá vàng (gốc giữ nguyên, tán mờ thấy rõ Hero), vách rêu `cliff_stair` & `cliff_forge` phủ kín hai bên cầu thang.
+  - [studio_3_sun_gate.jpg](previews/studio_3_sun_gate.jpg) — Vòm Mặt Trời nguyên vẹn + khe mở `6.12 studs`, HUD chuyển sang góc trái trên nên đỉnh đĩa vàng và tia sáng thoáng 100%.
+  - [studio_4_outfitter.jpg](previews/studio_4_outfitter.jpg) — Tiệm may + Tủ đồ lùi gọn vào khoang phải sau diềm mái hiên, đèn lồng ấm & rêu nối nền, bờ suối `cliff_creek` bám khít từng bậc `Meadow` (`z=18, 16, 13`).
+  - [studio_5_forge.jpg](previews/studio_5_forge.jpg) — Sân rèn với vách đá rêu `cliff_forge` tách trái/phải quanh cầu thang `ForgeStep` và khoảng skybox xanh nhạt phía tây đã được xóa hoàn toàn.
+- **Đối chiếu asset tách rời:**
+  - [preview_1x_hero_lineup.png](previews/preview_1x_hero_lineup.png) — So sánh 1× cạnh Hero B nguyên bản (`80×80`).
+  - [preview_3x_layers.png](previews/preview_3x_layers.png) — Bảng soi 3× nearest-neighbor từng lớp rời + pivot đỏ.
+
+## Bảng thông số (xem đầy đủ tại [manifest.json](manifest.json))
+
+| Cụm | File | Pixel | Stud | Pivot (px) | Neo thế giới | Thứ tự / Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cây lá vàng | `amber_tree_trunk.png` | 192×176 | 12×11 | (96, 172) | (-16, 0, -8) | Lớp 1 — gốc, thân, cành |
+| Cây lá vàng | `amber_tree_canopy.png` | 192×176 | 12×11 | (96, 172) | (-16, 0, -8) | Lớp 2 — mờ 45% khi Hero đi sau; tán rộng 10.06 studs (`x=[0..160]`) |
+| Vòm mặt trời | `sun_gate_glow.png` | 224×240 | 14×15 | (112, 236) | (0, 4, -30) | Lớp 1 — màn sáng & bụi bình minh |
+| Vòm mặt trời | `sun_gate_stone.png` | 224×240 | 14×15 | (112, 236) | (0, 4, -30) | Lớp 2 — nguyên vẹn không cắt xẻ, khe đi bộ tự nhiên 6.12 studs (`x=[63..160]`) |
+| Vòm mặt trời | `sun_gate_gold.png` | 224×240 | 14×15 | (112, 236) | (0, 4, -30) | Lớp 3 — đĩa vàng & tia nguyên vẹn (`min_y=4px`) |
+| Mép thang (+4s) | `cliff_stair_corner_l.png` / `corner_r.png` | 64×72 | 4×4.5 | (32, 72) | — | Trụ góc trái/phải |
+| Mép thang (+4s) | `cliff_stair_straight.png` | 64×72 | 4×4.5 | (32, 72) | — | Lặp ngang (`edge diff = 0.0`) |
+| Sân rèn (+2s) | `cliff_forge_corner_l.png` / `corner_r.png` | 48×40 | 3×2.5 | (24, 40) | — | Góc trái/phải có đế |
+| Sân rèn (+2s) | `cliff_forge_straight.png` | 64×40 | 4×2.5 | (32, 40) | — | Lặp ngang (`edge diff = 0.0`) |
+| Bờ suối (~3.4s) | `cliff_creek_corner_l.png` / `corner_r.png` | 64×64 | 4×4 | (32, 60) | — | Đầu đá bo góc + mép nước |
+| Bờ suối (~3.4s) | `cliff_creek_straight.png` | 96×64 | 6×4 | (48, 60) | — | Lặp ngang cả đá, rêu & bọt nước (`edge diff = 0.0`) |
+| Tiệm may | `outfitter_counter_posts.png` | 176×144 | 11×9 | (88, 140) | (20, 0, 6) | Lớp 1 — bệ đá, 4 cột gỗ, quầy may |
+| Tiệm may | `outfitter_awning_canopy.png` | 176×144 | 11×9 | (88, 140) | (20, 0, 6) | Lớp 2 — mái sọc teal–ivory + diềm sò khớp khít đầu cột |
+
+## Kết quả nghiệm thu Studio thật (bản sao QA, **0 lỗi Luau**)
+- **Đã đạt & đã sửa trực tiếp trong bản sao `build/reach8-studio-qa/World.client.luau`:**
+  1. **Vách rêu `cliff_forge`, `cliff_stair`, `cliff_creek`:** Chuyển từ `BillboardGui` (bị nghiêng `1.293×Δy` stud chui vào mặt khối đặc của `Forge`/`GateCourt`/`Meadow`) sang `cliffFace` dùng `SurfaceGui` thẳng đứng trên mặt nam (`Enum.NormalId.Back`, `FixedSize`, `LightInfluence = 0`, `ZOffset = 2`):
+     - `Forge` tách đôi trái/phải quanh `ForgeStep` (`x ∈ [-37.5, -28.5]`) tại `z = -7.95`, `y = -0.05..2.08` (`studio_2_behind_tree.jpg`, `studio_5_forge.jpg`).
+     - `GateCourt` bám khít hai bên cầu thang `Upper` tại `z = -22.95`, `y = -0.05..4.08` (`studio_2_behind_tree.jpg`, `studio_3_sun_gate.jpg`).
+     - `Meadow` bám đúng 3 bậc bờ nam (`z = 18.05, 16.05, 13.05`), chừa khe cầu thang `DockStep` (`x ∈ [-7.5, 1.5]`) và bỏ `r_drop` trùng ở 3 hàng này (`studio_4_outfitter.jpg`).
+  2. **Tiệm may & Tủ đồ (`wardrobe`):** Sửa thứ tự chiều sâu theo trục camera (`posts` `y=-0.25, z=6.0`; `wardrobe` `y=-0.05, z=5.78, w=3.3`; `awning` `y=-0.25, z=6.20`) nên tủ đồ nằm gọn **sau diềm mái sọc, trước cột hậu**, kèm `lamp_light` + ánh sáng ấm `(16.2, 0, 6.6)` (`studio_1_spawn.jpg`, `studio_4_outfitter.jpg`).
+  3. **Banner HUD & camera gần Sun Gate:** Dời `heading` & `note` về góc trái trên (`AnchorPoint = (0, 0)`, `x=14`, `y=10`/`44`, cao `28`), dịch tâm camera `focus.Z` thêm `-3.5` khi `v.Z < -18` → toàn bộ đĩa mặt trời vỡ và tia sáng thoáng 100% (`studio_3_sun_gate.jpg`).
+  4. **Skybox xanh nhạt phía tây & gắn kết cảnh:** Chỉnh `Lighting` đêm xanh (`ClockTime=0`, `FogColor=14,22,40`, `FogStart=115`, `FogEnd=420`, `Ambient=58,70,98`), thêm nền biển đêm `OuterNightSea` (`520×420` tại `y=-3.55`), nới `r_water` (`220×172`), kéo hàng hậu cảnh `i=-6..6` (`r_pine` ở `z=-37.2`), bổ sung cụm thông NW/NE, dời `camp_tent` sang `(-24.2, 0, -2.5)` tránh rễ cây vàng và rải rêu/cỏ quanh bếp lửa, sân rèn, tiệm may (`studio_1_spawn.jpg`, `studio_2_behind_tree.jpg`, `studio_5_forge.jpg`).
+  5. **Sửa lỗi chỉ số frame động:** Dùng `math.floor(tickId + a[3])` trong vòng lặp `motion` để tránh lỗi `attempt to index nil with number` khi `lamp_light` đặt ở tọa độ `x` lẻ (`16.2`).
+- **Lưu ý tích hợp cho Mentor (khi đưa vào `World.client.luau` chính thức):**
+  - Dùng `EditableImage` `a16` (`1024×1024`) tách riêng khỏi `world` (`1024×1024`) để không vượt giới hạn `1024×1024` của Roblox.
+  - Sao chép helper `cliffFace` (`SurfaceGui` `Enum.NormalId.Back`) và thứ tự `dot` camera-axis của `wardrobe` dưới mái tiệm may; nhớ `math.floor` cho `motion` frame index.
+  - **Không sửa** `Layout.luau` hay `Camp.server.luau` — mọi chỉnh sửa trên đều chạy sạch ở phía client.
+
+## Giới hạn Đợt 1 (Sơ bộ — chờ Đợt 2)
+Đây **vẫn là lát cắt nghệ thuật sơ bộ Đợt 1** (4 cụm mới: cây lá vàng, Sun Gate, 3 vách rêu, tiệm may). Cảnh vẫn còn chưa đồng nhất hoàn toàn vì:
+- **`ground.png` cũ** có mật độ thấp hơn (~5–8 px/stud) và nét mềm hơn hẳn so với cụm 16 px/stud mới.
+- **Các công trình & đạo cụ V7 còn lại** (`r_pavilion` lò rèn, `r_hall` hội quán, `r_bell`/`r_hoist` bến thuyền, `camp_tent`, `r_trickle` thác nước, `r_pine`/`r_ridge`/`r_skyline`) vẫn lấy từ bộ cũ nên bảng màu/nét viền chưa ăn nhập 100%.
+- **Một vài mặt bên hướng Đông (`East`) và mặt trước cầu gỗ** (`Meadow` bậc `x=17, 28`, hông phải `Forge`, mặt nam `Footbridge`) vẫn là khối `#222b3f` phẳng.
+- **Đề xuất Đợt 2:** Chuẩn hóa `ground.png`/tileset 16 px/stud + thay 5–6 công trình/đạo cụ V7 còn lại theo cùng một phong cách `emberfall.png` để toàn bộ làng Emberfall khớp chặt về mật độ pixel, ánh sáng và viền nét.
