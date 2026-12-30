@@ -178,3 +178,28 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
 4. **Truy nguồn gốc 3 cảnh báo `ContentId: rbxassetid://203785492`:**
    - Đã kiểm tra toàn diện: **`0`** kết quả trong `src/`, **`0`** kết quả trong file `.rbxlx` xuất ra, **`0`** kết quả trên cả 5 service (`workspace`, `Players`, `ReplicatedStorage`, `SoundService`, `StarterPlayer`).
    - `src/shared/Config/SoundConfig.luau` giữ toàn bộ `AssetId = ""` và đã chặn an toàn không phát cảnh báo → 3 cảnh báo `203785492` xuất phát từ môi trường/avatar/plugin có sẵn của Roblox Studio, **không thuộc code Voxel Dawn**.
+
+## 9. PR #30 `v13` — Chốt 3 điểm phản biện `v12` (Wolf `PounceRemainingDist`, gỡ xung đột `#29`, `VerifyP0` chặt & Benchmark `20s`)
+
+1. **Giới hạn tuyệt đối quãng đường vồ của Sói (`src/server/DummyTargetService.luau`):**
+   - Bổ sung `PounceRemainingDist` vào `EnemyEntry` (đặt bằng `plannedDist = dashTravel * frac <= 9.12 studs` lúc vào `PounceWindup`, reset `0` khi hết chiêu hoặc bị knockback).
+   - Giữ cố định vị trí XZ của Sói trong lúc lấy đà `PounceWindup` (`0.36s`) để cú vồ xuất phát đúng `Origin` của vạch cảnh báo.
+   - Khi `PounceDash`, kẹp `desiredStep = math.min(WOLF_POUNCE_SPEED * dt, entry.PounceRemainingDist)` → dù server lag `50 ms`, `100 ms` hay hơn, tầm sát thương tối đa luôn `<= 9.12 + 1.9 = 11.02 studs` (`0` overshoot).
+   - Kiểm chứng live trong Studio: `wolfTelegraphs = 2`, **`wolfMaxOvershoot = 0.000`**.
+2. **Gỡ sạch xung đột Git với Gói B (`#29` / `origin/feat/b6-integration`):**
+   - Gỡ `"MobAbilityEffect"` khỏi `CORE_EVENTS` trong `src/server/init.server.luau` (file khớp `origin/main`; `DummyTargetService.Init()` tự khởi tạo `Remotes.GetEvent("MobAbilityEffect")` lúc server boot).
+   - Kiểm tra `git merge-tree --write-tree --name-only HEAD origin/feat/b6-integration` → **exit `0` (`0` xung đột)**.
+3. **Siết chặt `VerifyP0` (bắt buộc xác nhận cả server + client + `SingleBoss`):**
+   - Bổ sung `DummyTargetService.GetActiveProjectileCount()`, remote QA-only `StudioVerifyP0Ack` và kiểm tra đủ 5 cổng mới báo `SUMMARY=ALL_PASS` (`VD-PR30-v13-VerifyP0.rbxlx`, **NO `ForceField`**, **`0` lỗi Luau**):
+     - `[VerifyP0][Client] orbsSeen=4 clearedAllSeen=true activeOrbsAfterClear=0 wolfTelegraphs=2 wolfMaxOvershoot=0.000`
+     - `[VerifyP0] SingleBoss=PASS (bossCount=1)`
+     - `[VerifyP0] BossIntroInvulnerable=PASS (hpBefore=2400 hpAfter=2400)`
+     - `[VerifyP0] NoForceField=PASS`
+     - `[VerifyP0] ServerClearProjectiles=PASS (aliveBefore=7 phase=Victory serverProj=0 hpAtVictory=100.0 hpAfter1600ms=100.0)`
+     - `[VerifyP0] ClientClearProjectiles=PASS (ack=true orbsSeen=4 clearedAll=true activeOrbs=0)`
+     - `[VerifyP0] SUMMARY=ALL_PASS`
+4. **Benchmark sạch `1 Boss` kéo dài `20.0s` sau bản vá `WaveService` (`VD-PR30-v13-Benchmark40-20s.rbxlx`, `0` lỗi Luau):**
+   - `START Alive=40 (Pilgrim=24 Wolf=15 Boss=1) PilgrimHalos=24 SimStepMs=1.856`
+   - `MID 10s Alive=40 (P=24 W=15 B=1) Halos=24 SimStepMs=2.521 Frames=600`
+   - `DONE Alive=40 (P=24 W=15 B=1) Halos=24 | AvgFPS=59.9 | P50=16.7ms | P95=19.6ms | Max=39.9ms | SimStepMs=2.465 | Mem=2273MB`
+   - *Lưu ý:* `--godmode` chỉ dùng cho mẫu stress `20s`; bản chơi thử live (`VD-PR30-v13-SanctuaryFair-Live.rbxlx`) và `VerifyP0` đều **tắt `ForceField`**. Vẫn còn việc test co-op 2 người chơi thật và upload 11 Asset ID ở mốc tích hợp Gói A + Gói B.

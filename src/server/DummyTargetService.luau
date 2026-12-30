@@ -47,6 +47,7 @@ type EnemyEntry = {
 	StateEndsAt: number,
 	AbilityCooldownUntil: number,
 	ActionDir: Vector3,
+	PounceRemainingDist: number,
 	PounceHitPlayers: { [Player]: boolean },
 }
 
@@ -431,6 +432,7 @@ function DummyTargetService.ApplyKnockback(
 		entry.Model:SetAttribute("CastDuration", 0)
 		entry.Model:SetAttribute("PounceStartedAt", 0)
 		entry.Model:SetAttribute("PounceDuration", 0)
+		entry.PounceRemainingDist = 0
 	end
 	return true
 end
@@ -497,6 +499,7 @@ function DummyTargetService.SpawnEnemy(kind: string, options: SpawnOptions?): nu
 		StateEndsAt = 0,
 		AbilityCooldownUntil = os.clock() + 0.65 + (id % 5) * 0.22,
 		ActionDir = Vector3.new(0, 0, 1),
+		PounceRemainingDist = 0,
 		PounceHitPlayers = {},
 	}
 
@@ -531,6 +534,10 @@ function DummyTargetService.SetEnemyTransform(id: number, pos: Vector3, yaw: num
 	entry.Position = pos
 	entry.Yaw = yaw
 	updateModelCFrame(entry)
+end
+
+function DummyTargetService.GetActiveProjectileCount(): number
+	return #activeProjectiles
 end
 
 function DummyTargetService.ClearProjectiles()
@@ -811,29 +818,22 @@ local function stepSimulation(dt: number)
 							})
 						end
 					end
-					local nextPos = entry.Position
-						+ Vector3.new(
-							sepX * SEPARATION_STRENGTH * 0.4 * dt,
-							0,
-							sepZ * SEPARATION_STRENGTH * 0.4 * dt
-						)
-					nextPos = pushOutOfObstacles(nextPos)
-					entry.Position = Vector3.new(
-						math.clamp(nextPos.X, -halfBound, halfBound),
-						entry.Position.Y,
-						math.clamp(nextPos.Z, -halfBound, halfBound)
-					)
+					-- Freeze Wolf XZ during crouch windup so dash starts at the exact telegraph Origin
 				elseif entry.AIState == "PounceDash" then
-					local stepLen = WOLF_POUNCE_SPEED * dt
-					local dx = entry.ActionDir.X * stepLen
-					local dz = entry.ActionDir.Z * stepLen
-					local frac =
-						travelFraction(entry.Position.X, entry.Position.Z, dx, dz, halfBound)
-					entry.Position = Vector3.new(
-						entry.Position.X + dx * frac,
-						entry.Position.Y,
-						entry.Position.Z + dz * frac
-					)
+					local desiredStep = math.min(WOLF_POUNCE_SPEED * dt, entry.PounceRemainingDist)
+					local frac = 1
+					if desiredStep > 0 then
+						local dx = entry.ActionDir.X * desiredStep
+						local dz = entry.ActionDir.Z * desiredStep
+						frac = travelFraction(entry.Position.X, entry.Position.Z, dx, dz, halfBound)
+						entry.Position = Vector3.new(
+							entry.Position.X + dx * frac,
+							entry.Position.Y,
+							entry.Position.Z + dz * frac
+						)
+						entry.PounceRemainingDist =
+							math.max(0, entry.PounceRemainingDist - desiredStep)
+					end
 					entry.Yaw = math.atan2(-entry.ActionDir.X, -entry.ActionDir.Z)
 
 					local pounceDmg = math.floor(entry.Def.Damage * 1.5 + 0.5)
@@ -862,7 +862,12 @@ local function stepSimulation(dt: number)
 						end
 					end
 
-					if startClock >= entry.StateEndsAt or frac < 0.1 then
+					if
+						entry.PounceRemainingDist <= 0.01
+						or startClock >= entry.StateEndsAt
+						or frac < 0.1
+					then
+						entry.PounceRemainingDist = 0
 						entry.AIState = "PounceRecover"
 						entry.StateEndsAt = startClock + 0.42
 					end
@@ -922,16 +927,15 @@ local function stepSimulation(dt: number)
 								dir.Z * dashTravel,
 								halfBound
 							)
+							local plannedDist = dashTravel * frac
+							entry.PounceRemainingDist = plannedDist
 							if mobAbilityEvent then
 								mobAbilityEvent:FireAllClients({
 									Type = "WolfPounceTelegraph",
 									EnemyId = entry.Id,
 									Origin = Vector3.new(entry.Position.X, 1.06, entry.Position.Z),
 									Direction = dir,
-									Length = math.max(
-										1.0,
-										dashTravel * frac + WOLF_POUNCE_HIT_RADIUS
-									),
+									Length = math.max(1.0, plannedDist + WOLF_POUNCE_HIT_RADIUS),
 									Width = WOLF_POUNCE_HIT_RADIUS * 2,
 									Duration = WOLF_POUNCE_WINDUP,
 								})

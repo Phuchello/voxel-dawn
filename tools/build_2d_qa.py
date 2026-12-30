@@ -291,7 +291,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wave5", action="store_true", help="Start directly at Wave 5 Blood Moon")
     parser.add_argument("--godmode", action="store_true", help="Attach invisible ForceField for visual-only inspection")
-    parser.add_argument("--benchmark", action="store_true", help="Spawn 40 active enemies (24 Pilgrim + 15 Wolf + 1 Boss) and measure 10s FPS/P50/P95/SimStepMs")
+    parser.add_argument("--benchmark", action="store_true", help="Spawn 40 active enemies (24 Pilgrim + 15 Wolf + 1 Boss) and measure 20s FPS/P50/P95/SimStepMs")
     parser.add_argument("--verify-p0", action="store_true", help="Run automated mortal Studio self-test for BossIntro invulnerability and P0-2 wave-end orb cleanup")
     parser.add_argument("--hero-dir", type=Path, default=DEFAULT_HERO_DIR)
     parser.add_argument(
@@ -421,17 +421,17 @@ print(string.format("[VoxelDawn][Benchmark40] START Alive=%d (Pilgrim=%d Wolf=%d
 local samples = {}
 local elapsed = 0
 local printedHalf = false
-while elapsed < 10.0 do
+while elapsed < 20.0 do
 \tlocal dt = RunService.RenderStepped:Wait()
 \telapsed += dt
 \ttable.insert(samples, dt * 1000)
-\tif not printedHalf and elapsed >= 5.0 then
+\tif not printedHalf and elapsed >= 10.0 then
 \t\tprintedHalf = true
 \t\tlocal a2, w2, r2, b2, h2, s2 = countSprites()
-\t\tprint(string.format("[VoxelDawn][Benchmark40] MID 5s Alive=%d (P=%d W=%d B=%d) Halos=%d SimStepMs=%.3f Frames=%d", a2, w2, r2, b2, h2, s2, #samples))
+\t\tprint(string.format("[VoxelDawn][Benchmark40] MID 10s Alive=%d (P=%d W=%d B=%d) Halos=%d SimStepMs=%.3f Frames=%d", a2, w2, r2, b2, h2, s2, #samples))
 \tend
 \tif #samples % 15 == 0 then
-\t\tlbl.Text = string.format(" BENCHMARK40 | Sampling %.1f/10.0s | Alive=%d Halos=%d | Sim=%.2fms", elapsed, alive, halos, simMs)
+\t\tlbl.Text = string.format(" BENCHMARK40 | Sampling %.1f/20.0s | Alive=%d Halos=%d | Sim=%.2fms", elapsed, alive, halos, simMs)
 \tend
 end
 
@@ -469,16 +469,47 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local orbsSeen = 0
 local clearedAllSeen = false
 local victorySeen = false
+local wolfTelegraphsSeen = 0
+local wolfMaxOvershoot = 0
+
+local function trackWolfPounce(payload)
+\tlocal origin = payload.Origin
+\tlocal dir = payload.Direction
+\tlocal maxReach = (payload.Length or 11.02)
+\tlocal dur = (payload.Duration or 0.36) + 0.30
+\tlocal targetName = "Zombie_Runner_" .. tostring(payload.EnemyId or "")
+\tif typeof(origin) ~= "Vector3" or typeof(dir) ~= "Vector3" then return end
+\tlocal flatDir = Vector3.new(dir.X, 0, dir.Z)
+\tif flatDir.Magnitude < 0.01 then return end
+\tflatDir = flatDir.Unit
+\twolfTelegraphsSeen += 1
+\ttask.spawn(function()
+\t\tlocal tEnd = os.clock() + dur
+\t\twhile os.clock() < tEnd do
+\t\t\tlocal enemies = Workspace:FindFirstChild("VoxelDawnEnemies")
+\t\t\tlocal m = enemies and enemies:FindFirstChild(targetName)
+\t\t\tlocal root = m and m.PrimaryPart
+\t\t\tif root then
+\t\t\t\tlocal rel = root.Position - origin
+\t\t\t\tlocal proj = rel.X * flatDir.X + rel.Z * flatDir.Z
+\t\t\t\tlocal over = proj - (maxReach - 1.9)
+\t\t\t\tif over > wolfMaxOvershoot then
+\t\t\t\t\twolfMaxOvershoot = over
+\t\t\t\tend
+\t\t\tend
+\t\t\ttask.wait(0.03)
+\t\tend
+\tend)
+end
 
 Remotes.GetEvent("MobAbilityEffect").OnClientEvent:Connect(function(payload)
 \tif typeof(payload) ~= "table" then return end
 \tif payload.Type == "OrbSpawn" then
 \t\torbsSeen += 1
 \telseif payload.Type == "ClearAll" then
-\t\tif not victorySeen then
-\t\t\tclearedAllSeen = true
-\t\tend
 \t\tclearedAllSeen = true
+\telseif payload.Type == "WolfPounceTelegraph" then
+\t\ttrackWolfPounce(payload)
 \tend
 end)
 
@@ -493,7 +524,14 @@ Remotes.GetEvent("WaveStateChanged").OnClientEvent:Connect(function(ws)
 \t\t\t\t\tif c.Name:match("^EclipseOrb_") then activeOrbs += 1 end
 \t\t\t\tend
 \t\t\tend
-\t\t\tprint(string.format("[VoxelDawn][VerifyP0][Client] orbsSeen=%d clearedAllSeen=%s activeOrbsAfterClear=%d", orbsSeen, tostring(clearedAllSeen), activeOrbs))
+\t\t\tprint(string.format("[VoxelDawn][VerifyP0][Client] orbsSeen=%d clearedAllSeen=%s activeOrbsAfterClear=%d wolfTelegraphs=%d wolfMaxOvershoot=%.3f", orbsSeen, tostring(clearedAllSeen), activeOrbs, wolfTelegraphsSeen, wolfMaxOvershoot))
+\t\t\tRemotes.GetEvent("StudioVerifyP0Ack"):FireServer({
+\t\t\t\torbsSeen = orbsSeen,
+\t\t\t\tclearedAllSeen = clearedAllSeen,
+\t\t\t\tactiveOrbsAfterClear = activeOrbs,
+\t\t\t\twolfTelegraphsSeen = wolfTelegraphsSeen,
+\t\t\t\twolfMaxOvershoot = wolfMaxOvershoot,
+\t\t\t})
 \t\tend)
 \tend
 end)
@@ -504,6 +542,12 @@ end)
 task.spawn(function()
 \tlocal Players = game:GetService("Players")
 \tlocal Workspace = game:GetService("Workspace")
+\tlocal ackEvent = Remotes.GetEvent("StudioVerifyP0Ack")
+\tlocal clientAck = nil
+\tackEvent.OnServerEvent:Connect(function(_plr, data)
+\t\tif typeof(data) == "table" then clientAck = data end
+\tend)
+
 \tlocal p = Players:GetPlayers()[1] or Players.PlayerAdded:Wait()
 \tlocal char = p.Character or p.CharacterAdded:Wait()
 \tlocal hum = char:WaitForChild("Humanoid", 10)
@@ -515,11 +559,16 @@ task.spawn(function()
 \tend
 \tlocal enemies = Workspace:WaitForChild("VoxelDawnEnemies", 10)
 \tlocal bossModel = nil
+\tlocal bossCount = 0
 \tif enemies then
 \t\tfor _, m in ipairs(enemies:GetChildren()) do
-\t\t\tif m:GetAttribute("EnemyKind") == "CrimsonWarden" then bossModel = m break end
+\t\t\tif m:GetAttribute("EnemyKind") == "CrimsonWarden" then
+\t\t\t\tbossCount += 1
+\t\t\t\tbossModel = m
+\t\t\tend
 \t\tend
 \tend
+\tlocal singleBossPass = (bossCount == 1)
 \tlocal hpBefore = bossModel and (bossModel:GetAttribute("HP") or -1) or -1
 \tif bossModel then
 \t\tDummyTargetService.ApplyDamage(bossModel, 500)
@@ -548,15 +597,23 @@ task.spawn(function()
 \t\ttask.wait(0.05)
 \tend
 \tlocal phaseAtClear = WaveService.GetPhase()
+\tlocal serverProjAfter = DummyTargetService.GetActiveProjectileCount()
 \tlocal hpAtVictory = hum and hum.Health or -1
 \ttask.wait(1.6)
 \tlocal hpAfter1600 = hum and hum.Health or -1
-\tlocal clearPass = (phaseAtClear == "Victory" and hpAfter1600 >= hpAtVictory)
+\tlocal tAck = os.clock()
+\twhile clientAck == nil and (os.clock() - tAck) < 1.5 do
+\t\ttask.wait(0.05)
+\tend
+\tlocal serverClearPass = (phaseAtClear == "Victory" and serverProjAfter == 0 and hpAfter1600 >= hpAtVictory)
+\tlocal clientClearPass = (clientAck ~= nil and (clientAck.orbsSeen or 0) > 0 and clientAck.clearedAllSeen == true and (clientAck.activeOrbsAfterClear or -1) == 0)
 
+\tprint(string.format("[VoxelDawn][VerifyP0] SingleBoss=%s (bossCount=%d)", singleBossPass and "PASS" or "FAIL", bossCount))
 \tprint(string.format("[VoxelDawn][VerifyP0] BossIntroInvulnerable=%s (hpBefore=%d hpAfter=%d)", introPass and "PASS" or "FAIL", hpBefore, hpAfter))
 \tprint(string.format("[VoxelDawn][VerifyP0] NoForceField=%s", noFF and "PASS" or "FAIL"))
-\tprint(string.format("[VoxelDawn][VerifyP0] WaveEndClearProjectiles=%s (aliveBefore=%d phase=%s hpAtVictory=%.1f hpAfter1600ms=%.1f)", clearPass and "PASS" or "FAIL", aliveBefore, phaseAtClear, hpAtVictory, hpAfter1600))
-\tprint(string.format("[VoxelDawn][VerifyP0] SUMMARY=%s", (introPass and noFF and clearPass) and "ALL_PASS" or "FAILED"))
+\tprint(string.format("[VoxelDawn][VerifyP0] ServerClearProjectiles=%s (aliveBefore=%d phase=%s serverProj=%d hpAtVictory=%.1f hpAfter1600ms=%.1f)", serverClearPass and "PASS" or "FAIL", aliveBefore, phaseAtClear, serverProjAfter, hpAtVictory, hpAfter1600))
+\tprint(string.format("[VoxelDawn][VerifyP0] ClientClearProjectiles=%s (ack=%s orbsSeen=%d clearedAll=%s activeOrbs=%d)", clientClearPass and "PASS" or "FAIL", tostring(clientAck ~= nil), clientAck and clientAck.orbsSeen or -1, tostring(clientAck and clientAck.clearedAllSeen), clientAck and clientAck.activeOrbsAfterClear or -1))
+\tprint(string.format("[VoxelDawn][VerifyP0] SUMMARY=%s", (singleBossPass and introPass and noFF and serverClearPass and clientClearPass) and "ALL_PASS" or "FAILED"))
 end)
 """
             server_init = folder / "src/server/init.server.luau"
