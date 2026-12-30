@@ -6,7 +6,7 @@ const context = stage.getContext("2d");
 const appearance = { hair: 2, hat: 0, outfit: 1 };
 const choices = { weapon: "Rifle", theme: "Night", sequence: "showcase", camp: false, contacts: true, foreground: false };
 const pressed = new Set();
-const signals = { fire: false, reload: false, dash: false };
+const signals = { fire: false, reload: false, dash: false, hurt: false, defeat: false, revive: false };
 let actor = createState({ x: 106, y: 166 });
 let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let clock = 0, lastFrame = 0, manualAim = { x: 1, y: 0.2 }, report = null;
@@ -26,7 +26,7 @@ function enterManual() {
 function restart() {
   actor = createState({ x: 106, y: 166, weapon: choices.weapon });
   clock = 0;
-  signals.fire = signals.reload = signals.dash = pointerFiring = false;
+  signals.fire = signals.reload = signals.dash = signals.hurt = signals.defeat = signals.revive = pointerFiring = false;
   pressed.clear();
   document.getElementById("fire").setAttribute("aria-pressed", "false");
   camera.x = camera.y = 0;
@@ -67,6 +67,9 @@ document.getElementById("fire").onclick = () => {
 };
 document.getElementById("reload").onclick = () => { signals.reload = true; };
 document.getElementById("dash").onclick = () => { signals.dash = true; };
+for (const id of ["hurt","defeat","revive"]) {
+  document.getElementById(id).onclick = () => { enterManual(); signals[id] = true; };
+}
 for (const [id, y] of [["front", 1], ["back", -1]]) {
   document.getElementById(id).onclick = () => {
     enterManual();
@@ -119,7 +122,7 @@ stage.addEventListener("pointercancel", () => { pointerFiring = false; });
 function inputAt(time) {
   const input = { moveX: 0, moveY: 0, aimX: 1, aimY: 0.2, run: false,
     fire: signals.fire || pointerFiring, reload: signals.reload, dash: signals.dash,
-    weapon: choices.weapon, camp: choices.camp };
+    weapon: choices.weapon, camp: choices.camp, hurt: signals.hurt, defeat: signals.defeat, revive: signals.revive };
   if (choices.sequence === "manual") {
     input.moveX = Number(pressed.has("KeyD") || pressed.has("ArrowRight")) - Number(pressed.has("KeyA") || pressed.has("ArrowLeft"));
     input.moveY = Number(pressed.has("KeyS") || pressed.has("ArrowDown")) - Number(pressed.has("KeyW") || pressed.has("ArrowUp"));
@@ -164,7 +167,7 @@ function render() {
   report = renderer.drawActor(context, pose, appearance, { offset: { x: -camera.x, y: -camera.y }, debug: choices.contacts });
   if (choices.foreground && pose.root.y < 188) drawTestForeground(context, camera);
   document.getElementById("clock").textContent = clock.toFixed(2) + " s";
-  document.getElementById("movement").textContent = pose.dashing ? "DASH" : pose.moving ? pose.speed > 38 ? "RUN" : "WALK" : "IDLE";
+  document.getElementById("movement").textContent = pose.lifePhase !== "alive" ? pose.lifePhase.toUpperCase() : pose.dashing ? "DASH" : pose.moving ? pose.speed > 38 ? "RUN" : "WALK" : "IDLE";
   document.getElementById("ammo").textContent = pose.ammo + " / " + pose.maxAmmo;
   document.getElementById("shots").textContent = String(pose.totalShots);
   document.getElementById("drift").textContent = report.maxRasterDrift.toFixed(1) + " px";
@@ -213,7 +216,7 @@ try {
     if (playing && dt > 0) {
       if (choices.sequence !== "manual" && clock > 7) restart();
       step(actor, inputAt(clock), dt); clock += dt;
-      signals.reload = signals.dash = false;
+      signals.reload = signals.dash = signals.hurt = signals.defeat = signals.revive = false;
       render();
     }
     requestAnimationFrame(animate);

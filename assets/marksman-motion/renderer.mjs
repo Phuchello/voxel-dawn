@@ -156,6 +156,24 @@ export class MarksmanRenderer {
   drawActor(ctx, pose, appearance, options = {}) {
     const offset = options.offset || { x: 0, y: 0 };
     const root = { x: pose.root.x + offset.x, y: pose.root.y + offset.y };
+    // Rotate around the feet in a separate draw pass; no physics or HP changes.
+    if (!options.lifePass && pose.lifePhase && pose.lifePhase !== "alive") {
+      const phase = pose.lifePhase;
+      const hurt = phase === "hurt";
+      const p = phase === "falling" ? Math.min(1, pose.lifeElapsed / 0.42) :
+        phase === "rising" ? 1 - Math.min(1, pose.lifeElapsed / 0.55) : phase === "dead" ? 1 : 0;
+      const angle = (pose.flipX ? -1 : 1) * (hurt ?
+        Math.sin(Math.PI * Math.min(1, pose.lifeElapsed / 0.22)) * 0.10 :
+        (p*p*(3-2*p)) * 1.45);
+      ctx.save();
+      try {
+        ctx.translate(root.x, root.y);
+        ctx.rotate(angle);
+        ctx.translate(-root.x, -root.y);
+        return this.drawActor(ctx, hurt ? pose : {...pose, flash: 0, recoil: 0, lowerProgress: 1, armSwing: {left:0,right:0}}, appearance,
+          {...options, lifePass: true, measure: false, debug: false});
+      } finally { ctx.restore(); }
+    }
     const row = pose.facing === "back" ? 1 : 0;
     const groups = this.selected(appearance, row);
     const mirror = pose.flipX ? -1 : 1;
