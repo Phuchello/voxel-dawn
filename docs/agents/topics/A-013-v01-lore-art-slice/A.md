@@ -364,3 +364,24 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
    - `python tools/export_atlas_luau.py` + `stylua --check src`: pass (`0`); `selene src`: **`0 errors / 0 warnings / 0 parse errors`**; `rojo build`: pass (`0`); `hardcoded-paths: 0`.
    - Soi trực quan đủ **`atlas_boss_crimson_warden_states.png`**, **`atlas_runner_crawler.png`** và **`preview_pr30_warden_deai_sheets.png`**.
    - Build sẵn bản mortal `VD-PR30-v21-Live.rbxlx` (`8.91 MB`) & preview `VD-PR30-v21-Preview.rbxlx` (`8.91 MB`, đang chạy live `Play`: `enemies=11, bossHP=2400, pixelatedSprites=15, 0 lỗi Luau`; MCP `screen_capture` vẫn trả `#191A1F` sau lần bật `PlayerList` tự động nên không đính kèm ảnh chụp đen làm bằng chứng).
+
+## 17. PR #30 `v22–v23` — Đóng gói độc lập 3 strip video (`26/26` RGBA), đồng bộ FPS & test `Blood Charge` cắt ngang Boss
+
+1. **Phân tách rõ 2 quy trình build (không còn phụ thuộc file local để kiểm tra/repack 3 clip mới):**
+   - **Kiểm tra & repack độc lập từ Git clone sạch (KHÔNG cần kho raw, `build/VD-Combat-01` hay `pixel-art-fixer`):**
+     - Nguồn commit sẵn trong repo tại `assets/sprites/package_a/video_strips/` (`106 KB` tổng):
+       - `14_warden_idle_video_10f_128.png` (`51,148 B` → `mob_boss_crimson_warden.idle`, `10f @ 12fps`)
+       - `15_warden_walk_video_8f_128.png` (`42,550 B` → `mob_boss_crimson_warden.run`, `8f @ 12fps`)
+       - `23_wolf_run_video_8f_96x64.png` (`12,123 B` → `mob_runner.run`, `8f @ 14fps`)
+     - Công cụ [`tools/repack_video_clips.py`](../../../../tools/repack_video_clips.py):
+       - `python tools/repack_video_clips.py --verify` — kiểm tra kích thước strip, `1px` transparent gutter và khớp **RGBA pixel-by-pixel** toàn bộ **`26/26` rect** trong `atlas_manifest.json` (báo lỗi & exit non-zero nếu sai kích thước/lệch pixel).
+       - `python tools/repack_video_clips.py --repack` — đóng gói lại 3 strip vào đúng 26 rect trên 3 atlas đã duyệt, giữ nguyên **`non_target_diff_px = 0`** trên mọi clip khác rồi tự động `--verify`.
+     - Đã kiểm chứng trong thư mục tách biệt sạch hoàn toàn (chỉ copy `tools/repack_video_clips.py` + `assets/sprites/package_a/`): `--verify` **pass `26/26`**, `--repack` **pass `non_target_diff_px=0` + `26/26`**, test âm tính strip sai kích thước `(100, 64)` báo lỗi đúng và thoát mã `1`.
+   - **Full rebuild từ kho raw (tùy chọn cho tác giả asset):** `python tools/build_pr30_sprites.py` yêu cầu thiết lập đủ 2 thư mục nguồn không track trong Git: `VOXEL_DAWN_COMBAT01_DIR` (`manifest.json`, `Pilgrim.png`, `Wolf.png`, `Warden.png`) và `VOXEL_DAWN_NB_RAW_DIR` (các sheet Nano Banana 3 gốc `16–25` + master ref); tùy chọn `VOXEL_DAWN_PIXEL_FIXER_DIR=<path>/pixel-art-fixer/python` để tái tạo lưới pixel `12/13` sheet (`diff_px = 0`).
+2. **Đồng bộ contact sheet (`v22`):** `build_contact_sheet()` đọc trực tiếp FPS & số frame từ `atlas_manifest.json` (`Pilgrim 42f`, `Wolf 46f`, `Warden 90f`; `idle P1 10f @ 12fps`, `idle P2 10f @ 14fps`, `run 8f @ 12fps`).
+3. **Test đọc hình ảnh `Blood Charge` & Hero cắt ngang Boss (`v23`, live Studio `0` lỗi Luau):**
+   - Xem [`docs/assets/preview_pr30_v23_charge_crossing_test.png`](../../../assets/preview_pr30_v23_charge_crossing_test.png) (kèm [`preview_pr30_v22_live_gameplay.png`](../../../assets/preview_pr30_v22_live_gameplay.png)).
+   - **Quan sát trung thực:**
+     - **Panel A (`Blood Charge` `30×7.2 studs`):** vạch né đỏ + mũi tên vàng + 2 vòng tròn đầu/cuối đọc rất rõ trên nền sàn tối; thân/chân Hero đứng ngang vạch né và `Eclipse Wolf` phi 4 chân ngoài khoảng trống phía trên đều tách biệt tốt.
+     - **Panel B (chồng trực tiếp lên chân Boss / vùng VFX dày):** trong bản Gói A độc lập, Hero vẫn là rig 3D tối tạm (chưa ghép sprite cyan `80px` của Gói B ở `#38/#39`) nên khi đứng đúng tâm vòng chân Boss hoặc trúng tâm nổ thiên thạch `Blood Rain` (cùng tông đỏ-tối), phần chân Hero bị chìm một phần vào nền vòng/giáp Boss.
+     - **Giới hạn phép đo:** 2 khung ảnh tĩnh xác nhận được độ đọc hình/overlap nhưng **chưa tự chứng minh được độ trượt chân** — cần kiểm tra clip/playtest trực tiếp sau khi ghép Hero `80px` của Gói B.
