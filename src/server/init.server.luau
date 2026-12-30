@@ -37,6 +37,7 @@ local CORE_EVENTS = {
 	"BossTelegraph",
 	"BeaconNotice",
 	"BuyUpgrade",
+	"SelectClass",
 }
 
 local function countEntries(tbl: { [string]: any }): number
@@ -57,7 +58,13 @@ CharacterAppearanceService.Init()
 BeaconService.Init(WaveService.GetPhase, WeaponService.TrySpendDiamonds)
 DummyTargetService.Init()
 BossService.Init(DummyTargetService)
-WeaponService.Init(DummyTargetService, CharacterAppearanceService, WaveService.GetPhase)
+WeaponService.Init(
+	DummyTargetService,
+	CharacterAppearanceService,
+	WaveService.GetPhase,
+	WaveService.GetCurrentWave,
+	BeaconService.GetCritBonus
+)
 DummyTargetService.SetBeaconQuery(BeaconService.IsPointInActiveBeacon)
 WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap, BossService, BeaconService)
 

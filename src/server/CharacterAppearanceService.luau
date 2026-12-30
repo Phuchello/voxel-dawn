@@ -128,6 +128,10 @@ function CharacterAppearanceService.Init()
 	end
 end
 
+function CharacterAppearanceService.ResetPlayerClass(player: Player)
+	playerClasses[player] = "Marksman"
+end
+
 function CharacterAppearanceService.SetPlayerClass(player: Player, classId: string)
 	playerClasses[player] = classId
 	if player.Character then

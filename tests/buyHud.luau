@@ -99,7 +99,7 @@ local env = {
 		end,
 	},
 }
-for _, key in { "Vector2", "UDim2", "UDim", "Color3", "Enum" } do
+for _, key in { "Vector3", "Vector2", "UDim2", "UDim", "Color3", "Enum" } do
 	env[key] = rbx[key]
 end
 local function loadClient(name)
@@ -154,10 +154,12 @@ do
 		item.AbsoluteSize = rbx.Vector2.new(width, height)
 	end
 end
-local function balance(amount)
+local function balance(amount, canChoose)
 	event("PlayerStateUpdate").OnClientEvent.fire({
 		WeaponId = "VoxelRifle",
 		Ammo = 30,
+		FireRate = 8.64,
+		CanChooseClass = canChoose,
 		MaxAmmo = 30,
 		Diamonds = amount,
 		Levels = { HP = 0, Damage = 0, Boost = 0 },
@@ -193,3 +195,36 @@ input.InputBegan.fire(
 run.Heartbeat.fire()
 assert(calls[4][1] == "FireWeapon")
 print("PASS: bottom HUD resize, Boost disabled/enabled, mouse, touch, Z and arena fire")
+
+balance(100, true)
+assert(boost.TextScaled and string.find(boost.Text, "30 Diamonds", 1, true))
+local target = {
+	PrimaryPart = {},
+	FindFirstChild = function()
+		return nil
+	end,
+}
+local function mark(model)
+	event("PlayerStateUpdate").OnClientEvent.fire({
+		WeaponId = "VoxelRifle",
+		Ammo = 30,
+		MaxAmmo = 30,
+		FireRate = 8.32,
+		Diamonds = 100,
+		Levels = { HP = 0, Damage = 0, Boost = 0 },
+		MarkedTarget = model,
+		MarkRemaining = 3,
+	})
+end
+assert(find("ClassPicker").Visible)
+find("Engineer").Activated.fire()
+assert(calls[5][1] == "SelectClass" and calls[5][2] == "Engineer")
+input.InputBegan.fire({ UserInputType = types.Keyboard, KeyCode = rbx.Enum.KeyCode.Five }, false)
+assert(calls[6][2] == "MechGunner")
+balance(100, false)
+assert(not find("ClassPicker").Visible)
+mark(target)
+assert(find("PersonalLock").Adornee == target.PrimaryPart and find("PersonalLock").Enabled)
+mark(nil)
+assert(not find("PersonalLock").Enabled)
+print("PASS: class picker, click, keyboard, server lock and personal marker")

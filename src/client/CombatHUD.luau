@@ -32,6 +32,15 @@ local killsLabel: TextLabel
 local comboBadge: Frame
 local comboLabel: TextLabel
 local diamondsLabel: TextLabel
+local classPanel: Frame
+local classButtons: { [string]: TextButton } = {}
+local lockLabel: BillboardGui
+local markExpiry = 0
+local classOffers = {
+	{ Id = "Marksman", Label = "[3] Marksman", Hint = "Default - Crit" },
+	{ Id = "Engineer", Label = "[4] Engineer", Hint = "+20 HP" },
+	{ Id = "MechGunner", Label = "[5] Mech Gunner", Hint = "+10 HP - Lock" },
+}
 local buyPanel: Frame
 local buyTitle: TextLabel
 local buyButtons: { [string]: TextButton } = {}
@@ -39,7 +48,7 @@ local onBuy: (string) -> ()
 local offers = {
 	{ Id = "HP", Label = `[C] HP +{Upgrades.HealthPerLevel}` },
 	{ Id = "Damage", Label = `[V] DMG +{Upgrades.DamagePercent}%` },
-	{ Id = "Boost", Label = `[Z] KILL ◆ +{Upgrades.BoostPercent}%` },
+	{ Id = "Boost", Label = `[Z] LOOT +{Upgrades.BoostPercent}%` },
 }
 
 local hpFill: Frame
@@ -209,7 +218,7 @@ local function buildEndModal()
 	endModalStats.Size = UDim2.new(1, -32, 0, 62)
 	endModalStats.Position = UDim2.fromOffset(16, 74)
 	endModalStats.BackgroundTransparency = 1
-	endModalStats.Text = "Wave 1 / 5\nKills: 0  •  ◆ 0"
+	endModalStats.Text = "Wave 1 / 5\nKills: 0  -  0 Diamonds"
 	endModalStats.TextColor3 = Color3.fromRGB(224, 232, 245)
 	endModalStats.Font = Enum.Font.GothamBold
 	endModalStats.TextSize = 18
@@ -246,14 +255,68 @@ function CombatHUD.RequestUpgrade(id: string)
 end
 
 -- Disabled buttons and the gaps between offers also belong to the shop.
-function CombatHUD.IsOverBuyPanel(point: Vector3): boolean
-	local offset = buyPanel.AbsolutePosition
-	local size = buyPanel.AbsoluteSize
-	return buyPanel.Visible
-		and point.X >= offset.X
+local function contains(panel: Frame, point: Vector3): boolean
+	if not panel.Visible then
+		return false
+	end
+	local offset = panel.AbsolutePosition
+	local size = panel.AbsoluteSize
+	return point.X >= offset.X
 		and point.X < offset.X + size.X
 		and point.Y >= offset.Y
 		and point.Y < offset.Y + size.Y
+end
+
+function CombatHUD.IsOverPurchaseOrClass(point: Vector3): boolean
+	return contains(buyPanel, point) or contains(classPanel, point)
+end
+
+local function buildClasses(playerGui: Instance, choose: (string) -> ())
+	classPanel = makeFrame(
+		"ClassPicker",
+		UDim2.fromOffset(360, 58),
+		UDim2.new(0.5, 0, 0, 78),
+		Color3.fromRGB(16, 20, 30),
+		0.08,
+		screenGui
+	)
+	classPanel.AnchorPoint = Vector2.new(0.5, 0)
+	classPanel.Active = true
+	classPanel.Visible = false
+	addCorner(classPanel, 8)
+	for index, offer in ipairs(classOffers) do
+		local button = Instance.new("TextButton")
+		button.Name = offer.Id
+		button.Position = UDim2.new((index - 1) / 3, 3, 0, 4)
+		button.Size = UDim2.new(1 / 3, -6, 1, -8)
+		button.BackgroundColor3 = Color3.fromRGB(35, 80, 108)
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.Font = Enum.Font.GothamBold
+		button.Text = offer.Label .. "\n" .. offer.Hint
+		button.TextSize = 12
+		button.Parent = classPanel
+		addCorner(button, 5)
+		classButtons[offer.Id] = button
+		button.Activated:Connect(function()
+			choose(offer.Id)
+		end)
+	end
+	lockLabel = Instance.new("BillboardGui")
+	lockLabel.Name = "PersonalLock"
+	lockLabel.ResetOnSpawn = false
+	lockLabel.Size = UDim2.fromOffset(82, 18)
+	lockLabel.AlwaysOnTop = true
+	lockLabel.Enabled = false
+	lockLabel.Parent = playerGui
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = "[ LOCKED ]"
+	label.TextColor3 = Color3.fromRGB(255, 220, 100)
+	label.TextStrokeTransparency = 0.1
+	label.TextSize = 13
+	label.Font = Enum.Font.GothamBlack
+	label.Parent = lockLabel
 end
 
 local function buildBuyPanel()
@@ -284,7 +347,11 @@ local function buildBuyPanel()
 		button.BackgroundColor3 = Color3.fromRGB(36, 42, 56)
 		button.TextColor3 = Color3.fromRGB(195, 205, 219)
 		button.Font = Enum.Font.GothamBold
-		button.TextSize = 13
+		button.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MinTextSize = 9
+		limit.MaxTextSize = 13
+		limit.Parent = button
 		button.Text = offer.Label
 		button.Active = false
 		button.Parent = buyPanel
@@ -301,8 +368,8 @@ local function updateBuyPanel(levels: { [string]: number }, balance: number)
 		local button = buyButtons[offer.Id]
 		local level = levels[offer.Id]
 		local price = Upgrades.NextPrice(offer.Id, level)
-		local cost = if price then `◆ {price}` else "MAX"
-		button.Text = `{offer.Label}\nLv {level}   •   {cost}`
+		local cost = if price then `{price} Diamonds` else "MAX"
+		button.Text = `{offer.Label}\nLv {level} | {cost}`
 		local affordable = price ~= nil and balance >= price
 		button.Active = affordable
 		button.AutoButtonColor = affordable
@@ -321,7 +388,8 @@ function CombatHUD.Init(
 	dashAlphaGetter: () -> number,
 	skipWaveCb: () -> (),
 	restartCb: () -> (),
-	buyCb: (string) -> ()
+	buyCb: (string) -> (),
+	classCb: (string) -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
@@ -396,7 +464,7 @@ function CombatHUD.Init(
 	skipWaveBtn.Size = UDim2.fromOffset(146, 46)
 	skipWaveBtn.Position = UDim2.new(0.5, 174, 0, 20)
 	skipWaveBtn.BackgroundColor3 = Color3.fromRGB(242, 188, 48)
-	skipWaveBtn.Text = "[G] SKIP\n+20% ◆"
+	skipWaveBtn.Text = "[G] SKIP\n+20% Diamonds"
 	skipWaveBtn.TextColor3 = Color3.fromRGB(28, 20, 8)
 	skipWaveBtn.Font = Enum.Font.GothamBlack
 	skipWaveBtn.TextSize = 13
@@ -428,7 +496,7 @@ function CombatHUD.Init(
 	local downedLabel = Instance.new("TextLabel")
 	downedLabel.Size = UDim2.fromScale(1, 1)
 	downedLabel.BackgroundTransparency = 1
-	downedLabel.Text = "YOU ARE DOWN — Respawning next wave..."
+	downedLabel.Text = "YOU ARE DOWN - Respawning next wave..."
 	downedLabel.TextColor3 = Color3.new(1, 1, 1)
 	downedLabel.Font = Enum.Font.GothamBlack
 	downedLabel.TextSize = 14
@@ -494,12 +562,13 @@ function CombatHUD.Init(
 	diamondsLabel = Instance.new("TextLabel")
 	diamondsLabel.Size = UDim2.fromScale(1, 1)
 	diamondsLabel.BackgroundTransparency = 1
-	diamondsLabel.Text = "◆  0"
+	diamondsLabel.Text = "0 Diamonds"
 	diamondsLabel.TextColor3 = Color3.fromRGB(120, 224, 255)
 	diamondsLabel.Font = Enum.Font.GothamBlack
-	diamondsLabel.TextSize = 20
+	diamondsLabel.TextSize = 14
 	diamondsLabel.Parent = diamondCard
 	buildBuyPanel()
+	buildClasses(playerGui, classCb)
 
 	-- Bottom-center HP + Weapon & Ammo + Weapon Slots
 	local centerPanel = makeFrame(
@@ -668,6 +737,10 @@ function CombatHUD.Init(
 		if width <= 0 then
 			return
 		end
+		classPanel.Size = UDim2.fromOffset(math.min(width - 12, 360), 58)
+		for _, button in pairs(classButtons) do
+			button.TextSize = if width < 380 then 10 else 12
+		end
 		local margin = if width >= 712 then 18 else 8
 		local stacked = (width < 480 and size.Y >= 340) or (width < 600 and size.Y >= 450)
 		local available = if stacked then width - 2 * margin else width - 2 * (margin + 124 + 8)
@@ -767,6 +840,9 @@ function CombatHUD.Init(
 		buyPanel.Visible = humanoid ~= nil
 			and not isDowned
 			and (currentPhase == "Active" or currentPhase == "Intermission")
+		if isDowned or os.clock() >= markExpiry then
+			lockLabel.Enabled = false
+		end
 		downedBanner.Visible = isDowned
 			and (currentPhase == "Active" or currentPhase == "Intermission")
 	end)
@@ -808,6 +884,9 @@ end
 function CombatHUD.UpdateWaveState(waveState: any)
 	currentPhase = waveState.Phase or "Intermission"
 	currentWave = waveState.Wave or 1
+	if currentPhase ~= "Intermission" or currentWave ~= 1 then
+		classPanel.Visible = false
+	end
 	currentMaxWaves = waveState.MaxWaves or 5
 	canSkipCurrent = waveState.CanSkip == true
 	local isBloodMoon = waveState.IsBloodMoon == true
@@ -819,7 +898,7 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			then Color3.fromRGB(240, 68, 82)
 			else Color3.fromRGB(92, 200, 255)
 		bannerTitle.Text = if isBloodMoon
-			then string.format("BLOOD MOON • WAVE %d / %d", currentWave, currentMaxWaves)
+			then string.format("BLOOD MOON - WAVE %d / %d", currentWave, currentMaxWaves)
 			else string.format("WAVE %d / %d INCOMING", currentWave, currentMaxWaves)
 		bannerTitle.TextColor3 = if isBloodMoon
 			then Color3.fromRGB(255, 110, 110)
@@ -831,7 +910,7 @@ function CombatHUD.UpdateWaveState(waveState: any)
 			then Color3.fromRGB(255, 58, 72)
 			else Color3.fromRGB(255, 184, 72)
 		bannerTitle.Text = if isBloodMoon
-			then string.format("BLOOD MOON • WAVE %d / %d", currentWave, currentMaxWaves)
+			then string.format("BLOOD MOON - WAVE %d / %d", currentWave, currentMaxWaves)
 			else string.format("WAVE %d / %d", currentWave, currentMaxWaves)
 		bannerTitle.TextColor3 = if isBloodMoon
 			then Color3.fromRGB(255, 92, 92)
@@ -842,11 +921,11 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		bannerTitle.Text = "DAWN REACHED"
 		aliveLabel.Text = "All waves cleared!"
 		endModalBackdrop.Visible = true
-		endModalTitle.Text = "DAWN REACHED — VICTORY!"
+		endModalTitle.Text = "DAWN REACHED - VICTORY!"
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 218, 96)
 		endModalStroke.Color = Color3.fromRGB(255, 206, 82)
 		endModalStats.Text = string.format(
-			"Waves Cleared: %d / %d\nKills: %d  •  ◆ %d",
+			"Waves Cleared: %d / %d\nKills: %d  -  %d Diamonds",
 			currentWave,
 			currentMaxWaves,
 			lastKills,
@@ -860,7 +939,7 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
 		endModalStroke.Color = Color3.fromRGB(240, 82, 82)
 		endModalStats.Text = string.format(
-			"Reached Wave: %d / %d\nKills: %d  •  ◆ %d",
+			"Reached Wave: %d / %d\nKills: %d  -  %d Diamonds",
 			currentWave,
 			currentMaxWaves,
 			lastKills,
@@ -870,6 +949,19 @@ function CombatHUD.UpdateWaveState(waveState: any)
 end
 
 function CombatHUD.UpdatePlayerState(state: any)
+	classPanel.Visible = state.CanChooseClass == true
+	local target = state.MarkedTarget
+	lockLabel.Adornee = if target
+		then target.PrimaryPart or target:FindFirstChildWhichIsA("BasePart", true)
+		else nil
+	if target then
+		local bar = target:FindFirstChild("HpBar", true)
+		local top = if bar and bar:IsA("BillboardGui") then bar.StudsOffset.Y else 4
+		lockLabel.StudsOffset = Vector3.new(0, top + 1, 0)
+	end
+	lockLabel.Enabled = lockLabel.Adornee ~= nil
+	markExpiry = os.clock() + (state.MarkRemaining or 0)
+	buyTitle.Text = "BUY - " .. (state.ClassId or "Marksman")
 	local def = WeaponsConfig[state.WeaponId]
 	weaponNameLabel.Text = if def then def.DisplayName else state.WeaponId
 
@@ -897,7 +989,7 @@ function CombatHUD.UpdatePlayerState(state: any)
 	lastDiamonds = state.Diamonds or 0
 	updateBuyPanel(state.Levels, lastDiamonds)
 	lastKills = state.Kills or 0
-	diamondsLabel.Text = string.format("◆  %d", lastDiamonds)
+	diamondsLabel.Text = string.format("%d Diamonds", lastDiamonds)
 	killsLabel.Text = string.format("KILLS: %d", lastKills)
 
 	local combo = state.Combo or 0
@@ -911,7 +1003,7 @@ function CombatHUD.UpdatePlayerState(state: any)
 	if endModalBackdrop.Visible then
 		local prefix = if currentPhase == "Victory" then "Waves Cleared" else "Reached Wave"
 		endModalStats.Text = string.format(
-			"%s: %d / %d\nKills: %d  •  ◆ %d",
+			"%s: %d / %d\nKills: %d  -  %d Diamonds",
 			prefix,
 			currentWave,
 			currentMaxWaves,
