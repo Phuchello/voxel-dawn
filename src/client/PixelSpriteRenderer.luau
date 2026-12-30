@@ -80,10 +80,22 @@ local bossState = {
 	ActionClip = nil :: string?,
 	ActionStartedAt = 0,
 	ActionDuration = 0,
+	ChargeDuration = 0.42,
+	RainChannelEndsAt = 0,
+	HitstopUntil = 0,
+	HitstopClip = "",
+	HitstopFrame = 1,
 	LastPos = Vector3.new(0, 1.06, -34),
 	LastFlip = false,
 	DefeatEndsAt = 0,
 }
+
+local function getBossIdleClip(bossClips: { [string]: any }, isP2: boolean): string
+	if isP2 and bossClips["idle_phase2"] then
+		return "idle_phase2"
+	end
+	return "idle"
+end
 local victoryToken = 0
 
 local assets = require(script.Parent.PixelSpriteAssets)
@@ -558,6 +570,7 @@ local function stepSprites(dt: number)
 			bossState.LastFlip = entry.LastFlip
 			local isP2 = bossState.Phase == 2
 			local targetPhase = if isP2 then 2 else 1
+			local bossClips = PixelAtlasData.Entities[entry.EntityId].Clips
 
 			-- Boss Eclipse Aura ring tracks Boss feet & shifts crimson -> molten gold in Phase 2
 			if entry.AuraPart then
@@ -605,113 +618,176 @@ local function stepSprites(dt: number)
 					)
 			end
 
-			-- Crisp warm tint during Phase 2 or Slam/Charge impact surge
+			-- Preserve baked gothic Phase 2 palette; subtle bright surge only on Slam/Charge impacts
 			local surging = (
 				bossState.ActionClip == "Slam"
 				and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-				and (now - bossState.ActionStartedAt) < bossState.ActionDuration + 0.25
+				and (now - bossState.ActionStartedAt) < bossState.ActionDuration + 0.22
 			)
 				or (
 					bossState.ActionClip == "Charge"
 					and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
+					and (now - bossState.ActionStartedAt)
+						< bossState.ActionDuration + bossState.ChargeDuration
 				)
 			if surging and not reduceFlashes then
-				entry.Image.ImageColor3 = Color3.fromRGB(255, 232, 184)
-			elseif isP2 then
-				entry.Image.ImageColor3 = Color3.fromRGB(255, 224, 152)
+				entry.Image.ImageColor3 = Color3.fromRGB(255, 240, 206)
 			else
 				entry.Image.ImageColor3 = Color3.new(1, 1, 1)
 			end
 
-			if bossState.IntroActive and now < bossState.IntroEndsAt then
+			-- Boss-sprite-only micro-hitstop (never pauses input, camera, server, or telegraphs)
+			if now < bossState.HitstopUntil and bossState.HitstopClip ~= "" then
+				clipName = bossState.HitstopClip
+				frameIdx1 = bossState.HitstopFrame
+			elseif bossState.IntroActive and now < bossState.IntroEndsAt then
 				local dur = math.max(0.001, bossState.IntroEndsAt - bossState.IntroStartedAt)
 				local p = math.clamp((now - bossState.IntroStartedAt) / dur, 0, 1)
-				if p >= 0.22 and p <= 0.52 then
-					clipName = "attack"
-					if reduceFlashes then
-						local safe = { 30, 33, 36, 37 } -- 1-based for 0-based [29,32,35,36]
-						local pick =
-							math.clamp(math.floor(((p - 0.22) / 0.30) * #safe) + 1, 1, #safe)
-						frameIdx1 = safe[pick]
-					else
-						local f = math.floor(((p - 0.22) / 0.30) * 9)
-						frameIdx1 = 28 + math.clamp(f, 0, 9) -- 1-based for 0-based 27..36
-					end
+				local introClip = bossClips["intro"]
+				if introClip and #introClip.Frames > 0 then
+					clipName = "intro"
+					frameIdx1 =
+						math.clamp(math.floor(p * #introClip.Frames) + 1, 1, #introClip.Frames)
 				else
-					clipName = "idle"
-					frameIdx1 = (math.floor(entry.AnimTime * 8) % 8) + 1
+					clipName = getBossIdleClip(bossClips, false)
+					local idleClip = bossClips[clipName]
+					frameIdx1 = if idleClip
+						then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+						else 1
 				end
-			elseif bossState.ActionClip == "Charge" or bossState.ActionClip == "Rain" then
-				local bossClips = PixelAtlasData.Entities[entry.EntityId].Clips
-				local dedicatedKey = if bossState.ActionClip == "Charge"
-					then "charge_windup"
-					else "rain_windup"
-				local dedicated = bossClips[dedicatedKey]
-				local t = (now - bossState.ActionStartedAt)
-					/ math.max(0.01, bossState.ActionDuration)
-				if t < 1 then
-					if dedicated and #dedicated.Frames > 0 then
-						clipName = dedicatedKey
-						frameIdx1 = 1
-							+ math.clamp(
-								math.floor(t * #dedicated.Frames),
-								0,
-								#dedicated.Frames - 1
-							)
+			elseif bossState.ActionClip == "PhaseShift" then
+				local elapsed = now - bossState.ActionStartedAt
+				local psClip = bossClips["phase_shift"]
+				local totalDur = math.max(0.05, bossState.ActionDuration) + 0.25
+				if elapsed < totalDur and psClip and #psClip.Frames > 0 then
+					clipName = "phase_shift"
+					local u = math.clamp(elapsed / totalDur, 0, 0.999)
+					frameIdx1 = math.clamp(math.floor(u * #psClip.Frames) + 1, 1, #psClip.Frames)
+				else
+					bossState.ActionClip = nil
+					clipName = getBossIdleClip(bossClips, isP2)
+					local idleClip = bossClips[clipName]
+					frameIdx1 = if idleClip
+						then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+						else 1
+				end
+			elseif bossState.ActionClip == "Charge" then
+				local chargeClip = bossClips["charge_windup"]
+				local elapsed = now - bossState.ActionStartedAt
+				local windupDur = math.max(0.05, bossState.ActionDuration)
+				local dashDur = math.max(0.05, bossState.ChargeDuration)
+				local recoverDur = 0.55
+				if chargeClip and #chargeClip.Frames >= 10 then
+					clipName = "charge_windup"
+					if elapsed < windupDur then
+						-- F1..F3 crouch, pull-back, visor glint charge lock
+						local u = elapsed / windupDur
+						frameIdx1 = 1 + math.clamp(math.floor(u * 3), 0, 2)
+					elseif elapsed < windupDur + dashDur then
+						-- F4..F6 blazing dash wake loop (18 fps)
+						frameIdx1 = 4 + (math.floor((elapsed - windupDur) * 18) % 3)
+					elseif elapsed < windupDur + dashDur + recoverDur then
+						-- F7..F10 fiery boot-skid anchor-brake & recovery
+						local u = (elapsed - windupDur - dashDur) / recoverDur
+						frameIdx1 = 7 + math.clamp(math.floor(u * 4), 0, 3)
 					else
-						clipName = "attack"
-						frameIdx1 = if bossState.ActionClip == "Charge"
-							then 1 + math.clamp(math.floor(t * 11), 0, 10)
-							else 7 + math.clamp(math.floor(t * 10), 0, 9)
+						bossState.ActionClip = nil
+						clipName = getBossIdleClip(bossClips, isP2)
+						local idleClip = bossClips[clipName]
+						frameIdx1 = if idleClip
+							then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+							else 1
 					end
 				else
 					bossState.ActionClip = nil
+					clipName = getBossIdleClip(bossClips, isP2)
+					local idleClip = bossClips[clipName]
+					frameIdx1 = if idleClip
+						then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+						else 1
 				end
-			elseif bossState.ActionClip == "Slam" then
-				local bossClips = PixelAtlasData.Entities[entry.EntityId].Clips
-				local dedicated = bossClips["slam"]
+			elseif bossState.ActionClip == "Rain" then
+				local rainClip = bossClips["rain_windup"]
 				local elapsed = now - bossState.ActionStartedAt
-				if dedicated and #dedicated.Frames >= 8 then
-					clipName = "slam"
-					if elapsed < bossState.ActionDuration then
-						-- Frames 1..4 wind-up & peak hold synced to server telegraph duration
-						local t = elapsed / math.max(0.05, bossState.ActionDuration)
-						frameIdx1 = 1 + math.clamp(math.floor(t * 4), 0, 3)
+				local windupDur = math.max(0.05, bossState.ActionDuration)
+				local recoverDur = 0.35
+				if rainClip and #rainClip.Frames >= 10 then
+					clipName = "rain_windup"
+					if elapsed < windupDur then
+						-- F1..F4 staff plant & halo crack
+						local u = elapsed / windupDur
+						frameIdx1 = 1 + math.clamp(math.floor(u * 4), 0, 3)
+					elseif now < bossState.RainChannelEndsAt then
+						-- F5..F7 halo-shatter sky channeling loop (10 fps)
+						frameIdx1 = 5 + (math.floor((elapsed - windupDur) * 10) % 3)
+					elseif now < bossState.RainChannelEndsAt + recoverDur then
+						-- F8..F10 shards descend & arm lowers
+						local u = (now - bossState.RainChannelEndsAt) / recoverDur
+						frameIdx1 = 8 + math.clamp(math.floor(u * 3), 0, 2)
 					else
-						-- Frames 5..8 cleave impact + heavy 0.8s pull-out recovery
-						local after = elapsed - bossState.ActionDuration
-						if after < 0.8 then
-							frameIdx1 = 5 + math.clamp(math.floor((after / 0.8) * 4), 0, 3)
-						else
-							bossState.ActionClip = nil
-						end
+						bossState.ActionClip = nil
+						clipName = getBossIdleClip(bossClips, isP2)
+						local idleClip = bossClips[clipName]
+						frameIdx1 = if idleClip
+							then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+							else 1
 					end
 				else
-					clipName = "attack"
-					if elapsed < bossState.ActionDuration then
-						local t = elapsed / math.max(0.05, bossState.ActionDuration)
-						frameIdx1 = 1 + math.clamp(math.floor(t * 18), 0, 17)
+					bossState.ActionClip = nil
+					clipName = getBossIdleClip(bossClips, isP2)
+					local idleClip = bossClips[clipName]
+					frameIdx1 = if idleClip
+						then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+						else 1
+				end
+			elseif bossState.ActionClip == "Slam" then
+				local slamClip = bossClips["slam"]
+				local elapsed = now - bossState.ActionStartedAt
+				local windupDur = math.max(0.05, bossState.ActionDuration)
+				if slamClip and #slamClip.Frames >= 12 then
+					clipName = "slam"
+					if elapsed < windupDur then
+						-- F1..F5 wind-up -> overhead lock -> blazing peak hold
+						local u = elapsed / windupDur
+						frameIdx1 = 1 + math.clamp(math.floor(u * 5), 0, 4)
 					else
-						local after = elapsed - bossState.ActionDuration
+						local after = elapsed - windupDur
 						if after < 0.8 then
-							frameIdx1 = 20 + math.clamp(math.floor((after / 0.8) * 19), 0, 18)
-							if reduceFlashes and frameIdx1 >= 28 and frameIdx1 <= 37 then
-								frameIdx1 = if frameIdx1 <= 30
-									then 30
-									elseif frameIdx1 <= 33 then 33
-									elseif frameIdx1 <= 36 then 36
-									else 37
+							-- F6 (impact flash, skipped if ReduceFlashes!) -> F7 smear -> F8 eruption -> F9..F12 recovery
+							frameIdx1 = 6 + math.clamp(math.floor((after / 0.8) * 7), 0, 6)
+							if reduceFlashes and frameIdx1 == 6 then
+								frameIdx1 = 7
 							end
 						else
 							bossState.ActionClip = nil
+							clipName = getBossIdleClip(bossClips, isP2)
+							local idleClip = bossClips[clipName]
+							frameIdx1 = if idleClip
+								then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+								else 1
 						end
 					end
+				else
+					bossState.ActionClip = nil
+					clipName = getBossIdleClip(bossClips, isP2)
+					local idleClip = bossClips[clipName]
+					frameIdx1 = if idleClip
+						then (math.floor(entry.AnimTime * idleClip.Fps) % #idleClip.Frames) + 1
+						else 1
 				end
 			else
-				clipName = if moving then "run" else "idle"
-				local clip = PixelAtlasData.Entities[entry.EntityId].Clips[clipName]
+				clipName = if moving and bossClips["run"]
+					then "run"
+					else getBossIdleClip(bossClips, isP2)
+				local clip = bossClips[clipName]
 				if clip then
-					frameIdx1 = (math.floor(entry.AnimTime * clip.Fps) % #clip.Frames) + 1
+					if clipName == "run" then
+						local cycleStuds = 16.0
+						local norm = (entry.WalkDist / cycleStuds) % 1
+						frameIdx1 = math.clamp(math.floor(norm * #clip.Frames) + 1, 1, #clip.Frames)
+					else
+						frameIdx1 = (math.floor(entry.AnimTime * clip.Fps) % #clip.Frames) + 1
+					end
 				end
 			end
 		elseif entry.IsBeacon then
@@ -770,16 +846,24 @@ local function stepSprites(dt: number)
 			local elapsed = now - (model:GetAttribute("MeleeAt") or -math.huge)
 			if now < entry.HitUntil then
 				clipName = "hit"
-				frameIdx1 = 1 + math.floor((1 - (entry.HitUntil - now) / 0.18) * #clips.hit.Frames)
+				frameIdx1 = math.clamp(
+					1 + math.floor((1 - (entry.HitUntil - now) / 0.18) * #clips.hit.Frames),
+					1,
+					#clips.hit.Frames
+				)
 			elseif elapsed >= 0 and elapsed < 0.46 then
 				clipName = "attack"
-				frameIdx1 = 1 + math.floor(elapsed / 0.46 * #clips.attack.Frames)
+				frameIdx1 = math.clamp(
+					1 + math.floor(elapsed / 0.46 * #clips.attack.Frames),
+					1,
+					#clips.attack.Frames
+				)
 			else
 				clipName = if moving then "run" else "idle"
 				local clip = clips[clipName]
 				if clipName == "run" and entry.EntityId == "mob_runner" then
 					-- Drive Wolf gallop cycle by real distance traveled (zero foot sliding)
-					local cycleStuds = 12.0
+					local cycleStuds = 11.0
 					local norm = (entry.WalkDist / cycleStuds) % 1
 					frameIdx1 = math.clamp(math.floor(norm * #clip.Frames) + 1, 1, #clip.Frames)
 				elseif clipName == "run" and entry.EntityId == "mob_walker" then
@@ -812,85 +896,18 @@ local function stepSprites(dt: number)
 			entry.RenderedFlip
 		)
 
-		-- 60 FPS feet-anchored squash-and-stretch + toned-down hop + stationary Beacon pedestal
+		-- Articulated Combat-01 / De-AI Warden sprites carry real frame-by-frame motion:
+		-- keep sx=1, sy=1, yLift=0, rot=0 and steady contact shadows (no fake jelly bounce).
 		local sx = 1.0
 		local sy = 1.0
 		local yLift = 0.0
 		local rot = 0.0
-		if entry.IsBeacon then
-			-- Keep stone Beacon pedestal strictly stationary; only core sprite & flame particles animate
-			sx = 1.0
-			sy = 1.0
-			yLift = 0.0
-			rot = 0.0
-		elseif entry.IsBoss then
-			if now < entry.HitUntil then
-				-- Subtle weighty recoil without tilting/disturbing Boss telegraphs
-				sx = 1.06
-				sy = 0.96
-				rot = 0
-			else
-				local impactBoost = if (
-						bossState.ActionClip == "Slam"
-						and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-						and (now - bossState.ActionStartedAt) < bossState.ActionDuration + 0.25
-					)
-						or (
-							bossState.ActionClip == "Charge"
-							and (now - bossState.ActionStartedAt) >= bossState.ActionDuration
-						)
-					then 1.08
-					else 1.0
-				if moving then
-					local hop = math.abs(math.sin(now * 5.2 + entry.BobPhase))
-					sx = (1 + (0.5 - hop) * 0.06) * impactBoost
-					sy = (1 + (hop - 0.5) * 0.06) * impactBoost
-					yLift = -hop * 0.015
-					rot = math.sin(now * 5.2 + entry.BobPhase) * 0.8
-				else
-					local b = math.sin(now * 2.5 + entry.BobPhase)
-					sx = (1 - b * 0.025) * impactBoost
-					sy = (1 + b * 0.03) * impactBoost
-				end
-			end
-		elseif now < entry.HitUntil then
-			-- Controlled recoil squash for regular enemies
-			sx = 1.14
-			sy = 0.88
-			rot = if entry.LastFlip then 3.5 else -3.5
-		elseif entry.EntityId == "mob_runner" then
-			if moving then
-				local hop = math.abs(math.sin(now * 11.5 + entry.BobPhase))
-				sx = 1 + (0.5 - hop) * 0.10
-				sy = 1 + (hop - 0.5) * 0.12
-				yLift = -hop * 0.06
-				rot = math.sin(now * 11.5 + entry.BobPhase) * 2.8
-			else
-				local b = math.sin(now * 4.8 + entry.BobPhase)
-				sx = 1 - b * 0.04
-				sy = 1 + b * 0.05
-			end
-		else
-			if moving then
-				local hop = math.abs(math.sin(now * 7.8 + entry.BobPhase))
-				sx = 1 + (0.5 - hop) * 0.09
-				sy = 1 + (hop - 0.5) * 0.10
-				yLift = -hop * 0.045
-				rot = math.sin(now * 7.8 + entry.BobPhase) * 2.2
-			else
-				local b = math.sin(now * 4.4 + entry.BobPhase)
-				sx = 1 - b * 0.035
-				sy = 1 + b * 0.045
-			end
-		end
 
 		entry.Image.Size = UDim2.fromScale(sx, sy)
 		entry.Image.Position = UDim2.fromScale(0.5, 1 + yLift)
 		entry.Image.Rotation = rot
 		if entry.ShadowPart then
-			local shScale = math.clamp(1 + yLift * 1.4, 0.78, 1.06)
-			local sd = entry.BaseShadowDiam * shScale
-			entry.ShadowPart.Size = Vector3.new(0.03, sd, sd)
+			entry.ShadowPart.Size = Vector3.new(0.03, entry.BaseShadowDiam, entry.BaseShadowDiam)
 		end
 		local loaded = assets.visible(entry.Image, entry.LastAtlas)
 		if loaded ~= entry.Hidden then
@@ -994,20 +1011,43 @@ function PixelSpriteRenderer.Init()
 		local atk = payload.AttackType
 		local started = payload.ServerTime or Workspace:GetServerTimeNow()
 		local epoch = actionEpoch
-		if atk == "Slam" or atk == "Charge" or atk == "Rain" then
+		if atk == "Slam" or atk == "Charge" or atk == "Rain" or atk == "PhaseShift" then
 			bossState.ActionClip = atk
 			bossState.ActionStartedAt = started
 			bossState.ActionDuration = payload.Duration or 1.1
+			if atk == "Charge" then
+				bossState.ChargeDuration = payload.ChargeDuration or 0.42
+			elseif atk == "Rain" then
+				local positions = payload.Positions
+				local count = if typeof(positions) == "table" then #positions else 4
+				local stagger = payload.Stagger or 0.18
+				bossState.RainChannelEndsAt = started
+					+ (payload.Duration or 1.05)
+					+ math.max(0, count - 1) * stagger
+			end
 		end
 		if atk == "Slam" then
 			task.delay(
 				math.max(0, started + (payload.Duration or 1.1) - Workspace:GetServerTimeNow()),
 				function()
-					if
-						epoch == actionEpoch
-						and Workspace:GetAttribute("HideSecondaryVFX") ~= true
-					then
+					if epoch ~= actionEpoch then
+						return
+					end
+					if localPlayer:GetAttribute("ReduceFlashes") == false then
+						bossState.HitstopUntil = Workspace:GetServerTimeNow() + 0.05
+						bossState.HitstopClip = "slam"
+						bossState.HitstopFrame = 6
+					end
+					if Workspace:GetAttribute("HideSecondaryVFX") ~= true then
 						local center = payload.Center or bossState.LastPos
+						spawnGhostClip(
+							center,
+							"vfx_package_a",
+							"fire_slash",
+							bossState.LastFlip,
+							1.85,
+							nil
+						)
 						spawnGhostClip(center, "vfx_package_a", "explosion_big", false, 1.9, nil)
 						spawnGhostClip(center, "vfx_package_a", "impact_red_big", false, 1.6, nil)
 					end
@@ -1084,18 +1124,23 @@ function PixelSpriteRenderer.Init()
 				end
 			end
 		elseif atk == "BossDefeat" then
-			-- Standalone 1.3s death ghost plays even after DummyTargetService destroys the Boss model!
+			-- Standalone 1.3s ash-dissolve death ghost plays even after Boss model is destroyed!
 			local dur = payload.Duration or 1.30
 			actionEpoch += 1
 			bossState.DefeatEndsAt = Workspace:GetServerTimeNow() + dur
+			bossState.HitstopUntil = Workspace:GetServerTimeNow() + 0.08
+			bossState.HitstopClip = "death"
+			bossState.HitstopFrame = 1
 			bossState.ActionClip = nil
+			local deathClip = PixelAtlasData.Entities["mob_boss_crimson_warden"].Clips["death"]
+			local deathFps = if deathClip then #deathClip.Frames / math.max(0.4, dur) else 10
 			spawnGhostClip(
 				payload.Center or bossState.LastPos,
 				"mob_boss_crimson_warden",
 				"death",
 				bossState.LastFlip,
 				getDisplayScale("mob_boss_crimson_warden"),
-				10
+				deathFps
 			)
 			spawnGhostClip(
 				payload.Center or bossState.LastPos,
