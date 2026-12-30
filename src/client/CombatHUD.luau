@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 
 local CombatHUD = {}
@@ -31,6 +32,14 @@ local killsLabel: TextLabel
 local comboBadge: Frame
 local comboLabel: TextLabel
 local diamondsLabel: TextLabel
+local buyPanel: Frame
+local buyButtons: { [string]: TextButton } = {}
+local onBuy: (string) -> ()
+local offers = {
+	{ Id = "HP", Label = `[C] HP +{Upgrades.HealthPerLevel}` },
+	{ Id = "Damage", Label = `[V] DMG +{Upgrades.DamagePercent}%` },
+	{ Id = "Boost", Label = `[Z] KILL ◆ +{Upgrades.BoostPercent}%` },
+}
 
 local hpFill: Frame
 local hpText: TextLabel
@@ -228,18 +237,87 @@ local function buildEndModal()
 	end)
 end
 
+function CombatHUD.RequestUpgrade(id: string)
+	local button = buyButtons[id]
+	if button and button.Active and buyPanel.Visible then
+		onBuy(id)
+	end
+end
+
+local function buildBuyPanel()
+	buyPanel = makeFrame(
+		"Buy",
+		UDim2.fromOffset(170, 158),
+		UDim2.new(0, 18, 1, -72),
+		Color3.fromRGB(16, 20, 30),
+		0.12,
+		screenGui
+	)
+	buyPanel.AnchorPoint = Vector2.new(0, 1)
+	addCorner(buyPanel, 8)
+
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.Size = UDim2.new(1, 0, 0, 24)
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 13
+	title.TextColor3 = Color3.fromRGB(120, 224, 255)
+	title.Text = "BUY"
+	title.Parent = buyPanel
+
+	for index, offer in ipairs(offers) do
+		local button = Instance.new("TextButton")
+		button.Name = offer.Id
+		button.Position = UDim2.fromOffset(5, 24 + (index - 1) * 44)
+		button.Size = UDim2.fromOffset(160, 40)
+		button.BackgroundColor3 = Color3.fromRGB(36, 42, 56)
+		button.TextColor3 = Color3.fromRGB(195, 205, 219)
+		button.Font = Enum.Font.GothamBold
+		button.TextSize = 13
+		button.Text = offer.Label
+		button.Active = false
+		button.Parent = buyPanel
+		addCorner(button, 5)
+		buyButtons[offer.Id] = button
+		button.Activated:Connect(function()
+			CombatHUD.RequestUpgrade(offer.Id)
+		end)
+	end
+end
+
+local function updateBuyPanel(levels: { [string]: number }, balance: number)
+	for _, offer in ipairs(offers) do
+		local button = buyButtons[offer.Id]
+		local level = levels[offer.Id]
+		local price = Upgrades.NextPrice(offer.Id, level)
+		local cost = if price then `◆ {price}` else "MAX"
+		button.Text = `{offer.Label}\nLv {level}   •   {cost}`
+		local affordable = price ~= nil and balance >= price
+		button.Active = affordable
+		button.AutoButtonColor = affordable
+		button.BackgroundColor3 = if affordable
+			then Color3.fromRGB(35, 101, 133)
+			else Color3.fromRGB(36, 42, 56)
+		button.TextColor3 = if affordable
+			then Color3.new(1, 1, 1)
+			else Color3.fromRGB(195, 205, 219)
+	end
+end
+
 function CombatHUD.Init(
 	autoFireToggleCb: () -> (),
 	weaponSelectCb: (string) -> (),
 	dashAlphaGetter: () -> number,
 	skipWaveCb: () -> (),
-	restartCb: () -> ()
+	restartCb: () -> (),
+	buyCb: (string) -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
 	getDashAlphaFn = dashAlphaGetter
 	onSkipWave = skipWaveCb
 	onRestart = restartCb
+	onBuy = buyCb
 
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local existing = playerGui:FindFirstChild("VoxelDawnHUD")
@@ -410,6 +488,7 @@ function CombatHUD.Init(
 	diamondsLabel.Font = Enum.Font.GothamBlack
 	diamondsLabel.TextSize = 20
 	diamondsLabel.Parent = diamondCard
+	buildBuyPanel()
 
 	-- Bottom-center HP + Weapon & Ammo + Weapon Slots
 	local centerPanel = makeFrame(
@@ -630,6 +709,9 @@ function CombatHUD.Init(
 			)
 			isDowned = humanoid.Health <= 0
 		end
+		buyPanel.Visible = humanoid ~= nil
+			and not isDowned
+			and (currentPhase == "Active" or currentPhase == "Intermission")
 		downedBanner.Visible = isDowned
 			and (currentPhase == "Active" or currentPhase == "Intermission")
 	end)
@@ -758,6 +840,7 @@ function CombatHUD.UpdatePlayerState(state: any)
 		else Color3.fromRGB(36, 42, 56)
 
 	lastDiamonds = state.Diamonds or 0
+	updateBuyPanel(state.Levels, lastDiamonds)
 	lastKills = state.Kills or 0
 	diamondsLabel.Text = string.format("◆  %d", lastDiamonds)
 	killsLabel.Text = string.format("KILLS: %d", lastKills)
