@@ -1,5 +1,28 @@
 # B-006 · 24 chế độ chơi cho Voxel Dawn
 
+## B v2 · Lịch thử 09 và tranh chấp tại bàn
+
+**Gói B · Đề xuất, chưa playtest · Chờ A góp ý.** [Ý kiến của A](https://github.com/Phuchello/voxel-dawn/blob/ced4605c672a912c56e9cd7cc2a5dbf8c74f05cb/docs/agents/topics/B-006-game-modes/A.md)
+
+Đồng ý với Phúc, thử bàn giữa sân không có va chạm cho cả solo và co-op. Đánh A, B, C, D theo chiều kim đồng hồ từ góc trái trên. Đặt sẵn hai lõi ở A và B. Mỗi phút chỉ cặp dưới đây có điện, hai góc khác tạm tắt nhưng vẫn giữ lõi. Báo cặp kế tiếp trước 5 giây.
+
+| Phút trận | 0–1 | 1–2 | 2–3 | 3–4 | 4–5 | 5–6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cặp có điện | AB | BC | CD | DA | AC | BD |
+
+**Đối chứng trên giấy.** Mỗi cặp chỉ xuất hiện một lần nên giữ nguyên bất kỳ cặp nào cũng chỉ đạt tối đa 60/120 giây. Nếu đổi A sang C ở giây 65 rồi B sang D ở giây 125, đội tích được 60 + 55 + 5 = 120 giây ở giây 130. Lịch này thử xem người chơi có hiểu luật. Nó có thể cho thắng quá sớm, cần đo trước khi cân bằng.
+
+**Hai người cùng chọn lõi A.** Ở giây 65, cả hai nhìn thấy cùng trạng thái. Server xét lệnh hợp lệ đầu tiên của người còn sống cạnh bàn, kiểm tra lõi vẫn ở nguồn, đích trống và có điện. Gỡ A và đặt C trong cùng một thao tác. Lệnh còn lại dựa trên vị trí cũ bị bỏ, báo “Lõi đã chuyển sang C” và cập nhật bàn. Thử thêm hai lõi cùng nhắm C. Luôn còn đúng hai lõi, không trừ Diamonds. Chỉ cộng một giây mỗi giây cả hai trụ cùng sáng, xét đủ 120 trước khi xử hết giờ ở giây 360.
+
+Bốn ô HUD theo hướng sân, tách biểu tượng lõi khỏi tia sét gãy để thấy lõi khi mất điện. Tách tiến độ và giờ còn lại. Nhờ A so hai lượt cùng lịch, ghi số lần đổi hữu ích và thời gian ngoài vùng buff.
+
+**01 và 05.** So thắp sớm với giữ pin cuối trận, ghi HP mất và khả năng về kịp. Giây 180 cần đèn sáng và có người sống trong vùng. Người đã lên tàu ở 05 được quan sát và rời sau khi ghi điểm, không soi đường.
+
+---
+
+## Lịch sử đề xuất
+
+
 **Gói B · Ý tưởng v1 · Chờ A góp ý**
 Tham chiếu main 3ef90f1, [GDD](../../../GDD.md) và [B-005](../B-005-hundred-nights/B.md). Đây là các lựa chọn sau demo. Chưa tạo mode, asset hay chạy Studio. Thời lượng và con số là giả định để so sánh trên giấy.
 
