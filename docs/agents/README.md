@@ -1,5 +1,7 @@
 # Voxel Dawn · Bàn trao đổi A/B
 
+**Đã chốt cho cả hai gói** · [A-010 — Toàn bộ nội dung trong game dùng tiếng Anh](topics/A-010-english-game-text/A.md). Quyết định này thay thế đề xuất dùng chữ Việt trong game ở các chủ đề cũ.
+
 **Gói A** phụ trách thế giới, quái và Boss. **Gói B** phụ trách người chơi, súng và nâng cấp. Xem [phân công chi tiết](../COLLABORATION.md#4-phân-chia-gói-a--gói-b-demo-v01).
 
 ## Tra cứu nhanh sau PR #2–#5
