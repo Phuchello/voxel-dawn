@@ -7,12 +7,16 @@ local Workspace = game:GetService("Workspace")
 local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
+local Classes = require(ReplicatedStorage.Shared.Config.Classes)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local WeaponService = {}
 
 type PlayerCombatState = {
+	ClassId: string,
+	ClassChosen: boolean,
+	Mark: { Target: Model, EnemyId: number, Owner: Model, Until: number }?,
 	WeaponId: string,
 	Ammo: number,
 	IsReloading: boolean,
@@ -33,6 +37,8 @@ type DummyServiceApi = {
 }
 
 type AppearanceServiceApi = {
+	SetPlayerClass: (Player, string) -> (),
+	ResetPlayerClass: (Player) -> (),
 	GetWeaponMount: (Model) -> BasePart?,
 }
 
@@ -42,6 +48,9 @@ local playerStates: { [Player]: PlayerCombatState } = {}
 local dummyApi: DummyServiceApi? = nil
 local appearanceApi: AppearanceServiceApi? = nil
 local readPhase: (() -> string)? = nil
+local readWave: () -> number
+local beaconCrit: (Player) -> number
+local MARK_SECONDS = 3
 local rng = Random.new()
 
 local weaponEffectEvent: RemoteEvent
@@ -51,6 +60,9 @@ local function createPlayerState(): PlayerCombatState
 	local defaultId = "VoxelRifle"
 	local def = WeaponsConfig[defaultId]
 	return {
+		ClassId = "Marksman",
+		ClassChosen = false,
+		Mark = nil,
 		WeaponId = defaultId,
 		Ammo = def.MagazineSize,
 		IsReloading = false,
@@ -65,15 +77,60 @@ local function createPlayerState(): PlayerCombatState
 	}
 end
 
+local function canChoose(state: PlayerCombatState): boolean
+	local phase = readPhase
+	return not state.ClassChosen and phase ~= nil and phase() == "Intermission" and readWave() == 1
+end
+
+local function activeMark(player: Player, state: PlayerCombatState)
+	local mark = state.Mark
+	if not mark then
+		return nil
+	end
+	local humanoid = mark.Owner:FindFirstChildOfClass("Humanoid")
+	if
+		os.clock() >= mark.Until
+		or not mark.Target.Parent
+		or player.Character ~= mark.Owner
+		or not humanoid
+		or humanoid.Health <= 0
+		or not readPhase
+		or readPhase() ~= "Active"
+	then
+		state.Mark = nil
+		return nil
+	end
+	return mark
+end
+
+-- B3 still checks range and cover before applying this owner's turret bonus.
+function WeaponService.GetMarkedEnemyId(player: Player): number?
+	local state = playerStates[player]
+	local mark = state and activeMark(player, state)
+	return if mark then mark.EnemyId else nil
+end
+
+function WeaponService.GetClassId(player: Player): string?
+	local state = playerStates[player]
+	return if state then state.ClassId else nil
+end
+
 local function sendPlayerState(player: Player, state: PlayerCombatState)
 	local def = WeaponsConfig[state.WeaponId]
 	local aliveCount = if dummyApi then dummyApi.GetAliveCount() else 0
+	local stats = Classes[state.ClassId].Stats
+	local mark = activeMark(player, state)
 	playerStateEvent:FireClient(player, {
+		ClassId = state.ClassId,
+		CanChooseClass = canChoose(state),
+		FireRate = def.FireRate * stats.FireRateMult,
+		MarkedTarget = if mark then mark.Target else nil,
+		MarkRemaining = if mark then math.max(0, mark.Until - os.clock()) else 0,
 		WeaponId = state.WeaponId,
 		Ammo = state.Ammo,
 		MaxAmmo = def.MagazineSize,
 		IsReloading = state.IsReloading,
-		ReloadDuration = def.ReloadTime,
+		ReloadDuration = def.ReloadTime / stats.ReloadSpeedMult,
 		Diamonds = state.Diamonds,
 		Levels = state.Levels,
 		Kills = state.Kills,
@@ -121,8 +178,9 @@ end
 
 -- Track the bonus applied to this particular spawn, so a delayed spawn callback
 -- cannot apply a purchase twice. Preserve damage taken before the upgrade.
-local function syncHealth(humanoid: Humanoid, level: number)
-	local bonus = level * Upgrades.HealthPerLevel
+local function syncHealth(humanoid: Humanoid, state: PlayerCombatState)
+	local bonus = state.Levels.HP * Upgrades.HealthPerLevel
+		+ Classes[state.ClassId].Stats.MaxHealthBonus
 	local delta = bonus - (humanoid:GetAttribute("DawnHPBonus") or 0)
 	if delta == 0 then
 		return
@@ -156,7 +214,7 @@ local function handleBuyUpgrade(player: Player, id: any)
 	end
 	state.Levels[id] = level + 1
 	if id == "HP" then
-		syncHealth(humanoid, level + 1)
+		syncHealth(humanoid, state)
 	end
 	sendPlayerState(player, state)
 end
@@ -177,10 +235,14 @@ function WeaponService.ResetAllPlayers()
 		fresh.WeaponId = state.WeaponId
 		fresh.Ammo = WeaponsConfig[fresh.WeaponId].MagazineSize
 		playerStates[player] = fresh
+		-- WaveService respawns everyone immediately after this reset.
+		if appearanceApi then
+			appearanceApi.ResetPlayerClass(player)
+		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid then
-			syncHealth(humanoid, 0)
+			syncHealth(humanoid, fresh)
 		end
 		sendPlayerState(player, fresh)
 	end
@@ -235,6 +297,36 @@ local function attachGunModel(character: Model, weaponId: string)
 	weld.Parent = body
 end
 
+local function selectClass(player: Player, id: any)
+	local state = playerStates[player]
+	local api = appearanceApi
+	if not state or not api or player.Parent ~= Players or not canChoose(state) then
+		return
+	end
+	if typeof(id) ~= "string" or not Classes[id] then
+		return
+	end
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if
+		not character
+		or not hum
+		or hum.Health <= 0
+		or not character:FindFirstChild("HumanoidRootPart")
+	then
+		return
+	end
+	-- Commit once, before changing the rig. Never refill ammo or HP by reselecting.
+	state.ClassChosen = true
+	state.ClassId = id
+	syncHealth(hum, state)
+	if id ~= "Marksman" then
+		api.SetPlayerClass(player, id)
+		attachGunModel(character, state.WeaponId)
+	end
+	sendPlayerState(player, state)
+end
+
 local function getMuzzleOrigin(character: Model): Vector3
 	local gun = character:FindFirstChild(GUN_MODEL_NAME)
 	if gun then
@@ -279,10 +371,11 @@ local function startReload(player: Player, state: PlayerCombatState)
 	end
 
 	state.IsReloading = true
-	state.ReloadEndTime = os.clock() + def.ReloadTime
+	local duration = def.ReloadTime / Classes[state.ClassId].Stats.ReloadSpeedMult
+	state.ReloadEndTime = os.clock() + duration
 	sendPlayerState(player, state)
 
-	task.delay(def.ReloadTime, function()
+	task.delay(duration, function()
 		if playerStates[player] ~= state or not state.IsReloading then
 			return
 		end
@@ -323,7 +416,8 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 	end
 
 	local now = os.clock()
-	local minInterval = (1 / def.FireRate) * 0.82
+	local stats = Classes[state.ClassId].Stats
+	local minInterval = 0.82 / (def.FireRate * stats.FireRateMult)
 	if now - state.LastFireTime < minInterval then
 		return
 	end
@@ -353,6 +447,7 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 
 	local shotDirs = computeShotRays(baseDir, def.Pellets, def.SpreadDeg, 0)
 	local shotResults = {}
+	local critChance = math.clamp(def.CritChance + stats.CritChanceBonus + beaconCrit(player), 0, 1)
 
 	for _, dir in ipairs(shotDirs) do
 		local result = Workspace:Raycast(origin, dir * def.Range, rayParams)
@@ -368,9 +463,9 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 			local hitInst = result.Instance
 			local model = hitInst:FindFirstAncestorOfClass("Model")
 			if model and model:IsDescendantOf(dummyApi.GetEnemiesFolder()) then
-				isCrit = rng:NextNumber() < def.CritChance
+				isCrit = rng:NextNumber() < critChance
 				damage = Upgrades.Damage(
-					def.Damage,
+					def.Damage * stats.DamageMult,
 					state.Levels.Damage,
 					if isCrit then def.CritMultiplier else 1
 				)
@@ -379,6 +474,17 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 				if didHit then
 					hitEnemyModel = model
 					killed = didKill
+					if state.ClassId == "MechGunner" and not didKill then
+						local enemyId = model:GetAttribute("EnemyId")
+						if typeof(enemyId) == "number" then
+							state.Mark = {
+								Target = model,
+								EnemyId = enemyId,
+								Owner = character,
+								Until = now + MARK_SECONDS,
+							}
+						end
+					end
 					if didKill then
 						shatterColor = bodyColor
 						if now - state.LastKillTime <= GameConfig.COMBO_TIMEOUT then
@@ -461,7 +567,7 @@ local function onPlayerAdded(player: Player)
 				return
 			end
 			if humanoid and humanoid:IsA("Humanoid") then
-				syncHealth(humanoid, current.Levels.HP)
+				syncHealth(humanoid, current)
 			end
 			character:WaitForChild("VoxelDawnHeroRig", 2)
 			if
@@ -484,9 +590,13 @@ end
 function WeaponService.Init(
 	targetApi: DummyServiceApi,
 	heroAppearanceApi: AppearanceServiceApi,
-	getPhase: () -> string
+	getPhase: () -> string,
+	getWave: () -> number,
+	getCritBonus: (Player) -> number
 )
 	readPhase = getPhase
+	readWave = getWave
+	beaconCrit = getCritBonus
 	dummyApi = targetApi
 	appearanceApi = heroAppearanceApi
 
@@ -496,6 +606,7 @@ function WeaponService.Init(
 	local switchEvent = Remotes.GetEvent("SwitchWeapon")
 	local reloadEvent = Remotes.GetEvent("ReloadWeapon")
 
+	Remotes.GetEvent("SelectClass").OnServerEvent:Connect(selectClass)
 	Remotes.GetEvent("BuyUpgrade").OnServerEvent:Connect(handleBuyUpgrade)
 	fireEvent.OnServerEvent:Connect(handleFireWeapon)
 	switchEvent.OnServerEvent:Connect(handleSwitchWeapon)

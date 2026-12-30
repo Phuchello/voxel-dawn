@@ -57,6 +57,7 @@ enemy.Parent = enemies
 local part = new("Part")
 part.Parent = enemy
 local config = {
+	Classes = require("../src/shared/Config/Classes"),
 	GameConfig = require("../src/shared/Config/GameConfig"),
 	Upgrades = require("../src/shared/Config/Upgrades"),
 	Weapons = luau.load(
@@ -68,7 +69,16 @@ local services = {
 	Players = players,
 	ReplicatedStorage = {
 		Shared = {
-			Assets = { VoxelAssetRegistry = {} },
+			Assets = {
+				VoxelAssetRegistry = {
+					GetAssetIdForWeapon = function(id)
+						return id
+					end,
+					CloneModel = function()
+						return new("Model")
+					end,
+				},
+			},
 			Config = config,
 			Remotes = { GetEvent = getEvent },
 		},
@@ -82,6 +92,8 @@ local services = {
 		end,
 	},
 }
+local wave, crit, roll, kill = 1, 0, 0.5, true
+local reloadDelay, finishReload
 local env = {
 	game = {
 		GetService = function(_, name)
@@ -100,7 +112,7 @@ local env = {
 		new = function()
 			return {
 				NextNumber = function()
-					return 0.5
+					return roll
 				end,
 			}
 		end,
@@ -110,6 +122,10 @@ local env = {
 			callback()
 		end,
 		spawn = function() end,
+		delay = function(seconds, callback)
+			reloadDelay = seconds
+			finishReload = callback
+		end,
 	},
 	Vector3 = rbx.Vector3,
 	CFrame = rbx.CFrame,
@@ -131,10 +147,24 @@ wallet.Init({
 	end,
 	ApplyDamage = function(_, amount)
 		damage = amount
-		return true, true, rbx.Vector3.zero, nil, 12
+		return true, kill, rbx.Vector3.zero, nil, 12
 	end,
-}, {}, function()
+}, {
+	GetWeaponMount = function()
+		return nil
+	end,
+	SetPlayerClass = function(player, id)
+		player.rig = id
+	end,
+	ResetPlayerClass = function(player)
+		player.rig = "Marksman"
+	end,
+}, function()
 	return phase
+end, function()
+	return wave
+end, function()
+	return crit
 end)
 local function join()
 	local player = { Parent = players, CharacterAdded = signal() }
@@ -187,7 +217,7 @@ purchase("Boost")
 assert(snapshots[a].Diamonds == 90)
 phase = "Active"
 events.FireWeapon.OnServerEvent.fire(a, "VoxelRifle", rbx.Vector3.new(10, 0, 0))
-assert(damage == 25 and snapshots[a].Diamonds == 104)
+assert(damage == 31 and snapshots[a].Diamonds == 104)
 assert(snapshots[b].Kills == 0 and snapshots[b].Diamonds == 120)
 wallet.AwardDiamondsToAll(20)
 assert(snapshots[a].Diamonds == 124)
@@ -215,3 +245,67 @@ assert(spend(a, 100))
 purchase("HP")
 assert(snapshots[a].Diamonds == 0 and snapshots[a].Levels.HP == 0)
 print("PASS: wallet, BUY, HP respawn, shot damage, rewards, caps, reset, leave")
+
+local selectClass = events.SelectClass.OnServerEvent.fire
+local fire = events.FireWeapon.OnServerEvent.fire
+local aim = rbx.Vector3.new(10, 0, 0)
+local late = join()
+selectClass(late, "Engineer")
+assert(wallet.GetClassId(late) == "Marksman")
+phase = "Intermission"
+wave = 2
+selectClass(late, "MechGunner")
+assert(wallet.GetClassId(late) == "Marksman")
+wallet.ResetAllPlayers()
+wave = 1
+selectClass(a, "Fake")
+selectClass(a, {})
+assert(wallet.GetClassId(a) == "Marksman")
+selectClass(a, "Engineer")
+selectClass(a, "MechGunner")
+assert(a.rig == "Engineer" and a.Character.Humanoid.MaxHealth == 120)
+assert(snapshots[a].CanChooseClass == false and snapshots[a].FireRate == 8)
+wallet.AwardDiamondsToAll(100)
+purchase("HP")
+assert(a.Character.Humanoid.MaxHealth == 140)
+a.Character = spawnHero()
+a.CharacterAdded.fire(a.Character)
+assert(a.Character.Humanoid.MaxHealth == 140)
+local mech = join()
+selectClass(mech, "MechGunner")
+assert(mech.rig == "MechGunner" and mech.Character.Humanoid.Health == 110)
+assert(math.abs(snapshots[mech].ReloadDuration - 1.35 / 1.12) < 0.001)
+selectClass(late, "Marksman")
+assert(snapshots[late].FireRate == 8 * 1.08)
+phase = "Active"
+kill = false
+enemy:SetAttribute("EnemyId", 42)
+fire(mech, "VoxelRifle", aim)
+assert(damage == 24 and wallet.GetMarkedEnemyId(mech) == 42)
+assert(snapshots[mech].MarkedTarget == enemy and wallet.GetMarkedEnemyId(a) == nil)
+roll = 0.35
+fire(late, "VoxelRifle", aim)
+assert(damage == 27)
+now += 1
+crit = 0.10
+fire(late, "VoxelRifle", aim)
+assert(damage == 47)
+now += 1
+roll = 0.41
+fire(late, "VoxelRifle", aim)
+assert(damage == 27)
+now += 2
+assert(wallet.GetMarkedEnemyId(mech) == nil)
+fire(mech, "VoxelRifle", aim)
+assert(wallet.GetMarkedEnemyId(mech) == 42)
+events.ReloadWeapon.OnServerEvent.fire(mech)
+assert(math.abs(reloadDelay - 1.35 / 1.12) < 0.001 and snapshots[mech].IsReloading)
+now += reloadDelay
+finishReload()
+assert(not snapshots[mech].IsReloading and snapshots[mech].Ammo == 30)
+mech.Character.Humanoid.Health = 0
+assert(wallet.GetMarkedEnemyId(mech) == nil)
+wallet.ResetAllPlayers()
+assert(wallet.GetClassId(a) == "Marksman" and a.Character.Humanoid.MaxHealth == 100)
+assert(wallet.GetClassId(b) == nil)
+print("PASS: class window, rig request, HP stacking, crit, rate, reload, personal mark and reset")

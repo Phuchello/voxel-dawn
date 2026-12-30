@@ -22,6 +22,7 @@ local isReloading = false
 local isHoldingFire = false
 local autoFireEnabled = false
 local lastLocalFireTime = 0
+local rateMultiplier = 1
 
 local fireEvent: RemoteEvent
 local switchEvent: RemoteEvent
@@ -65,6 +66,10 @@ function WeaponController.Init()
 	skipWaveEvent = Remotes.GetEvent("SkipWave")
 	restartEvent = Remotes.GetEvent("RestartMatch")
 
+	local classEvent = Remotes.GetEvent("SelectClass")
+	local function choose(id: string)
+		classEvent:FireServer(id)
+	end
 	local buyEvent = Remotes.GetEvent("BuyUpgrade")
 	local effectEvent = Remotes.GetEvent("WeaponEffect")
 	local stateEvent = Remotes.GetEvent("PlayerStateUpdate")
@@ -79,7 +84,8 @@ function WeaponController.Init()
 		requestRestart,
 		function(id: string)
 			buyEvent:FireServer(id)
-		end
+		end,
+		choose
 	)
 	CombatHUD.SetAutoFire(false)
 
@@ -88,7 +94,13 @@ function WeaponController.Init()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			isHoldingFire = not CombatHUD.IsOverBuyPanel(input.Position)
+			isHoldingFire = not CombatHUD.IsOverPurchaseOrClass(input.Position)
+		elseif input.KeyCode == Enum.KeyCode.Three then
+			choose("Marksman")
+		elseif input.KeyCode == Enum.KeyCode.Four then
+			choose("Engineer")
+		elseif input.KeyCode == Enum.KeyCode.Five then
+			choose("MechGunner")
 		elseif input.KeyCode == Enum.KeyCode.C then
 			CombatHUD.RequestUpgrade("HP")
 		elseif input.KeyCode == Enum.KeyCode.V then
@@ -130,6 +142,7 @@ function WeaponController.Init()
 
 	stateEvent.OnClientEvent:Connect(function(state: any)
 		equippedWeaponId = state.WeaponId
+		rateMultiplier = state.FireRate / WeaponsConfig[state.WeaponId].FireRate
 		ammo = state.Ammo
 		isReloading = state.IsReloading
 		CombatHUD.UpdatePlayerState(state)
@@ -162,7 +175,7 @@ function WeaponController.Init()
 			return
 		end
 		local now = os.clock()
-		if now - lastLocalFireTime < 1 / def.FireRate then
+		if now - lastLocalFireTime < 1 / (def.FireRate * rateMultiplier) then
 			return
 		end
 		lastLocalFireTime = now

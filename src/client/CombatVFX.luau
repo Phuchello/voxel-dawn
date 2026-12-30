@@ -225,7 +225,7 @@ local function spawnDamageNumber(worldPos: Vector3, damage: number, isCrit: bool
 	anchor.Parent = folder
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = if isCrit then UDim2.new(3.4, 0, 1.35, 0) else UDim2.new(2.2, 0, 0.95, 0)
+	bb.Size = if isCrit then UDim2.new(4.4, 0, 1.35, 0) else UDim2.new(2.2, 0, 0.95, 0)
 	bb.AlwaysOnTop = true
 	bb.Adornee = anchor
 	bb.Parent = anchor
@@ -233,7 +233,7 @@ local function spawnDamageNumber(worldPos: Vector3, damage: number, isCrit: bool
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = if isCrit then `🔥 {damage}` else tostring(damage)
+	label.Text = if isCrit then `CRIT {damage}` else tostring(damage)
 	label.TextColor3 = if isCrit then Color3.fromRGB(255, 224, 64) else Color3.fromRGB(255, 118, 72)
 	label.TextStrokeColor3 = Color3.fromRGB(16, 12, 18)
 	label.TextStrokeTransparency = 0
