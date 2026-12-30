@@ -37,8 +37,8 @@ local function event(name)
 	if not events[name] then
 		events[name] = {
 			OnClientEvent = signal(),
-			FireServer = function(_, id)
-				table.insert(calls, { name, id })
+			FireServer = function(_, id, tier)
+				table.insert(calls, { name, id, tier })
 			end,
 		}
 	end
@@ -184,6 +184,7 @@ local function balance(amount, canChoose)
 		Ammo = 30,
 		FireRate = 8.64,
 		CanChooseClass = canChoose,
+		CanChooseFate = canChoose,
 		MaxAmmo = 30,
 		Diamonds = amount,
 		Levels = { HP = 0, Damage = 0, Boost = 0 },
@@ -267,3 +268,12 @@ assert(find("PersonalLock").Adornee == target.PrimaryPart and find("PersonalLock
 mark(nil)
 assert(not find("PersonalLock").Enabled)
 print("PASS: class picker, click, keyboard, server lock and personal marker")
+balance(100, true)
+assert(find("FatePicker").Visible)
+find("Blast3").Activated.fire()
+assert(calls[7][1] == "SelectFatebound" and calls[7][2] == "Blast" and calls[7][3] == 3)
+input.InputBegan.fire({ UserInputType = types.Keyboard, KeyCode = rbx.Enum.KeyCode.Six }, false)
+assert(calls[8][2] == "Split" and calls[8][3] == 2)
+balance(100, false)
+assert(not find("FatePicker").Visible)
+print("PASS: Fatebound picker and keyboard")

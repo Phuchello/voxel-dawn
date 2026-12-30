@@ -34,6 +34,7 @@ local comboBadge: Frame
 local comboLabel: TextLabel
 local diamondsLabel: TextLabel
 local classPanel: Frame
+local fatePanel: Frame
 local classButtons: { [string]: TextButton } = {}
 local lockLabel: BillboardGui
 local markExpiry = 0
@@ -271,7 +272,7 @@ local function contains(panel: Frame, point: Vector3): boolean
 end
 
 function CombatHUD.IsOverPurchaseOrClass(point: Vector3): boolean
-	return contains(buyPanel, point) or contains(classPanel, point)
+	return contains(buyPanel, point) or contains(classPanel, point) or contains(fatePanel, point)
 end
 
 local function buildClasses(playerGui: Instance, choose: (string) -> ())
@@ -320,6 +321,44 @@ local function buildClasses(playerGui: Instance, choose: (string) -> ())
 	label.TextSize = 13
 	label.Font = Enum.Font.GothamBlack
 	label.Parent = lockLabel
+end
+
+local function buildFatePicker(choose: (string, number) -> ())
+	fatePanel = makeFrame(
+		"FatePicker",
+		UDim2.fromOffset(360, 48),
+		UDim2.new(0.5, 0, 0, 138),
+		Color3.fromRGB(16, 20, 30),
+		0.08,
+		screenGui
+	)
+	fatePanel.AnchorPoint = Vector2.new(0.5, 0)
+	fatePanel.Visible = false
+	fatePanel.Active = true
+	addCorner(fatePanel, 8)
+	for index, option in ipairs({
+		{ Id = "Split", Tier = 2 },
+		{ Id = "Split", Tier = 3 },
+		{ Id = "Blast", Tier = 2 },
+		{ Id = "Blast", Tier = 3 },
+	}) do
+		local button = Instance.new("TextButton")
+		button.Name = `{option.Id}{option.Tier}`
+		button.Position = UDim2.new((index - 1) / 4, 2, 0, 3)
+		button.Size = UDim2.new(0.25, -4, 1, -6)
+		button.BackgroundColor3 = if option.Id == "Split"
+			then Color3.fromRGB(48, 83, 121)
+			else Color3.fromRGB(130, 69, 35)
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.Font = Enum.Font.GothamBold
+		button.TextSize = 12
+		button.Text = `[{index + 5}] {option.Id}\nTier {option.Tier}`
+		button.Parent = fatePanel
+		addCorner(button, 5)
+		button.Activated:Connect(function()
+			choose(option.Id, option.Tier)
+		end)
+	end
 end
 
 local function buildBuyPanel()
@@ -399,7 +438,8 @@ function CombatHUD.Init(
 	skipWaveCb: () -> (),
 	restartCb: () -> (),
 	buyCb: (string) -> (),
-	classCb: (string) -> ()
+	classCb: (string) -> (),
+	fateCb: (string, number) -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
@@ -579,6 +619,7 @@ function CombatHUD.Init(
 	diamondsLabel.Parent = diamondCard
 	buildBuyPanel()
 	buildClasses(playerGui, classCb)
+	buildFatePicker(fateCb)
 
 	-- Bottom-center HP + Weapon & Ammo + Weapon Slots
 	local centerPanel = makeFrame(
@@ -629,7 +670,7 @@ function CombatHUD.Init(
 	weaponNameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	weaponNameLabel.TextColor3 = Color3.fromRGB(240, 246, 255)
 	weaponNameLabel.Font = Enum.Font.GothamBlack
-	weaponNameLabel.TextSize = 15
+	weaponNameLabel.TextSize = 12
 	weaponNameLabel.Parent = centerPanel
 
 	ammoLabel = Instance.new("TextLabel")
@@ -748,6 +789,7 @@ function CombatHUD.Init(
 			return
 		end
 		classPanel.Size = UDim2.fromOffset(math.min(width - 12, 360), 58)
+		fatePanel.Size = UDim2.fromOffset(math.min(width - 12, 360), 48)
 		for _, button in pairs(classButtons) do
 			button.TextSize = if width < 380 then 10 else 12
 		end
@@ -897,6 +939,7 @@ function CombatHUD.UpdateWaveState(waveState: any)
 	currentWave = waveState.Wave or 1
 	if currentPhase ~= "Intermission" or currentWave ~= 1 then
 		classPanel.Visible = false
+		fatePanel.Visible = false
 	end
 	currentMaxWaves = waveState.MaxWaves or 5
 	canSkipCurrent = waveState.CanSkip == true
@@ -961,6 +1004,7 @@ end
 
 function CombatHUD.UpdatePlayerState(state: any)
 	classPanel.Visible = state.CanChooseClass == true
+	fatePanel.Visible = state.CanChooseFate == true
 	local target = state.MarkedTarget
 	lockLabel.Adornee = if target
 		then target.PrimaryPart or target:FindFirstChildWhichIsA("BasePart", true)
@@ -974,7 +1018,8 @@ function CombatHUD.UpdatePlayerState(state: any)
 	markExpiry = os.clock() + (state.MarkRemaining or 0)
 	buyTitle.Text = "BUY - " .. (state.ClassId or "Marksman")
 	local def = WeaponsConfig[state.WeaponId]
-	weaponNameLabel.Text = if def then def.DisplayName else state.WeaponId
+	local name = if def then def.DisplayName else state.WeaponId
+	weaponNameLabel.Text = `{name} | {state.FateId or "Split"} {state.FateTier or 2}`
 
 	if state.IsReloading then
 		ammoLabel.Text = "RELOADING..."

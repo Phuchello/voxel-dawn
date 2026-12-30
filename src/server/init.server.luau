@@ -40,6 +40,7 @@ local CORE_EVENTS = {
 	"BeaconNotice",
 	"BuyUpgrade",
 	"SelectClass",
+	"SelectFatebound",
 	"PlaceSentry",
 }
 
