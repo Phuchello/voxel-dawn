@@ -61,8 +61,8 @@ Thế giới cổ đại từng được soi rọi bởi **Nhật Thần (`Sol-V
 | **`Dawn Beacons` (4 trụ góc sân)** | *Tứ Trụ Khai Minh* | Tùy chọn chiến thuật: nạp *Tàn Hỏa* để đánh thức sớm từng trụ lấy buff; tự cộng hưởng khi `Victory`. |
 | **`Diamonds ◆`** | *Tàn Hỏa / Mảnh Nhật Thạch* | Tiền tệ trong trận kết tinh từ quái bị hạ; tăng thưởng trong `Blood Moon`. |
 | **`Fatebound` (`Split`, `Blast`, `Twinfire`, `Vampiric`)** | *Khế Ước Cổ Ấn* | Mỗi mảnh kèm **1 dòng văn bia bí ẩn** *(chờ Gói B đồng sáng tác)*. |
-| **`Walker` (xanh rêu — `atlas_walker_nightfiend.png`)** | *Hành Hương Mục Rữa* | Tín đồ cổ đi tìm Mặt Trời đã mất, bị chướng khí màn đêm biến đổi. |
-| **`Runner` (crimson-coral — `atlas_runner_crawler.png`)** | *Kẻ Mất Mắt* | Kẻ nhìn thẳng vào vết nứt Trăng Máu nên bị bóng tối nuốt gương mặt, chỉ còn mắt lửa cam & móng vuốt. |
+| **`Walker` (trắng ngà áo choàng nhọn, dải vàng, đèn hồn — `atlas_walker_nightfiend.png`)** | *Hành Hương Nhật Thực* | Tín đồ cổ đi tìm Mặt Trời đã mất, bị chướng khí màn đêm biến đổi (dáng đứng, viền `2px` `#0A0812` tách bầy rõ ràng). |
+| **`Runner` (san hô đỏ bò thấp, mũ xương, mắt nứt vàng — `atlas_runner_crawler.png`)** | *Kẻ Mất Mắt* | Kẻ nhìn thẳng vào vết nứt Trăng Máu nên bị bóng tối nuốt gương mặt, chỉ còn mắt lửa vàng & móng vuốt xương. |
 | **`Marksman` / `Engineer` / `MechGunner`** *(Gói B xác nhận)* | *Tam Hệ Người Canh Lửa* | Đề xuất khung chung: *Thợ Săn Tàn Ảnh*, *Kỹ Sư Đúc Ấn*, *Cơ Giáp Hợp Khế* (Gói B toàn quyền chỉnh). |
 
 ---

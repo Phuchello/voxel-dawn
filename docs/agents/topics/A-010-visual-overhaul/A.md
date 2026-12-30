@@ -45,7 +45,15 @@ Tested in Roblox Studio MCP on `VD-2D-Overhaul-PR19-v4.rbxlx` (local `EditableIm
 - **Not yet tested in production:** Uploaded `rbxassetid://` PNG/OGG playback in a published place (IDs remain `""` until team uploads), 50-Walker benchmark with `PixelArenaRenderer`, co-op 2-player sync.
 - **Flipbook 2.9.0:** Confirmed `Flipbook.rbxm` (`2.23 MB`) installed at `%LOCALAPPDATA%\Roblox\Plugins`; `src/client/Stories/BossHUD.story.luau` is ready to open inside Studio's Plugins → Flipbook tab.
 
-## 3. Handoff Suggestions for Package B (Optional, Not Edited by A)
+## 3. Update — Lore-Faithful Clean Chunky Minions & Swarm Separation (`v1.3.0`)
+
+Following live QA feedback (Boss detail looked solid, small Duelyst mobs turned noisy when clumped, and mobs no longer need to be zombies as long as they fit the lore), replaced `mob_walker` and `mob_runner` via [`tools/build_clean_mobs.py`](../../../../tools/build_clean_mobs.py):
+- **`mob_walker` — *Hành Hương Nhật Thực* (`atlas_walker_nightfiend.png`, `512×256`, 21f, `4.7 KB`):** Upright pointed moonlit-ivory hooded cultist robe, antique gold temple stole, cyan soul lantern, 4–5 flat cel tones + crisp `2px` `#0A0812` outline (`88.2%` body WCAG `>=2:1` on `#1C2130`).
+- **`mob_runner` — *Kẻ Mất Mắt* (`atlas_runner_crawler.png`, `512×256`, 21f, `3.9 KB`):** Low crouched coral-crimson stalker, cracked bone-ivory eclipse crown, void face with blazing gold fissure eye, sweeping bone claws (`83.2%` body WCAG `>=2:1` on `#1C2130`).
+- **Swarm spacing (`src/server/DummyTargetService.luau`):** `CELL_SIZE = 5.5`, `SEPARATION_RADIUS = 4.6`, `SEPARATION_STRENGTH = 11.5`, `STOP_DISTANCE = 3.5`, `ATTACK_RANGE = 4.2`, plus gentle personal-space pushback when `dist < 3.1` so mobs fan into a readable encircling ring instead of stacking inside one blob.
+- **Verified live in Roblox Studio MCP (`VD-2D-Overhaul-PR19-v6.rbxlx`):** 0 Luau errors; all 10 surrounding Pilgrims & Stalkers read instantaneously as distinct individuals around the center seal (contact sheet: [`docs/assets/preview_clean_mobs.png`](../../../assets/preview_clean_mobs.png)).
+
+## 4. Handoff Suggestions for Package B (Optional, Not Edited by A)
 
 The arena, crates, Boss, enemies, Beacon, and BossHUD now share one cohesive dark-fantasy pixel art language (`12 px/stud`). The two remaining elements still in prototype style are **Package B's domain**:
 1. **Hero sprite (`40–42 px` chibi or `48 px` `12 px/stud`):** Replacing the blocky placeholder Hero with a hand-drawn pixel Hero matching the Boss/Crate outline (`#120E18`) & shading density will instantly unify the entire screen. *(Studio QA preview in `tools/build_2d_qa.py` temporarily previews CC0-1.0 Duelyst `f1_general_skinroguelegacy` — silver-white armor, crimson cape & glowing blade — with zero `src/` edits; strongly recommended as a reference/candidate for Package B!)*
