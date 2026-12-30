@@ -72,6 +72,10 @@ function WeaponController.Init()
 	local function choose(id: string)
 		classEvent:FireServer(id)
 	end
+	local fateEvent = Remotes.GetEvent("SelectFatebound")
+	local function chooseFate(id: string, tier: number)
+		fateEvent:FireServer(id, tier)
+	end
 	local buyEvent = Remotes.GetEvent("BuyUpgrade")
 	local effectEvent = Remotes.GetEvent("WeaponEffect")
 	local stateEvent = Remotes.GetEvent("PlayerStateUpdate")
@@ -87,7 +91,8 @@ function WeaponController.Init()
 		function(id: string)
 			buyEvent:FireServer(id)
 		end,
-		choose
+		choose,
+		chooseFate
 	)
 	CombatHUD.SetAutoFire(false)
 
@@ -104,6 +109,14 @@ function WeaponController.Init()
 			choose("Engineer")
 		elseif input.KeyCode == Enum.KeyCode.Five then
 			choose("MechGunner")
+		elseif input.KeyCode == Enum.KeyCode.Six then
+			chooseFate("Split", 2)
+		elseif input.KeyCode == Enum.KeyCode.Seven then
+			chooseFate("Split", 3)
+		elseif input.KeyCode == Enum.KeyCode.Eight then
+			chooseFate("Blast", 2)
+		elseif input.KeyCode == Enum.KeyCode.Nine then
+			chooseFate("Blast", 3)
 		elseif input.KeyCode == Enum.KeyCode.C then
 			CombatHUD.RequestUpgrade("HP")
 		elseif input.KeyCode == Enum.KeyCode.V then

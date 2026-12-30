@@ -37,8 +37,8 @@ local function event(name)
 	if not events[name] then
 		events[name] = {
 			OnClientEvent = signal(),
-			FireServer = function(_, id)
-				table.insert(calls, { name, id })
+			FireServer = function(_, id, tier)
+				table.insert(calls, { name, id, tier })
 			end,
 		}
 	end
@@ -119,6 +119,19 @@ loadClient("WeaponController").Init()
 local shop, gui, boost = find("Buy"), find("ScreenGui"), find("Boost")
 for _, size in
 	{
+		{ 360, 340 },
+		{ 360, 360 },
+		{ 360, 390 },
+		{ 360, 398 },
+		{ 360, 399 },
+		{ 360, 400 },
+		{ 360, 511 },
+		{ 360, 512 },
+		{ 360, 568 },
+		{ 360, 574 },
+		{ 500, 512 },
+		{ 500, 574 },
+		{ 800, 600 },
 		{ 360, 640 },
 		{ 390, 844 },
 		{ 480, 320 },
@@ -135,22 +148,56 @@ do
 	local w, h = unpack(size)
 	gui.AbsoluteSize = rbx.Vector2.new(w, h)
 	resize.fire()
-	-- #19 at 8b5743a: BossHUD and mutator bounds. Studio still needs to check clipping.
+	-- Mirror #19 ba0d509. Boss and dialogue use different anchors.
 	local bounds = layout.Bottom(w, h)
 	local right = w - bounds.Margin
 	local bottom = h - bounds.SentryBottom
-	local boxes = {
-		{ 18, 118, 334, 152 },
-		{ right - bounds.SentryWidth, bottom - bounds.SentryHeight, right, bottom },
-	}
-	local function compareBoss(name, x, y, x2, y2)
-		local overlapX = math.min(x2, w / 2 + 202) - math.max(x, w / 2 - 202)
-		local overlapY = math.min(y2, h - 134) - math.max(y, h - 180)
-		if overlapX > 0 and overlapY > 0 then
-			error(`#19 8b5743a: {w}x{h} Boss vs {name} overlaps {overlapX}x{overlapY}`)
+	local boxes = { { right - bounds.SentryWidth, bottom - bounds.SentryHeight, right, bottom } }
+	local obstacles = {}
+	local function add(label, x, y, width, height)
+		table.insert(obstacles, { label, x, y, x + width, y + height })
+	end
+	local function centered(label, y, width, height)
+		add(label, (w - width) / 2, y, width, height)
+	end
+	local top = if w < 480 and h >= 340 and h < 399 then h - 284 else bounds.SideTop
+	if bounds.Lift == 0 then
+		local wide = w >= 780
+		local width = if wide
+			then 404
+			else math.clamp(w - 2 * (bounds.Margin + bounds.Side + 8), 188, 404)
+		local bar = if wide then 46 elseif h < 350 then 38 else 44
+		local quote = if wide then 22 elseif h < 350 then 16 else 20
+		centered("Boss", h - 134 - bar, width, bar)
+		-- Desktop quote has a transparent 500px label. Check its center column.
+		centered("Quote", h - (if wide then 186 else 138 + bar) - quote, width, quote)
+	elseif top >= 224 then
+		centered("Boss", 154, math.min(w - 20, 340), 42)
+		centered("Quote", 200, math.min(w - 20, 340), 20)
+	else
+		local left = math.min(w - 170, 190)
+		local mid = top >= 156
+		add("Flash", w - 156, 101, 72, if mid then 20 else 22)
+		add("Shake", w - 80, 101, 72, if mid then 20 else 22)
+		if mid then
+			centered("Boss", 124, math.min(w - 20, 340), 32)
+			add("Quote", 8, 102, left, 18)
+		else
+			add("Boss", 8, 94, left, 21)
+			centered("Quote", h - 15, math.min(w - 16, 340), 15)
 		end
 	end
-	compareBoss("Sentry", table.unpack(boxes[2]))
+	local function compareBoss(name, x, y, x2, y2)
+		for _, box in obstacles do
+			local label, l, t, r, b = table.unpack(box)
+			local dx, dy = math.min(x2, r) - math.max(x, l), math.min(y2, b) - math.max(y, t)
+			if dx > 0 and dy > 0 then
+				local detail = `{w}x{h}: {label} vs {name} overlaps {dx}x{dy}`
+				error(detail)
+			end
+		end
+	end
+	compareBoss("Sentry", table.unpack(boxes[1]))
 	for _, name in { "Buy", "DiamondCard", "CenterPanel", "DashBg", "AutoFireBtn" } do
 		local item = find(name)
 		local scale = if name == "CenterPanel" then find("UIScale").Scale else 1
@@ -184,6 +231,7 @@ local function balance(amount, canChoose)
 		Ammo = 30,
 		FireRate = 8.64,
 		CanChooseClass = canChoose,
+		CanChooseFate = canChoose,
 		MaxAmmo = 30,
 		Diamonds = amount,
 		Levels = { HP = 0, Damage = 0, Boost = 0 },
@@ -267,3 +315,12 @@ assert(find("PersonalLock").Adornee == target.PrimaryPart and find("PersonalLock
 mark(nil)
 assert(not find("PersonalLock").Enabled)
 print("PASS: class picker, click, keyboard, server lock and personal marker")
+balance(100, true)
+assert(find("FatePicker").Visible)
+find("Blast3").Activated.fire()
+assert(calls[7][1] == "SelectFatebound" and calls[7][2] == "Blast" and calls[7][3] == 3)
+input.InputBegan.fire({ UserInputType = types.Keyboard, KeyCode = rbx.Enum.KeyCode.Six }, false)
+assert(calls[8][2] == "Split" and calls[8][3] == 2)
+balance(100, false)
+assert(not find("FatePicker").Visible)
+print("PASS: Fatebound picker and keyboard")

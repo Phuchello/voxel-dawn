@@ -375,7 +375,25 @@ function CombatVFX.PlayShotEffect(payload: any): (boolean, boolean, boolean)
 	local anyKill = false
 
 	for _, shot in ipairs(payload.Shots) do
-		spawnTracer(origin, shot.EndPos, color, thickness)
+		if shot.Effect == "Blast" then
+			-- Brief segmented perimeter, leaving the boss warning area readable.
+			local center = Vector3.new(shot.EndPos.X, FLOOR_Y, shot.EndPos.Z)
+			for i = 0, 15 do
+				local angle = i * math.pi / 8
+				local a = Vector3.new(math.cos(angle), 0, math.sin(angle))
+				local b = Vector3.new(math.cos(angle + 0.30), 0, math.sin(angle + 0.30))
+				spawnTracer(
+					center + a * shot.Radius,
+					center + b * shot.Radius,
+					Color3.fromRGB(255, 194, 85),
+					0.15
+				)
+			end
+		elseif shot.Effect == "Split" then
+			spawnTracer(shot.Origin, shot.EndPos, Color3.fromRGB(106, 206, 255), 0.14)
+		elseif shot.Effect ~= "Splash" then
+			spawnTracer(origin, shot.EndPos, color, thickness)
+		end
 		if shot.Damage and shot.Damage > 0 then
 			anyHit = true
 			if shot.IsCrit then

@@ -57,6 +57,7 @@ enemy.Parent = enemies
 local part = new("Part")
 part.Parent = enemy
 local config = {
+	Fatebounds = require("../src/shared/Config/Fatebounds"),
 	Classes = require("../src/shared/Config/Classes"),
 	GameConfig = require("../src/shared/Config/GameConfig"),
 	Upgrades = require("../src/shared/Config/Upgrades"),
@@ -136,6 +137,8 @@ local env = {
 		end,
 	},
 }
+local fate = luau.load(fs.readFile("src/server/FateboundService.luau"), { environment = env })()
+env.script = { Parent = { FateboundService = fate } }
 local wallet = luau.load(fs.readFile("src/server/WeaponService.luau"), { environment = env })()
 local damage
 local resetCount = 0
@@ -325,3 +328,101 @@ wallet.FireSentry(a, enemy, rbx.Vector3.zero, 18)
 assert(snapshots[a].Diamonds == 29 and snapshots[a].Combo == 2)
 assert(snapshots[late].Diamonds == before and snapshots[late].Kills == 0)
 print("PASS: sentry owner, Boost, combo and reset hook")
+
+local choose = events.SelectFatebound.OnServerEvent.fire
+phase, wave = "Intermission", 1
+wallet.ResetAllPlayers()
+assert(snapshots[a].FateId == "Split" and snapshots[a].FateTier == 2)
+choose(a, "Twinfire", 2)
+choose(a, "Blast", 4)
+wave = 2
+choose(a, "Blast", 2)
+wave = 1
+selectClass(a, "Marksman")
+assert(snapshots[a].CanChooseFate)
+choose(a, "Blast", 3)
+choose(a, "Split", 2)
+assert(snapshots[a].FateId == "Blast" and snapshots[a].FateTier == 3)
+phase = "Active"
+choose(late, "Blast", 2)
+local shots
+events.WeaponEffect.FireAllClients = function(_, payload)
+	shots = payload.Shots
+end
+kill, roll = false, 0.99
+now += 2
+fire(late, "VoxelRifle", aim)
+assert(#shots == 3 and shots[2].Effect == "Split")
+fire(a, "VoxelRifle", aim)
+assert(#shots == 1)
+kill = true
+now += 2
+fire(a, "VoxelRifle", aim)
+assert(#shots == 2 and shots[2].Effect == "Blast")
+kill, roll = false, 0
+events.SwitchWeapon.OnServerEvent.fire(a, "PixelShotgun")
+now += 2
+fire(a, "PixelShotgun", aim)
+assert(#shots == config.Weapons.PixelShotgun.Pellets + 1 and shots[#shots].Effect == "Blast")
+wallet.ResetAllPlayers()
+assert(snapshots[a].FateId == "Split" and snapshots[a].FateTier == 2)
+print("PASS: selection, phase, reset, crit, kill, single proc per volley")
+
+local states, parts, pushes = {}, {}, {}
+for id, x in { 4, 8, 10, 13, -4 } do
+	local model = new("Model")
+	model:SetAttribute("EnemyId", id)
+	model.Parent = enemies
+	local body = new("Part")
+	body.Parent = model
+	parts[id] = body
+	states[id] = { HP = 100, Position = rbx.Vector3.new(x, 0, 0), Model = model }
+end
+local api = {
+	GetEnemiesFolder = function()
+		return enemies
+	end,
+	GetEnemyState = function(id)
+		return states[id]
+	end,
+	ApplyKnockback = function(id, _, force)
+		pushes[id] = force
+		return true
+	end,
+}
+local trigger = {
+	Source = enemy,
+	Center = rbx.Vector3.zero,
+	Direction = rbx.Vector3.new(0, 0, -1),
+	Damage = 100,
+}
+local function resolve(id, tier, expected)
+	local hits = {}
+	local results = {}
+	fate.Resolve(id, tier, trigger, api, function(model, amount)
+		assert(model ~= enemy and amount == expected)
+		local index = model:GetAttribute("EnemyId")
+		table.insert(hits, index)
+		return true, index == 2, states[index].Position, nil
+	end, results)
+	return table.concat(hits, ",")
+end
+services.Workspace.Raycast = function(_, origin, dir, params)
+	local filter = params.FilterDescendantsInstances
+	assert(not table.find(filter, enemy))
+	for id, state in states do
+		if table.find(filter, state.Model) then
+			return { Position = origin + dir.Unit * 3, Instance = parts[id] }
+		end
+	end
+	return nil
+end
+assert(resolve("Split", 2, 45) == "1,1")
+assert(resolve("Split", 3, 75) == "1,2,1,2")
+services.Workspace.Raycast = function(_, _, dir)
+	return if dir.X < 0 then {} else nil
+end
+assert(resolve("Blast", 2, 60) == "1,2" and next(pushes) == nil)
+assert(resolve("Blast", 3, 95) == "1,2,3")
+assert(pushes[1] == 10 and pushes[2] == nil and pushes[3] == 10)
+print("PASS: Split damage and piercing, Blast radius, cover and survivor knockback")

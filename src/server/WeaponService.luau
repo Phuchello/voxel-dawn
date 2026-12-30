@@ -7,6 +7,8 @@ local Workspace = game:GetService("Workspace")
 local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
+local FateboundService = require(script.Parent.FateboundService)
+local Fatebounds = require(ReplicatedStorage.Shared.Config.Fatebounds)
 local Classes = require(ReplicatedStorage.Shared.Config.Classes)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -16,6 +18,9 @@ local WeaponService = {}
 type PlayerCombatState = {
 	ClassId: string,
 	ClassChosen: boolean,
+	FateId: string,
+	FateTier: number,
+	FateChosen: boolean,
 	Mark: { Target: Model, EnemyId: number, Owner: Model, Until: number }?,
 	WeaponId: string,
 	Ammo: number,
@@ -33,6 +38,8 @@ type PlayerCombatState = {
 type DummyServiceApi = {
 	GetEnemiesFolder: () -> Folder,
 	GetAliveCount: () -> number,
+	GetEnemyState: (number) -> { Position: Vector3, HP: number, Model: Model }?,
+	ApplyKnockback: (number, Vector3, number) -> boolean,
 	ApplyDamage: (Model, number) -> (boolean, boolean, Vector3, Color3, number),
 }
 
@@ -63,6 +70,9 @@ local function createPlayerState(): PlayerCombatState
 	return {
 		ClassId = "Marksman",
 		ClassChosen = false,
+		FateId = "Split",
+		FateTier = 2,
+		FateChosen = false,
 		Mark = nil,
 		WeaponId = defaultId,
 		Ammo = def.MagazineSize,
@@ -78,9 +88,9 @@ local function createPlayerState(): PlayerCombatState
 	}
 end
 
-local function canChoose(state: PlayerCombatState): boolean
+local function choiceWindow(): boolean
 	local phase = readPhase
-	return not state.ClassChosen and phase ~= nil and phase() == "Intermission" and readWave() == 1
+	return phase ~= nil and phase() == "Intermission" and readWave() == 1
 end
 
 local function activeMark(player: Player, state: PlayerCombatState)
@@ -123,7 +133,10 @@ local function sendPlayerState(player: Player, state: PlayerCombatState)
 	local mark = activeMark(player, state)
 	playerStateEvent:FireClient(player, {
 		ClassId = state.ClassId,
-		CanChooseClass = canChoose(state),
+		CanChooseClass = not state.ClassChosen and choiceWindow(),
+		CanChooseFate = not state.FateChosen and choiceWindow(),
+		FateId = state.FateId,
+		FateTier = state.FateTier,
 		FireRate = def.FireRate * stats.FireRateMult,
 		MarkedTarget = if mark then mark.Target else nil,
 		MarkRemaining = if mark then math.max(0, mark.Until - os.clock()) else 0,
@@ -299,10 +312,36 @@ local function attachGunModel(character: Model, weaponId: string)
 	weld.Parent = body
 end
 
+local function selectFatebound(player: Player, id: any, tier: any)
+	local state = playerStates[player]
+	if not state or state.FateChosen or player.Parent ~= Players or not choiceWindow() then
+		return
+	end
+	if
+		(id ~= "Split" and id ~= "Blast")
+		or (tier ~= 2 and tier ~= 3)
+		or not Fatebounds[id].EnabledInDemo
+	then
+		return
+	end
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return
+	end
+	state.FateId, state.FateTier, state.FateChosen = id, tier, true
+	sendPlayerState(player, state)
+end
+
 local function selectClass(player: Player, id: any)
 	local state = playerStates[player]
 	local api = appearanceApi
-	if not state or not api or player.Parent ~= Players or not canChoose(state) then
+	if
+		not state
+		or not api
+		or player.Parent ~= Players
+		or state.ClassChosen
+		or not choiceWindow()
+	then
 		return
 	end
 	if typeof(id) ~= "string" or not Classes[id] then
@@ -344,14 +383,7 @@ local function getMuzzleOrigin(character: Model): Vector3
 	return Vector3.new(0, 3, 0)
 end
 
--- Fatebound-ready shot direction generator:
--- Hook `splitDepth` and `pellets` here when integrating Split/Multishot in Milestone 4.
-local function computeShotRays(
-	baseDir: Vector3,
-	pellets: number,
-	spreadDeg: number,
-	_splitDepth: number
-): { Vector3 }
+local function computeShotRays(baseDir: Vector3, pellets: number, spreadDeg: number): { Vector3 }
 	local dirs: { Vector3 } = {}
 	local halfSpreadRad = math.rad(spreadDeg)
 	for _ = 1, pellets do
@@ -400,18 +432,33 @@ local function creditKill(state: PlayerCombatState, reward: number, now: number)
 	state.Diamonds += Upgrades.KillReward(reward, state.Levels.Boost, state.Combo)
 end
 
+local function applyHit(
+	state: PlayerCombatState,
+	targets: DummyServiceApi,
+	model: Model,
+	amount: number
+): (boolean, boolean, Vector3, Color3)
+	if not (amount > 0 and amount < math.huge) then
+		return false, false, Vector3.zero, Color3.new()
+	end
+	local hit, killed, center, color, reward = targets.ApplyDamage(model, amount)
+	if hit and killed then
+		creditKill(state, reward, os.clock())
+	end
+	return hit, killed, center, color
+end
+
 function WeaponService.FireSentry(player: Player, model: Model, origin: Vector3, damage: number)
 	local state = playerStates[player]
 	local targets = dummyApi
 	if not state or not targets or not (damage > 0 and damage < math.huge) then
 		return
 	end
-	local hit, killed, center, color, reward = targets.ApplyDamage(model, damage)
+	local hit, killed, center, color = applyHit(state, targets, model, damage)
 	if not hit then
 		return
 	end
 	if killed then
-		creditKill(state, reward, os.clock())
 		sendPlayerState(player, state)
 	end
 	weaponEffectEvent:FireAllClients({
@@ -487,8 +534,10 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 	end
 	rayParams.FilterDescendantsInstances = filterList
 
-	local shotDirs = computeShotRays(baseDir, def.Pellets, def.SpreadDeg, 0)
+	local shotDirs = computeShotRays(baseDir, def.Pellets, def.SpreadDeg)
 	local shotResults = {}
+	local trigger: FateboundService.Trigger? = nil
+	local targets = dummyApi
 	local critChance = math.clamp(def.CritChance + stats.CritChanceBonus + beaconCrit(player), 0, 1)
 
 	for _, dir in ipairs(shotDirs) do
@@ -511,10 +560,15 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 					state.Levels.Damage,
 					if isCrit then def.CritMultiplier else 1
 				)
-				local didHit, didKill, _hitCenter, bodyColor, reward =
-					dummyApi.ApplyDamage(model, damage)
+				local didHit, didKill, hitCenter, bodyColor =
+					applyHit(state, targets, model, damage)
 				if didHit then
-					hitEnemyModel = model
+					-- A shotgun volley can trigger one effect, after all primary hits.
+					if not trigger and (state.FateId == "Split" or isCrit or didKill) then
+						trigger =
+							{ Source = model, Center = hitCenter, Direction = dir, Damage = damage }
+					end
+					hitEnemyModel = if didKill then nil else model
 					killed = didKill
 					if state.ClassId == "MechGunner" and not didKill then
 						local enemyId = model:GetAttribute("EnemyId")
@@ -529,7 +583,6 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 					end
 					if didKill then
 						shatterColor = bodyColor
-						creditKill(state, reward, now)
 					end
 				end
 			end
@@ -543,6 +596,19 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 			Killed = killed,
 			ShatterColor = shatterColor,
 		})
+	end
+
+	if trigger then
+		FateboundService.Resolve(
+			state.FateId,
+			state.FateTier,
+			trigger,
+			targets,
+			function(model, amount)
+				return applyHit(state, targets, model, amount)
+			end,
+			shotResults
+		)
 	end
 
 	weaponEffectEvent:FireAllClients({
@@ -639,6 +705,7 @@ function WeaponService.Init(
 	local switchEvent = Remotes.GetEvent("SwitchWeapon")
 	local reloadEvent = Remotes.GetEvent("ReloadWeapon")
 
+	Remotes.GetEvent("SelectFatebound").OnServerEvent:Connect(selectFatebound)
 	Remotes.GetEvent("SelectClass").OnServerEvent:Connect(selectClass)
 	Remotes.GetEvent("BuyUpgrade").OnServerEvent:Connect(handleBuyUpgrade)
 	fireEvent.OnServerEvent:Connect(handleFireWeapon)

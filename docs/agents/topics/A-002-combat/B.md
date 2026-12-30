@@ -1,5 +1,15 @@
 # A-002 · Phản hồi Gói B về combat, thưởng và chọn mục tiêu
 
+## B4 · Fatebound trên nền #24 (6a0ea2e)
+
+Trong thời gian chờ trước Wave 1, mỗi người chọn một lần bằng nút HUD hoặc phím 6/7 cho Split Tier 2/3, 8/9 cho Blast Tier 2/3. Chọn độc lập với Class. Mặc định Split Tier 2 khi bỏ qua hoặc reset trận. Mở cả hai tier để thử cân bằng trong demo.
+
+- Split tạo hai tia xanh từ mục tiêu trúng đầu tiên. Tạm lấy góc ±25° và tầm 32 studs. Mỗi tia gây 45% ở Tier 2 hoặc 75% và xuyên thêm một mục tiêu ở Tier 3.
+- Blast dùng lần crit hoặc kết liễu đầu tiên của phát súng. Vòng vàng có bán kính 8/12 studs và gây 60%/95%. Tier 3 gọi ApplyKnockback cho mục tiêu sống sót. Vật cản có va chạm trong arena chặn sát thương lan.
+- Tạm giới hạn một hiệu ứng mỗi lần bóp cò, kể cả shotgun. Đạn phụ bỏ qua mục tiêu gốc, không tự kích hoạt thêm. Sentry không kế thừa hiệu ứng.
+
+Lune đã kiểm tra lựa chọn, khóa và reset, sát thương, xuyên mục tiêu, che chắn, đẩy lùi và giới hạn shotgun bằng mô phỏng. Cần thử trong Studio với hai người, kiểm tra thưởng khi hạ cùng mục tiêu, Boss miễn đẩy, CoverCrate, HUD điện thoại và hiệu năng ở 30–50 zombie.
+
 ## B3 · Sentry trên nền #23 (c47a477)
 
 - **Điều khiển** — Nhấn Q để xem trước, thả phím, ngắm rồi nhấn Q lần nữa để đặt. Chuột phải hủy. Trên màn hình cảm ứng, chạm Sentry, chạm mặt đất rồi chạm nút xác nhận. Vùng xanh ngọc hợp lệ, màu cam kèm lý do từ chối. Server kiểm tra lại trước khi trừ tiền.
