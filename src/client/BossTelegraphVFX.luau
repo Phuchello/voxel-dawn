@@ -748,32 +748,67 @@ local function spawnRainSkyLance(center: Vector3)
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
+	-- Diagonal 45-degree falling comet streak matching the pixel meteor angle
+	local startPt = Vector3.new(center.X + 12.0, 23.0, center.Z - 7.0)
+	local endPt = Vector3.new(center.X, 1.3, center.Z)
+	local baseTrans = if shouldReduceFlashes() then 0.44 else 0.16
+
 	local lance = Instance.new("Part")
-	lance.Shape = Enum.PartType.Cylinder
-	lance.Size = Vector3.new(38, 1.35, 1.35)
-	lance.CFrame = CFrame.new(center.X, 20, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	lance.Name = "RainCometStreak"
+	lance.Size = Vector3.new(0.45, 0.45, 7.5)
+	lance.CFrame = CFrame.lookAt(startPt, endPt)
 	lance.Color = if shouldReduceFlashes()
 		then Color3.fromRGB(224, 58, 72)
-		else Color3.fromRGB(255, 146, 118)
+		else Color3.fromRGB(255, 118, 62)
 	lance.Material = Enum.Material.Neon
-	lance.Transparency = if shouldReduceFlashes() then 0.45 else 0.16
+	lance.Transparency = baseTrans
 	lance.Anchored = true
 	lance.CanCollide = false
 	lance.CanQuery = false
 	lance.CanTouch = false
 	lance.CastShadow = false
 	lance.Parent = vfxFolder
+
+	local core = Instance.new("Part")
+	core.Name = "RainCometCore"
+	core.Size = Vector3.new(0.22, 0.22, 5.2)
+	core.CFrame = lance.CFrame
+	core.Color = Color3.fromRGB(255, 226, 138)
+	core.Material = Enum.Material.Neon
+	core.Transparency = baseTrans
+	core.Anchored = true
+	core.CanCollide = false
+	core.CanQuery = false
+	core.CanTouch = false
+	core.CastShadow = false
+	core.Parent = vfxFolder
+
 	local startT = os.clock()
 	local dur = 0.24
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
 		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
-		local w = math.max(0.1, 1.35 * (1 - u * 0.65))
-		lance.Size = Vector3.new(38, w, w)
-		lance.Transparency = (if shouldReduceFlashes() then 0.45 else 0.16) + u * 0.84
+		local pos = startPt:Lerp(endPt, u)
+		local scale = 1 - u * 0.60
+		local cf = CFrame.lookAt(pos, endPt)
+		lance.CFrame = cf
+		lance.Size = Vector3.new(
+			math.max(0.08, 0.45 * scale),
+			math.max(0.08, 0.45 * scale),
+			7.5 * (1 - u * 0.35)
+		)
+		lance.Transparency = baseTrans + u * (1 - baseTrans)
+		core.CFrame = cf
+		core.Size = Vector3.new(
+			math.max(0.05, 0.22 * scale),
+			math.max(0.05, 0.22 * scale),
+			5.2 * (1 - u * 0.4)
+		)
+		core.Transparency = baseTrans + u * (1 - baseTrans)
 		if u >= 1 then
 			conn:Disconnect()
 			lance:Destroy()
+			core:Destroy()
 		end
 	end)
 end
