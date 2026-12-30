@@ -42,6 +42,7 @@ type EnemyEntry = {
 	PatrolAngle: number,
 	LastAttackTime: number,
 	CustomControlled: boolean,
+	Invulnerable: boolean,
 }
 
 type ObstacleAABB = {
@@ -207,6 +208,7 @@ end
 local function createHpBillboard(root: BasePart, scale: number, displayName: string): Frame
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "HpBar"
+	billboard.Enabled = false
 	billboard.Size = UDim2.new(3.2 * scale, 0, 0.45, 0)
 	billboard.StudsOffset = Vector3.new(0, 3.6 * scale, 0)
 	billboard.AlwaysOnTop = true
@@ -426,13 +428,6 @@ function DummyTargetService.SpawnEnemy(kind: string, options: SpawnOptions?): nu
 
 	local cachedParts = prepareEnemyParts(model, root)
 	local hpFill = createHpBillboard(root, def.Scale, def.DisplayName)
-	if def.IsBoss then
-		local bb = root:FindFirstChild("HpBar")
-		if bb and bb:IsA("BillboardGui") then
-			bb.Enabled = false
-		end
-	end
-
 	model.Name = `Zombie_{kind}_{id}`
 	model:SetAttribute("EnemyId", id)
 	model:SetAttribute("EnemyKind", kind)
@@ -455,6 +450,7 @@ function DummyTargetService.SpawnEnemy(kind: string, options: SpawnOptions?): nu
 		PatrolAngle = rng:NextNumber(0, math.pi * 2),
 		LastAttackTime = 0,
 		CustomControlled = customControlled,
+		Invulnerable = false,
 	}
 
 	activeById[id] = entry
@@ -627,8 +623,10 @@ local function stepSimulation(dt: number)
 				local targetChar = targetPlayer.Character
 				if not targetChar or not isPlayerDashInvulnerable(targetChar) then
 					entry.LastAttackTime = startClock
+					entry.Model:SetAttribute("MeleeAt", Workspace:GetServerTimeNow())
+					local before = targetHumanoid.Health
 					targetHumanoid:TakeDamage(entry.Def.Damage)
-					if playerDamagedEvent then
+					if playerDamagedEvent and targetHumanoid.Health < before then
 						playerDamagedEvent:FireClient(targetPlayer, entry.Def.Damage)
 					end
 				end
@@ -687,12 +685,29 @@ function DummyTargetService.GetEnemiesFolder(): Folder
 	return enemiesFolder
 end
 
+function DummyTargetService.SetEnemyInvulnerable(id: number, invulnerable: boolean)
+	local entry = activeById[id]
+	if not entry then
+		return
+	end
+	entry.Invulnerable = invulnerable
+	entry.Model:SetAttribute("Invulnerable", invulnerable)
+end
+
+function DummyTargetService.IsEnemyInvulnerable(id: number): boolean
+	local entry = activeById[id]
+	if not entry then
+		return false
+	end
+	return entry.Invulnerable
+end
+
 function DummyTargetService.ApplyDamage(
 	hitModel: Model,
 	amount: number
 ): (boolean, boolean, Vector3, Color3, number)
 	local entry = activeByModel[hitModel]
-	if not entry then
+	if not entry or entry.Invulnerable then
 		return false, false, Vector3.zero, Color3.new(1, 1, 1), 0
 	end
 
@@ -704,6 +719,12 @@ function DummyTargetService.ApplyDamage(
 	entry.HP = math.max(0, entry.HP - finalAmount)
 	entry.Model:SetAttribute("HP", entry.HP)
 
+	if not entry.Def.IsBoss and entry.HP > 0 then
+		local bar = entry.HpFill:FindFirstAncestorOfClass("BillboardGui")
+		if bar then
+			bar.Enabled = entry.HP < entry.MaxHP
+		end
+	end
 	local ratio = if entry.MaxHP > 0 then entry.HP / entry.MaxHP else 0
 	entry.HpFill.Size = UDim2.fromScale(ratio, 1)
 	if ratio < 0.35 then
@@ -725,6 +746,9 @@ function DummyTargetService.ApplyDamage(
 
 	if entry.HP <= 0 then
 		local kind = entry.Kind
+		if not entry.Def.IsBoss then
+			Remotes.GetEvent("EnemyBatchUpdate"):FireAllClients(kind, entry.Position, entry.Id)
+		end
 		local id = entry.Id
 		activeById[id] = nil
 		activeByModel[entry.Model] = nil

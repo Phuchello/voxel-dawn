@@ -3,9 +3,18 @@
 - **Gói viết** — A
 - **Loại** — Ý tưởng / Cách hoạt động
 - **Trạng thái** — Đang trao đổi (đã xử lý phản biện PR #16 của Mentor Codex)
-- **Chờ ai** — Cả hai (Mentor duyệt lại v2 & Gói B trả lời `B.md`)
+- **Chờ ai** — Gói B phản hồi trong `B.md` và cả đội nghiệm thu PR #17
 - **Phiên bản đề xuất** — v2
 **Bản code tham chiếu** — `origin/main @ 3c7da20` · PR #15 (`art/a007-sprite-pipeline @ fcc447a`)
+
+## Nghiệm thu PR #17 · Sau khi merge tài liệu #16
+
+A đã thêm đồng bộ intro khi client sẵn sàng, va chạm quét suốt đường Charge, căn chân khi lật sprite, Beacon, hoạt ảnh quái và hiệu ứng theo thời gian server. Các ghi chú “chưa test” cuối trang là lịch sử của PR tài liệu #16.
+
+- Từ thư mục gốc, chạy `python tools/build_sprite_preview.py` với Pillow và Rojo để tạo `build/VD-PixelQA.rbxlx`. Thêm `--wave5` để vào thẳng Boss hoặc `--stress` để thử 50 Walker + Boss với người chơi có ForceField. Chỉ dùng các bản này trong Studio, không publish. Chúng nhúng PNG bằng EditableImage. Bản build chuẩn đọc `src/shared/Config/PixelAssetIds.luau`. Export lại không xóa ID.
+- Studio F5 solo đã thấy Walker, Runner, Boss, intro, HUD và cảnh báo đòn. Build chuẩn với ID rỗng vẫn hiển thị quái voxel ở Wave 1. Bản stress chạy 10 giây, 51 sprite đã gắn, trung bình 60,0 FPS, P50 16,5 ms, P95 20,7 ms, Stats tổng 2556 MB. Đây là một lần đo Studio trên máy phát triển, không phải bộ nhớ riêng của sprite.
+- Chạy `node tools/test_boss.mjs <đường-dẫn-luau-web/src/index.js>` để thử BossService bằng đồng hồ giả lập, kiểm tra mép Charge, intro, đồng bộ muộn, Phase 2, chết và restart. Các kiểm tra này không thay thế co-op.
+- Còn mở trước khi chốt 6/6: co-op hai client và mạng chậm, 4 tình huống Victory, kiểm tra Beacon và hai mức scale cạnh Hero thật, quyền tải ID Roblox, đối chiếu rung/chớp toàn game. Nhờ B xác nhận HUD và phần phản hồi khi người chơi trúng đòn trong WeaponController. Nút giảm rung/chớp hiện điều khiển hiệu ứng Boss của A.
 
 ## Người chơi sẽ thấy gì?
 

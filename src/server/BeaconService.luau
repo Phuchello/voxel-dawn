@@ -74,6 +74,7 @@ local function allowFreeTest(): boolean
 end
 
 local function updateBeaconVisuals(entry: BeaconEntry)
+	entry.Model:SetAttribute("BeaconActive", entry.Active)
 	if entry.Active or entry.FinaleBeam then
 		entry.Lamp.Color = Color3.fromRGB(255, 206, 86)
 		entry.Lamp.Material = Enum.Material.Neon
