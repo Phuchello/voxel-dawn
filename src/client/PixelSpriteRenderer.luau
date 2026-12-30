@@ -30,7 +30,7 @@ type SpriteEntry = {
 	AnimTime: number,
 	WalkDist: number,
 	BobPhase: number,
-	BaseShadowDiam: number,
+	BeaconStyle: number?,
 	HiddenParts: { [BasePart]: number },
 	PartConn: RBXScriptConnection?,
 	ShadowPart: Part?,
@@ -361,7 +361,7 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		AnimTime = 0,
 		WalkDist = 0,
 		BobPhase = bobRng:NextNumber(0, math.pi * 2),
-		BaseShadowDiam = shDiam,
+		BeaconStyle = nil,
 		HiddenParts = {},
 		PartConn = nil,
 		ShadowPart = nil,
@@ -625,6 +625,7 @@ local function stepSprites(dt: number)
 			continue
 		end
 
+		local previousPos = entry.VisualPos
 		local targetPos = entry.Root.Position
 		local jump = (targetPos - entry.VisualPos).Magnitude
 		if jump > 12 or entry.IsBeacon then
@@ -637,13 +638,16 @@ local function stepSprites(dt: number)
 			local alpha = 1 - math.exp(-dampRate * math.min(dt, 0.1))
 			entry.VisualPos = entry.VisualPos:Lerp(targetPos, alpha)
 		end
-		entry.VisualAnchor.Position = entry.VisualPos
-		entry.Billboard.StudsOffsetWorldSpace = Vector3.new(0, 1 - entry.VisualPos.Y, 0)
-
 		local pos = entry.VisualPos
-		if entry.ShadowPart then
-			entry.ShadowPart.CFrame = CFrame.new(pos.X, 1.02, pos.Z)
-				* CFrame.Angles(0, 0, math.rad(90))
+		if pos ~= previousPos then
+			entry.VisualAnchor.Position = pos
+			if pos.Y ~= previousPos.Y then
+				entry.Billboard.StudsOffsetWorldSpace = Vector3.new(0, 1 - pos.Y, 0)
+			end
+			if entry.ShadowPart then
+				entry.ShadowPart.CFrame = CFrame.new(pos.X, 1.02, pos.Z)
+					* CFrame.Angles(0, 0, math.rad(90))
+			end
 		end
 		local delta = Vector3.new(targetPos.X - entry.LastPos.X, 0, targetPos.Z - entry.LastPos.Z)
 		if delta.Magnitude > 0.03 then
@@ -913,34 +917,41 @@ local function stepSprites(dt: number)
 				entry.BeaconActivated = true
 				entry.AnimTime = 0
 			end
-			entry.Image.ImageColor3 = if entry.BeaconActivated
-				then Color3.new(1, 1, 1)
-				else Color3.fromRGB(145, 155, 175)
-			if entry.BeaconFlameEmitter then
-				if entry.BeaconActivated then
-					entry.BeaconFlameEmitter.Rate = if reduceFlashes then 6 else 12
-					entry.BeaconFlameEmitter.Color = ColorSequence.new(
-						Color3.fromRGB(255, 226, 122),
-						Color3.fromRGB(255, 152, 56)
-					)
-					entry.BeaconFlameEmitter.Size = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 0.38),
-						NumberSequenceKeypoint.new(1, 0),
-					})
-					entry.BeaconFlameEmitter.Speed = NumberRange.new(1.8, 3.6)
-					entry.BeaconFlameEmitter.LightEmission = if reduceFlashes then 0.45 else 0.85
-				else
-					entry.BeaconFlameEmitter.Rate = 2
-					entry.BeaconFlameEmitter.Color = ColorSequence.new(
-						Color3.fromRGB(160, 186, 224),
-						Color3.fromRGB(108, 130, 172)
-					)
-					entry.BeaconFlameEmitter.Size = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 0.22),
-						NumberSequenceKeypoint.new(1, 0),
-					})
-					entry.BeaconFlameEmitter.Speed = NumberRange.new(1.0, 2.2)
-					entry.BeaconFlameEmitter.LightEmission = 0.35
+			-- Only rebuild emitter sequences on activation, reset or accessibility changes.
+			local style = if not entry.BeaconActivated then 0 elseif reduceFlashes then 1 else 2
+			if entry.BeaconStyle ~= style then
+				entry.BeaconStyle = style
+				entry.Image.ImageColor3 = if entry.BeaconActivated
+					then Color3.new(1, 1, 1)
+					else Color3.fromRGB(145, 155, 175)
+				if entry.BeaconFlameEmitter then
+					if entry.BeaconActivated then
+						entry.BeaconFlameEmitter.Rate = if reduceFlashes then 6 else 12
+						entry.BeaconFlameEmitter.Color = ColorSequence.new(
+							Color3.fromRGB(255, 226, 122),
+							Color3.fromRGB(255, 152, 56)
+						)
+						entry.BeaconFlameEmitter.Size = NumberSequence.new({
+							NumberSequenceKeypoint.new(0, 0.38),
+							NumberSequenceKeypoint.new(1, 0),
+						})
+						entry.BeaconFlameEmitter.Speed = NumberRange.new(1.8, 3.6)
+						entry.BeaconFlameEmitter.LightEmission = if reduceFlashes
+							then 0.45
+							else 0.85
+					else
+						entry.BeaconFlameEmitter.Rate = 2
+						entry.BeaconFlameEmitter.Color = ColorSequence.new(
+							Color3.fromRGB(160, 186, 224),
+							Color3.fromRGB(108, 130, 172)
+						)
+						entry.BeaconFlameEmitter.Size = NumberSequence.new({
+							NumberSequenceKeypoint.new(0, 0.22),
+							NumberSequenceKeypoint.new(1, 0),
+						})
+						entry.BeaconFlameEmitter.Speed = NumberRange.new(1.0, 2.2)
+						entry.BeaconFlameEmitter.LightEmission = 0.35
+					end
 				end
 			end
 			clipName = if entry.BeaconActivated then "activate" else "idle"
@@ -997,8 +1008,14 @@ local function stepSprites(dt: number)
 		local def = PixelAtlasData.Entities[entry.EntityId]
 		local flip = entry.LastFlip and def.Clips[clipName].FlipXAllowed
 		local scale = getDisplayScale(entry.EntityId)
+		local wasNudged = math.abs(entry.NudgeX) > 0.01
 		entry.NudgeX += (targetNudgeX - entry.NudgeX) * (1 - math.exp(-18 * math.min(dt, 0.1)))
-		if scale ~= entry.Scale or flip ~= entry.RenderedFlip or math.abs(entry.NudgeX) > 0.01 then
+		if
+			scale ~= entry.Scale
+			or flip ~= entry.RenderedFlip
+			or wasNudged
+			or math.abs(entry.NudgeX) > 0.01
+		then
 			place(entry.Billboard, def, def.CellSize, scale, flip)
 			if math.abs(entry.NudgeX) > 0.01 then
 				entry.Billboard.StudsOffset += Vector3.new(entry.NudgeX, 0, 0)
@@ -1017,19 +1034,6 @@ local function stepSprites(dt: number)
 			entry.RenderedFlip
 		)
 
-		-- Articulated Combat-01 / De-AI Warden sprites carry real frame-by-frame motion:
-		-- keep sx=1, sy=1, yLift=0, rot=0 and steady contact shadows (no fake jelly bounce).
-		local sx = 1.0
-		local sy = 1.0
-		local yLift = 0.0
-		local rot = 0.0
-
-		entry.Image.Size = UDim2.fromScale(sx, sy)
-		entry.Image.Position = UDim2.fromScale(0.5, 1 + yLift)
-		entry.Image.Rotation = rot
-		if entry.ShadowPart then
-			entry.ShadowPart.Size = Vector3.new(0.03, entry.BaseShadowDiam, entry.BaseShadowDiam)
-		end
 		local loaded = assets.visible(entry.Image, entry.LastAtlas)
 		if loaded ~= entry.Hidden then
 			entry.Hidden = loaded

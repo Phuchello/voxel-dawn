@@ -1,5 +1,6 @@
 -- Studio-only load test. Do not publish this generated place.
-local folder = workspace:WaitForChild("VoxelDawnEnemies")
+local folder = workspace:WaitForChild("VoxelDawnPixelGhosts", 30)
+assert(folder, "Sprite folder unavailable")
 local gui = Instance.new("ScreenGui")
 gui.Name = "StudioBenchmark"
 gui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -16,17 +17,23 @@ local function spriteCount()
 	local walkers, boss = 0, 0
 	for _, model in ipairs(folder:GetChildren()) do
 		if model:FindFirstChild("PixelSpriteBB", true) then
-			if model:GetAttribute("EnemyKind") == "Walker" then
+			if model.Name == "SpriteAnchor_mob_walker" then
 				walkers += 1
 			end
-			if model:GetAttribute("EnemyKind") == "CrimsonWarden" then
+			if model.Name == "SpriteAnchor_mob_boss_crimson_warden" then
 				boss += 1
 			end
 		end
 	end
 	return walkers, boss
 end
+local deadline = os.clock() + 60
 repeat
+	if os.clock() > deadline then
+		warn(label.Text)
+		label.Text = "Sprite count timeout. Check Studio Output."
+		return
+	end
 	task.wait(0.25)
 	local walkers, boss = spriteCount()
 	label.Text = string.format("STUDIO TEST  |  %d/50 Walker + %d/1 Boss", walkers, boss)
