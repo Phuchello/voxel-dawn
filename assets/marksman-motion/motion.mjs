@@ -36,6 +36,7 @@ export function createState(options = {}) {
   magazines[weapon] = Math.floor(clamp(number(options.ammo, magazines[weapon]), 0, magazines[weapon]));
   return {
     time: 0, x, y, vx: 0, vy: 0, weapon, magazines,
+    life: { phase: 'alive', elapsed: 0 },
     facing: options.facing === 'back' ? 'back' : 'front', flipX: options.flipX === true,
     aimAngle: 0, aimX: 1, aimY: 0, camp: false, lowerProgress: 0,
     totalShots: 0, shotsThisStep: 0, events: [],
@@ -261,6 +262,31 @@ export function step(state, input = {}, dt = 0) {
   if (!Number.isFinite(dt) || dt < 0) throw new RangeError('dt must be a finite nonnegative number');
   translateExplicitReset(state);
   state.shotsThisStep = 0; state.events = [];
+  const life = state.life;
+  if (input.revive && life.phase === 'dead') {
+    life.phase = 'rising'; life.elapsed = 0;
+  } else if (input.defeat && (life.phase === 'alive' || life.phase === 'hurt')) {
+    life.phase = 'falling'; life.elapsed = 0;
+    state.reload = state.switching = null;
+    state.dashUntil = -Infinity;
+    state.vx = state.vy = 0;
+    state.lastShotTime = -Infinity;
+    state.motion.walking = false; state.motion.settle = null; state.motion.queue = [];
+    for (const f of Object.values(state.feet)) land(f, state.x + f.offset.x, state.y + f.offset.y);
+  } else if (input.hurt && life.phase === 'alive') {
+    life.phase = 'hurt'; life.elapsed = 0;
+  }
+  if (life.phase === 'falling' || life.phase === 'dead' || life.phase === 'rising') {
+    life.elapsed += dt;
+    state.time += dt;
+    if (life.phase === 'falling' && life.elapsed >= 0.42) { life.phase = 'dead'; life.elapsed = 0; }
+    if (life.phase === 'rising' && life.elapsed >= 0.55) { life.phase = 'alive'; life.elapsed = 0; }
+    return state;
+  }
+  if (life.phase === 'hurt') {
+    life.elapsed += dt;
+    if (life.elapsed >= 0.22) { life.phase = 'alive'; life.elapsed = 0; }
+  }
   commands(state, input);
   let remaining = dt;
   while (remaining > EPSILON) {
@@ -294,6 +320,7 @@ export function getPose(state) {
   }
   const arm = Math.sin(gaitPhase * Math.PI * 2) * movement * 2;
   return {
+    lifePhase: state.life.phase, lifeElapsed: state.life.elapsed,
     time: state.time, root: { x: state.x, y: state.y }, velocity: { x: state.vx, y: state.vy },
     speed, gaitPhase, moving: speed > 0.01, settling: m.settle !== null || m.queue.length > 0,
     distance: m.totalDistance, feet, bodyBounce: bounce + breathing * (1 - movement),
