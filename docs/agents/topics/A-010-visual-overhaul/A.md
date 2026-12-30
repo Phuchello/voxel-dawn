@@ -53,7 +53,18 @@ Following the second round of live QA feedback (monsters should look genuinely m
 - **60 FPS Feet-Anchored Squash-and-Stretch (`src/client/PixelSpriteRenderer.luau`):** Bottom-center `AnchorPoint (0.5, 1)`, per-entity random `BobPhase`, breathing squash (`idle`), bouncy hop + tilt wobble (`run`), hit recoil squash (`hit`), and shadow-disc breathing across `Walker`, `Runner`, `CRIMSON WARDEN`, and `Dawn Beacon`.
 - **Verified live in Roblox Studio MCP (`VD-2D-Overhaul-PR19-v7.rbxlx`):** 0 Luau errors; 2 sequential frames confirmed organic non-lockstep bounce, wolf amber-orb attack VFX, and strong silhouette readability alongside widened separation (`SEPARATION_RADIUS = 4.6`). Contact sheet: [`docs/assets/preview_clean_mobs.png`](../../../assets/preview_clean_mobs.png).
 
-## 4. Handoff Suggestions for Package B (Optional, Not Edited by A)
+## 4. Update — Boss `CRIMSON WARDEN` Presence, Aura & Combat VFX (`v1.4.1`)
+
+Following the third round of live QA feedback (Boss felt faint and under-effected compared to the upgraded arena & monsters), enhanced `CRIMSON WARDEN` via [`tools/enhance_boss_presence.py`](../../../../tools/enhance_boss_presence.py), `src/client/PixelSpriteRenderer.luau`, and `src/client/BossTelegraphVFX.luau`:
+- **Boss Atlas Presence (`atlas_manifest.json` v1.4.1, 0 gutter bleed, rects untouched):** Lifted gothic iron-slate armor midtones, blazed crimson cloak/scythe flames, added subtle crimson top rim-light + crisp `1px` `#0A0812` silhouette rim, and raised default scale `1.53× → 1.65×` (`~114px` / `9.5 studs`). Body WCAG `>=2:1` on `#1C2130`: `states` **`32.4% → 58.8%`**, `combat` **`65.7% → 78.2%`**. Contact sheet: [`docs/assets/preview_boss_presence.png`](../../../assets/preview_boss_presence.png).
+- **Persistent Rotating Boss Eclipse Aura + Phase 1+2 Embers (`PixelSpriteRenderer.luau`):** Tracks beneath Boss feet (`ZOffset = -120`, `LightInfluence = 0`): crimson `11.5`-stud seal (`18°/s`, `Rate = 14` embers) in Phase 1 → molten gold `14.0`-stud seal (`38°/s`, `Rate = 26` embers) in Phase 2, honoring `ReduceFlashes`. Added `1.12×` impact surge on Slam/Charge beats.
+- **Full Attack VFX Hookup (`PixelSpriteRenderer.luau` + `BossTelegraphVFX.luau`):**
+  - `Crimson Slam` & `PhaseShift`: `explosion_big` + `impact_red_big` sprite ghosts + expanding twin crimson/gold shockwave rings.
+  - `Blood Charge`: 3 staggered `fire_slash` ghosts along exact `7.2`-stud dash path.
+  - `Blood Rain`: descending vertical sky-lance beams right before `blood_burst_big` detonates.
+- **Verified live in Roblox Studio MCP (`VD-2D-Overhaul-PR19-v8.rbxlx`):** 0 Luau errors; 2 sequential captures confirmed crisp gleaming Boss armor/scythe, rotating Eclipse Aura Ring beneath Boss, `Crimson Slam` ring & `Blood Charge` scythe cleave arc towering cleanly above the arena.
+
+## 5. Handoff Suggestions for Package B (Optional, Not Edited by A)
 
 The arena, crates, Boss, enemies, Beacon, and BossHUD now share one cohesive dark-fantasy pixel art language (`12 px/stud`). The two remaining elements still in prototype style are **Package B's domain**:
 1. **Hero sprite (`40–42 px` chibi or `48 px` `12 px/stud`):** Replacing the blocky placeholder Hero with a hand-drawn pixel Hero matching the Boss/Crate outline (`#120E18`) & shading density will instantly unify the entire screen. *(Studio QA preview in `tools/build_2d_qa.py` temporarily previews CC0-1.0 Duelyst `f1_general_skinroguelegacy` — silver-white armor, crimson cape & glowing blade — with zero `src/` edits; strongly recommended as a reference/candidate for Package B!)*

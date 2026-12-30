@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "package": "A",
   "sourceRepo": "https://github.com/open-duelyst/duelyst",
   "sourceLicense": "CC0-1.0",
@@ -102,15 +102,15 @@
         124
       ],
       "nativeBodyHeightPx": 69,
-      "targetDisplayHeightPx": 106,
-      "recommendedDisplayScale": 1.53,
-      "recommendedWorldHeightStuds": 8.8,
-      "runContrastPctAt2to1OnArenaBg": 38.7,
+      "targetDisplayHeightPx": 114,
+      "recommendedDisplayScale": 1.65,
+      "recommendedWorldHeightStuds": 9.5,
+      "runContrastPctAt2to1OnArenaBg": 68.5,
       "studioComparisonScales": {
         "default": {
-          "scale": 1.53,
-          "displayHeightPx": 105.57,
-          "worldHeightStuds": 8.8,
+          "scale": 1.65,
+          "displayHeightPx": 113.85,
+          "worldHeightStuds": 9.49,
           "vsHero48": 2.2,
           "vsWalker48Scaled": 2.2,
           "vsWalker57Raw": 1.85

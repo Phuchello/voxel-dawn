@@ -36,7 +36,7 @@ local PixelAtlasData = {
 	AssetIds = require(script.Parent.PixelAssetIds),
 
 	Metadata = {
-		Version = "1.4.0",
+		Version = "1.4.1",
 		SourceRepo = "https://github.com/open-duelyst/duelyst",
 		SourceLicense = "CC0-1.0",
 		ResampleMode = "Pixelated",
@@ -61,10 +61,10 @@ local PixelAtlasData = {
 			CellSize = { 112, 136 },
 			FeetAnchorPx = { 56, 124 },
 			NativeBodyHeightPx = 69,
-			RecommendedDisplayScale = 1.53,
-			RecommendedWorldHeightStuds = 8.8,
+			RecommendedDisplayScale = 1.65,
+			RecommendedWorldHeightStuds = 9.5,
 			StudioComparisonScales = {
-				Default = { Scale = 1.53, DisplayHeightPx = 105.57, WorldHeightStuds = 8.8 },
+				Default = { Scale = 1.65, DisplayHeightPx = 113.85, WorldHeightStuds = 9.49 },
 				ImposingTest = { Scale = 1.85, DisplayHeightPx = 127.65, WorldHeightStuds = 10.64 },
 			},
 			Markers = {

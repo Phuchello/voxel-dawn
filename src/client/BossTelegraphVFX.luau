@@ -360,6 +360,78 @@ local function playBossDefeatBurst(center: Vector3, radius: number, duration: nu
 	end)
 end
 
+local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: boolean)
+	if not vfxFolder then
+		return
+	end
+	local colOuter = if isGold then Color3.fromRGB(255, 212, 82) else Color3.fromRGB(246, 52, 72)
+	local colInner = if isGold then Color3.fromRGB(255, 248, 198) else Color3.fromRGB(255, 196, 98)
+	local outer = makeFloorCircle(
+		Vector3.new(center.X, 1.07, center.Z),
+		1.0,
+		colOuter,
+		if shouldReduceFlashes() then 0.52 else 0.25
+	)
+	local inner = makeFloorCircle(
+		Vector3.new(center.X, 1.11, center.Z),
+		0.6,
+		colInner,
+		if shouldReduceFlashes() then 0.62 else 0.35
+	)
+	local startT = os.clock()
+	local dur = 0.32
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
+		local ease = 1 - (1 - u) * (1 - u)
+		local d1 = math.max(1, maxRadius * 2 * ease)
+		local d2 = math.max(0.6, maxRadius * 1.48 * ease)
+		outer.Size = Vector3.new(0.08, d1, d1)
+		inner.Size = Vector3.new(0.08, d2, d2)
+		outer.Transparency = (if shouldReduceFlashes() then 0.52 else 0.25) + u * 0.75
+		inner.Transparency = (if shouldReduceFlashes() then 0.62 else 0.35) + u * 0.65
+		if u >= 1 then
+			conn:Disconnect()
+			outer:Destroy()
+			inner:Destroy()
+		end
+	end)
+end
+
+local function spawnRainSkyLance(center: Vector3)
+	if not vfxFolder then
+		return
+	end
+	local lance = Instance.new("Part")
+	lance.Shape = Enum.PartType.Cylinder
+	lance.Size = Vector3.new(38, 1.35, 1.35)
+	lance.CFrame = CFrame.new(center.X, 20, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	lance.Color = if shouldReduceFlashes()
+		then Color3.fromRGB(224, 58, 72)
+		else Color3.fromRGB(255, 146, 118)
+	lance.Material = Enum.Material.Neon
+	lance.Transparency = if shouldReduceFlashes() then 0.45 else 0.16
+	lance.Anchored = true
+	lance.CanCollide = false
+	lance.CanQuery = false
+	lance.CanTouch = false
+	lance.CastShadow = false
+	lance.Parent = vfxFolder
+	local startT = os.clock()
+	local dur = 0.24
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
+		local w = math.max(0.1, 1.35 * (1 - u * 0.65))
+		lance.Size = Vector3.new(38, w, w)
+		lance.Transparency = (if shouldReduceFlashes() then 0.45 else 0.16) + u * 0.84
+		if u >= 1 then
+			conn:Disconnect()
+			lance:Destroy()
+		end
+	end)
+end
+
 local function playCircleTelegraph(
 	center: Vector3,
 	radius: number,
@@ -382,6 +454,7 @@ local function playCircleTelegraph(
 	local outer = makeFloorCircle(center, radius, outerColor, 0.68)
 	local inner = makeFloorCircle(center, 0.4, innerColor, 0.35)
 	inner.CFrame = CFrame.new(center.X, 1.09, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	local lanceFired = false
 
 	local epoch = actionEpoch
 	local conn: RBXScriptConnection
@@ -397,6 +470,11 @@ local function playCircleTelegraph(
 		inner.Size = Vector3.new(0.08, d, d)
 		inner.Transparency = 0.45 - t * 0.25
 
+		if not lanceFired and not isPhaseShift and not leaveScorch and t >= 0.72 then
+			lanceFired = true
+			spawnRainSkyLance(center)
+		end
+
 		if t >= 1 then
 			conn:Disconnect()
 			outer.Transparency = if shouldReduceFlashes() then 0.28 else 0.1
@@ -411,6 +489,7 @@ local function playCircleTelegraph(
 				if isPhaseShift then "PhaseShift" else (if leaveScorch then "Slam" else "Rain")
 			)
 			if isPhaseShift then
+				spawnTwinShockwave(center, radius * 1.45, true)
 				ScreenParticle2D.Burst("Phase2")
 				spawnPixelBurst(
 					Vector3.new(center.X, 2.8, center.Z),
@@ -420,13 +499,14 @@ local function playCircleTelegraph(
 					20
 				)
 			elseif leaveScorch then
+				spawnTwinShockwave(center, radius * 1.40, false)
 				spawnScorchMark(center, radius)
 				spawnPixelBurst(
 					Vector3.new(center.X, 1.8, center.Z),
 					Color3.fromRGB(255, 82, 88),
 					Color3.fromRGB(255, 198, 92),
-					18,
-					14
+					22,
+					15
 				)
 			end
 			task.delay(0.14, function()
