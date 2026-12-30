@@ -2,10 +2,12 @@ const fs=require('fs'),{PNG}=require('pngjs'),read=f=>fs.readFileSync(f,'utf8'),
 const old=png('sprites'),modern=png('atlas'),wolf=png('wolf'),all=require('./tiles.json'),extra=require('./rects.json')
 for(let key in extra)all['r_'+key]=extra[key]
 let frames=[]
-for(const name of 'hero tool_rack west shade warm blue white camp_banner camp_bench grass moss ivy barrel books sack supply_crate anvil lamp_light fire hearth_base burning_bowl pine sun_pillar gate_light ready_ring ready_lit rail_end ember_spark cloud_bank beacon_dark beacon_pulse glow_pool'.split(' ').concat(Object.keys(extra).map(k=>'r_'+k))){
+for(const name of 'hero chest candle_light tool_rack west shade warm blue white camp_banner camp_bench grass moss ivy barrel books sack supply_crate anvil lamp_light fire hearth_base burning_bowl pine sun_pillar gate_light ready_ring ready_lit rail_end ember_spark cloud_bank beacon_dark beacon_pulse glow_pool'.split(' ').concat(Object.keys(extra).filter(k=>!['deck','ring','pit','cistern','awning','parapet','corner','flume','seam','lip','cap','postUnused','oven','stairs','abyss','rail'].includes(k)).map(k=>'r_'+k))){
  for(let [i,[x,y,w,h]] of all[name].entries())frames.push({name,i,x,y,w,h,img:name.startsWith('r_')?modern:old})
 }
 for(let i=0;i<6;i++)for(let flip=0;flip<2;flip++)frames.push({name:flip?'wolfW':'wolf',i,x:i*96,y:0,w:96,h:64,img:wolf,flip})
+const parts=png('parts')
+for(let i=0;i<10;i++)frames.push({name:'doll',i,x:i*48,y:0,w:48,h:48,img:parts})
 const atlas=new PNG({width:1024,height:1024}),tiles={}
 let left=1,top=1,line=0
 for(const {name,i,x,y,w,h,img,flip} of frames.sort((a,b)=>b.h-a.h)){
@@ -32,7 +34,7 @@ const lua='local Game=(function()\n'+read('Game.lua')+'\nend)()\nlocal scene=(fu
 local s=Game.new()
 return function(_,cmd,a,b,dt,x,y,draw,text,button)
  if cmd=='tap' then Game.tap(s,a+(s.ox or 0),b+(s.oy or 0))
- elseif cmd=='act' and (s.page~='camp' or a~=4) then Game.action(s,a)
+ elseif cmd=='act' and (s.page~='camp' or a~=9) and (a~=8 or s.page=='camp') then Game.action(s,a==9 and 4 or a)
  elseif cmd=='use' then
  if s.page=='camp' then Game.action(s,4) elseif s.page=='gate' then Game.action(s,1) end
  end

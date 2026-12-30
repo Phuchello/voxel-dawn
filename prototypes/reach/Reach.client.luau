@@ -111,10 +111,10 @@ local function text(id, str, x, y, w, h, sz, hot, index)
 	end
 end
 local function button(i, str, x, y, w, h, hot)
-	text("Choice" .. i, str, x, y, w, h, 17, hot, i)
+	text("Choice" .. i, str, x, y, w, h, state.page == "camp" and 14 or 17, hot, i)
 end
 local key = Enum.KeyCode
-local actions = { [key.One] = 1, [key.Two] = 2, [key.Three] = 3, [key.R] = 4 }
+local actions = { [key.V] = 8, [key.One] = 1, [key.Two] = 2, [key.Three] = 3, [key.R] = 4 }
 input.InputBegan:Connect(function(io, handled)
 	if handled or input:GetFocusedTextBox() then
 		return
@@ -127,7 +127,9 @@ input.InputBegan:Connect(function(io, handled)
 		end
 	elseif actions[io.KeyCode] then
 		if state.page ~= "camp" or io.KeyCode ~= key.R then
-			Game.action(state, actions[io.KeyCode])
+			if io.KeyCode ~= key.V or state.page == "camp" then
+				Game.action(state, actions[io.KeyCode])
+			end
 		end
 	elseif io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 		local p = (Vector2.new(io.Position.X, io.Position.Y) - scene.AbsolutePosition) / scale.Scale
@@ -155,6 +157,12 @@ run.RenderStepped:Connect(function(dt)
 		if e.Visible ~= (used[id] == true) then
 			e.Visible = used[id] == true
 		end
+	end
+	if gui:GetAttribute("Look") ~= state.hair * 100 + state.coat * 10 + state.scarf then
+		gui:SetAttribute("Look", state.hair * 100 + state.coat * 10 + state.scarf)
+	end
+	if gui:GetAttribute("Interaction") ~= state.eventName then
+		gui:SetAttribute("Interaction", state.eventName)
 	end
 	if gui:GetAttribute("Page") ~= state.page then
 		gui:SetAttribute("Page", state.page)

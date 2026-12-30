@@ -77,3 +77,34 @@ for stage = 1, 2 do
 	end
 end
 print("PASS: both stages, both trials, portal, routes, renders, replay, records, return")
+local camp = Game.new()
+Game.action(camp, 8)
+assert(camp.page == "style")
+local outfits = {}
+for i = 1, 3 do
+	for j = 1, 2 do
+		for k = 1, 2 do
+			check(camp)
+			outfits[camp.hair * 100 + camp.coat * 10 + camp.scarf] = true
+			Game.action(camp, 3)
+		end
+		Game.action(camp, 2)
+	end
+	Game.action(camp, 1)
+end
+local count = 0
+for _ in pairs(outfits) do
+	count += 1
+end
+assert(count == 12)
+Game.action(camp, 1)
+Game.action(camp, 4)
+for i = 4, 6 do
+	local p = Game.sites[i]
+	Game.tap(camp, p.x, p.y - 30)
+	wait(camp, 4)
+	assert(Game.near(camp) == i, "site " .. i)
+	assert(camp[({ "guide", "fireAt", "bellAt" })[i - 3]])
+end
+assert(camp.hair == 2)
+print("PASS: 12 outfits, cache, fire and bell")

@@ -5,7 +5,7 @@ local function scene(Game, s, tiles, draw, text, button)
 	local ox, oy = 0, 0
 	if camp then
 		ox = floor(max(0, min(540, s.x - 450)))
-		oy = floor(max(54, min(412, s.y - 458)))
+		oy = floor(max(54, min(412, s.y - 426)))
 	end
 	s.ox, s.oy = ox, oy
 	local frame = 1 + floor(t * 8) % 8
@@ -35,6 +35,19 @@ local function scene(Game, s, tiles, draw, text, button)
 		art(id .. "fire", "fire", x, y, z + 1, 1, 1 + floor((t * 9 + x) % 8))
 		flecks(id, x, y - 26, z + 2, 7, 22, 73)
 	end
+	local function model(id, x, y, z, scale, walking)
+		local stride = walking and floor(s.walk * 10) % 4 or 0
+		local bounce = walking and stride % 2 or floor(0.6 + 0.58 * sin(3 * t))
+		local function part(n, f, dy)
+			art(id .. n, "doll", x, y + dy * scale, z + n, 1, f, 48 * scale, 48 * scale)
+		end
+		part(1, 8, stride == 1 and -2 or 0)
+		part(2, 9, stride == 3 and -2 or 0)
+		part(3, 3 + s.coat, 0)
+		part(4, 10, -bounce)
+		part(5, 5 + s.scarf, 0)
+		part(6, s.hair, -bounce)
+	end
 	local function player()
 		local f = s.moving and floor(s.walk * 11) % 4 or 0
 		local bob = s.moving and (f % 2) * 2 or floor(1.3 + 1.25 * sin(t * 3))
@@ -54,11 +67,19 @@ local function scene(Game, s, tiles, draw, text, button)
 				art("dust" .. i, "ember_spark", s.x + sin(i * 22) * 9, s.y - 9 * u, z + 1, 0.5 * (1 - u), 1, 4, 5)
 			end
 		end
-		art("hero", facing == 4 and "west" or "hero", s.x, s.y + 1 - bob, z + 2, 1, 1 + f + 4 * (facing % 4))
+		if camp then
+			model("chibi", s.x, s.y + 2, z + 1, 1, s.moving)
+		else
+			art("hero", facing == 4 and "west" or "hero", s.x, s.y + 1 - bob, z + 2, 1, 1 + f + 4 * (facing % 4))
+		end
 	end
 	local stage = Game.stages[s.stage]
 	local mode = Game.modes[s.mode]
 	local near = Game.near(s)
+	local heat = max(0, 1 - (t - (s.fireAt or -99)) / 18)
+	local echo = t - (s.bellAt or -99)
+	local cache = t - (s.cache or -99)
+
 	if camp then
 		for i = 0, 5 do
 			art("mount" .. i, "r_ridge", i * 318 + 80 + ox * 0.14, 180 + oy * 0.15, 2, 0.85)
@@ -75,6 +96,56 @@ local function scene(Game, s, tiles, draw, text, button)
 		for i = 1, 26 do
 			local x = (i * 117 + sin(i + t * 0.4) * 16) % 1450
 			art("star" .. i, "white", x, 70 + (i * 37) % 115, 7, 0.4 + 0.3 * sin(i + 2 * t), 1, 2, 2)
+		end
+
+		-- Distant falls and the lower canal run behind both bridges.
+		for i = 0, 8 do
+			local x = i * 190 + 25 + ox * 0.05
+			art("mistFir" .. i, "r_pine", x, 312 + sin(i * 6) * 19, 5, 0.46, 1, 212, 108)
+			art("lake" .. i, "r_water", x, 508, 6, 0.93, 1, 194, 202)
+		end
+		for i, x in ipairs({ 472, 968 }) do
+			local a = i == 1 and -1 or 1
+			art("watch" .. i, "r_spire", x + 13 * a, 334, 7, 0.85)
+			glow("watchLight" .. i, x + 13 * a, 216, 8, 70, 0.46 + 0.09 * sin(t * 2 + i))
+			art("rock" .. i, "r_cliff", x + a * 21, 371, 7, 1, 1, 145, 59)
+			art("river" .. i, "r_water", x, 802, 6, 0.95, 1, 120, 338)
+			for j = 1, 3 do
+				local dx = x + a * (15 * j - 38)
+				art("falls" .. i .. j, "r_trickle", dx, 467, 8, 0.76 + 0.16 * sin(t * 5 + j), 1, 22, 142)
+				art("fallfoam" .. i .. j, "blue", dx, 451 + (t * 98 + 32 * j) % 32, 9, 0.25, 1, 52, 16)
+				local u = (t * 0.55 + j * 0.333) % 1
+				art("eddies" .. i .. j, "ready_ring", dx, 466 + 9 * u, 9, 0.38 * (1 - u), 1, 14 + u * 59, 6 + u * 14)
+			end
+			for j = 1, 12 do
+				local u = (j * 0.618 + t * 0.65) % 1
+				art(
+					"fallTrail" .. i .. j,
+					"white",
+					x - 29 + (j * 13) % 46,
+					341 + u * 121,
+					9,
+					0.21 * sin(u * 3.14),
+					1,
+					2,
+					6 + j % 9
+				)
+			end
+			art("haze" .. i, "cloud_bank", x + sin(t * 0.5 + i) * 18, 486, 9, 0.59, 1, 190, 48)
+			for j = 1, 6 do
+				art(
+					"reflect" .. i .. j,
+					"warm",
+					x + sin(j + t * 3) * 6,
+					583 + j * 11,
+					9,
+					0.42 + 0.2 * sin(j + t * 4),
+					1,
+					30 + sin(j + t * 3) * 15,
+					9
+				)
+			end
+			art("support" .. i, "r_pier", x, 656, 9, 1, 1, 49, 88)
 		end
 		for j, r in ipairs({ { 528, 240, 4, 5 }, { 144, 384, 3, 3 }, { 1008, 384, 3, 3 } }) do
 			local a, b, w, h = r[1], r[2], r[3], r[4]
@@ -93,6 +164,10 @@ local function scene(Game, s, tiles, draw, text, button)
 				art("side" .. x .. y, "r_wall", x, y, 17)
 			end
 		end
+		for i, x in ipairs({ 543, 897 }) do
+			art("edge" .. i, "r_drop", x, 401, 12, 1, 1, 31, 142)
+			art("mossedge" .. i, "ivy", x, 371, 25, 0.95)
+		end
 		art("steps", "r_steps", 720, 390, 20)
 		art("base", "r_base", 720, 339, 21)
 		art("dial", "r_dial", 720, 607, 22)
@@ -107,7 +182,11 @@ local function scene(Game, s, tiles, draw, text, button)
 			local fade = (abs(s.x - x) < a[3] * 0.5 + 8 and s.y < y and s.y > y - a[4] - 7) and 0.4 or 1
 			local z = 500 + 2 * y
 			art("shadow" .. id, "shade", x, y + 9, 36, 0.68, 1, a[3] * 0.9, 21)
-			art(id, k, x, y, z, fade, fr)
+			local sway = (k == "camp_banner" and 2.2 or k == "pine" and 0.66 or 0) * sin(t * 2 + x * 0.03)
+			if k == "r_bell" then
+				sway = 8 * sin(echo * 12) * max(0, 1 - echo / 2)
+			end
+			art(id, k, x, y, z, fade, fr, nil, nil, sway)
 		end
 		for i, p in ipairs({
 			{ 153, 451 },
@@ -142,7 +221,7 @@ local function scene(Game, s, tiles, draw, text, button)
 		for _, x in ipairs({ 428, 529, 911, 1012, 1143, 1254 }) do
 			local y = x > 1100 and 461 or 492
 			prop("lamp" .. x, "lamp_light", x, y, 1 + (frame + x) % 8)
-			glow("light" .. x, x, y - 28, 501 + y * 2, 94, 0.55 + 0.08 * sin(x + t * 5))
+			glow("light" .. x, x, y - 28, 501 + y * 2, 94, 0.53 + heat * 0.45 + 0.08 * sin(x + t * 5))
 		end
 		for _, x in ipairs({ 598, 842 }) do
 			prop("col" .. x, "sun_pillar", x, 324)
@@ -157,10 +236,45 @@ local function scene(Game, s, tiles, draw, text, button)
 			local strength = max(0, sin(t * 1.5 - i * 0.52))
 			glow("sunmark" .. i, 720 + sin(a) * 79, 515 + cos(a) * 79, 44, 29, strength * 0.32)
 		end
+		-- The cache only grants a local trail, never currency.
+		prop("cache", "chest", 835, 577, s.cache and min(6, 1 + floor(cache * 14)) or 1)
+		glow("cacheHalo", 835, 539, 1658, 80, s.cache and 0.35 or 0.14 + 0.07 * sin(t * 3))
+		if s.cache and cache < 1.6 then
+			flecks("gift", 835, 540, 1702, 13, 64, 100, true)
+		end
+		if s.guide then
+			local dx, dy = 720 - s.x, 331 - s.y
+			local d = max(1, math.sqrt(dx * dx + dy * dy))
+			local wx = s.x + dx / d * 36 + sin(t * 2) * 5
+			local wy = s.y - 33 + dy / d * 21 + sin(t * 4) * 5
+			glow("wisp", wx, wy, 2100, 44, 0.8, true)
+			art("seed", "ready_lit", wx, wy + 7, 2101, 1, 1, 14, 14, t * 90)
+			for j = 1, 7 do
+				local u = (j + t * 1.4) % 8 / 8
+				glow("path" .. j, s.x + dx * u, s.y + dy * u, 54, 26, 0.68 * sin(u * 3.14), true)
+			end
+		end
+		if echo < 4 then
+			for j = 1, 3 do
+				local u = (echo - (j - 1) * 0.24) / 2.4
+				if u > 0 and u < 1 then
+					art("echo" .. j, "ready_ring", 1182, 619 + u * 236, 1990, 0.74 * (1 - u), 1, 1000 * u, 472 * u)
+				end
+			end
+			for j = 1, 3 do
+				local p = Game.sites[j]
+				glow("signal" .. j, p.x, p.y - 37, 1986, 195, 0.56 + 0.25 * sin(t * 4), true)
+				flecks("chime" .. j, p.x, p.y, 1987, 10, 66, 110, true)
+			end
+		end
+		if heat > 0 then
+			glow("fireWave", 720, 618, 1812, 350, 0.7 * heat)
+			flecks("fireBurst", 720, 610, 1830, 18, 100, 166)
+		end
 		prop("pit", "hearth_base", 720, 661)
 		fire("pit", 720, 645, 1825)
 		local opening = s.page == "portal" and min(1, (t - s.fx) / 0.7) or 0
-		local bright = (near == 2 and 0.25 or 0) + opening * 0.28
+		local bright = heat * 0.18 + (near == 2 and 0.25 or 0) + opening * 0.28
 		glow("door", 720, 241, 1040, 190 + opening * 100, 0.66 + bright)
 		art("veil", "gate_light", 720, 299, 1041, 0.95, frame, 90, 105)
 		prop("arch", "r_gate", 720, 300)
@@ -186,8 +300,8 @@ local function scene(Game, s, tiles, draw, text, button)
 				glow("active", x, y + 15, 40, 146, 0.52 + 0.12 * sin(t * 4), i ~= 2)
 				art("activeRing", "ready_ring", x, y + 57, 41, 0.7, 1, 87, 51)
 			end
-			local sy = ({ 378, 112, 315 })[i] - oy
-			if s.page == "camp" and x - ox >= 68 and x - ox <= 832 and sy > 44 and sy < 461 then
+			local sy = ({ 378, 112, 315, 503, 554, 498 })[i] - oy
+			if s.page == "camp" and i <= 3 and x - ox >= 68 and x - ox <= 832 and sy > 44 and sy < 461 then
 				text("site" .. i, p.name, x - ox, sy, 136, 26, 14, near == i or i == 2)
 			end
 		end
@@ -195,7 +309,13 @@ local function scene(Game, s, tiles, draw, text, button)
 			local u = (t - s.marker.t) / 0.6
 			art("ping", "ready_ring", s.marker.x, s.marker.y + 12, 42, 1 - u, 1, 32 + u * 40, 20 + u * 20)
 		end
-		player()
+		if s.page ~= "style" then
+			player()
+		end
+		for i, x in ipairs({ 155, 404, 518, 920, 1044, 1288 }) do
+			local y = (i == 3 or i == 4) and 826 or 778
+			art("foreground" .. i, "pine", x + (ox - 270) * 0.06, y, 2010, 0.93, 1, 106, 166, 0.9 * sin(t + i))
+		end
 		for i = 1, 18 do
 			local x = ox + ((i * 79 + t * 14) % 900)
 			local y = oy + ((i * 49 - t * 12) % 540)
@@ -298,10 +418,26 @@ local function scene(Game, s, tiles, draw, text, button)
 	local page = s.page
 	local note = stage .. "  /  " .. mode
 	if page == "camp" then
-		text("area", note, 730, 29, 313, 26, 15, false)
-		button(1, "1  STAGE + MODE", 190, 505, 220, 42, near == 1)
-		button(2, "2  PLAY", 450, 505, 220, 42, true)
-		button(3, "3  RANKINGS", 710, 505, 220, 42, near == 3)
+		button(8, "V  OUTFIT", 822, 28, 120, 32, false)
+		if s.y < 540 and not s.cache and near ~= 4 then
+			text("hint", "CACHE", 835 - ox, 493 - oy, 70, 21, 13, true)
+		end
+		if s.eventAt and t - s.eventAt < 2.5 then
+			text("message", s.eventName, 450, 462, 335, 29, 15, true)
+		elseif near and near > 3 then
+			button(
+				4,
+				"E  " .. (near == 4 and s.cache and (s.guide and "REST WISP" or "CALL WISP") or Game.sites[near].name),
+				450,
+				462,
+				194,
+				34,
+				true
+			)
+		end
+		button(1, "1  STAGE + MODE", 278, 511, 174, 34, near == 1)
+		button(2, "2  PLAY", 450, 511, 146, 34, true)
+		button(3, "3  RANKINGS", 622, 511, 174, 34, near == 3)
 	elseif page == "trial" then
 		text(
 			"trial",
@@ -315,6 +451,15 @@ local function scene(Game, s, tiles, draw, text, button)
 		)
 		text("clock", string.format("%.1f s   +%ds", s.time, s.hits * 2), 766, 31, 190, 32, 16, false)
 		button(4, "LEAVE", 790, 507, 146, 38, false)
+	elseif page == "style" then
+		text("panel", "", 450, 270, 528, 348, 16, false)
+		text("heading", "CAMP OUTFIT", 450, 133, 473, 38, 21, true)
+		art("studioBase", "shade", 310 + ox, oy + 363, 3003, 1, 1, 168, 35)
+		model("preview", 310 + ox, oy + 361, 3004, 4, false)
+		button(1, "1  Hair   / " .. ({ "Copper", "Silver", "Indigo" })[s.hair], 546, 204, 251, 43, false)
+		button(2, "2  Coat   / " .. ({ "Cream", "Navy" })[s.coat], 546, 263, 251, 43, false)
+		button(3, "3  Scarf  / " .. ({ "Teal", "Amber" })[s.scarf], 546, 322, 251, 43, false)
+		button(4, "R  WEAR IN CAMP", 450, 398, 451, 43, true)
 	elseif page ~= "portal" then
 		text("panel", "", 450, 270, 430, 360, 16, false)
 		text(

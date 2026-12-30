@@ -14,6 +14,9 @@ Game.sites = {
 		y = 470,
 		name = "RANKINGS",
 	},
+	{ x = 835, y = 571, name = "OPEN CACHE" },
+	{ x = 720, y = 653, name = "STOKE FIRE" },
+	{ x = 1182, y = 619, name = "RING BELL" },
 }
 Game.stages = { "Outer Sundial", "Ash Foundry" }
 Game.modes = { "Wolf Hunt", "Beacon Sprint" }
@@ -23,6 +26,9 @@ function Game.new()
 		y = 511,
 		t = 0,
 		walk = 0,
+		hair = 1,
+		coat = 1,
+		scarf = 1,
 		dir = 0,
 		stage = 1,
 		mode = 1,
@@ -36,7 +42,7 @@ function Game.key(s)
 end
 function Game.near(s)
 	for i, p in ipairs(Game.sites) do
-		if dist(p, s) < 84 then
+		if dist(p, s) < (i > 3 and 73 or 84) then
 			return i
 		end
 	end
@@ -44,6 +50,7 @@ end
 local blocks = {
 	{ 720, 276, 95, 28 },
 	{ 720, 653, 43, 22 },
+	{ 835, 568, 32, 15 },
 	{ 384, 460, 53, 22 },
 	{ 1056, 462, 34, 22 },
 	{ 233, 439, 83, 28 },
@@ -54,7 +61,7 @@ local blocks = {
 local function clear(x, y)
 	if
 		not (
-			(x >= 545 and x <= 895 and y >= 271 and y <= 733)
+			(x >= 545 and x <= 895 and y >= 271 and y <= 710)
 			or (x >= 162 and x <= 416 and y >= 398 and y <= 646)
 			or (x >= 1024 and x <= 1278 and y >= 398 and y <= 646)
 			or (x >= 360 and x <= 1080 and y >= 498 and y <= 557)
@@ -117,8 +124,12 @@ end
 function Game.tap(s, x, y)
 	if s.page == "camp" then
 		for i, p in ipairs(Game.sites) do
-			if abs(x - p.x) < (i == 2 and 89 or 58) and y >= p.y - (i == 1 and 106 or 188) and y <= p.y + 20 then
-				Game.action(s, i)
+			if
+				abs(x - p.x) < (i == 2 and 89 or 58)
+				and y >= p.y - (i >= 4 and (i == 6 and 105 or 91) or i == 1 and 106 or 188)
+				and y <= p.y + 20
+			then
+				Game.action(s, i == 4 and 7 or i)
 				return
 			end
 		end
@@ -168,19 +179,51 @@ end
 function Game.action(s, i)
 	local p = s.page
 	if p == "camp" then
+		if i == 8 then
+			s.page = "style"
+			s.target, s.auto = nil, nil
+			return
+		end
 		if i == 4 then
 			i = Game.near(s)
+		elseif i == 7 then
+			i = 4
 		end
 		if not i then
 			return
 		end
 		local a = Game.sites[i]
 		if Game.near(s) ~= i then
-			Game.go(s, a.x, a.y + 50, i)
+			Game.go(s, a.x, a.y + (i == 6 and 21 or i == 5 and -43 or 43), i)
 			return
 		end
 		s.auto, s.target = nil, nil
+		if i >= 4 then
+			if i == 4 then
+				s.cache = s.cache or s.t
+				s.guide = not s.guide
+			elseif i == 5 then
+				s.fireAt = s.t
+			else
+				s.bellAt = s.t
+			end
+			s.eventAt = s.t
+			s.eventName = i == 4 and (s.guide and "Wisp awake  /  Follow the trail" or "Wisp resting")
+				or i == 5 and "Embers rise  /  Lanterns lit"
+				or "Echo  /  Camp stations revealed"
+			return
+		end
 		s.page = ({ "select", "gate", "rank" })[i]
+	elseif p == "style" then
+		if i == 1 then
+			s.hair = s.hair % 3 + 1
+		elseif i == 2 then
+			s.coat = 3 - s.coat
+		elseif i == 3 then
+			s.scarf = 3 - s.scarf
+		else
+			s.page = "camp"
+		end
 	elseif p == "select" or p == "rank" then
 		if i == 1 then
 			s.stage = 3 - s.stage
@@ -290,7 +333,7 @@ function Game.step(s, dt, x, y)
 			local n = s.auto
 			s.auto = nil
 			if Game.near(s) == n then
-				Game.action(s, n)
+				Game.action(s, n == 4 and 7 or n)
 			end
 		end
 	elseif d > 0 then

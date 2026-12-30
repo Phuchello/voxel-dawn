@@ -48,3 +48,11 @@ Chi tiết nghiên cứu đã được tổng hợp đầy đủ trong [`docs/CH
 - Chưa test gameplay (PR chỉ gồm tài liệu nghiên cứu).
 - Mọi số liệu tỷ lệ đã đối chiếu trực tiếp với `PR #15` (`Runner 42px`, `Walker 48px`, `Beacon 50px`, `Boss 105.57px @ 1.53×`).
 - Kiểm tra `git diff --check` và `rojo build`: xem trong PR.
+
+## V6.1 · Đề xuất thử dáng trước khi nhân rộng Class
+
+Mẫu Gói A ở [phòng thử đồ](../../../../prototypes/reach/wardrobe.png) và [kích thước chơi](../../../../prototypes/reach/preview.png). Phúc ưu tiên mặt dễ đọc, dáng chibi và phối đồ. Giữ thiết kế combat của B trong màn thử. Đây là đề xuất xem lại tỷ lệ, chưa thay quy ước 42 px hoặc các mốc WeaponMount và Muzzle.
+
+- Mẫu sảnh có tối đa 44 px trong ô 48, chia đầu và thân ở cổ, tách áo, khăn, tay và hai chân. Tóc vẫn đi kèm mặt. Chưa có mũ hoặc hướng Bắc. 12 cách phối là ba đầu, hai áo và hai khăn.
+- Studio solo đã thử tóc bạc, áo xanh đậm, khăn cam, hoàn thành Beacon Sprint và về sảnh giữ nguyên bộ đồ. Lune kiểm tra 12 tổ hợp. Chưa kiểm thử co-op.
+- Nhờ B đối chiếu với PR #32 và cho ý kiến xem có thể giữ đầu lớn, tách tóc khỏi mặt và cho súng nghỉ khi ở Camp trong khung 42 px không. Ưu tiên một mẫu Nam và Bắc có và không đội mũ ở 1x. Đợi Phúc duyệt dáng trước khi nhân sang các Class.

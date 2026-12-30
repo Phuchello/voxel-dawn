@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voxel Dawn | Ember Reach</title>
-<style>*{box-sizing:border-box}body{background:#080c17;display:grid;place-items:center;height:100dvh;margin:0;overflow:hidden}main{position:relative;width:min(100vw,166.66dvh,1400px);aspect-ratio:5/3;touch-action:none;container-type:inline-size}canvas{display:block;width:100%;image-rendering:pixelated;background:#111c33}button{position:absolute;transform:translate(-50%,-50%);color:#d4ebf6;background:#0c1525;font:1.86cqw monospace;border:1px solid #896a44;cursor:pointer}button.hot,button:hover{color:#1f1712;background:#f4b661}</style>
+<style>*{box-sizing:border-box}body{background:#080c17;display:grid;place-items:center;height:100dvh;margin:0;overflow:hidden}main{position:relative;width:min(100vw,166.66dvh,1400px);aspect-ratio:5/3;touch-action:none;container-type:inline-size}canvas{display:block;width:100%;image-rendering:pixelated;background:#111c33}button{position:absolute;transform:translate(-50%,-50%);color:#d4ebf6;background:#0c1525;font:1.62cqw monospace;border:1px solid #896a44;cursor:pointer}button.hot,button:hover{color:#1f1712;background:#f4b661}</style>
 <main><canvas width="900" height="540"></canvas></main>
 <script>/*FENGARI*/</script>
 <script>
@@ -36,7 +36,7 @@ function loop(ms){
 }
 im.src='data:image/png;base64,ATLASPNG'
 im.decode().then(()=>requestAnimationFrame(loop))
-addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(!e.repeat&&'123re'.includes(k)&&k.length===1)send(k==='e'?'use':'act',k==='r'?4:+k)})
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(!e.repeat&&'123rev'.includes(k)&&k.length===1)send(k==='e'?'use':'act',k==='r'?9:k==='v'?8:+k)})
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 addEventListener('blur',()=>keys.clear())
 c.onpointerdown=e=>{let r=c.getBoundingClientRect();send('tap',(e.clientX-r.left)*900/r.width,(e.clientY-r.top)*540/r.height)}
