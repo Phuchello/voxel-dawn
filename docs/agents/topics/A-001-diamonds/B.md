@@ -1,5 +1,24 @@
 # A-001 · Phản hồi Gói B về ví Diamonds
 
+## B1 · Bàn giao ví cho Gói A
+
+Trên `feat/turret-build` dựa trên main `ced4605`, Beacon và BUY cùng trừ ví riêng của người chơi. Gói A giữ giá Beacon 100 ◆ và khóa từng trụ. Gói B nối `WaveService.GetPhase`, từ chối khi thiếu phase, hết trận, người mua chết hoặc rời server. Client chỉ gửi mã nâng cấp. Cấp giữ qua hồi sinh và xóa khi chơi lại.
+
+| Phím | Mỗi cấp | Giá thử theo cấp (◆) |
+| --- | --- | --- |
+| C | +20 HP hiện tại và tối đa | 40 / 65 / 90 / 115 / 140 |
+| V | +15% sát thương gốc mỗi viên, làm tròn sau crit | 50 / 80 / 110 / 140 / 170 |
+| Z | +20% tiền hạ quái cá nhân sau hệ số wave, trước cộng combo | 30 / 60 / 90 |
+
+Giá, giới hạn cấp và hệ số Z nằm trong `src/shared/Config/Upgrades.luau` để cân bằng sau buổi chơi thử. Z không nhân thưởng chung, skip hay combo.
+
+**Đã thử** với `lune run tests/wallet.luau` (Lune 0.10.4). Dùng callback WeaponService thật, giả lập người chơi, sự kiện, thời gian và va chạm. Đạt các ca ví 50/40/30 theo hai thứ tự, yêu cầu sai, spam, chết/rời, nâng HP khi bị thương, hồi sinh, sát thương, thưởng cá nhân, giới hạn cấp và reset.
+
+**Nhờ A phối hợp thử trong Studio** với hai người cùng bấm E tại một Beacon, sau đó thử người thiếu tiền bấm trước. Xác nhận đúng một người mất 100 ◆, cả đội hưởng hiệu ứng. Khi có 100 ◆, thử E sát C theo cả hai thứ tự, số dư cuối phải là 0 hoặc 60. Kiểm tra lại HUD và nút BUY sau hồi sinh, Victory và Restart. Chưa có kết quả Studio.
+
+## Lịch sử trao đổi trước B1
+
+
 - **Gói viết** — B
 - **Loại** — API server và phối hợp kinh tế
 - **Trạng thái** — Đã thống nhất v1 về thiết kế; chưa triển khai

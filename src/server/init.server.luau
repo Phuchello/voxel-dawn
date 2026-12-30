@@ -22,6 +22,8 @@ local DummyTargetService = require(script:WaitForChild("DummyTargetService"))
 local WeaponService = require(script:WaitForChild("WeaponService"))
 local WaveService = require(script:WaitForChild("WaveService"))
 
+local TurretService = require(script:WaitForChild("TurretService"))
+
 local CORE_EVENTS = {
 	"FireWeapon",
 	"WeaponEffect",
@@ -37,6 +39,10 @@ local CORE_EVENTS = {
 	"BossTelegraph",
 	"BossIntroState",
 	"BeaconNotice",
+	"BuyUpgrade",
+	"SelectClass",
+	"SelectFatebound",
+	"PlaceSentry",
 }
 
 local function countEntries(tbl: { [string]: any }): number
@@ -54,10 +60,18 @@ end
 VoxelAssetRegistry.EnsureFolders()
 ArenaBootstrap.Init()
 CharacterAppearanceService.Init()
-BeaconService.Init(WaveService.GetPhase, (WeaponService :: any).TrySpendDiamonds)
+BeaconService.Init(WaveService.GetPhase, WeaponService.TrySpendDiamonds)
 DummyTargetService.Init()
 BossService.Init(DummyTargetService)
-WeaponService.Init(DummyTargetService, CharacterAppearanceService)
+WeaponService.Init(
+	DummyTargetService,
+	CharacterAppearanceService,
+	WaveService.GetPhase,
+	WaveService.GetCurrentWave,
+	BeaconService.GetCritBonus,
+	TurretService.ResetAll
+)
+TurretService.Init(WeaponService, DummyTargetService, WaveService.GetPhase)
 DummyTargetService.SetBeaconQuery(BeaconService.IsPointInActiveBeacon)
 WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap, BossService, BeaconService)
 

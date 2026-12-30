@@ -225,7 +225,7 @@ local function spawnDamageNumber(worldPos: Vector3, damage: number, isCrit: bool
 	anchor.Parent = folder
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = if isCrit then UDim2.new(3.4, 0, 1.35, 0) else UDim2.new(2.2, 0, 0.95, 0)
+	bb.Size = if isCrit then UDim2.new(4.4, 0, 1.35, 0) else UDim2.new(2.2, 0, 0.95, 0)
 	bb.AlwaysOnTop = true
 	bb.Adornee = anchor
 	bb.Parent = anchor
@@ -233,7 +233,7 @@ local function spawnDamageNumber(worldPos: Vector3, damage: number, isCrit: bool
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = if isCrit then `🔥 {damage}` else tostring(damage)
+	label.Text = if isCrit then `CRIT {damage}` else tostring(damage)
 	label.TextColor3 = if isCrit then Color3.fromRGB(255, 224, 64) else Color3.fromRGB(255, 118, 72)
 	label.TextStrokeColor3 = Color3.fromRGB(16, 12, 18)
 	label.TextStrokeTransparency = 0
@@ -363,14 +363,37 @@ function CombatVFX.PlayShotEffect(payload: any): (boolean, boolean, boolean)
 	local thickness = if payload.WeaponId == "PixelShotgun" then 0.16 else 0.22
 
 	spawnMuzzleFlash(origin)
-	spawnShellCasing(origin, rightVec)
+	if payload.WeaponId == "Sentry" then
+		color = Color3.fromRGB(93, 255, 210)
+		thickness = 0.13
+	else
+		spawnShellCasing(origin, rightVec)
+	end
 
 	local anyHit = false
 	local anyCrit = false
 	local anyKill = false
 
 	for _, shot in ipairs(payload.Shots) do
-		spawnTracer(origin, shot.EndPos, color, thickness)
+		if shot.Effect == "Blast" then
+			-- Brief segmented perimeter, leaving the boss warning area readable.
+			local center = Vector3.new(shot.EndPos.X, FLOOR_Y, shot.EndPos.Z)
+			for i = 0, 15 do
+				local angle = i * math.pi / 8
+				local a = Vector3.new(math.cos(angle), 0, math.sin(angle))
+				local b = Vector3.new(math.cos(angle + 0.30), 0, math.sin(angle + 0.30))
+				spawnTracer(
+					center + a * shot.Radius,
+					center + b * shot.Radius,
+					Color3.fromRGB(255, 194, 85),
+					0.15
+				)
+			end
+		elseif shot.Effect == "Split" then
+			spawnTracer(shot.Origin, shot.EndPos, Color3.fromRGB(106, 206, 255), 0.14)
+		elseif shot.Effect ~= "Splash" then
+			spawnTracer(origin, shot.EndPos, color, thickness)
+		end
 		if shot.Damage and shot.Damage > 0 then
 			anyHit = true
 			if shot.IsCrit then
