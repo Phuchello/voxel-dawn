@@ -85,6 +85,11 @@ local MAX_KNOCKBACK_STUDS = 24.0
 local BEACON_SLOW_MULT = 0.80
 local BEACON_VULN_MULT = 1.15
 
+local WOLF_POUNCE_HIT_RADIUS = 1.9
+local WOLF_POUNCE_WINDUP = 0.36
+local WOLF_POUNCE_DASH_DURATION = 0.24
+local WOLF_POUNCE_SPEED = 38.0
+
 local enemiesFolder: Folder? = nil
 local activeById: { [number]: EnemyEntry } = {}
 local activeByModel: { [Model]: EnemyEntry } = {}
@@ -528,6 +533,13 @@ function DummyTargetService.SetEnemyTransform(id: number, pos: Vector3, yaw: num
 	updateModelCFrame(entry)
 end
 
+function DummyTargetService.ClearProjectiles()
+	table.clear(activeProjectiles)
+	if mobAbilityEvent then
+		mobAbilityEvent:FireAllClients({ Type = "ClearAll" })
+	end
+end
+
 function DummyTargetService.ClearAll()
 	for id, entry in pairs(activeById) do
 		activeById[id] = nil
@@ -536,10 +548,7 @@ function DummyTargetService.ClearAll()
 			entry.Model:Destroy()
 		end
 	end
-	table.clear(activeProjectiles)
-	if mobAbilityEvent then
-		mobAbilityEvent:FireAllClients({ Type = "ClearAll" })
-	end
+	DummyTargetService.ClearProjectiles()
 end
 
 function DummyTargetService.SetOnEnemyKilled(callback: (string, number) -> ())
@@ -788,7 +797,7 @@ local function stepSimulation(dt: number)
 					entry.Yaw = math.atan2(-entry.ActionDir.X, -entry.ActionDir.Z)
 					if startClock >= entry.StateEndsAt then
 						entry.AIState = "PounceDash"
-						entry.StateEndsAt = startClock + 0.24
+						entry.StateEndsAt = startClock + WOLF_POUNCE_DASH_DURATION
 						table.clear(entry.PounceHitPlayers)
 						entry.Model:SetAttribute("MeleeAt", serverNow)
 						entry.Model:SetAttribute("PounceStartedAt", 0)
@@ -815,7 +824,7 @@ local function stepSimulation(dt: number)
 						math.clamp(nextPos.Z, -halfBound, halfBound)
 					)
 				elseif entry.AIState == "PounceDash" then
-					local stepLen = 38.0 * dt
+					local stepLen = WOLF_POUNCE_SPEED * dt
 					local dx = entry.ActionDir.X * stepLen
 					local dz = entry.ActionDir.Z * stepLen
 					local frac =
@@ -828,6 +837,7 @@ local function stepSimulation(dt: number)
 					entry.Yaw = math.atan2(-entry.ActionDir.X, -entry.ActionDir.Z)
 
 					local pounceDmg = math.floor(entry.Def.Damage * 1.5 + 0.5)
+					local hitRadiusSq = WOLF_POUNCE_HIT_RADIUS * WOLF_POUNCE_HIT_RADIUS
 					for _, player in ipairs(Players:GetPlayers()) do
 						if entry.PounceHitPlayers[player] then
 							continue
@@ -841,7 +851,7 @@ local function stepSimulation(dt: number)
 							end
 							local px = hrp.Position.X - entry.Position.X
 							local pz = hrp.Position.Z - entry.Position.Z
-							if px * px + pz * pz <= 2.9 * 2.9 then
+							if px * px + pz * pz <= hitRadiusSq then
 								entry.PounceHitPlayers[player] = true
 								local before = hum.Health
 								hum:TakeDamage(pounceDmg)
@@ -900,16 +910,16 @@ local function stepSimulation(dt: number)
 							and startClock >= entry.AbilityCooldownUntil
 						then
 							entry.AIState = "PounceWindup"
-							entry.StateEndsAt = startClock + 0.32
+							entry.StateEndsAt = startClock + WOLF_POUNCE_WINDUP
 							entry.ActionDir = dir
 							entry.Model:SetAttribute("PounceStartedAt", serverNow)
-							entry.Model:SetAttribute("PounceDuration", 0.32)
-							local maxLen = 10.5
+							entry.Model:SetAttribute("PounceDuration", WOLF_POUNCE_WINDUP)
+							local dashTravel = WOLF_POUNCE_SPEED * WOLF_POUNCE_DASH_DURATION
 							local frac = travelFraction(
 								entry.Position.X,
 								entry.Position.Z,
-								dir.X * maxLen,
-								dir.Z * maxLen,
+								dir.X * dashTravel,
+								dir.Z * dashTravel,
 								halfBound
 							)
 							if mobAbilityEvent then
@@ -918,8 +928,12 @@ local function stepSimulation(dt: number)
 									EnemyId = entry.Id,
 									Origin = Vector3.new(entry.Position.X, 1.06, entry.Position.Z),
 									Direction = dir,
-									Length = maxLen * frac,
-									Duration = 0.32,
+									Length = math.max(
+										1.0,
+										dashTravel * frac + WOLF_POUNCE_HIT_RADIUS
+									),
+									Width = WOLF_POUNCE_HIT_RADIUS * 2,
+									Duration = WOLF_POUNCE_WINDUP,
 								})
 							end
 						end

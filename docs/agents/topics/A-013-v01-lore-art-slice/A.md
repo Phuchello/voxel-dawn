@@ -1,10 +1,10 @@
-# A-013 · Nâng cấp toàn vẹn Mob (`Combat-01`), Khử chất AI & Hoàn thiện `Crimson Warden` (82 frame) + Boss VFX
+# A-013 · Nâng cấp toàn vẹn Mob (`42f/46f`), `Crimson Warden` (`90f`), Vòng Mặt Trăng & Solar Sanctuary Arena (`v2.3.0`)
 
 - **Gói viết** — A *(nhánh art riêng **`art/a-v01-lore-animation-slice`**, tách từ `PR #19 @ ba0d509` — không đụng `#19` hay file của Gói B)*
-- **Loại** — Asset PNG production + Animation + Final Boss VFX
-- **Trạng thái** — Hoàn tất nâng cấp cả 2 mob thường (`Pilgrim 32f`, `Wolf 32f`), **bỏ hẳn Boss Duelyst cũ & bộ procedural `VD-Combat-02/Slam1`**, đưa bộ **`Crimson Warden` gothic 82 frame (`128×128`)** + final Boss VFX vào code và kiểm chứng.
-- **Chờ ai** — Mentor (Codex) & Phúc review visual sheet + Studio QA trước khi merge `PR #30`.
-- **Phiên bản đề xuất** — v2.0.0 (`atlas_manifest.json`)
+- **Loại** — Asset PNG production + Animation + Solar Sanctuary Arena + Boss VFX + P0/P1 Fairness Fixes
+- **Trạng thái** — Hoàn tất bản **`v2.3.0` (`v11`)**: `Eclipse Pilgrim 42f`, `Eclipse Wolf 46f`, `Crimson Warden 90f`, tích hợp **Solar Sanctuary Arena (`atlas_env_package_a.png` 1024×1024, 73 rects)**, giảm ~35–40% VFX trang trí thường trực + phân cấp màu chuẩn, sửa trọn **P0 hitbox Sói / dọn đạn hết wave**, bỏ bất tử mặc định trong bản QA và chuẩn hóa bàn giao/giấy phép.
+- **Chờ ai** — Mentor (Codex) & Phúc review bản `v11` trước khi merge `PR #30`.
+- **Phiên bản đề xuất** — v2.3.0 (`atlas_manifest.json`)
 - **Bản code tham chiếu** — `origin/feat/a-visual-audio-polish @ ba0d509`
 
 ## 1. Xử lý đúng phản hồi của Phúc (bỏ hàng cũ & lỗi lệch phong cách)
@@ -123,3 +123,36 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
   - `rojo build default.project.json`: **pass**.
   - `git diff --check`: **pass**, `non-ascii: []`.
   - **Roblox Studio Live Playtest (`VD-PR30-v10-MoonHalo-Live.rbxlx`):** **0 lỗi Luau** (chỉ còn 3 cảnh báo audio cũ `rbxassetid://203785492`), xác nhận live `pilgrimHalos = 6` (`ZIndex = 1`, `(0.5, 0.24)`) và `BossBodyGlow`/`BossBodySigil`/`BossBodySigilInner` (`(0.5, 0.34)` / `(0.5, 0.30)` / `(0.5, 0.23)`, `Size = 0.68+`) hiển thị sắc nét sau gáy Boss và toàn bộ Pilgrim, đang để mở trực tiếp ở chế độ `Play`.
+
+## 7. PR #30 `v11` (`v2.3.0`) — Xử lý toàn bộ P0 & P1 theo review của Mentor
+
+1. **P0-1 · Đồng bộ hitbox & vạch cảnh báo Sói (`DummyTargetService.luau`, `PixelSpriteRenderer.luau`):**
+   - Khóa chung hằng số server: `WOLF_POUNCE_HIT_RADIUS = 1.9` (bề rộng gây sát thương thực **`3.8 studs`**), `WOLF_POUNCE_WINDUP = 0.36`, `WOLF_POUNCE_DASH_DURATION = 0.24`, `WOLF_POUNCE_SPEED = 38.0`.
+   - Payload `WolfPounceTelegraph` truyền chính xác `Length = max(1.0, dashTravel * frac + 1.9)`, `Width = 3.8`, `Duration = 0.36`.
+   - Bỏ điều kiện chặn `HideSecondaryVFX` khỏi `spawnWolfPounceLine`; vẽ vạch bằng `SurfaceGui` (`telegraph_charge_lane`) + viền đỏ tươi `UIStroke` `2px` sắc nét đúng bề rộng `3.8 studs`.
+   - Xác nhận **live trong Studio** khi `HideSecondaryVFX = true`: `WolfPounceTelegraph` vẫn tạo đúng `Size = 3.8 × 0.04 × 11.02`, `WolfPounceGui = true`.
+2. **P0-2 · Dọn sạch đạn Pilgrim khi hết wave (`DummyTargetService.luau`, `WaveService.luau`, `init.server.luau`):**
+   - Bổ sung `DummyTargetService.ClearProjectiles()` (tái dùng trong `ClearAll()`) và gọi ngay đầu `handleWaveCleared()`, `beginIntermission()` và `triggerGameOver()`.
+   - Thêm `"MobAbilityEffect"` vào `CORE_EVENTS` trong `src/server/init.server.luau`.
+3. **P0-3 · Chẩn đoán hiện tượng màn hình tối khi capture Studio:**
+   - Khi Studio render khung mới sau `start_stop_play(true)`, ảnh chụp sắc nét đầy đủ (`60 FPS`, `16.6 ms avg frame`, `camFov = 24`, `TempleFloorTiles = 144`, `arenaChildren = 141`).
+   - Khi cửa sổ mất focus hoặc bị `EndModalBackdrop`/`GameOver` che phủ, MCP `screen_capture` thỉnh thoảng trả framebuffer nền tối phía sau HUD/vignette → xác nhận là hành vi capture/focus của Studio MCP, **không phải** lỗi camera hay lighting Luau.
+4. **P1 · Tiết chế VFX (~35–40%) & phân cấp màu rõ ràng:**
+   - Boss (`Crimson Warden`): ẩn hẳn `BossBodyGlow` và `BossBodySigil` khi P1 đi/đứng (chỉ bùng lên khi tung chiêu hoặc `Phase 2`); giữ gọn **vòng mặt trăng vàng nhật thực sau cổ** (`BossBodySigilInner`, `(0.5, 0.23)`, `Size = 0.64`); thu vòng chân `BossEclipseAura` xuống `12 / 14.5 studs` tông vàng dịu; giảm shard bay xuống `2 (P1) / 3 (P2)` vàng nhỏ và giảm ~40% tốc độ hạt nền để nhường khoảng lặng trước đòn đánh và giữ Hero rõ nét.
+   - `Eclipse Pilgrim`: giữ vòng mặt trăng sau cổ gọn hơn `(0.5, 0.24)`, `Size = 0.60`, dịu `Transparency = 0.60 / 0.68` (`ReduceFlashes = ON`) khi đi/đứng và bùng sáng `0.28 / 0.40`, cam-vàng khi đang cast.
+   - `Eclipse Wolf`: giảm dư ảnh vồ từ 2 bóng đỏ đặc xuống **1** vệt lướt mờ (`imageTransparency = 0.58`, `fps = 28`) để tránh nhầm số lượng quái.
+5. **P1 · Tích hợp Solar Sanctuary Arena (`art/a-environment-kit` → `PixelArenaRenderer.luau`):**
+   - Nhập `atlas_env_package_a.png` (`1024×1024`, `73 rects`), cập nhật `env_arena_pack` (`38 clips`, gồm `sundial_seal` từ `outer_dial`), `env_prop_crate` (`cover_crate`/`cover_damaged`), `dawn_beacon` (`beacon_dark`/`beacon_pulse 8f @ 8fps`).
+   - Nền đá `12×12` biến thể + `processional_path` + `spawn_threshold` 4 hướng + decal rêu/nứt/tro/mảnh ấn bất đối xứng; ấn trung tâm `outer_dial` `22 studs` tương phản thấp; 4 thùng xen kẽ nguyên/vỡ kèm decal lệch; 8 trụ `sun_pillar` + `burning_bowl` động 8 FPS (`ivy`/`banner_torn`); viền vực sâu & kiến trúc ngoài sân (`camp_parapet`, `cliff`, `dawn_gate` + `gate_light`, `camp_step`, `fallen_arch`, `broken_column`, `distant_ruin`, `pine`, `lamp_light`, `cloud_bank`) chạy chung 1 đồng hồ 8 FPS. **Không thay đổi collider server.**
+6. **P1 · Test không bất tử, bàn giao Gói B & repo hygiene:**
+   - `tools/build_2d_qa.py`: **tắt `ForceField` mặc định** (chỉ bật qua cờ `--godmode`); đã test **live không bất tử** (`hasForceField = false`, HP giảm thật `100 → 28 → 0 Game Over`).
+   - Tái tạo `assets/sprites/package_a/v01_concepts/eclipse_wolf_concept_34px.png` từ concept-locked Wolf `idle` f1 → chiều cao alpha thực **`61×34 px`** (khớp tên file thay vì `18 px`).
+   - Xóa toàn bộ đường dẫn tuyệt đối máy cá nhân trong `tools/*.py` (`hardcoded-paths: 0`, dùng `ROOT / "build/..."` + env var/CLI flag).
+   - Tách rõ `source` & `license` từng atlas trong `atlas_manifest.json` (`Project-Owned AI-assisted` vs `Mixed Solar Sanctuary` vs `CC0-1.0 OpenDuelyst`).
+   - **Khác biệt build:** `tools/build_2d_qa.py` nhúng `EditableImage` local + camera 2.5D (`FOV=24`, `90/76`) để QA offline; `rojo build default.project.json` giữ placeholder rỗng trong `PixelAssetIds.luau` cho bản production chờ upload asset ID.
+   - **Ghi chú benchmark 35–40 quái:** `execute_luau` trên MCP tạo bảng module cô lập cho `DummyTargetService` (`enemiesFolder = nil`), nên benchmark đầy tải 35–40 quái + Boss cần harness/wave test riêng trong bản kế tiếp.
+7. **Kiểm thử tĩnh & live `v11` (`VD-PR30-v11-SanctuaryFair-Live.rbxlx`):**
+   - `stylua --check src/`: **pass** (`exit 0`).
+   - `selene src/`: **`0 errors / 0 warnings / 0 parse errors`**.
+   - `rojo build default.project.json`: **pass**; `git diff --check`: **pass**; `non-ascii: []`; `hardcoded-paths: 0`.
+   - **Studio Live (`VD-PR30-v11-SanctuaryFair-Live.rbxlx`, `9,976,763 B`, NO `ForceField`):** **0 lỗi Luau** (chỉ còn 3 cảnh báo audio cũ `rbxassetid://203785492`), `60 FPS` (`16.6 ms`).

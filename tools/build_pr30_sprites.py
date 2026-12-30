@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
 from collections import deque
 from pathlib import Path
@@ -31,13 +32,17 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-COMBAT01_DIR = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\VD-Combat-01")
+COMBAT01_DIR = Path(
+    os.environ.get("VOXEL_DAWN_COMBAT01_DIR", str(ROOT / "build" / "VD-Combat-01"))
+)
 UPLOADED_DIR = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\.user_uploaded"
+    os.environ.get("VOXEL_DAWN_UPLOADED_DIR", str(ROOT / "build" / "user_uploaded"))
 )
 SLAM_JPG = UPLOADED_DIR / "media_1798605270518_8f67b6ec.jpg"
 CHARGE_RAIN_JPG = UPLOADED_DIR / "media_1798605270205_89dd90a4.jpg"
-NB_RAW_DIR = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\NanoBanana-BossVFX\raw")
+NB_RAW_DIR = Path(
+    os.environ.get("VOXEL_DAWN_NB_RAW_DIR", str(ROOT / "build" / "NanoBanana-BossVFX" / "raw"))
+)
 NB_WALK_PNG = NB_RAW_DIR / "15_warden_walk_8f.png"
 NB_INTRO_PNG = NB_RAW_DIR / "16_warden_intro_8f.png"
 NB_DEATH_PNG = NB_RAW_DIR / "17_warden_death_8f.png"
@@ -58,8 +63,8 @@ PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
 MANIFEST_PATH = PKG_A_DIR / "atlas_manifest.json"
 PREVIEW_PATH = ROOT / "docs" / "assets" / "preview_pr30_warden_deai_sheets.png"
 ARTIFACT_PREVIEW_PATH = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\preview_pr30_warden_deai_sheets.png"
-)
+    os.environ.get("VOXEL_DAWN_ARTIFACT_DIR", str(ROOT / "build" / "previews"))
+) / "preview_pr30_warden_deai_sheets.png"
 
 GUTTER = 1
 BOSS_CELL = 128

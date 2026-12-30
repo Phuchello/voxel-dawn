@@ -92,6 +92,8 @@ type ClientOrb = {
 
 type PounceTelegraph = {
 	Part: Part,
+	Image: ImageLabel?,
+	Stroke: UIStroke?,
 	Elapsed: number,
 	Duration: number,
 }
@@ -922,14 +924,14 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			haloImg.Name = "PilgrimHaloImg"
 			haloImg.AnchorPoint = Vector2.new(0.5, 0.5)
 			haloImg.Position = UDim2.fromScale(0.5, 0.24)
-			haloImg.Size = UDim2.fromScale(0.76, 0.76)
+			haloImg.Size = UDim2.fromScale(0.60, 0.60)
 			haloImg.BackgroundTransparency = 1
 			haloImg.BorderSizePixel = 0
 			haloImg.ResampleMode = Enum.ResamplerMode.Pixelated
 			haloImg.ImageRectOffset = Vector2.new(hr[1], hr[2])
 			haloImg.ImageRectSize = Vector2.new(hr[3], hr[4])
-			haloImg.ImageColor3 = Color3.fromRGB(255, 198, 92)
-			haloImg.ImageTransparency = 0.44
+			haloImg.ImageColor3 = Color3.fromRGB(255, 208, 96)
+			haloImg.ImageTransparency = 0.60
 			haloImg.ZIndex = 1
 			assets.assign(haloImg, haloClip.Atlas)
 			haloImg.Parent = bb
@@ -954,7 +956,8 @@ local function spawnGhostClip(
 	fpsOverride: number?,
 	rotationDeg: number?,
 	velocity: Vector3?,
-	tintColor: Color3?
+	tintColor: Color3?,
+	imageTransparency: number?
 )
 	if not vfxAnchorFolder or not allClipsReady(entityId) then
 		return
@@ -1016,6 +1019,9 @@ local function spawnGhostClip(
 	end
 	if tintColor ~= nil then
 		img.ImageColor3 = tintColor
+	end
+	if imageTransparency ~= nil then
+		img.ImageTransparency = imageTransparency
 	end
 	img.Parent = bb
 
@@ -1216,8 +1222,14 @@ local function spawnClientOrb(
 	}
 end
 
-local function spawnWolfPounceLine(origin: Vector3, dir: Vector3, length: number, duration: number)
-	if not vfxAnchorFolder or Workspace:GetAttribute("HideSecondaryVFX") == true then
+local function spawnWolfPounceLine(
+	origin: Vector3,
+	dir: Vector3,
+	length: number,
+	width: number,
+	duration: number
+)
+	if not vfxAnchorFolder then
 		return
 	end
 	local flatDir = Vector3.new(dir.X, 0, dir.Z)
@@ -1225,24 +1237,74 @@ local function spawnWolfPounceLine(origin: Vector3, dir: Vector3, length: number
 		return
 	end
 	flatDir = flatDir.Unit
-	local len = math.max(0.5, length)
+	local len = math.max(1.0, length)
+	local laneW = math.max(1.0, width)
 	local mid = origin + flatDir * (len * 0.5)
 	local part = Instance.new("Part")
 	part.Name = "WolfPounceTelegraph"
-	part.Size = Vector3.new(1.6, 0.04, len)
+	part.Size = Vector3.new(laneW, 0.04, len)
 	part.CFrame =
 		CFrame.lookAt(Vector3.new(mid.X, 1.052, mid.Z), Vector3.new(mid.X, 1.052, mid.Z) + flatDir)
-	part.Color = Color3.fromRGB(238, 62, 82)
+	part.Color = Color3.fromRGB(244, 42, 62)
 	part.Material = Enum.Material.Neon
-	part.Transparency = 0.58
+	part.Transparency = 1
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Parent = vfxAnchorFolder
+
+	local floorDef = PixelAtlasData.Entities["vfx_boss_floor"]
+	local laneClip = floorDef and floorDef.Clips["telegraph_charge_lane"]
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "WolfPounceGui"
+	sg.Face = Enum.NormalId.Top
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	sg.CanvasSize = Vector2.new(96, 256)
+	sg.LightInfluence = 0
+	sg.Brightness = 1.45
+	sg.ZOffset = -112
+	sg.AlwaysOnTop = false
+	sg.ResetOnSpawn = false
+	sg.Adornee = part
+	sg.Parent = part
+
+	local border = Instance.new("Frame")
+	border.Size = UDim2.fromScale(1, 1)
+	border.BackgroundColor3 = Color3.fromRGB(244, 42, 62)
+	border.BackgroundTransparency = 0.82
+	border.BorderSizePixel = 0
+	border.Parent = sg
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(244, 42, 62)
+	stroke.Thickness = 2
+	stroke.Transparency = 0.14
+	stroke.Parent = border
+
+	local laneImg: ImageLabel? = nil
+	if laneClip and #laneClip.Frames > 0 and assets.ready(laneClip.Atlas) then
+		local r = laneClip.Frames[1]
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundTransparency = 1
+		img.BorderSizePixel = 0
+		img.ResampleMode = Enum.ResamplerMode.Pixelated
+		img.ImageRectOffset = Vector2.new(r[1], r[2])
+		img.ImageRectSize = Vector2.new(r[3], r[4])
+		img.ImageColor3 = Color3.fromRGB(244, 42, 62)
+		img.ImageTransparency = 0.24
+		assets.assign(img, laneClip.Atlas)
+		img.Parent = sg
+		laneImg = img
+	else
+		part.Transparency = 0.42
+	end
+
 	table.insert(activePounceLines, {
 		Part = part,
+		Image = laneImg,
+		Stroke = stroke,
 		Elapsed = 0,
 		Duration = math.max(0.1, duration),
 	})
@@ -1258,22 +1320,19 @@ local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
 	end
 	flatDir = flatDir.Unit
 	local flipX = flatDir.X < -0.05
-	spawnOrbBurst(Vector3.new(origin.X, 1.4, origin.Z), 5)
-	for i, dist in ipairs({ 1.6, 3.8 }) do
-		task.delay((i - 1) * 0.05, function()
-			spawnGhostClip(
-				Vector3.new(origin.X, 1.0, origin.Z) + flatDir * dist,
-				"mob_runner",
-				"attack",
-				flipX,
-				nil,
-				22,
-				nil,
-				nil,
-				Color3.fromRGB(246, 86, 108)
-			)
-		end)
-	end
+	spawnOrbBurst(Vector3.new(origin.X, 1.4, origin.Z), 4)
+	spawnGhostClip(
+		Vector3.new(origin.X, 1.0, origin.Z) + flatDir * 2.0,
+		"mob_runner",
+		"attack",
+		flipX,
+		nil,
+		28,
+		nil,
+		nil,
+		Color3.fromRGB(236, 172, 180),
+		0.58
+	)
 end
 
 local function stepSprites(dt: number)
@@ -1341,8 +1400,8 @@ local function stepSprites(dt: number)
 
 			if entry.AuraPart then
 				entry.AuraPart.CFrame = CFrame.new(pos.X, 1.038, pos.Z)
-				local pulse = 1 + math.sin(now * (if isP2 then 4.5 else 2.8)) * 0.06
-				local sz = (if isP2 then 17.5 else 14.5) * pulse
+				local pulse = 1 + math.sin(now * (if isP2 then 4.2 else 2.2)) * 0.04
+				local sz = (if isP2 then 14.5 else 12.0) * pulse
 				entry.AuraPart.Size = Vector3.new(sz, 0.03, sz)
 				local sg = entry.AuraPart:FindFirstChildOfClass("SurfaceGui")
 				if sg then
@@ -1350,76 +1409,75 @@ local function stepSprites(dt: number)
 				end
 			end
 			if entry.AuraSealImg then
-				entry.AuraSealImg.Rotation = (now * (if isP2 then 38 else 18)) % 360
+				entry.AuraSealImg.Rotation = (now * (if isP2 then 30 else 12)) % 360
 			end
 			if entry.AuraPhase ~= targetPhase then
 				entry.AuraPhase = targetPhase
 				if entry.AuraGlowImg then
 					entry.AuraGlowImg.ImageColor3 = if isP2
-						then Color3.fromRGB(255, 178, 52)
-						else Color3.fromRGB(224, 38, 62)
-					entry.AuraGlowImg.ImageTransparency = if isP2 then 0.24 else 0.36
+						then Color3.fromRGB(255, 194, 72)
+						else Color3.fromRGB(196, 146, 56)
+					entry.AuraGlowImg.ImageTransparency = if isP2 then 0.42 else 0.62
 				end
 				if entry.AuraSealImg then
 					entry.AuraSealImg.ImageColor3 = if isP2
 						then Color3.fromRGB(255, 232, 138)
-						else Color3.new(1, 1, 1)
-					entry.AuraSealImg.ImageTransparency = if isP2 then 0.08 else 0.14
+						else Color3.fromRGB(232, 186, 92)
+					entry.AuraSealImg.ImageTransparency = if isP2 then 0.30 else 0.50
 				end
 			end
 
-			-- Volumetric on-body VFX suite follows Boss torso
+			-- Volumetric on-body VFX suite follows Boss torso (restraint: quiet P1 idle, explosive skills/P2)
 			if entry.BossVfxVolume then
 				entry.BossVfxVolume.Position = Vector3.new(pos.X, 4.2, pos.Z)
 			end
 			if entry.BodyGlowImg then
-				entry.BodyGlowImg.Visible = not hideSecondaryVfx
-				local gPulse = 1 + math.sin(now * (if isP2 then 4.6 else 2.8)) * 0.08
-				local gBoost = if inSkillAction then 1.12 else 1.0
-				entry.BodyGlowImg.Size =
-					UDim2.fromScale(1.30 * gPulse * gBoost, 1.24 * gPulse * gBoost)
-				entry.BodyGlowImg.ImageColor3 = if isP2
-					then Color3.fromRGB(255, 184, 56)
-					else Color3.fromRGB(224, 38, 62)
-				local baseTrans = if isP2 then 0.32 else 0.44
-				if inSkillAction then
-					baseTrans -= 0.10
+				local showGlow = (not hideSecondaryVfx) and (inSkillAction or isP2)
+				entry.BodyGlowImg.Visible = showGlow
+				if showGlow then
+					local gPulse = 1 + math.sin(now * (if isP2 then 4.2 else 2.8)) * 0.06
+					local gBoost = if inSkillAction then 1.12 else 1.0
+					entry.BodyGlowImg.Size =
+						UDim2.fromScale(1.18 * gPulse * gBoost, 1.12 * gPulse * gBoost)
+					entry.BodyGlowImg.ImageColor3 = Color3.fromRGB(255, 190, 74)
+					local baseTrans = if inSkillAction then 0.46 else 0.56
+					if reduceFlashes then
+						baseTrans += 0.12
+					end
+					entry.BodyGlowImg.ImageTransparency = math.clamp(baseTrans, 0.38, 0.88)
 				end
-				if reduceFlashes then
-					baseTrans += 0.14
-				end
-				entry.BodyGlowImg.ImageTransparency = math.clamp(baseTrans, 0.18, 0.85)
 			end
 			if entry.BodySigilImg then
-				entry.BodySigilImg.Visible = not hideSecondaryVfx
-				local rotSpeed = if inSkillAction then 110 elseif isP2 then 68 else 38
-				entry.BodySigilImg.Rotation = (now * rotSpeed) % 360
-				local sPulse = 1 + math.sin(now * (if inSkillAction then 6.0 else 3.0)) * 0.055
-				entry.BodySigilImg.Size = UDim2.fromScale(0.90 * sPulse, 0.90 * sPulse)
-				entry.BodySigilImg.ImageColor3 = if isP2
-					then Color3.fromRGB(255, 224, 118)
-					else Color3.fromRGB(255, 118, 96)
-				local sTrans = if inSkillAction then 0.20 elseif isP2 then 0.26 else 0.36
-				if reduceFlashes then
-					sTrans += 0.12
+				local showOuter = (not hideSecondaryVfx) and (inSkillAction or isP2)
+				entry.BodySigilImg.Visible = showOuter
+				if showOuter then
+					local rotSpeed = if inSkillAction then 92 elseif isP2 then 54 else 28
+					entry.BodySigilImg.Rotation = (now * rotSpeed) % 360
+					local sPulse = 1 + math.sin(now * (if inSkillAction then 5.5 else 2.8)) * 0.05
+					entry.BodySigilImg.Size = UDim2.fromScale(0.84 * sPulse, 0.84 * sPulse)
+					entry.BodySigilImg.ImageColor3 = Color3.fromRGB(255, 206, 86)
+					local sTrans = if inSkillAction then 0.32 else 0.42
+					if reduceFlashes then
+						sTrans += 0.12
+					end
+					entry.BodySigilImg.ImageTransparency = math.clamp(sTrans, 0.28, 0.85)
 				end
-				entry.BodySigilImg.ImageTransparency = math.clamp(sTrans, 0.16, 0.80)
 			end
 			if entry.BodySigilInnerImg then
 				local showInner = not hideSecondaryVfx
 				entry.BodySigilInnerImg.Visible = showInner
 				if showInner then
 					entry.BodySigilInnerImg.Rotation = (
-						-now * (if inSkillAction then 130 elseif isP2 then 82 else 36)
+						-now * (if inSkillAction then 120 elseif isP2 then 72 else 26)
 					) % 360
-					local iPulse = 1 + math.sin(now * 3.8 + 1.1) * 0.05
-					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.68 * iPulse, 0.68 * iPulse)
+					local iPulse = 1 + math.sin(now * 3.4 + 1.1) * 0.045
+					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.64 * iPulse, 0.64 * iPulse)
 					entry.BodySigilInnerImg.ImageColor3 = if isP2
-						then Color3.fromRGB(255, 224, 102)
-						else Color3.fromRGB(255, 152, 102)
-					local baseIT = if isP2 then 0.22 else 0.34
+						then Color3.fromRGB(255, 234, 138)
+						else Color3.fromRGB(255, 208, 92)
+					local baseIT = if isP2 then 0.24 else 0.36
 					entry.BodySigilInnerImg.ImageTransparency = if reduceFlashes
-						then math.min(0.65, baseIT + 0.12)
+						then math.min(0.68, baseIT + 0.12)
 						else baseIT
 				end
 			end
@@ -1429,56 +1487,51 @@ local function stepSprites(dt: number)
 			end
 			if entry.ScytheFlameEmitter then
 				entry.ScytheFlameEmitter.Enabled = not hideSecondaryVfx
-				local sfBase = if isP2 then 40 else 26
+				local sfBase = if isP2 then 24 else 14
 				if inSkillAction then
-					sfBase += 22
+					sfBase += 18
 				end
 				entry.ScytheFlameEmitter.Rate = if reduceFlashes
 					then math.floor(sfBase * 0.7)
 					else sfBase
-				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.56 else 0.88
+				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.48 else 0.76
 			end
 
-			-- Orbiting Eclipse Rune Shards (3 in P1, 4 molten gold in P2)
-			local activeShardCount = if isP2 then 4 else 3
-			local shardSpeed = if inSkillAction then 5.6 elseif isP2 then 3.2 else 1.9
+			-- Orbiting Eclipse Rune Shards (2 subtle gold in P1, 3 in P2)
+			local activeShardCount = if isP2 then 3 else 2
+			local shardSpeed = if inSkillAction then 4.8 elseif isP2 then 2.8 else 1.6
 			local radMult = if bossState.ActionClip == "PhaseShift"
-				then 1.28
+				then 1.24
 				elseif bossState.ActionClip == "Slam" or bossState.ActionClip == "Charge" then 0.78
 				else 1.0
-			local shardCol = if isP2
-				then Color3.fromRGB(255, 216, 78)
-				else Color3.fromRGB(255, 58, 82)
+			local shardCol = Color3.fromRGB(255, 208, 86)
 			for si, shard in ipairs(entry.OrbitShards) do
 				local showShard = not hideSecondaryVfx and si <= activeShardCount
 				local tr = shard:FindFirstChildOfClass("Trail")
 				local sbb = shard:FindFirstChild("ShardGlowBB")
 				if showShard then
 					local ang = now * shardSpeed + (si - 1) * (math.pi * 2 / activeShardCount)
-					local ox = math.cos(ang) * 5.4 * radMult
-					local oz = math.sin(ang) * 2.5 * radMult
-					local oy = 4.4 + math.sin(ang * 2) * 1.1
+					local ox = math.cos(ang) * 5.2 * radMult
+					local oz = math.sin(ang) * 2.4 * radMult
+					local oy = 4.4 + math.sin(ang * 2) * 0.9
+					shard.Size = Vector3.new(0.38, 0.38, 0.38)
 					shard.Position = Vector3.new(pos.X + ox, oy, pos.Z + oz)
 					shard.Color = shardCol
-					shard.Transparency = if reduceFlashes then 0.32 else 0.12
+					shard.Transparency = if reduceFlashes then 0.48 else 0.34
 					if tr then
 						tr.Enabled = true
-						tr.Color = if isP2
-							then ColorSequence.new(
-								Color3.fromRGB(255, 232, 118),
-								Color3.fromRGB(255, 138, 48)
-							)
-							else ColorSequence.new(
-								Color3.fromRGB(255, 86, 104),
-								Color3.fromRGB(255, 198, 92)
-							)
+						tr.Lifetime = 0.14
+						tr.Color = ColorSequence.new(
+							Color3.fromRGB(255, 232, 128),
+							Color3.fromRGB(218, 164, 58)
+						)
 					end
 					if sbb and sbb:IsA("BillboardGui") then
 						sbb.Enabled = true
 						local sg = sbb:FindFirstChild("Glow")
 						if sg and sg:IsA("ImageLabel") then
 							sg.ImageColor3 = shardCol
-							sg.ImageTransparency = if reduceFlashes then 0.38 else 0.22
+							sg.ImageTransparency = if reduceFlashes then 0.56 else 0.42
 						end
 					end
 				else
@@ -1589,30 +1642,28 @@ local function stepSprites(dt: number)
 
 			if entry.Phase2Emitter then
 				entry.Phase2Emitter.Enabled = not hideSecondaryVfx
-				local baseEmRate = if reduceFlashes
-					then (if isP2 then 40 else 24)
-					else (if isP2 then 58 else 36)
-				entry.Phase2Emitter.Rate = baseEmRate + (if inSkillAction then 24 else 0)
-				entry.Phase2Emitter.LightEmission = if reduceFlashes then 0.55 else 0.88
+				local baseEmRate = if isP2 then 24 else 12
+				entry.Phase2Emitter.Rate = baseEmRate + (if inSkillAction then 18 else 0)
+				entry.Phase2Emitter.LightEmission = if reduceFlashes then 0.45 else 0.72
 				entry.Phase2Emitter.Color = if isP2
 					then ColorSequence.new(
-						Color3.fromRGB(255, 232, 98),
-						Color3.fromRGB(255, 92, 68)
+						Color3.fromRGB(255, 232, 118),
+						Color3.fromRGB(255, 162, 62)
 					)
 					else ColorSequence.new(
-						Color3.fromRGB(255, 86, 98),
-						Color3.fromRGB(255, 196, 86)
+						Color3.fromRGB(255, 208, 92),
+						Color3.fromRGB(224, 138, 56)
 					)
 			end
 			if entry.DarkWispEmitter then
 				entry.DarkWispEmitter.Enabled = not hideSecondaryVfx
-				entry.DarkWispEmitter.Rate = (if isP2 then 18 else 12)
-					+ (if inSkillAction then 8 else 0)
+				entry.DarkWispEmitter.Rate = (if isP2 then 9 else 5)
+					+ (if inSkillAction then 6 else 0)
 				entry.DarkWispEmitter.Color = if isP2
-					then ColorSequence.new(Color3.fromRGB(58, 18, 20), Color3.fromRGB(196, 64, 30))
+					then ColorSequence.new(Color3.fromRGB(48, 22, 18), Color3.fromRGB(168, 92, 34))
 					else ColorSequence.new(
-						Color3.fromRGB(38, 10, 28),
-						Color3.fromRGB(140, 24, 48)
+						Color3.fromRGB(28, 14, 32),
+						Color3.fromRGB(98, 26, 48)
 					)
 			end
 			if entry.WeaponSparkEmitter then
@@ -1969,18 +2020,18 @@ local function stepSprites(dt: number)
 			if entry.PilgrimHaloImg then
 				entry.PilgrimHaloImg.Visible = not hideSecondaryVfx
 				if not hideSecondaryVfx then
-					local hRotSpeed = if isCasting then 95 else 24
+					local hRotSpeed = if isCasting then 92 else 18
 					entry.PilgrimHaloImg.Rotation = (now * hRotSpeed + entry.BobPhase * 57.2958)
 						% 360
-					local hPulse = 1 + math.sin(now * 3.2 + entry.BobPhase) * 0.06
-					local hScale = 0.76 * hPulse * (if isCasting then 1.18 else 1.0)
+					local hPulse = 1 + math.sin(now * 3.0 + entry.BobPhase) * 0.05
+					local hScale = 0.60 * hPulse * (if isCasting then 1.16 else 1.0)
 					entry.PilgrimHaloImg.Size = UDim2.fromScale(hScale, hScale)
 					entry.PilgrimHaloImg.ImageColor3 = if isCasting
-						then Color3.fromRGB(255, 152, 76)
-						else Color3.fromRGB(255, 198, 92)
+						then Color3.fromRGB(255, 182, 72)
+						else Color3.fromRGB(255, 208, 96)
 					entry.PilgrimHaloImg.ImageTransparency = if isCasting
-						then (if reduceFlashes then 0.36 else 0.22)
-						else (if reduceFlashes then 0.54 else 0.44)
+						then (if reduceFlashes then 0.40 else 0.28)
+						else (if reduceFlashes then 0.68 else 0.60)
 				end
 			end
 			local elapsed = now - (model:GetAttribute("MeleeAt") or -math.huge)
@@ -2166,7 +2217,14 @@ local function stepSprites(dt: number)
 			table.remove(activePounceLines, i)
 		else
 			local u = pl.Elapsed / pl.Duration
-			pl.Part.Transparency = 0.58 + u * 0.42
+			if pl.Image then
+				pl.Image.ImageTransparency = 0.24 + u * 0.50
+			else
+				pl.Part.Transparency = 0.42 + u * 0.48
+			end
+			if pl.Stroke then
+				pl.Stroke.Transparency = 0.14 + u * 0.62
+			end
 		end
 	end
 end
@@ -2222,8 +2280,9 @@ function PixelSpriteRenderer.Init()
 					spawnWolfPounceLine(
 						payload.Origin,
 						payload.Direction,
-						payload.Length or 10.5,
-						payload.Duration or 0.32
+						payload.Length or 11.0,
+						payload.Width or 3.8,
+						payload.Duration or 0.36
 					)
 				end
 			elseif t == "WolfPounceDash" then

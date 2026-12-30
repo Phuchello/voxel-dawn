@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import plistlib
 import random
 import re
@@ -37,7 +38,7 @@ MANIFEST_PATH = ATLAS_DIR / "atlas_manifest.json"
 PREVIEW_PATH = ROOT / "docs/assets/preview_env_ui_package_a.png"
 
 DEFAULT_CANDIDATES = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\scratch\duelyst_env_candidates"
+    os.environ.get("VOXEL_DAWN_ENV_CANDIDATES", str(ROOT / "build" / "duelyst_env_candidates"))
 )
 
 

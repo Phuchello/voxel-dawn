@@ -15,6 +15,7 @@ and packs 3 clean <= 1024x1024 atlases:
 from __future__ import annotations
 
 import json
+import os
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -23,14 +24,18 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-COMBAT01_WARDEN = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\VD-Combat-01\Warden.png")
-RAW_DIR = Path(r"c:\Users\lyle3\Documents\GAME\voxel-dawn\build\NanoBanana-BossVFX\raw")
+COMBAT01_WARDEN = Path(
+    os.environ.get("VOXEL_DAWN_COMBAT01_DIR", str(ROOT / "build" / "VD-Combat-01"))
+) / "Warden.png"
+RAW_DIR = Path(
+    os.environ.get("VOXEL_DAWN_NB_RAW_DIR", str(ROOT / "build" / "NanoBanana-BossVFX" / "raw"))
+)
 PKG_A_DIR = ROOT / "assets" / "sprites" / "package_a"
 MANIFEST_PATH = PKG_A_DIR / "atlas_manifest.json"
 PREVIEW_PATH = ROOT / "docs" / "assets" / "preview_pr30_boss_vfx_assets.png"
 ARTIFACT_PREVIEW_PATH = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\preview_pr30_boss_vfx_assets.png"
-)
+    os.environ.get("VOXEL_DAWN_ARTIFACT_DIR", str(ROOT / "build" / "previews"))
+) / "preview_pr30_boss_vfx_assets.png"
 
 GUTTER = 1
 SZ = 128

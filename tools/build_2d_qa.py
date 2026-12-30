@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import plistlib
 import re
 import shutil
@@ -32,7 +33,7 @@ from build_sprite_preview import preview
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HERO_DIR = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\scratch\duelyst_hero_candidates"
+    os.environ.get("VOXEL_DAWN_HERO_DIR", str(ROOT / "build" / "duelyst_hero_candidates"))
 )
 HERO_UNIT = "f1_general_skinroguelegacy"
 
@@ -289,6 +290,7 @@ return table.freeze(StudioHeroPreview)
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wave5", action="store_true", help="Start directly at Wave 5 Blood Moon")
+    parser.add_argument("--godmode", action="store_true", help="Attach invisible ForceField for visual-only inspection")
     parser.add_argument("--hero-dir", type=Path, default=DEFAULT_HERO_DIR)
     parser.add_argument(
         "--out",
@@ -341,9 +343,10 @@ def main() -> None:
             assert code.count("currentWave = 1") == 3, f"Expected 3 currentWave=1, got {code.count('currentWave = 1')}"
             wave_path.write_text(code.replace("currentWave = 1", "currentWave = 5"), encoding="utf-8")
 
-        # Protect Studio tester against quick death during visual QA screenshot
-        server_init = folder / "src/server/init.server.luau"
-        guard = """assert(game:GetService("RunService"):IsStudio())
+        if args.godmode:
+            # Optional visual-only invulnerability guard (OFF by default so real damage/dodge tests run!)
+            server_init = folder / "src/server/init.server.luau"
+            guard = """assert(game:GetService("RunService"):IsStudio())
 game.Players.PlayerAdded:Connect(function(player)
 \tplayer.CharacterAdded:Connect(function(char)
 \t\tlocal ff = Instance.new("ForceField")
@@ -352,7 +355,7 @@ game.Players.PlayerAdded:Connect(function(player)
 \tend)
 end)
 """
-        server_init.write_text(guard + server_init.read_text(encoding="utf-8"), encoding="utf-8")
+            server_init.write_text(guard + server_init.read_text(encoding="utf-8"), encoding="utf-8")
 
         rojo_exe = shutil.which("rojo") or str(Path.home() / ".rokit/bin/rojo.exe")
         subprocess.run(

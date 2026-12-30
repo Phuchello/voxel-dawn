@@ -1,8 +1,8 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "package": "A",
-  "sourceRepo": "De-AI Nano Banana 3 Concept-Locked (Pilgrim 42f, Wolf 46f, Warden 90f) + CC0 Duelyst",
-  "sourceLicense": "CC0-1.0",
+  "sourceRepo": "Mixed Package A: Owner-Generated Gemini/Nano Banana 3 + Solar Sanctuary batch + OpenDuelyst CC0-1.0 (see per-atlas provenance)",
+  "sourceLicense": "Mixed (see per-atlas provenance)",
   "resampleMode": "Pixelated",
   "gutterPx": 1,
   "targetTexelDensityPxPerStud": 12,
@@ -15,7 +15,9 @@
         1024
       ],
       "frameCount": 46,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (palette-locked & post-processed)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     },
     "atlas_boss_crimson_warden_states.png": {
       "size": [
@@ -23,7 +25,9 @@
         1024
       ],
       "frameCount": 44,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (palette-locked & post-processed)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     },
     "atlas_walker_nightfiend.png": {
       "size": [
@@ -31,7 +35,9 @@
         512
       ],
       "frameCount": 42,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (concept-locked 42f)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     },
     "atlas_runner_crawler.png": {
       "size": [
@@ -39,7 +45,9 @@
         512
       ],
       "frameCount": 46,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (concept-locked 46f)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     },
     "atlas_dawn_beacon_obelysk.png": {
       "size": [
@@ -47,7 +55,9 @@
         512
       ],
       "frameCount": 46,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "OpenDuelyst (legacy fallback beacon sheet)",
+      "license": "CC0-1.0 (OpenDuelyst)"
     },
     "atlas_vfx_package_a.png": {
       "size": [
@@ -61,15 +71,19 @@
       "intentionalEmptyFrames": [
         "blood_burst_big_14"
       ],
-      "emptyFrameNote": "Frame 14 is an intentional transparent fade-out frame from the original Duelyst fx_bloodbig sheet."
+      "emptyFrameNote": "Frame 14 is an intentional transparent fade-out frame from the original Duelyst fx_bloodbig sheet.",
+      "source": "OpenDuelyst",
+      "license": "CC0-1.0 (OpenDuelyst)"
     },
     "atlas_env_package_a.png": {
       "size": [
-        512,
-        512
+        1024,
+        1024
       ],
-      "frameCount": 8,
-      "emptyFrames": []
+      "frameCount": 73,
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini Solar Sanctuary batch + legacy glow_pool",
+      "license": "Mixed: Project-Owned (60 PNGs) + CC0-1.0 (legacy glow_pool)"
     },
     "atlas_ui_package_a.png": {
       "size": [
@@ -77,7 +91,9 @@
         256
       ],
       "frameCount": 6,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "OpenDuelyst",
+      "license": "CC0-1.0 (OpenDuelyst)"
     },
     "atlas_vfx_boss_skills.png": {
       "size": [
@@ -85,7 +101,9 @@
         1024
       ],
       "frameCount": 36,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (palette-locked VFX)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     },
     "atlas_vfx_boss_floor.png": {
       "size": [
@@ -93,7 +111,9 @@
         512
       ],
       "frameCount": 7,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (top-down decals)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     },
     "atlas_vfx_boss_cinematics.png": {
       "size": [
@@ -101,7 +121,9 @@
         1024
       ],
       "frameCount": 24,
-      "emptyFrames": []
+      "emptyFrames": [],
+      "source": "Owner-Generated Gemini / Nano Banana 3 (palette-locked VFX)",
+      "license": "Project-Owned (non-CC0, AI-assisted)"
     }
   },
   "entities": {
@@ -2277,518 +2299,130 @@
       }
     },
     "dawn_beacon": {
-      "sourceSheet": "units_f3_obelyskgoldenflame",
-      "sourceSize": [
-        80,
-        80
-      ],
-      "cropBBox": [
-        5,
-        3,
-        76,
-        67
-      ],
+      "sourceSheet": "atlas_env_package_a.png (beacon_dark, beacon_pulse)",
+      "license": "Project-Owned (Solar Sanctuary batch)",
       "cellSize": [
-        74,
-        68
+        60,
+        96
       ],
       "feetAnchorPx": [
-        36,
-        65
+        30,
+        95
       ],
-      "nativeBodyHeightPx": 50,
-      "targetDisplayHeightPx": 50,
-      "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 4.17,
+      "nativeBodyHeightPx": 96,
+      "recommendedDisplayScale": 1,
+      "recommendedWorldHeightStuds": 8,
       "clips": {
         "idle": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 10,
-          "loop": true,
-          "flipXAllowed": true,
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            60,
+            96
+          ],
           "frames": [
             {
               "offset": [
-                1,
-                1
+                2,
+                198
               ],
               "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                77,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                153,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                229,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                305,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                381,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                533,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                609,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                685,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                761,
-                1
-              ],
-              "size": [
-                74,
-                68
+                60,
+                96
               ]
             }
           ]
         },
         "activate": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 14,
-          "loop": false,
-          "flipXAllowed": true,
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            60,
+            96
+          ],
           "frames": [
             {
               "offset": [
-                837,
-                1
+                342,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                913,
-                1
+                406,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                1,
-                71
+                470,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                77,
-                71
+                534,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                153,
-                71
+                598,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                229,
-                71
+                662,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                305,
-                71
+                726,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                381,
-                71
+                790,
+                198
               ],
               "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                533,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                609,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                685,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            }
-          ]
-        },
-        "hit": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 12,
-          "loop": false,
-          "flipXAllowed": true,
-          "frames": [
-            {
-              "offset": [
-                761,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                837,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                913,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            }
-          ]
-        },
-        "shatter": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 12,
-          "loop": false,
-          "flipXAllowed": true,
-          "frames": [
-            {
-              "offset": [
-                1,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                77,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                153,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                229,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                305,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                381,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                533,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                609,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                685,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                761,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                837,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                913,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                1,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                77,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                153,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                229,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                305,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                381,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                211
-              ],
-              "size": [
-                74,
-                68
+                60,
+                96
               ]
             }
           ]
@@ -3317,99 +2951,211 @@
       }
     },
     "env_arena_pack": {
-      "note": "Cohesive ancient temple floor tiles, Dong Son x Duelyst rune sundial seal, and pixel glow pool.",
+      "sourceSheet": "assets/environment/atlas.json (Solar Sanctuary 60 PNGs + legacy glow_pool)",
+      "license": "Mixed: Project-Owned (60 PNGs) + CC0-1.0 (legacy glow_pool)",
+      "note": "Solar sanctuary environment integrated from art/a-environment-kit.",
       "clips": {
         "stone_0": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                194,
-                1
+                854,
+                198
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "stone_1": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                259,
-                1
+                2,
+                298
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "stone_2": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                324,
-                1
+                102,
+                298
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "stone_3": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                389,
-                1
+                202,
+                298
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "border": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            96,
+            96
+          ],
+          "frames": [
+            {
+              "offset": [
+                302,
+                298
+              ],
+              "size": [
+                96,
+                96
+              ]
+            }
+          ]
+        },
+        "arena_slate": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                442,
+                570
+              ],
+              "size": [
+                48,
+                48
+              ]
+            }
+          ]
+        },
+        "arena_worn": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                494,
+                570
+              ],
+              "size": [
+                48,
+                48
+              ]
+            }
+          ]
+        },
+        "arena_crack": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                546,
+                570
+              ],
+              "size": [
+                48,
+                48
+              ]
+            }
+          ]
+        },
+        "processional_path": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                390,
+                570
+              ],
+              "size": [
+                48,
+                48
+              ]
+            }
+          ]
+        },
+        "glow_pool": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
@@ -3419,8 +3165,8 @@
           "frames": [
             {
               "offset": [
-                1,
-                194
+                330,
+                486
               ],
               "size": [
                 64,
@@ -3429,9 +3175,883 @@
             }
           ]
         },
+        "spawn_threshold": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            96,
+            24
+          ],
+          "frames": [
+            {
+              "offset": [
+                922,
+                634
+              ],
+              "size": [
+                96,
+                24
+              ]
+            }
+          ]
+        },
+        "camp_step": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            24
+          ],
+          "frames": [
+            {
+              "offset": [
+                870,
+                634
+              ],
+              "size": [
+                48,
+                24
+              ]
+            }
+          ]
+        },
+        "camp_parapet": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            36
+          ],
+          "frames": [
+            {
+              "offset": [
+                392,
+                634
+              ],
+              "size": [
+                48,
+                36
+              ]
+            }
+          ]
+        },
+        "arena_wall": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                598,
+                570
+              ],
+              "size": [
+                48,
+                48
+              ]
+            }
+          ]
+        },
+        "crack_decal": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            28
+          ],
+          "frames": [
+            {
+              "offset": [
+                710,
+                634
+              ],
+              "size": [
+                48,
+                28
+              ]
+            }
+          ]
+        },
+        "dial_shard": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            42,
+            30
+          ],
+          "frames": [
+            {
+              "offset": [
+                664,
+                634
+              ],
+              "size": [
+                42,
+                30
+              ]
+            }
+          ]
+        },
+        "rubble": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            36,
+            20
+          ],
+          "frames": [
+            {
+              "offset": [
+                198,
+                682
+              ],
+              "size": [
+                36,
+                20
+              ]
+            }
+          ]
+        },
+        "ash": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            40,
+            20
+          ],
+          "frames": [
+            {
+              "offset": [
+                238,
+                682
+              ],
+              "size": [
+                40,
+                20
+              ]
+            }
+          ]
+        },
+        "moss": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            32,
+            16
+          ],
+          "frames": [
+            {
+              "offset": [
+                314,
+                682
+              ],
+              "size": [
+                32,
+                16
+              ]
+            }
+          ]
+        },
+        "grass": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            20,
+            16
+          ],
+          "frames": [
+            {
+              "offset": [
+                350,
+                682
+              ],
+              "size": [
+                20,
+                16
+              ]
+            }
+          ]
+        },
+        "sun_pillar": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            36,
+            72
+          ],
+          "frames": [
+            {
+              "offset": [
+                90,
+                486
+              ],
+              "size": [
+                36,
+                72
+              ]
+            }
+          ]
+        },
+        "burning_bowl": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            99
+          ],
+          "frames": [
+            {
+              "offset": [
+                470,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                522,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                574,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                626,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                678,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                730,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                782,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                834,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            }
+          ]
+        },
+        "brazier": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            36,
+            42
+          ],
+          "frames": [
+            {
+              "offset": [
+                284,
+                634
+              ],
+              "size": [
+                36,
+                42
+              ]
+            }
+          ]
+        },
+        "fire": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                398,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                450,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                502,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                554,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                606,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                658,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                710,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            },
+            {
+              "offset": [
+                762,
+                486
+              ],
+              "size": [
+                48,
+                64
+              ]
+            }
+          ]
+        },
+        "lamp_light": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            24,
+            44
+          ],
+          "frames": [
+            {
+              "offset": [
+                60,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                88,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                116,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                144,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                172,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                200,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                228,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            },
+            {
+              "offset": [
+                256,
+                634
+              ],
+              "size": [
+                24,
+                44
+              ]
+            }
+          ]
+        },
+        "broken_column": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            36,
+            44
+          ],
+          "frames": [
+            {
+              "offset": [
+                962,
+                570
+              ],
+              "size": [
+                36,
+                44
+              ]
+            }
+          ]
+        },
+        "fallen_arch": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            96,
+            66
+          ],
+          "frames": [
+            {
+              "offset": [
+                230,
+                486
+              ],
+              "size": [
+                96,
+                66
+              ]
+            }
+          ]
+        },
+        "dawn_gate": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            144,
+            120
+          ],
+          "frames": [
+            {
+              "offset": [
+                198,
+                2
+              ],
+              "size": [
+                144,
+                120
+              ]
+            }
+          ]
+        },
+        "portal_veil": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            72,
+            84
+          ],
+          "frames": [
+            {
+              "offset": [
+                402,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            }
+          ]
+        },
+        "gate_light": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            72,
+            84
+          ],
+          "frames": [
+            {
+              "offset": [
+                478,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                554,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                630,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                706,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                782,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                858,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                934,
+                298
+              ],
+              "size": [
+                72,
+                84
+              ]
+            },
+            {
+              "offset": [
+                2,
+                398
+              ],
+              "size": [
+                72,
+                84
+              ]
+            }
+          ]
+        },
+        "banner_torn": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            24,
+            56
+          ],
+          "frames": [
+            {
+              "offset": [
+                106,
+                570
+              ],
+              "size": [
+                24,
+                56
+              ]
+            }
+          ]
+        },
+        "camp_banner": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            24,
+            56
+          ],
+          "frames": [
+            {
+              "offset": [
+                78,
+                570
+              ],
+              "size": [
+                24,
+                56
+              ]
+            }
+          ]
+        },
+        "ivy": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            24,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                650,
+                570
+              ],
+              "size": [
+                24,
+                48
+              ]
+            }
+          ]
+        },
+        "distant_ruin": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            144,
+            96
+          ],
+          "frames": [
+            {
+              "offset": [
+                194,
+                198
+              ],
+              "size": [
+                144,
+                96
+              ]
+            }
+          ]
+        },
+        "pine": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            60,
+            96
+          ],
+          "frames": [
+            {
+              "offset": [
+                130,
+                198
+              ],
+              "size": [
+                60,
+                96
+              ]
+            }
+          ]
+        },
+        "cliff": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            96,
+            72
+          ],
+          "frames": [
+            {
+              "offset": [
+                130,
+                486
+              ],
+              "size": [
+                96,
+                72
+              ]
+            }
+          ]
+        },
+        "cloud_bank": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            144,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                678,
+                570
+              ],
+              "size": [
+                144,
+                48
+              ]
+            }
+          ]
+        },
         "sundial_seal": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
@@ -3441,8 +4061,8 @@
           "frames": [
             {
               "offset": [
-                1,
-                1
+                2,
+                2
               ],
               "size": [
                 192,
@@ -3450,62 +4070,64 @@
               ]
             }
           ]
-        },
-        "glow_pool": {
-          "atlas": "atlas_env_package_a.png",
-          "fps": 1,
-          "loop": false,
-          "flipXAllowed": false,
-          "cellSize": [
-            64,
-            64
-          ],
-          "frames": [
-            {
-              "offset": [
-                133,
-                194
-              ],
-              "size": [
-                64,
-                64
-              ]
-            }
-          ]
         }
       }
     },
     "env_prop_crate": {
+      "sourceSheet": "atlas_env_package_a.png (cover_crate, cover_damaged)",
+      "license": "Project-Owned (Solar Sanctuary batch)",
       "cellSize": [
         66,
-        48
+        60
       ],
       "feetAnchorPx": [
         33,
-        45
+        59
       ],
-      "nativeBodyHeightPx": 48,
-      "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 4.0,
+      "nativeBodyHeightPx": 60,
+      "recommendedDisplayScale": 1,
+      "recommendedWorldHeightStuds": 5,
       "clips": {
         "idle": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
             66,
-            48
+            60
           ],
           "frames": [
             {
               "offset": [
-                66,
-                194
+                814,
+                486
               ],
               "size": [
                 66,
-                48
+                60
+              ]
+            }
+          ]
+        },
+        "damaged": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            66,
+            60
+          ],
+          "frames": [
+            {
+              "offset": [
+                884,
+                486
+              ],
+              "size": [
+                66,
+                60
               ]
             }
           ]

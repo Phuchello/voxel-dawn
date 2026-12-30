@@ -37,6 +37,7 @@ local CORE_EVENTS = {
 	"BossTelegraph",
 	"BossIntroState",
 	"BeaconNotice",
+	"MobAbilityEffect",
 }
 
 local function countEntries(tbl: { [string]: any }): number

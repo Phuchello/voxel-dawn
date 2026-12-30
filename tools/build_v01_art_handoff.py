@@ -28,12 +28,15 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-CONCEPT_SRC = Path(r"C:\Users\lyle3\Documents\GAME\voxel-dawn\build\VD-A-01")
+CONCEPT_SRC = Path(
+    os.environ.get("VOXEL_DAWN_CONCEPT_SRC", str(ROOT / "build" / "VD-A-01"))
+)
 ATLAS_DIR = ROOT / "assets/sprites/package_a"
 CONCEPT_OUT = ATLAS_DIR / "v01_concepts"
 HANDOFF_DIR = ROOT / "docs/assets/handoff_b28"
