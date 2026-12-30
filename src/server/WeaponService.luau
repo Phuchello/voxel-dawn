@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
+local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local WeaponService = {}
@@ -21,6 +22,8 @@ type PlayerCombatState = {
 	Kills: number,
 	Combo: number,
 	LastKillTime: number,
+	Levels: { [string]: number },
+	NextBuyTime: number,
 }
 
 type DummyServiceApi = {
@@ -38,6 +41,7 @@ local GUN_MODEL_NAME = "VoxelDawnEquippedGun"
 local playerStates: { [Player]: PlayerCombatState } = {}
 local dummyApi: DummyServiceApi? = nil
 local appearanceApi: AppearanceServiceApi? = nil
+local readPhase: (() -> string)? = nil
 local rng = Random.new()
 
 local weaponEffectEvent: RemoteEvent
@@ -56,6 +60,8 @@ local function createPlayerState(): PlayerCombatState
 		Kills = 0,
 		Combo = 0,
 		LastKillTime = 0,
+		Levels = { HP = 0, Damage = 0, Boost = 0 },
+		NextBuyTime = 0,
 	}
 end
 
@@ -69,14 +75,94 @@ local function sendPlayerState(player: Player, state: PlayerCombatState)
 		IsReloading = state.IsReloading,
 		ReloadDuration = def.ReloadTime,
 		Diamonds = state.Diamonds,
+		Levels = state.Levels,
 		Kills = state.Kills,
 		Combo = state.Combo,
 		AliveEnemies = aliveCount,
 	})
 end
 
+local function isCurrency(amount: number): boolean
+	return typeof(amount) == "number" and amount > 0 and amount < math.huge and amount % 1 == 0
+end
+
+-- Do not yield between validation and debit. Publish only after the whole purchase.
+local function debit(player: Player, state: PlayerCombatState, amount: number): Humanoid?
+	local getPhase = readPhase
+	if
+		player.Parent ~= Players
+		or not getPhase
+		or not isCurrency(amount)
+		or state.Diamonds < amount
+	then
+		return nil
+	end
+	local phase = getPhase()
+	if phase ~= "Active" and phase ~= "Intermission" then
+		return nil
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	state.Diamonds -= amount
+	return humanoid
+end
+
+function WeaponService.TrySpendDiamonds(player: Player, amount: number): boolean
+	local state = playerStates[player]
+	if not state or not debit(player, state, amount) then
+		return false
+	end
+	sendPlayerState(player, state)
+	return true
+end
+
+-- Track the bonus applied to this particular spawn, so a delayed spawn callback
+-- cannot apply a purchase twice. Preserve damage taken before the upgrade.
+local function syncHealth(humanoid: Humanoid, level: number)
+	local bonus = level * Upgrades.HealthPerLevel
+	local delta = bonus - (humanoid:GetAttribute("DawnHPBonus") or 0)
+	if delta == 0 then
+		return
+	end
+	local health = humanoid.Health
+	humanoid:SetAttribute("DawnHPBonus", bonus)
+	humanoid.MaxHealth += delta
+	if health > 0 then
+		humanoid.Health = math.min(humanoid.MaxHealth, health + math.max(delta, 0))
+	end
+end
+
+local function handleBuyUpgrade(player: Player, id: any)
+	local state = playerStates[player]
+	local now = os.clock()
+	if not state or now < state.NextBuyTime or typeof(id) ~= "string" then
+		return
+	end
+	state.NextBuyTime = now + Upgrades.BuyInterval
+	local level = state.Levels[id]
+	if not level then
+		return
+	end
+	local cost = Upgrades.NextPrice(id, level)
+	if not cost then
+		return
+	end
+	local humanoid = debit(player, state, cost)
+	if not humanoid then
+		return
+	end
+	state.Levels[id] = level + 1
+	if id == "HP" then
+		syncHealth(humanoid, level + 1)
+	end
+	sendPlayerState(player, state)
+end
+
 function WeaponService.AwardDiamondsToAll(amount: number)
-	if amount <= 0 then
+	if not isCurrency(amount) then
 		return
 	end
 	for player, state in pairs(playerStates) do
@@ -87,15 +173,16 @@ end
 
 function WeaponService.ResetAllPlayers()
 	for player, state in pairs(playerStates) do
-		local def = WeaponsConfig[state.WeaponId]
-		state.Ammo = def.MagazineSize
-		state.IsReloading = false
-		state.ReloadEndTime = 0
-		state.Diamonds = 0
-		state.Kills = 0
-		state.Combo = 0
-		state.LastKillTime = 0
-		sendPlayerState(player, state)
+		local fresh = createPlayerState()
+		fresh.WeaponId = state.WeaponId
+		fresh.Ammo = WeaponsConfig[fresh.WeaponId].MagazineSize
+		playerStates[player] = fresh
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			syncHealth(humanoid, 0)
+		end
+		sendPlayerState(player, fresh)
 	end
 end
 
@@ -282,7 +369,11 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 			local model = hitInst:FindFirstAncestorOfClass("Model")
 			if model and model:IsDescendantOf(dummyApi.GetEnemiesFolder()) then
 				isCrit = rng:NextNumber() < def.CritChance
-				damage = math.floor(def.Damage * (if isCrit then def.CritMultiplier else 1) + 0.5)
+				damage = Upgrades.Damage(
+					def.Damage,
+					state.Levels.Damage,
+					if isCrit then def.CritMultiplier else 1
+				)
 				local didHit, didKill, _hitCenter, bodyColor, reward =
 					dummyApi.ApplyDamage(model, damage)
 				if didHit then
@@ -297,8 +388,11 @@ local function handleFireWeapon(player: Player, weaponId: any, aimWorldPos: any)
 						end
 						state.LastKillTime = now
 						state.Kills += 1
-						local comboBonus = math.min(state.Combo - 1, 10)
-						state.Diamonds += reward + comboBonus
+						state.Diamonds += Upgrades.KillReward(
+							reward,
+							state.Levels.Boost,
+							state.Combo
+						)
 					end
 				end
 			end
@@ -361,10 +455,22 @@ local function onPlayerAdded(player: Player)
 
 	local function onCharacterAdded(character: Model)
 		task.defer(function()
+			local humanoid = character:WaitForChild("Humanoid", 5)
+			local current = playerStates[player]
+			if not current or player.Character ~= character then
+				return
+			end
+			if humanoid and humanoid:IsA("Humanoid") then
+				syncHealth(humanoid, current.Levels.HP)
+			end
 			character:WaitForChild("VoxelDawnHeroRig", 2)
-			if character.Parent then
-				attachGunModel(character, state.WeaponId)
-				sendPlayerState(player, state)
+			if
+				character.Parent
+				and player.Character == character
+				and playerStates[player] == current
+			then
+				attachGunModel(character, current.WeaponId)
+				sendPlayerState(player, current)
 			end
 		end)
 	end
@@ -375,7 +481,12 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
-function WeaponService.Init(targetApi: DummyServiceApi, heroAppearanceApi: AppearanceServiceApi)
+function WeaponService.Init(
+	targetApi: DummyServiceApi,
+	heroAppearanceApi: AppearanceServiceApi,
+	getPhase: () -> string
+)
+	readPhase = getPhase
 	dummyApi = targetApi
 	appearanceApi = heroAppearanceApi
 
@@ -385,6 +496,7 @@ function WeaponService.Init(targetApi: DummyServiceApi, heroAppearanceApi: Appea
 	local switchEvent = Remotes.GetEvent("SwitchWeapon")
 	local reloadEvent = Remotes.GetEvent("ReloadWeapon")
 
+	Remotes.GetEvent("BuyUpgrade").OnServerEvent:Connect(handleBuyUpgrade)
 	fireEvent.OnServerEvent:Connect(handleFireWeapon)
 	switchEvent.OnServerEvent:Connect(handleSwitchWeapon)
 	reloadEvent.OnServerEvent:Connect(handleReloadWeapon)

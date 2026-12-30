@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 
 local CombatHUD = {}
@@ -31,6 +32,15 @@ local killsLabel: TextLabel
 local comboBadge: Frame
 local comboLabel: TextLabel
 local diamondsLabel: TextLabel
+local buyPanel: Frame
+local buyTitle: TextLabel
+local buyButtons: { [string]: TextButton } = {}
+local onBuy: (string) -> ()
+local offers = {
+	{ Id = "HP", Label = `[C] HP +{Upgrades.HealthPerLevel}` },
+	{ Id = "Damage", Label = `[V] DMG +{Upgrades.DamagePercent}%` },
+	{ Id = "Boost", Label = `[Z] KILL ◆ +{Upgrades.BoostPercent}%` },
+}
 
 local hpFill: Frame
 local hpText: TextLabel
@@ -228,18 +238,97 @@ local function buildEndModal()
 	end)
 end
 
+function CombatHUD.RequestUpgrade(id: string)
+	local button = buyButtons[id]
+	if button and button.Active and buyPanel.Visible then
+		onBuy(id)
+	end
+end
+
+-- Disabled buttons and the gaps between offers also belong to the shop.
+function CombatHUD.IsOverBuyPanel(point: Vector3): boolean
+	local offset = buyPanel.AbsolutePosition
+	local size = buyPanel.AbsoluteSize
+	return buyPanel.Visible
+		and point.X >= offset.X
+		and point.X < offset.X + size.X
+		and point.Y >= offset.Y
+		and point.Y < offset.Y + size.Y
+end
+
+local function buildBuyPanel()
+	buyPanel = makeFrame(
+		"Buy",
+		UDim2.fromOffset(170, 158),
+		UDim2.new(0, 18, 1, -72),
+		Color3.fromRGB(16, 20, 30),
+		0.12,
+		screenGui
+	)
+	buyPanel.AnchorPoint = Vector2.new(0, 1)
+	buyPanel.Active = true
+	addCorner(buyPanel, 8)
+
+	buyTitle = Instance.new("TextLabel")
+	buyTitle.BackgroundTransparency = 1
+	buyTitle.Size = UDim2.new(1, 0, 0, 24)
+	buyTitle.Font = Enum.Font.GothamBlack
+	buyTitle.TextSize = 13
+	buyTitle.TextColor3 = Color3.fromRGB(120, 224, 255)
+	buyTitle.Text = "BUY"
+	buyTitle.Parent = buyPanel
+
+	for _, offer in ipairs(offers) do
+		local button = Instance.new("TextButton")
+		button.Name = offer.Id
+		button.BackgroundColor3 = Color3.fromRGB(36, 42, 56)
+		button.TextColor3 = Color3.fromRGB(195, 205, 219)
+		button.Font = Enum.Font.GothamBold
+		button.TextSize = 13
+		button.Text = offer.Label
+		button.Active = false
+		button.Parent = buyPanel
+		addCorner(button, 5)
+		buyButtons[offer.Id] = button
+		button.Activated:Connect(function()
+			CombatHUD.RequestUpgrade(offer.Id)
+		end)
+	end
+end
+
+local function updateBuyPanel(levels: { [string]: number }, balance: number)
+	for _, offer in ipairs(offers) do
+		local button = buyButtons[offer.Id]
+		local level = levels[offer.Id]
+		local price = Upgrades.NextPrice(offer.Id, level)
+		local cost = if price then `◆ {price}` else "MAX"
+		button.Text = `{offer.Label}\nLv {level}   •   {cost}`
+		local affordable = price ~= nil and balance >= price
+		button.Active = affordable
+		button.AutoButtonColor = affordable
+		button.BackgroundColor3 = if affordable
+			then Color3.fromRGB(35, 101, 133)
+			else Color3.fromRGB(36, 42, 56)
+		button.TextColor3 = if affordable
+			then Color3.new(1, 1, 1)
+			else Color3.fromRGB(195, 205, 219)
+	end
+end
+
 function CombatHUD.Init(
 	autoFireToggleCb: () -> (),
 	weaponSelectCb: (string) -> (),
 	dashAlphaGetter: () -> number,
 	skipWaveCb: () -> (),
-	restartCb: () -> ()
+	restartCb: () -> (),
+	buyCb: (string) -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
 	getDashAlphaFn = dashAlphaGetter
 	onSkipWave = skipWaveCb
 	onRestart = restartCb
+	onBuy = buyCb
 
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local existing = playerGui:FindFirstChild("VoxelDawnHUD")
@@ -410,6 +499,7 @@ function CombatHUD.Init(
 	diamondsLabel.Font = Enum.Font.GothamBlack
 	diamondsLabel.TextSize = 20
 	diamondsLabel.Parent = diamondCard
+	buildBuyPanel()
 
 	-- Bottom-center HP + Weapon & Ammo + Weapon Slots
 	local centerPanel = makeFrame(
@@ -568,6 +658,50 @@ function CombatHUD.Init(
 		end
 	end)
 
+	-- Fit the two side columns around the weapon panel using the actual GUI
+	-- bounds. On narrow portrait screens put both columns above the weapons.
+	local centerScale = Instance.new("UIScale")
+	centerScale.Parent = centerPanel
+	local function layoutBottom()
+		local size = screenGui.AbsoluteSize
+		local width = size.X
+		if width <= 0 then
+			return
+		end
+		local margin = if width >= 712 then 18 else 8
+		local stacked = (width < 480 and size.Y >= 340) or (width < 600 and size.Y >= 450)
+		local available = if stacked then width - 2 * margin else width - 2 * (margin + 124 + 8)
+		local centerWidth = math.clamp(available, 1, centerPanel.Size.X.Offset)
+		centerScale.Scale = centerWidth / centerPanel.Size.X.Offset
+		local gap = if stacked then 4 else 8
+		local side = math.min(
+			170,
+			math.floor((width - (if stacked then 0 else centerWidth)) / 2) - margin - gap
+		)
+		local lift = if stacked then centerPanel.Size.Y.Offset + 18 else 0
+		-- PR #19 reserves the top 152 px for Wave 5. Keep three tappable rows.
+		local compact = size.Y - lift < 390
+		buyTitle.Visible = not compact
+		for index, offer in ipairs(offers) do
+			local button = buyButtons[offer.Id]
+			local top = if compact then 2 + (index - 1) * 40 else 24 + (index - 1) * 44
+			button.Position = UDim2.fromOffset(5, top)
+			button.Size = UDim2.new(1, -10, 0, if compact then 38 else 40)
+		end
+		buyPanel.Size = UDim2.fromOffset(side, if compact then 122 else 158)
+		buyPanel.Position = UDim2.new(0, margin, 1, (if compact then -42 else -72) - lift)
+		diamondCard.Size = UDim2.fromOffset(side, if compact then 30 else 44)
+		diamondCard.Position = UDim2.new(0, margin, 1, (if compact then -6 else -18) - lift)
+		dashBg.Size = UDim2.fromOffset(side, 34)
+		dashBg.Position = UDim2.new(1, -margin, 1, -68 - lift)
+		autoFireBtn.Size = UDim2.fromOffset(side, 42)
+		autoFireBtn.Position = UDim2.new(1, -margin, 1, -18 - lift)
+		autoFireBtn.TextSize = if side < 140 then 11 else 13
+		dashLabel.TextSize = if side < 140 then 10 else 12
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutBottom)
+	layoutBottom()
+
 	buildEndModal()
 
 	RunService.RenderStepped:Connect(function(dt: number)
@@ -630,6 +764,9 @@ function CombatHUD.Init(
 			)
 			isDowned = humanoid.Health <= 0
 		end
+		buyPanel.Visible = humanoid ~= nil
+			and not isDowned
+			and (currentPhase == "Active" or currentPhase == "Intermission")
 		downedBanner.Visible = isDowned
 			and (currentPhase == "Active" or currentPhase == "Intermission")
 	end)
@@ -758,6 +895,7 @@ function CombatHUD.UpdatePlayerState(state: any)
 		else Color3.fromRGB(36, 42, 56)
 
 	lastDiamonds = state.Diamonds or 0
+	updateBuyPanel(state.Levels, lastDiamonds)
 	lastKills = state.Kills or 0
 	diamondsLabel.Text = string.format("◆  %d", lastDiamonds)
 	killsLabel.Text = string.format("KILLS: %d", lastKills)

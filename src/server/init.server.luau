@@ -37,6 +37,7 @@ local CORE_EVENTS = {
 	"BossTelegraph",
 	"BossIntroState",
 	"BeaconNotice",
+	"BuyUpgrade",
 }
 
 local function countEntries(tbl: { [string]: any }): number
@@ -54,10 +55,10 @@ end
 VoxelAssetRegistry.EnsureFolders()
 ArenaBootstrap.Init()
 CharacterAppearanceService.Init()
-BeaconService.Init(WaveService.GetPhase, (WeaponService :: any).TrySpendDiamonds)
+BeaconService.Init(WaveService.GetPhase, WeaponService.TrySpendDiamonds)
 DummyTargetService.Init()
 BossService.Init(DummyTargetService)
-WeaponService.Init(DummyTargetService, CharacterAppearanceService)
+WeaponService.Init(DummyTargetService, CharacterAppearanceService, WaveService.GetPhase)
 DummyTargetService.SetBeaconQuery(BeaconService.IsPointInActiveBeacon)
 WaveService.Init(DummyTargetService, WeaponService, ArenaBootstrap, BossService, BeaconService)
 

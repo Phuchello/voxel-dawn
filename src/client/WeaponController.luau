@@ -65,6 +65,7 @@ function WeaponController.Init()
 	skipWaveEvent = Remotes.GetEvent("SkipWave")
 	restartEvent = Remotes.GetEvent("RestartMatch")
 
+	local buyEvent = Remotes.GetEvent("BuyUpgrade")
 	local effectEvent = Remotes.GetEvent("WeaponEffect")
 	local stateEvent = Remotes.GetEvent("PlayerStateUpdate")
 	local waveEvent = Remotes.GetEvent("WaveStateChanged")
@@ -75,7 +76,10 @@ function WeaponController.Init()
 		selectWeapon,
 		TopDownCamera.GetDashCooldownAlpha,
 		requestSkipWave,
-		requestRestart
+		requestRestart,
+		function(id: string)
+			buyEvent:FireServer(id)
+		end
 	)
 	CombatHUD.SetAutoFire(false)
 
@@ -84,7 +88,13 @@ function WeaponController.Init()
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			isHoldingFire = true
+			isHoldingFire = not CombatHUD.IsOverBuyPanel(input.Position)
+		elseif input.KeyCode == Enum.KeyCode.C then
+			CombatHUD.RequestUpgrade("HP")
+		elseif input.KeyCode == Enum.KeyCode.V then
+			CombatHUD.RequestUpgrade("Damage")
+		elseif input.KeyCode == Enum.KeyCode.Z then
+			CombatHUD.RequestUpgrade("Boost")
 		elseif input.KeyCode == Enum.KeyCode.X then
 			toggleAutoFire()
 		elseif input.KeyCode == Enum.KeyCode.R then
