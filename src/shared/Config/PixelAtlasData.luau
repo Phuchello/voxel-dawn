@@ -81,7 +81,7 @@ local PixelAtlasData = {
 			Clips = {
 				["idle"] = {
 					Atlas = "atlas_boss_crimson_warden_states.png",
-					Fps = 9,
+					Fps = 12,
 					Loop = true,
 					FlipXAllowed = true,
 					Frames = {
@@ -99,7 +99,7 @@ local PixelAtlasData = {
 				},
 				["idle_phase2"] = {
 					Atlas = "atlas_boss_crimson_warden_states.png",
-					Fps = 10,
+					Fps = 14,
 					Loop = true,
 					FlipXAllowed = true,
 					Frames = {
@@ -165,7 +165,7 @@ local PixelAtlasData = {
 				},
 				["run"] = {
 					Atlas = "atlas_boss_crimson_warden_combat.png",
-					Fps = 10,
+					Fps = 12,
 					Loop = true,
 					FlipXAllowed = true,
 					Frames = {

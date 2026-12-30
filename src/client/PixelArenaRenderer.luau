@@ -73,10 +73,13 @@ end
 
 local function shouldHideWireframe(part: BasePart): boolean
 	local n = part.Name
-	return n:match("^SundialRing") ~= nil
-		or n:match("^SundialSpoke") ~= nil
+	return n:match("^Sundial") ~= nil
 		or n:match("^GridLine") ~= nil
 		or n:match("^CoverCrate") ~= nil
+		or n:match("^BossAltar") ~= nil
+		or n == "StoneTile"
+		or n == "EclipseMedallion"
+		or n == "EclipseCrack"
 		or n == "ArenaSpawn"
 		or n == "DawnEmblem"
 end
@@ -132,11 +135,11 @@ local function applyPhaseTint(phase: Phase)
 end
 
 local function buildTiledFloor(deck: BasePart, outFolder: Folder)
-	-- Mount flat invisible anchor plate just above ArenaFloor so SurfaceGui stays flush & clean
+	-- Mount flat invisible anchor plate just below ArenaFloor top so SurfaceGui stays flush & strictly behind sprites
 	local plate = Instance.new("Part")
 	plate.Name = "PixelFloorSurface"
 	plate.Size = Vector3.new(deck.Size.X, 0.04, deck.Size.Z)
-	plate.CFrame = CFrame.new(deck.Position.X, FLOOR_TOP_Y + 0.015, deck.Position.Z)
+	plate.CFrame = CFrame.new(deck.Position.X, FLOOR_TOP_Y - 0.006, deck.Position.Z)
 	plate.Transparency = 1
 	plate.Anchored = true
 	plate.CanCollide = false
@@ -193,7 +196,7 @@ local function buildSundialSeal(outFolder: Folder)
 	local plate = Instance.new("Part")
 	plate.Name = "PixelSundialSeal"
 	plate.Size = Vector3.new(SEAL_SIZE_STUDS, 0.04, SEAL_SIZE_STUDS)
-	plate.CFrame = CFrame.new(0, FLOOR_TOP_Y + 0.032, 0)
+	plate.CFrame = CFrame.new(0, 1.010, 0)
 	plate.Transparency = 1
 	plate.Anchored = true
 	plate.CanCollide = false
@@ -237,7 +240,7 @@ local function addGlowPoolAt(outFolder: Folder, pos: Vector3, diameter: number)
 	local plate = Instance.new("Part")
 	plate.Name = "PixelGlowPool"
 	plate.Size = Vector3.new(diameter, 0.03, diameter)
-	plate.CFrame = CFrame.new(pos.X, FLOOR_TOP_Y + 0.026, pos.Z)
+	plate.CFrame = CFrame.new(pos.X, 1.004, pos.Z)
 	plate.Transparency = 1
 	plate.Anchored = true
 	plate.CanCollide = false
@@ -274,21 +277,34 @@ local function attachCrateSprite(cratePart: BasePart, outFolder: Folder)
 	end
 	hideLocally(cratePart)
 
-	-- Contact shadow decal on floor beneath crate
+	-- Directional 2.5D SurfaceGui drop shadow (never Z-clips billboards or floor decals)
 	local shadow = Instance.new("Part")
 	shadow.Name = `CrateShadow_{cratePart.Name}`
-	shadow.Size = Vector3.new(6.1, 0.03, 5.2)
-	shadow.CFrame =
-		CFrame.new(cratePart.Position.X, FLOOR_TOP_Y + 0.028, cratePart.Position.Z + 0.45)
-	shadow.Color = Color3.fromRGB(6, 8, 14)
-	shadow.Material = Enum.Material.SmoothPlastic
-	shadow.Transparency = 0.48
+	shadow.Size = Vector3.new(6.8, 0.03, 5.2)
+	shadow.CFrame = CFrame.new(cratePart.Position.X + 0.65, 1.016, cratePart.Position.Z + 0.55)
+	shadow.Transparency = 1
 	shadow.Anchored = true
 	shadow.CanCollide = false
 	shadow.CanQuery = false
 	shadow.CanTouch = false
 	shadow.CastShadow = false
 	shadow.Parent = outFolder
+	local shGui = Instance.new("SurfaceGui")
+	shGui.Face = Enum.NormalId.Top
+	shGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	shGui.CanvasSize = Vector2.new(64, 64)
+	shGui.LightInfluence = 0
+	shGui.ZOffset = -108
+	shGui.AlwaysOnTop = false
+	shGui.ResetOnSpawn = false
+	shGui.Adornee = shadow
+	shGui.Parent = shadow
+	local shImg = makeEnvImage(shGui, "env_arena_pack", "glow_pool", 1)
+	if shImg then
+		shImg.Size = UDim2.fromScale(1, 1)
+		shImg.ImageColor3 = Color3.fromRGB(4, 5, 10)
+		shImg.ImageTransparency = 0.36
+	end
 
 	-- Native 12 px/stud billboard sprite (66x48 px -> 5.5 x 4.0 studs exact collider match!)
 	local existingBb = cratePart:FindFirstChild("Sprite_Crate")
@@ -360,9 +376,82 @@ function PixelArenaRenderer.Init()
 			end
 			if child.Name:match("^Pillar.*_Base$") or child.Name:match("^Brazier.*_Base$") then
 				addGlowPoolAt(folder, child.Position, 12)
+				-- Cast soft inward directional ground shadow for 2.5D perimeter depth
+				local inDir = Vector3.new(-child.Position.X, 0, -child.Position.Z)
+				if inDir.Magnitude > 0.1 then
+					inDir = inDir.Unit
+					local pSh = Instance.new("Part")
+					pSh.Name = `PillarShadow_{child.Name}`
+					pSh.Size = Vector3.new(6.2, 0.03, 6.2)
+					pSh.CFrame = CFrame.new(
+						child.Position.X + inDir.X * 2.2,
+						1.012,
+						child.Position.Z + inDir.Z * 2.2
+					)
+					pSh.Transparency = 1
+					pSh.Anchored = true
+					pSh.CanCollide = false
+					pSh.CanQuery = false
+					pSh.CanTouch = false
+					pSh.CastShadow = false
+					pSh.Parent = folder
+					local psg = Instance.new("SurfaceGui")
+					psg.Face = Enum.NormalId.Top
+					psg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+					psg.CanvasSize = Vector2.new(64, 64)
+					psg.LightInfluence = 0
+					psg.ZOffset = -140
+					psg.AlwaysOnTop = false
+					psg.ResetOnSpawn = false
+					psg.Adornee = pSh
+					psg.Parent = pSh
+					local pImg = makeEnvImage(psg, "env_arena_pack", "glow_pool", 1)
+					if pImg then
+						pImg.Size = UDim2.fromScale(1, 1)
+						pImg.ImageColor3 = Color3.fromRGB(4, 5, 10)
+						pImg.ImageTransparency = 0.42
+					end
+				end
 			end
 		end
 	end
+
+	-- 1b. Elevated parallax ash/ember field for multi-plane 2.5D camera depth
+	local parallaxPart = Instance.new("Part")
+	parallaxPart.Name = "ArenaParallaxEmbers"
+	parallaxPart.Size = Vector3.new(88, 10, 88)
+	parallaxPart.Position = Vector3.new(0, 12, 0)
+	parallaxPart.Transparency = 1
+	parallaxPart.Anchored = true
+	parallaxPart.CanCollide = false
+	parallaxPart.CanQuery = false
+	parallaxPart.CanTouch = false
+	parallaxPart.CastShadow = false
+	parallaxPart.Parent = folder
+	local pEm = Instance.new("ParticleEmitter")
+	pEm.Name = "ParallaxMotes"
+	pEm.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pEm.Color = ColorSequence.new(Color3.fromRGB(255, 128, 86), Color3.fromRGB(255, 214, 122))
+	pEm.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.25, 0.34),
+		NumberSequenceKeypoint.new(0.75, 0.28),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	pEm.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, 0.35),
+		NumberSequenceKeypoint.new(0.8, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	pEm.Lifetime = NumberRange.new(3.0, 5.2)
+	pEm.Rate = 18
+	pEm.Speed = NumberRange.new(1.0, 2.6)
+	pEm.Acceleration = Vector3.new(0.4, 0.8, -0.3)
+	pEm.SpreadAngle = Vector2.new(180, 180)
+	pEm.LightEmission = 0.72
+	pEm.Enabled = Workspace:GetAttribute("HideSecondaryVFX") ~= true
+	pEm.Parent = parallaxPart
 
 	-- 2. Mount seamless hand-crafted pixel stone temple floor + ritual sundial seal
 	buildTiledFloor(deck, folder)

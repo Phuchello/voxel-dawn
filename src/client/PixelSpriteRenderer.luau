@@ -54,6 +54,8 @@ type SpriteEntry = {
 	BodyLight: PointLight?,
 	OrbitShards: { Part },
 	StompEmitter: ParticleEmitter?,
+	ScytheFlamePart: Part?,
+	ScytheFlameEmitter: ParticleEmitter?,
 	LastBossStepFrame: number,
 	IsBoss: boolean,
 	IsBeacon: boolean,
@@ -328,6 +330,11 @@ local function detachSprite(model: Model)
 		shard:Destroy()
 	end
 	table.clear(entry.OrbitShards)
+	if entry.ScytheFlamePart then
+		entry.ScytheFlamePart:Destroy()
+		entry.ScytheFlamePart = nil
+	end
+	entry.ScytheFlameEmitter = nil
 	entry.StompEmitter = nil
 	entry.Phase2Emitter = nil
 	entry.DarkWispEmitter = nil
@@ -455,6 +462,8 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		BodyLight = nil,
 		OrbitShards = {},
 		StompEmitter = nil,
+		ScytheFlamePart = nil,
+		ScytheFlameEmitter = nil,
 		LastBossStepFrame = 0,
 		IsBoss = entityId == "mob_boss_crimson_warden",
 		IsBeacon = entityId == "dawn_beacon",
@@ -462,22 +471,44 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		NudgeX = 0,
 	}
 
-	-- Grounded contact shadow disc for depth & crisp 2.5D spatial anchoring
+	-- Directional 2.5D SurfaceGui oval drop shadow (never Z-clips billboards or floor decals)
 	local shadow = Instance.new("Part")
 	shadow.Name = "SpriteContactShadow"
-	shadow.Shape = Enum.PartType.Cylinder
-	shadow.Size = Vector3.new(0.03, shDiam, shDiam)
-	shadow.CFrame = CFrame.new(root.Position.X, 1.02, root.Position.Z)
-		* CFrame.Angles(0, 0, math.rad(90))
-	shadow.Color = Color3.fromRGB(8, 10, 16)
-	shadow.Material = Enum.Material.SmoothPlastic
-	shadow.Transparency = 0.50
+	shadow.Size = Vector3.new(shDiam * 1.18, 0.03, shDiam * 0.72)
+	shadow.CFrame = CFrame.new(root.Position.X + 0.40, 1.018, root.Position.Z + 0.32)
+	shadow.Transparency = 1
 	shadow.Anchored = true
 	shadow.CanCollide = false
 	shadow.CanQuery = false
 	shadow.CanTouch = false
 	shadow.CastShadow = false
 	shadow.Parent = vfxAnchorFolder or Workspace
+	local shGui = Instance.new("SurfaceGui")
+	shGui.Face = Enum.NormalId.Top
+	shGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	shGui.CanvasSize = Vector2.new(64, 64)
+	shGui.LightInfluence = 0
+	shGui.ZOffset = -105
+	shGui.AlwaysOnTop = false
+	shGui.ResetOnSpawn = false
+	shGui.Adornee = shadow
+	shGui.Parent = shadow
+	local envDefSh = PixelAtlasData.Entities["env_arena_pack"]
+	local shClip = envDefSh and envDefSh.Clips["glow_pool"]
+	if shClip and #shClip.Frames > 0 and assets.ready("atlas_env_package_a.png") then
+		local sr = shClip.Frames[1]
+		local shImg = Instance.new("ImageLabel")
+		shImg.Size = UDim2.fromScale(1, 1)
+		shImg.BackgroundTransparency = 1
+		shImg.BorderSizePixel = 0
+		shImg.ResampleMode = Enum.ResamplerMode.Pixelated
+		shImg.ImageRectOffset = Vector2.new(sr[1], sr[2])
+		shImg.ImageRectSize = Vector2.new(sr[3], sr[4])
+		shImg.ImageColor3 = Color3.fromRGB(4, 5, 10)
+		shImg.ImageTransparency = 0.34
+		assets.assign(shImg, "atlas_env_package_a.png")
+		shImg.Parent = shGui
+	end
 	entry.ShadowPart = shadow
 
 	-- Persistent rotating Eclipse Aura Ring + multi-layer on-body VFX suite for Boss
@@ -614,16 +645,16 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 			local innerSigil = Instance.new("ImageLabel")
 			innerSigil.Name = "BossBodySigilInner"
 			innerSigil.AnchorPoint = Vector2.new(0.5, 0.5)
-			innerSigil.Position = UDim2.fromScale(0.5, 0.42)
-			innerSigil.Size = UDim2.fromScale(0.64, 0.64)
+			innerSigil.Position = UDim2.fromScale(0.5, 0.34)
+			innerSigil.Size = UDim2.fromScale(0.62, 0.62)
 			innerSigil.BackgroundTransparency = 1
 			innerSigil.BorderSizePixel = 0
 			innerSigil.ResampleMode = Enum.ResamplerMode.Pixelated
 			innerSigil.ImageRectOffset = Vector2.new(isr[1], isr[2])
 			innerSigil.ImageRectSize = Vector2.new(isr[3], isr[4])
-			innerSigil.ImageColor3 = Color3.fromRGB(255, 224, 102)
-			innerSigil.ImageTransparency = 0.24
-			innerSigil.Visible = false
+			innerSigil.ImageColor3 = Color3.fromRGB(255, 152, 102)
+			innerSigil.ImageTransparency = 0.34
+			innerSigil.Visible = true
 			innerSigil.ZIndex = 1
 			assets.assign(innerSigil, innerSigilClip.Atlas)
 			innerSigil.Parent = bb
@@ -719,6 +750,43 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		stomp.LightEmission = 0.85
 		stomp.Parent = shadow
 		entry.StompEmitter = stomp
+
+		-- Continuous 60-FPS living flame plume anchored dynamically over Boss flaming scythe blade
+		local scythePart = Instance.new("Part")
+		scythePart.Name = "BossScytheFlameAnchor"
+		scythePart.Size = Vector3.new(1.4, 2.2, 1.4)
+		scythePart.Position = root.Position + Vector3.new(3.8, 5.3, -0.15)
+		scythePart.Transparency = 1
+		scythePart.Anchored = true
+		scythePart.CanCollide = false
+		scythePart.CanQuery = false
+		scythePart.CanTouch = false
+		scythePart.CastShadow = false
+		scythePart.Parent = vfxAnchorFolder or Workspace
+		local scytheEm = Instance.new("ParticleEmitter")
+		scytheEm.Name = "BossScytheFlame"
+		scytheEm.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		scytheEm.EmissionDirection = Enum.NormalId.Top
+		scytheEm.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 152)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 138, 38)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(223, 34, 66)),
+		})
+		scytheEm.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.55),
+			NumberSequenceKeypoint.new(0.55, 0.25),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		scytheEm.Acceleration = Vector3.new(0, 6.5, 0)
+		scytheEm.Drag = 1.6
+		scytheEm.Lifetime = NumberRange.new(0.28, 0.55)
+		scytheEm.Rate = 26
+		scytheEm.Speed = NumberRange.new(2.0, 4.4)
+		scytheEm.SpreadAngle = Vector2.new(38, 38)
+		scytheEm.LightEmission = 0.88
+		scytheEm.Parent = scythePart
+		entry.ScytheFlamePart = scythePart
+		entry.ScytheFlameEmitter = scytheEm
 
 		-- Front-body charge/cast burst overlay (visible only during active skills)
 		local bodyFront = Instance.new("ImageLabel")
@@ -1203,12 +1271,11 @@ local function stepSprites(dt: number)
 			entry.VisualPos = entry.VisualPos:Lerp(targetPos, alpha)
 		end
 		entry.VisualAnchor.Position = entry.VisualPos
-		entry.Billboard.StudsOffsetWorldSpace = Vector3.new(0, 1 - entry.VisualPos.Y, 0)
+		entry.Billboard.StudsOffsetWorldSpace = Vector3.new(0, 1.15 - entry.VisualPos.Y, 0.25)
 
 		local pos = entry.VisualPos
 		if entry.ShadowPart then
-			entry.ShadowPart.CFrame = CFrame.new(pos.X, 1.02, pos.Z)
-				* CFrame.Angles(0, 0, math.rad(90))
+			entry.ShadowPart.CFrame = CFrame.new(pos.X + 0.40, 1.018, pos.Z + 0.32)
 		end
 		local delta = Vector3.new(targetPos.X - entry.LastPos.X, 0, targetPos.Z - entry.LastPos.Z)
 		if delta.Magnitude > 0.03 then
@@ -1297,10 +1364,10 @@ local function stepSprites(dt: number)
 			end
 			if entry.BodySigilImg then
 				entry.BodySigilImg.Visible = not hideSecondaryVfx
-				local rotSpeed = if inSkillAction then 95 elseif isP2 then 55 else 24
+				local rotSpeed = if inSkillAction then 110 elseif isP2 then 68 else 38
 				entry.BodySigilImg.Rotation = (now * rotSpeed) % 360
-				local sPulse = 1 + math.sin(now * (if inSkillAction then 6.0 else 2.5)) * 0.06
-				entry.BodySigilImg.Size = UDim2.fromScale(0.86 * sPulse, 0.86 * sPulse)
+				local sPulse = 1 + math.sin(now * (if inSkillAction then 6.0 else 3.0)) * 0.055
+				entry.BodySigilImg.Size = UDim2.fromScale(0.90 * sPulse, 0.90 * sPulse)
 				entry.BodySigilImg.ImageColor3 = if isP2
 					then Color3.fromRGB(255, 224, 118)
 					else Color3.fromRGB(255, 118, 96)
@@ -1311,13 +1378,37 @@ local function stepSprites(dt: number)
 				entry.BodySigilImg.ImageTransparency = math.clamp(sTrans, 0.16, 0.80)
 			end
 			if entry.BodySigilInnerImg then
-				local showInner = isP2 and not hideSecondaryVfx
+				local showInner = not hideSecondaryVfx
 				entry.BodySigilInnerImg.Visible = showInner
 				if showInner then
-					entry.BodySigilInnerImg.Rotation = (-now * (if inSkillAction then 120 else 68))
-						% 360
-					entry.BodySigilInnerImg.ImageTransparency = if reduceFlashes then 0.36 else 0.24
+					entry.BodySigilInnerImg.Rotation = (
+						-now * (if inSkillAction then 120 elseif isP2 then 74 else 28)
+					) % 360
+					local iPulse = 1 + math.sin(now * 3.8 + 1.1) * 0.05
+					entry.BodySigilInnerImg.Size = UDim2.fromScale(0.62 * iPulse, 0.62 * iPulse)
+					entry.BodySigilInnerImg.ImageColor3 = if isP2
+						then Color3.fromRGB(255, 224, 102)
+						else Color3.fromRGB(255, 152, 102)
+					local baseIT = if isP2 then 0.22 else 0.34
+					entry.BodySigilInnerImg.ImageTransparency = if reduceFlashes
+						then math.min(0.65, baseIT + 0.12)
+						else baseIT
 				end
+			end
+			if entry.ScytheFlamePart then
+				entry.ScytheFlamePart.Position =
+					Vector3.new(pos.X + (if entry.LastFlip then -3.8 else 3.8), 5.3, pos.Z - 0.15)
+			end
+			if entry.ScytheFlameEmitter then
+				entry.ScytheFlameEmitter.Enabled = not hideSecondaryVfx
+				local sfBase = if isP2 then 40 else 26
+				if inSkillAction then
+					sfBase += 22
+				end
+				entry.ScytheFlameEmitter.Rate = if reduceFlashes
+					then math.floor(sfBase * 0.7)
+					else sfBase
+				entry.ScytheFlameEmitter.LightEmission = if reduceFlashes then 0.56 else 0.88
 			end
 
 			-- Orbiting Eclipse Rune Shards (3 in P1, 4 molten gold in P2)
@@ -1939,7 +2030,8 @@ local function stepSprites(dt: number)
 		entry.Image.Position = UDim2.fromScale(0.5, 1 + yLift)
 		entry.Image.Rotation = rot
 		if entry.ShadowPart then
-			entry.ShadowPart.Size = Vector3.new(0.03, entry.BaseShadowDiam, entry.BaseShadowDiam)
+			entry.ShadowPart.Size =
+				Vector3.new(entry.BaseShadowDiam * 1.18, 0.03, entry.BaseShadowDiam * 0.72)
 		end
 		local loaded = assets.visible(entry.Image, entry.LastAtlas)
 		if loaded ~= entry.Hidden then

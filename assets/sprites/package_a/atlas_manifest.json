@@ -138,7 +138,7 @@
       "clips": {
         "idle": {
           "atlas": "atlas_boss_crimson_warden_states.png",
-          "fps": 9,
+          "fps": 12,
           "loop": true,
           "flipXAllowed": true,
           "frames": [
@@ -246,7 +246,7 @@
         },
         "idle_phase2": {
           "atlas": "atlas_boss_crimson_warden_states.png",
-          "fps": 10,
+          "fps": 14,
           "loop": true,
           "flipXAllowed": true,
           "frames": [
@@ -618,7 +618,7 @@
         },
         "run": {
           "atlas": "atlas_boss_crimson_warden_combat.png",
-          "fps": 10,
+          "fps": 12,
           "loop": true,
           "flipXAllowed": true,
           "frames": [

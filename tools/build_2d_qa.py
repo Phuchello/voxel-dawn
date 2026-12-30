@@ -183,8 +183,8 @@ local function attach(char, camApi)
 \tlocal sh = Instance.new("Part")
 \tsh.Name = "StudioHeroShadow"
 \tsh.Shape = Enum.PartType.Cylinder
-\tsh.Size = Vector3.new(0.03, 3.2, 3.2)
-\tsh.CFrame = CFrame.new(hrp.Position.X, 1.04, hrp.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+\tsh.Size = Vector3.new(0.02, 3.0, 2.2)
+\tsh.CFrame = CFrame.new(hrp.Position.X + 0.25, 1.018, hrp.Position.Z + 0.22) * CFrame.Angles(0, 0, math.rad(90))
 \tsh.Color = Color3.fromRGB(8, 10, 16)
 \tsh.Material = Enum.Material.SmoothPlastic
 \tsh.Transparency = 0.45
@@ -229,6 +229,12 @@ function StudioHeroPreview.Init(camApi)
 \t\t\t\tif e.Shadow then e.Shadow:Destroy() end
 \t\t\t\tentries[char] = nil
 \t\t\telse
+\t\t\t\t-- Continuously enforce hidden 3D character parts (catches late accessories/weapons)
+\t\t\t\tfor _, d in ipairs(char:GetDescendants()) do
+\t\t\t\t\tif d:IsA("BasePart") and d.LocalTransparencyModifier < 1 then
+\t\t\t\t\t\td.LocalTransparencyModifier = 1
+\t\t\t\t\tend
+\t\t\t\tend
 \t\t\t\tlocal moving = e.Hum.MoveDirection.Magnitude > 0.1
 \t\t\t\tlocal clipName = if moving then "run" else "idle"
 \t\t\t\tlocal frames = if moving then RUN_FRAMES else IDLE_FRAMES
@@ -253,7 +259,7 @@ function StudioHeroPreview.Init(camApi)
 \t\t\t\t\te.Image.ImageRectOffset = Vector2.new(r[1], r[2])
 \t\t\t\t\te.Image.ImageRectSize = Vector2.new(r[3], r[4])
 \t\t\t\tend
-\t\t\t\te.Shadow.CFrame = CFrame.new(e.Root.Position.X, 1.04, e.Root.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+\t\t\t\te.Shadow.CFrame = CFrame.new(e.Root.Position.X + 0.25, 1.018, e.Root.Position.Z + 0.22) * CFrame.Angles(0, 0, math.rad(90))
 \t\t\t\t-- Matching 60 FPS "nhún nhún" squash-and-stretch + bouncy hop
 \t\t\t\tlocal clockT = os.clock()
 \t\t\t\tif moving then
@@ -321,12 +327,12 @@ def main() -> None:
 
         (folder / "src/client/StudioAtlasPreview.luau").write_text(preview_src, encoding="utf-8")
 
-        # Configure crisp near-orthographic 2D top-down camera (matches FOV=9 2D view)
+        # True 2.5D Pixel ARPG perspective (~49.8 deg pitch, real wall/pillar/parallax depth!)
         cfg_path = folder / "src/shared/Config/GameConfig.luau"
         cfg2 = cfg_path.read_text(encoding="utf-8")
-        cfg2 = re.sub(r"CAMERA_HEIGHT\s*=\s*[\d.]+", "CAMERA_HEIGHT = 278", cfg2)
-        cfg2 = re.sub(r"CAMERA_BACK_OFFSET\s*=\s*[\d.]+", "CAMERA_BACK_OFFSET = 178", cfg2)
-        cfg2 = re.sub(r"CAMERA_FOV\s*=\s*[\d.]+", "CAMERA_FOV = 9", cfg2)
+        cfg2 = re.sub(r"CAMERA_HEIGHT\s*=\s*[\d.]+", "CAMERA_HEIGHT = 90", cfg2)
+        cfg2 = re.sub(r"CAMERA_BACK_OFFSET\s*=\s*[\d.]+", "CAMERA_BACK_OFFSET = 76", cfg2)
+        cfg2 = re.sub(r"CAMERA_FOV\s*=\s*[\d.]+", "CAMERA_FOV = 24", cfg2)
         cfg_path.write_text(cfg2, encoding="utf-8")
 
         if args.wave5:

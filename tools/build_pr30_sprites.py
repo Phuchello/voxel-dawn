@@ -444,6 +444,90 @@ def make_pillar_frame(base: Image.Image, progress: float) -> Image.Image:
     return canvas
 
 
+def animate_warden_fire_and_halo(
+    img: Image.Image,
+    frame_idx: int,
+    total_frames: int,
+    p2_mode: bool = False,
+) -> Image.Image:
+    """Periodic living flame lick + clockwise solar sheen wave on Warden scythe & halo."""
+    arr = np.array(img.convert("RGBA"))
+    h, w = arr.shape[:2]
+    out = arr.copy()
+    theta = (2.0 * math.pi * frame_idx) / max(1, total_frames)
+
+    fire_ramp = [
+        (223, 34, 66),   # C_CRIMSON_HI
+        (255, 69, 32),   # C_VERMILION
+        (255, 139, 38),  # C_ORANGE
+        (255, 201, 94),  # C_WARM_GOLD
+        (255, 223, 53),  # C_SOLAR_GOLD
+        (255, 243, 139), # C_BRIGHT_GOLD
+        (255, 243, 204), # C_WHITE_GOLD
+    ]
+    fire_map = {c: i for i, c in enumerate(fire_ramp)}
+    halo_ramp = [
+        (193, 123, 51),  # bronze mid
+        (227, 164, 69),  # C_BRONZE
+        (255, 201, 94),  # C_WARM_GOLD
+        (255, 223, 53),  # C_SOLAR_GOLD
+        (255, 243, 139), # C_BRIGHT_GOLD
+        (255, 243, 204), # C_WHITE_GOLD
+    ]
+    halo_map = {c: i for i, c in enumerate(halo_ramp)}
+
+    # 1. Scythe flames (x >= 72, y in 10..96): smooth upward/diagonal shimmer + edge lick
+    for y in range(10, min(96, h - 1)):
+        for x in range(72, min(w - 1, 126)):
+            if arr[y, x, 3] < 200:
+                continue
+            rgb = (int(arr[y, x, 0]), int(arr[y, x, 1]), int(arr[y, x, 2]))
+            fi = fire_map.get(rgb)
+            if fi is None:
+                continue
+            wave = math.sin(theta * 2.0 - y * 0.24 + x * 0.14)
+            shift_idx = 1 if wave > 0.35 else (-1 if wave < -0.45 else 0)
+            if p2_mode and wave > 0.15:
+                shift_idx = min(2, shift_idx + 1)
+            new_fi = max(0, min(len(fire_ramp) - 1, fi + shift_idx))
+            out[y, x, :3] = fire_ramp[new_fi]
+            # Delicate edge flame lick upward/outward on brightest outer pixels
+            if fi >= 2 and arr[max(1, y - 1), x, 3] == 0 and wave > 0.45:
+                lick_y = max(2, y - 1)
+                out[lick_y, x, :3] = fire_ramp[min(len(fire_ramp) - 1, fi + 1)]
+                out[lick_y, x, 3] = 255
+
+    # 2. Sun-disc halo (x in 34..94, y in 2..44): smooth clockwise solar sheen wave
+    for y in range(2, min(44, h - 1)):
+        for x in range(34, min(94, w - 1)):
+            if arr[y, x, 3] < 200:
+                continue
+            rgb = (int(arr[y, x, 0]), int(arr[y, x, 1]), int(arr[y, x, 2]))
+            hi = halo_map.get(rgb)
+            if hi is None:
+                continue
+            ang = math.atan2(y - 21.0, x - 64.0)
+            sheen = math.cos(ang - theta)
+            delta = 2 if (p2_mode and sheen > 0.55) else (1 if sheen > 0.38 else (-1 if sheen < -0.62 else 0))
+            new_hi = max(0, min(len(halo_ramp) - 1, hi + delta))
+            out[y, x, :3] = halo_ramp[new_hi]
+
+    # 3. Seamless looping rising pixel ember sparks off scythe flame tips
+    im_out = Image.fromarray(out, mode="RGBA")
+    d = ImageDraw.Draw(im_out)
+    for sp in range(4):
+        phase = (frame_idx / max(1, total_frames) + sp * 0.25) % 1.0
+        ex = round(92 + sp * 6 + math.sin(phase * math.pi * 2.0 + sp) * 3.0)
+        ey = round(42 - phase * 26.0)
+        if 2 <= ex < w - 2 and 2 <= ey < h - 2:
+            col = C_WHITE_GOLD if phase < 0.30 else (C_SOLAR_GOLD if phase < 0.65 else C_ORANGE)
+            if phase < 0.55:
+                draw_star_spark(d, ex, ey, 1, col, C_WHITE_GOLD)
+            else:
+                d.point((ex, ey), fill=col)
+    return im_out
+
+
 def make_run_cycle(p1_frames: list[Image.Image]) -> list[Image.Image]:
     """Build weighty 8-frame armored march directly from Warden.png P1 frames."""
     # (upper_dx, upper_dy, leg_l_dx, leg_r_dx, cape_dx)
@@ -1354,20 +1438,11 @@ def main() -> None:
                 # Keep planted boots steady on floor
                 fr[96:, :, :] = arr_b[96:, :, :]
                 im_f = Image.fromarray(fr, mode="RGBA")
+                im_f = animate_warden_fire_and_halo(im_f, idx_i, len(bob_seq), p2_mode)
                 d = ImageDraw.Draw(im_f)
-                # Flickering scythe flame & pulsing chest sun-sigil embers
-                if idx_i % 2 == 1:
-                    draw_star_spark(
-                        d,
-                        95 + (idx_i % 3) * 3,
-                        26 + (idx_i % 2) * 10,
-                        2,
-                        C_SOLAR_GOLD if p2_mode else C_ORANGE,
-                    )
+                # Subtle extra chest sun-sigil pulse in Phase 2
                 if p2_mode:
                     draw_star_spark(d, 64, 52 + dy, 2 if idx_i % 3 == 0 else 1, C_WHITE_GOLD)
-                    if idx_i in (2, 5, 8):
-                        draw_star_spark(d, 64 + (idx_i - 5) * 3, 14 + dy, 2, C_SOLAR_GOLD)
                 elif idx_i in (1, 6):
                     d.point((64, 52 + dy), fill=C_SOLAR_GOLD)
                 out_i.append(im_f)
@@ -1439,7 +1514,12 @@ def main() -> None:
         walk_rows = split_sheet_cells(NB_WALK_PNG, mask_last_watermark=True)
         walk_raw = walk_rows[0] + walk_rows[1]
         walk_sc = auto_scale_for_height(walk_raw[0], 112.0)
-        run_frames = [deai_cell(c, palette, walk_sc, flip_x=False) for c in walk_raw]
+        run_frames = [
+            animate_warden_fire_and_halo(
+                deai_cell(c, palette, walk_sc, flip_x=False), idx_r, len(walk_raw), False
+            )
+            for idx_r, c in enumerate(walk_raw)
+        ]
     else:
         run_frames = make_run_cycle(p1_idle)
     slam_frames = upgrade_slam_14f(S)
@@ -1511,12 +1591,12 @@ def main() -> None:
             "colossalTest": {"scale": 1.48, "displayHeightPx": round(warden_h * 1.48, 2), "worldHeightStuds": round(warden_h * 1.48 / 12.0, 2)},
         },
         "clips": {
-            "idle": clip_entry("atlas_boss_crimson_warden_states.png", 9, True, states_rects[0:10]),
-            "idle_phase2": clip_entry("atlas_boss_crimson_warden_states.png", 10, True, states_rects[10:20]),
+            "idle": clip_entry("atlas_boss_crimson_warden_states.png", 12, True, states_rects[0:10]),
+            "idle_phase2": clip_entry("atlas_boss_crimson_warden_states.png", 14, True, states_rects[10:20]),
             "intro": clip_entry("atlas_boss_crimson_warden_states.png", 10, False, states_rects[20:28]),
             "phase_shift": clip_entry("atlas_boss_crimson_warden_states.png", 12, False, states_rects[28:36]),
             "death": clip_entry("atlas_boss_crimson_warden_states.png", 10, False, states_rects[36:44]),
-            "run": clip_entry("atlas_boss_crimson_warden_combat.png", 10, True, combat_rects[0:8]),
+            "run": clip_entry("atlas_boss_crimson_warden_combat.png", 12, True, combat_rects[0:8]),
             "slam": clip_entry("atlas_boss_crimson_warden_combat.png", 16, False, combat_rects[8:22]),
             "charge_windup": clip_entry("atlas_boss_crimson_warden_combat.png", 16, False, combat_rects[22:34]),
             "rain_windup": clip_entry("atlas_boss_crimson_warden_combat.png", 14, False, combat_rects[34:46]),
