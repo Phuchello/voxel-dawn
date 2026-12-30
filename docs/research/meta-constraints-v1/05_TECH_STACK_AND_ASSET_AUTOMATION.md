@@ -58,6 +58,16 @@ Hiện tại do agent chưa gọi trực tiếp được giao diện web của N
 - **Ưu điểm:** **0% mùi AI**, **100% nhất quán giữa mọi frame**, sửa timing chiêu thức chỉ mất vài giây dời keyframe & render lại; **đặc biệt tối ưu cho 288 tổ hợp phối đồ Hero (`PR #32`)** (đổi mũ/áo/tóc/súng trên cùng 1 rig 3D là xong, khỏi vẽ lại tay).
 - **Nhược điểm:** tốn công dựng & rig model mẫu ban đầu hơn so với gõ prompt AI.
 
+### Pipeline 5 — **AI Video → Pixel Sprite Sheet ([`ai-sprite-animator`](https://github.com/isabellagreco1997/ai-sprite-animator) + [`pixel-art-fixer`](https://github.com/Retro-Diffusion/pixel-art-fixer), MIT)**
+- **Nguồn tham khảo:** [Turn Messy AI Videos Into Pixel Art Game Sprites](https://www.youtube.com/watch?v=aUe62LSHn0c) (Isa Greco).
+- **Cách hoạt động:** thay vì bắt AI vẽ cả sheet tĩnh `8` ô dễ lệch mặt/đổi giáp, chỉ cần **1 ảnh `master_ref.png` → sinh 1 clip nền xanh ngắn** (Veo / Kling / Runway / Hailuo) → chạy 3 bước tự động:
+  1. `intake.py`: đo chu kỳ lặp (*walk period*), độ trôi (*drift*) và lưới pixel.
+  2. `key_green.py`: tách nền xanh + khử ám xanh mép viền.
+  3. `reconstruct.py` + **`Retro-Diffusion/pixel-art-fixer`** (MIT, Python/Rust): tự phát hiện chu kỳ lưới pixel thật từ ảnh/video bị mờ/vỡ nén rồi gom về **1 pixel thật = 1 ô lưới**.
+  4. **Nối đuôi Voxel Dawn:** khóa lại bảng `16–20` màu + `despeckle` + viền `1 px #0A0812` + kiểm định **Gates A–C** để triệt tiêu nhấp nháy màu giữa các frame.
+- **Đặc biệt:** riêng `Retro-Diffusion/pixel-art-fixer` dùng được **ngay cả với ảnh tĩnh Nano Banana** (thay bước thu nhỏ `LANCZOS` hiện tại trong `tools/build_pr30_sprites.py`).
+- **Chỗ NÊN / KHÔNG NÊN:** rất hợp cho **Boss Hồi II/III, mob mới, áo choàng bay, sói chạy 4 chân, VFX lặp**; **KHÔNG nên** dùng cho 288 tổ hợp phối đồ rời của Hero (`PR #32`).
+
 ---
 
 ## Phần 3 — Bảng so sánh nhanh & Khuyến nghị cho Voxel Dawn
@@ -68,6 +78,7 @@ Hiện tại do agent chưa gọi trực tiếp được giao diện web của N
 | **2. PixelLab MCP / API** | **Nhanh nhất trong chat** | Cao (đúng lưới pixel) | Rất thấp | Trả phí gói | Tileset Wang, mob nhỏ, animation nhanh từ 1 ảnh gốc |
 | **3. Retro Diffusion MCP / Local** | Nhanh | Cao (khóa palette gốc) | Rất thấp | Trả phí / Local GPU | Atlas khóa palette gắt, normal map & parallax |
 | **4. Blender Ortho → Quantizer (*Dead Cells*)** | Trung bình lúc đầu, **siêu nhanh khi sửa** | **Tuyệt đối (100%)** | **0%** | **Miễn phí** | **Hero 288 tổ hợp (`PR #32`)** & Boss Hồi II/III |
+| **5. AI Video → `ai-sprite-animator` + `pixel-art-fixer` (MIT)** | Rất nhanh cho 1 clip animation mượt | **Cao (giữ 1 nhân vật suốt clip)** | Thấp *(sau khóa palette)* | **Miễn phí (tool MIT)** + phí gen video | Boss Hồi II/III, mob 4 chân, áo choàng bay, VFX |
 
 ### Lộ trình khuyên dùng cho team 2 người
 1. **Ngay tuần này (0đ phát sinh):** Dựng **GitHub Actions CI (Gates A–E)** + nối thẳng **Gemini Image API (`google-genai`)** (hoặc `image-generator` subagent) vào `tools/build_pr30_sprites.py` để chấm dứt cảnh copy-paste prompt tay.

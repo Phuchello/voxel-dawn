@@ -486,6 +486,25 @@
       "costModel": "Free / Open-source (Blender)",
       "automation": "Rigged low-detail 3D model rendered with Orthographic Camera (no AA) -> quantized via existing Python palette/outline script",
       "bestFor": "100% consistent frames, 0% AI look, effortless 288 modular Hero combos (PR #32), and future Act II/III Bosses."
+    },
+    {
+      "id": "ai-sprite-animator",
+      "name": "isabellagreco1997/ai-sprite-animator (AI Video -> Sprite Sheet)",
+      "url": "https://github.com/isabellagreco1997/ai-sprite-animator",
+      "videoRef": "https://www.youtube.com/watch?v=aUe62LSHn0c",
+      "license": "MIT",
+      "costModel": "Free / Open-source tool (BYO AI video generator)",
+      "automation": "intake.py (walk period, drift, grid) -> key_green.py (chroma + spill removal) -> reconstruct.py (sprite sheet + timing JSON)",
+      "bestFor": "Act II/III Bosses, 4-legged mobs, billowing capes, and looping VFX from 1 master_ref.png."
+    },
+    {
+      "id": "pixel-art-fixer",
+      "name": "Retro-Diffusion/pixel-art-fixer (Pixel Grid Reconstruction)",
+      "url": "https://github.com/Retro-Diffusion/pixel-art-fixer",
+      "license": "MIT",
+      "costModel": "Free / Open-source (Python reference + Rust backend)",
+      "automation": "Classical multi-channel grid periodicity detection + native true-pixel reconstruction replacing blurry LANCZOS downscales",
+      "bestFor": "Cleaning BOTH static Nano Banana images and AI video frames before palette locking (Gates A-C)."
     }
   ]
 }

@@ -36,7 +36,7 @@ Toàn bộ nghiên cứu, số liệu định lượng, JSON/CSV và 4 hình min
 - **Quyết định 3 (Mentor):** Duyệt thêm **2 cột `TallSunPillar`** (chặn orb Pilgrim + choáng Boss Charge) và **2 rào thấp `LowReliquaryBarricade`** (bắn xuyên + làm chậm Sói) vào bản A+B tích hợp?
 - **Quyết định 4 (Cả đội):** Áp dụng bắt buộc **5 cổng chống AI-slop (Gates A–E)** làm checklist mặc định cho mọi PR tiếp theo (bao gồm `PR #32` / V6.1 Hero)?
 - **Quyết định 5 (Cả đội — A, B, Mentor):** Đồng ý cắm chọn lọc **2–3 thư viện Luau MIT nhẹ** (`Sleitnick/RbxUtil`: `Trove` + `Spring`, `Sleitnick/RBXCameraShaker`, sau đó `MadStudioRoblox/ProfileStore` cho Sảnh Ember Camp) vào `src/shared/Vendor/` (hoặc Wally) thay vì viết tay lại các tiện ích lõi? *(Giữ nguyên khung Voxel Dawn hiện tại, không bê code GPL-3.0 khác engine.)*
-- **Quyết định 6 (Cả đội — A, B, Mentor):** Bật ngay **GitHub Actions CI (Gates A–E)** + chốt quy trình tạo asset thay prompt tay Nano Banana web (`Gemini Image API batch` ngay tuần này; thử `Blender Ortho → Python Quantizer` cho 288 tổ hợp Hero `#32`; cân nhắc `PixelLab MCP` / `Retro Diffusion MCP` nếu cần tăng tốc tileset/mob)?
+- **Quyết định 6 (Cả đội — A, B, Mentor):** Bật ngay **GitHub Actions CI (Gates A–E)** + chốt quy trình tạo asset thay prompt tay Nano Banana web (`Gemini Image API batch` + `Retro-Diffusion/pixel-art-fixer` / `ai-sprite-animator` MIT cho Boss/mob mượt; thử `Blender Ortho → Python Quantizer` cho 288 tổ hợp Hero `#32`; cân nhắc `PixelLab MCP` / `Retro Diffusion MCP` nếu cần tăng tốc tileset)?
 
 ## Kiểm thử và bàn giao
 
