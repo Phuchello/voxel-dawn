@@ -417,5 +417,75 @@
       "replaces": "Only needed if scaling beyond 100+ active enemies with heavy status systems",
       "benefit": "Fast Luau ECS; NOT needed right now because DummyTargetService already handles 40 enemies at 59.9 FPS."
     }
+  ],
+  "modernRobloxTechStack": [
+    {
+      "id": "github-actions-gates",
+      "name": "GitHub Actions CI (Gates A-E)",
+      "priority": "immediate",
+      "purpose": "Auto-run stylua --check, selene, rojo build, hardcoded-paths check, and Python atlas quality audit on every PR."
+    },
+    {
+      "id": "audio-api-sfx",
+      "name": "ChipTone / jsfxr + Roblox Audio API (AudioPlayer, AudioPitchShifter, AudioReverb)",
+      "urls": ["https://sfbgames.itch.io/chiptone", "https://sfxr.me/"],
+      "priority": "immediate",
+      "purpose": "Royalty-free crisp pixel SFX with +-8% random pitch variation per shot/hit and subtle temple reverb."
+    },
+    {
+      "id": "ldtk",
+      "name": "LDtk (Level Designer Toolkit)",
+      "url": "https://ldtk.io/",
+      "license": "MIT",
+      "priority": "v02",
+      "purpose": "Author 64x64 Octagonal Solar Sanctum and Ember Camp with Auto-Layers; export JSON to ArenaLayoutData.luau via Python/Lune."
+    },
+    {
+      "id": "wally-lune",
+      "name": "Wally + Lune",
+      "priority": "v02",
+      "purpose": "Manage MIT Luau packages (RbxUtil, RBXCameraShaker, ProfileStore) and run headless Luau unit tests under 1s."
+    },
+    {
+      "id": "buffer-networking",
+      "name": "Luau buffer + UnreliableRemoteEvent (ByteNet / Blink) + --!native",
+      "priority": "coop_scale",
+      "purpose": "Cut EnemyBatchUpdate bandwidth by ~70-85% for 4-player co-op and speed up server separation AI."
+    }
+  ],
+  "assetAutomationPipelines": [
+    {
+      "id": "gemini-image-api",
+      "name": "Gemini Image API (gemini-2.5-flash-image / google-genai SDK) + built-in image-generator",
+      "model": "gemini-2.5-flash-image",
+      "costModel": "Free tier / pay-as-you-go API",
+      "automation": "Python batch loop feeding [master_ref.png, prompt] -> build/raw/ -> build_pr30_sprites.py",
+      "bestFor": "Immediate zero-browser replacement for manual Nano Banana web prompting (props, keyframes, decals)."
+    },
+    {
+      "id": "pixellab-mcp",
+      "name": "PixelLab (API + Aseprite Plugin + Official MCP)",
+      "url": "https://pixellab.ai/",
+      "mcpEndpoint": "https://api.pixellab.ai/mcp",
+      "costModel": "Paid credits / subscription",
+      "automation": "Direct MCP integration into coding agent + /create-character-v3, /animate-with-text-v3, /create-tileset (Wang tiles)",
+      "bestFor": "Fastest grid-locked pixel sprites, single-frame animations, and seamless Wang tilesets straight from chat."
+    },
+    {
+      "id": "retro-diffusion-mcp",
+      "name": "Retro Diffusion (55+ Tool MCP + REST API + Local GPU + Aseprite Plugin)",
+      "url": "https://retrodiffusion.ai/",
+      "costModel": "Paid API / Local GPU license",
+      "automation": "MCP server, REST API, or local GPU generation with custom palette lock & normal/depth maps",
+      "bestFor": "Strict palette-locked sprites, parallax auto-layers, and optional dynamic normal maps."
+    },
+    {
+      "id": "blender-3d-to-2d",
+      "name": "Dead Cells 3D-to-2D Pipeline (Blender Ortho Toon -> PixelOver / Python Quantizer)",
+      "url": "https://www.blender.org/",
+      "costModel": "Free / Open-source (Blender)",
+      "automation": "Rigged low-detail 3D model rendered with Orthographic Camera (no AA) -> quantized via existing Python palette/outline script",
+      "bestFor": "100% consistent frames, 0% AI look, effortless 288 modular Hero combos (PR #32), and future Act II/III Bosses."
+    }
   ]
 }

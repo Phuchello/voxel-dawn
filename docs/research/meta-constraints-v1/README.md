@@ -20,6 +20,7 @@
 | [02_SPATIAL_ISOLATION_SPEC.md](02_SPATIAL_ISOLATION_SPEC.md) | Kiểm toán định lượng sân `96×96` hiện tại & đề xuất cô lập **Bát giác Solar Sanctum `64×64` (`-58%` diện tích) → thu hẹp Blood Moon `52×52`** + siết tầm bắn vũ khí | [fig01](images/fig01_arena_compression_blueprint.png), [fig04](images/fig04_visual_reference_board.png), [spatial_metrics_comparison.csv](data/spatial_metrics_comparison.csv) |
 | [03_META_SYNERGY_BINDINGS.md](03_META_SYNERGY_BINDINGS.md) | Đặc tả ràng buộc Meta: **3-Slot Eclipse Seal Binding** (`4 Fatebound × 3 Slot = 12` biến thể lấy cảm hứng *Warm Snow*), Class *trade-off* cứng, Tam giác khắc chế quái & Cộng hưởng co-op | [fig02](images/fig02_meta_synergy_matrix.png), [meta_constraint_matrix.json](data/meta_constraint_matrix.json) |
 | [04_ANTI_SLOP_MICRODETAIL_GATE.md](04_ANTI_SLOP_MICRODETAIL_GATE.md) | **5 cổng kiểm định chống AI-slop bắt buộc** (Gates A–E) trước khi merge PR — rút từ lỗi thực tế đã bắt & sửa sạch trong `PR #30` (`v15 → v17`) | [fig03](images/fig03_anti_slop_quality_gates.png) |
+| [05_TECH_STACK_AND_ASSET_AUTOMATION.md](05_TECH_STACK_AND_ASSET_AUTOMATION.md) | **Công nghệ Roblox 2025–2026** (`LDtk`, `AudioPlayer`, `buffer`/ByteNet, `Wally`/`Lune`, **CI Gates A–E**) & **4 cách tự động hóa pixel asset** (bỏ prompt tay Nano Banana web) | [opensource_benchmarks.json](data/opensource_benchmarks.json) |
 
 ## Topic trao đổi liên gói (A ↔ B ↔ Mentor)
 
