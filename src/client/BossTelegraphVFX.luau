@@ -293,8 +293,8 @@ local function spawnRainChannelHalo(center: Vector3, duration: number)
 	local baseTrans = if shouldReduceFlashes() then 0.42 else 0.16
 	local ring, ringImg = makePixelFloorDecal(
 		center,
-		11.0,
-		11.0,
+		13.5,
+		13.5,
 		1.055,
 		"decal_rain_sigil",
 		Color3.new(1, 1, 1),
@@ -314,7 +314,7 @@ local function spawnRainChannelHalo(center: Vector3, duration: number)
 		end
 		local u = elapsed / math.max(0.05, duration)
 		local pulse = 1 + math.sin(elapsed * 10) * 0.10
-		local d = (11.0 + u * 4.0) * pulse
+		local d = (13.5 + u * 4.5) * pulse
 		ring.Size = Vector3.new(d, 0.04, d)
 		if ringImg then
 			ringImg.Rotation = (elapsed * 65) % 360
@@ -347,9 +347,9 @@ local function spawnChargeAfterimages(
 		and #atkClip.Frames > 0
 		and PixelSpriteAssets.ready(atkClip.Atlas)
 	local flipX = flatDir.X < -0.05
-	local ghostCount = 5
+	local ghostCount = 6
 	local startTrans = if shouldReduceFlashes() then 0.62 else 0.42
-	local fadeDur = 0.28
+	local fadeDur = 0.34
 	local ghostTint = if bossPhase == 2
 		then Color3.fromRGB(255, 198, 72)
 		else Color3.fromRGB(246, 62, 82)

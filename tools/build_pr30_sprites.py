@@ -1107,11 +1107,12 @@ def main() -> None:
         "cellSize": [BOSS_CELL, BOSS_CELL],
         "feetAnchorPx": [BOSS_FEET_X, BOSS_FEET_Y],
         "nativeBodyHeightPx": warden_h,
-        "recommendedDisplayScale": 1.0,
-        "recommendedWorldHeightStuds": round(warden_h / 12.0, 2),
+        "recommendedDisplayScale": 1.32,
+        "recommendedWorldHeightStuds": round(warden_h * 1.32 / 12.0, 2),
         "studioComparisonScales": {
-            "default": {"scale": 1.0, "displayHeightPx": warden_h, "worldHeightStuds": round(warden_h / 12.0, 2)},
-            "imposingTest": {"scale": 1.15, "displayHeightPx": round(warden_h * 1.15, 2), "worldHeightStuds": round(warden_h * 1.15 / 12.0, 2)},
+            "compactTest": {"scale": 1.0, "displayHeightPx": warden_h, "worldHeightStuds": round(warden_h / 12.0, 2)},
+            "default": {"scale": 1.32, "displayHeightPx": round(warden_h * 1.32, 2), "worldHeightStuds": round(warden_h * 1.32 / 12.0, 2)},
+            "colossalTest": {"scale": 1.48, "displayHeightPx": round(warden_h * 1.48, 2), "worldHeightStuds": round(warden_h * 1.48 / 12.0, 2)},
         },
         "clips": {
             "idle": clip_entry("atlas_boss_crimson_warden_states.png", 8, True, states_rects[0:8]),

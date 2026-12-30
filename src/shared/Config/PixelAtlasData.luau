@@ -64,11 +64,12 @@ local PixelAtlasData = {
 			CellSize = { 128, 128 },
 			FeetAnchorPx = { 64, 120 },
 			NativeBodyHeightPx = 114,
-			RecommendedDisplayScale = 1.0,
-			RecommendedWorldHeightStuds = 9.5,
+			RecommendedDisplayScale = 1.32,
+			RecommendedWorldHeightStuds = 12.54,
 			StudioComparisonScales = {
-				Default = { Scale = 1.0, DisplayHeightPx = 114, WorldHeightStuds = 9.5 },
-				ImposingTest = { Scale = 1.15, DisplayHeightPx = 131.1, WorldHeightStuds = 10.92 },
+				CompactTest = { Scale = 1.0, DisplayHeightPx = 114, WorldHeightStuds = 9.5 },
+				Default = { Scale = 1.32, DisplayHeightPx = 150.48, WorldHeightStuds = 12.54 },
+				ColossalTest = { Scale = 1.48, DisplayHeightPx = 168.72, WorldHeightStuds = 14.06 },
 			},
 			Markers = {
 				WindupRange = { 0, 5 },
