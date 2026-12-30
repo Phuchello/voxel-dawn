@@ -28,6 +28,8 @@ type SpriteEntry = {
 	AnimTime: number,
 	HiddenParts: { [BasePart]: number },
 	PartConn: RBXScriptConnection?,
+	ShadowPart: Part?,
+	Phase2Emitter: ParticleEmitter?,
 	IsBoss: boolean,
 	IsBeacon: boolean,
 	BeaconActivated: boolean,
@@ -189,6 +191,14 @@ local function detachSprite(model: Model)
 			part.LocalTransparencyModifier = saved
 		end
 	end
+	if entry.ShadowPart then
+		entry.ShadowPart:Destroy()
+		entry.ShadowPart = nil
+	end
+	if entry.Phase2Emitter then
+		entry.Phase2Emitter:Destroy()
+		entry.Phase2Emitter = nil
+	end
 	entry.Billboard:Destroy()
 	sprites[model] = nil
 end
@@ -240,10 +250,35 @@ local function attachSprite(model: Model, root: BasePart, entityId: string)
 		AnimTime = 0,
 		HiddenParts = {},
 		PartConn = nil,
+		ShadowPart = nil,
+		Phase2Emitter = nil,
 		IsBoss = entityId == "mob_boss_crimson_warden",
 		IsBeacon = entityId == "dawn_beacon",
 		BeaconActivated = false,
 	}
+
+	-- Grounded contact shadow disc for depth & crisp 2.5D spatial anchoring
+	local shadow = Instance.new("Part")
+	shadow.Name = "SpriteContactShadow"
+	shadow.Shape = Enum.PartType.Cylinder
+	local shDiam = if entityId == "mob_boss_crimson_warden"
+		then 6.4
+		elseif entityId == "dawn_beacon" then 4.2
+		elseif entityId == "mob_runner" then 2.6
+		else 3.2
+	shadow.Size = Vector3.new(0.03, shDiam, shDiam)
+	shadow.CFrame = CFrame.new(root.Position.X, 1.02, root.Position.Z)
+		* CFrame.Angles(0, 0, math.rad(90))
+	shadow.Color = Color3.fromRGB(8, 10, 16)
+	shadow.Material = Enum.Material.SmoothPlastic
+	shadow.Transparency = 0.50
+	shadow.Anchored = true
+	shadow.CanCollide = false
+	shadow.CanQuery = false
+	shadow.CanTouch = false
+	shadow.CastShadow = false
+	shadow.Parent = vfxAnchorFolder or Workspace
+	entry.ShadowPart = shadow
 
 	entry.PartConn = model.DescendantAdded:Connect(function(inst: Instance)
 		if entry.Hidden then
@@ -363,6 +398,10 @@ local function stepSprites(dt: number)
 		end
 
 		local pos = entry.Root.Position
+		if entry.ShadowPart then
+			entry.ShadowPart.CFrame = CFrame.new(pos.X, 1.02, pos.Z)
+				* CFrame.Angles(0, 0, math.rad(90))
+		end
 		local delta = Vector3.new(pos.X - entry.LastPos.X, 0, pos.Z - entry.LastPos.Z)
 		if delta.Magnitude > 0.04 then
 			entry.MovingUntil = now + 0.12
@@ -380,10 +419,31 @@ local function stepSprites(dt: number)
 		if entry.IsBoss then
 			bossState.LastPos = pos
 			bossState.LastFlip = entry.LastFlip
-			-- Phase 2 2D tint aura (replaces voxel IsEye part color)
+			-- Phase 2 2D tint aura + persistent golden-crimson pixel embers (replaces voxel IsEye)
 			entry.Image.ImageColor3 = if bossState.Phase == 2
 				then Color3.fromRGB(255, 224, 148)
 				else Color3.new(1, 1, 1)
+			if bossState.Phase == 2 and not entry.Phase2Emitter then
+				local em = Instance.new("ParticleEmitter")
+				em.Name = "Phase2EmberAura"
+				em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				em.Color =
+					ColorSequence.new(Color3.fromRGB(255, 224, 92), Color3.fromRGB(238, 56, 72))
+				em.Size = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.5),
+					NumberSequenceKeypoint.new(1, 0),
+				})
+				em.Lifetime = NumberRange.new(0.45, 0.9)
+				em.Rate = 18
+				em.Speed = NumberRange.new(2.2, 4.8)
+				em.SpreadAngle = Vector2.new(65, 65)
+				em.LightEmission = 0.85
+				em.Parent = entry.Root
+				entry.Phase2Emitter = em
+			elseif bossState.Phase ~= 2 and entry.Phase2Emitter then
+				entry.Phase2Emitter:Destroy()
+				entry.Phase2Emitter = nil
+			end
 
 			if bossState.IntroActive and now < bossState.IntroEndsAt then
 				local dur = math.max(0.001, bossState.IntroEndsAt - bossState.IntroStartedAt)

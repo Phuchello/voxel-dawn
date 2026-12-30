@@ -69,20 +69,117 @@ local function clearIntroVFX()
 	table.clear(activeIntroParts)
 end
 
+local function spawnPixelBurst(
+	pos: Vector3,
+	color1: Color3,
+	color2: Color3,
+	count: number,
+	speed: number
+)
+	if not vfxFolder then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Size = Vector3.new(0.4, 0.4, 0.4)
+	anchor.Position = pos
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.Parent = vfxFolder
+
+	local em = Instance.new("ParticleEmitter")
+	em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	em.Color = ColorSequence.new(color1, color2)
+	em.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.55),
+		NumberSequenceKeypoint.new(0.6, 0.35),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	em.Lifetime = NumberRange.new(0.28, 0.58)
+	em.Speed = NumberRange.new(speed * 0.55, speed)
+	em.SpreadAngle = Vector2.new(82, 82)
+	em.Drag = 3.5
+	em.LightEmission = if shouldReduceFlashes() then 0.55 else 0.9
+	em.Rate = 0
+	em.Parent = anchor
+	em:Emit(count)
+
+	task.delay(0.85, function()
+		if anchor.Parent then
+			anchor:Destroy()
+		end
+	end)
+end
+
+local function spawnChargeAfterimages(
+	origin: Vector3,
+	flatDir: Vector3,
+	length: number,
+	travelDuration: number,
+	epoch: number
+)
+	if not vfxFolder then
+		return
+	end
+	local ghostCount = 5
+	for i = 1, ghostCount do
+		local frac = (i - 0.5) / ghostCount
+		local delaySec = travelDuration * frac
+		task.delay(delaySec, function()
+			if not vfxFolder or epoch ~= actionEpoch then
+				return
+			end
+			local pos = origin + flatDir * (length * frac)
+			local sil = Instance.new("Part")
+			sil.Size = Vector3.new(3.2, 5.2, 1.4)
+			sil.CFrame = CFrame.lookAt(
+				Vector3.new(pos.X, 3.6, pos.Z),
+				Vector3.new(pos.X, 3.6, pos.Z) + flatDir
+			)
+			sil.Color = Color3.fromRGB(238, 52, 72)
+			sil.Material = Enum.Material.Neon
+			sil.Transparency = if shouldReduceFlashes() then 0.58 else 0.40
+			sil.Anchored = true
+			sil.CanCollide = false
+			sil.CanQuery = false
+			sil.CanTouch = false
+			sil.CastShadow = false
+			sil.Parent = vfxFolder
+
+			local startT = os.clock()
+			local fadeDur = 0.30
+			local c: RBXScriptConnection
+			c = RunService.RenderStepped:Connect(function()
+				local u = (os.clock() - startT) / fadeDur
+				if u >= 1 or not sil.Parent then
+					c:Disconnect()
+					sil:Destroy()
+					return
+				end
+				sil.Transparency = (if shouldReduceFlashes() then 0.58 else 0.40) + u * 0.60
+			end)
+		end)
+	end
+end
+
 local function playIntroPillarVFX(startedAt: number, endsAt: number)
 	clearIntroVFX()
 	if not vfxFolder or Workspace:GetServerTimeNow() >= endsAt then
 		return
 	end
 
+	-- Multi-layered sky pillar (bright inner core + wide outer crimson aura)
 	local pillar = Instance.new("Part")
 	pillar.Shape = Enum.PartType.Cylinder
-	pillar.Size = Vector3.new(68, 8, 8)
-	pillar.CFrame = CFrame.new(BOSS_INTRO_POS.X, 35, BOSS_INTRO_POS.Z)
+	pillar.Size = Vector3.new(72, 6, 6)
+	pillar.CFrame = CFrame.new(BOSS_INTRO_POS.X, 37, BOSS_INTRO_POS.Z)
 		* CFrame.Angles(0, 0, math.rad(90))
 	pillar.Color = if shouldReduceFlashes()
-		then Color3.fromRGB(210, 48, 62)
-		else Color3.fromRGB(255, 118, 128)
+		then Color3.fromRGB(224, 52, 68)
+		else Color3.fromRGB(255, 168, 174)
 	pillar.Material = Enum.Material.Neon
 	pillar.Transparency = 1
 	pillar.Anchored = true
@@ -93,8 +190,31 @@ local function playIntroPillarVFX(startedAt: number, endsAt: number)
 	pillar.Parent = vfxFolder
 	table.insert(activeIntroParts, pillar)
 
-	local ring = makeFloorCircle(BOSS_INTRO_POS, 2.0, Color3.fromRGB(224, 48, 62), 0.72)
+	local outerAura = Instance.new("Part")
+	outerAura.Shape = Enum.PartType.Cylinder
+	outerAura.Size = Vector3.new(72, 12, 12)
+	outerAura.CFrame = pillar.CFrame
+	outerAura.Color = Color3.fromRGB(210, 26, 48)
+	outerAura.Material = Enum.Material.Neon
+	outerAura.Transparency = 1
+	outerAura.Anchored = true
+	outerAura.CanCollide = false
+	outerAura.CanQuery = false
+	outerAura.CanTouch = false
+	outerAura.CastShadow = false
+	outerAura.Parent = vfxFolder
+	table.insert(activeIntroParts, outerAura)
+
+	local ring = makeFloorCircle(BOSS_INTRO_POS, 2.0, Color3.fromRGB(238, 54, 72), 0.72)
 	table.insert(activeIntroParts, ring)
+
+	local ringInner = makeFloorCircle(
+		Vector3.new(BOSS_INTRO_POS.X, 1.10, BOSS_INTRO_POS.Z),
+		1.2,
+		Color3.fromRGB(255, 198, 96),
+		0.85
+	)
+	table.insert(activeIntroParts, ringInner)
 
 	local impactTriggered = false
 	local duration = math.max(0.001, endsAt - startedAt)
@@ -102,29 +222,45 @@ local function playIntroPillarVFX(startedAt: number, endsAt: number)
 	activeIntroConn = RunService.RenderStepped:Connect(function()
 		local progress = math.clamp((Workspace:GetServerTimeNow() - startedAt) / duration, 0, 1)
 
-		-- 0.40-0.90s (~progress 0.22..0.50): sky-pillar slams down onto (0, 1, -34)
+		-- 0.40-0.90s (~progress 0.22..0.50): multi-layered sky-pillar slams onto (0, 1, -34)
 		if progress >= 0.20 and progress <= 0.56 then
 			local pT = (progress - 0.20) / 0.36
-			local width = if shouldReduceFlashes()
-				then 5.5 + 3.5 * math.sin(pT * math.pi)
-				else 7 + 5 * math.sin(pT * math.pi)
-			pillar.Size = Vector3.new(68, width, width)
-			pillar.Transparency = if shouldReduceFlashes() then 0.38 else 0.12
-			local rD = 4 + 24 * pT
+			local pulse = math.sin(pT * math.pi)
+			local coreW = if shouldReduceFlashes() then 4.5 + 3.0 * pulse else 6.0 + 4.5 * pulse
+			pillar.Size = Vector3.new(72, coreW, coreW)
+			pillar.Transparency = if shouldReduceFlashes() then 0.36 else 0.10
+			outerAura.Size = Vector3.new(72, coreW * 2.1, coreW * 2.1)
+			outerAura.Transparency = if shouldReduceFlashes() then 0.72 else 0.56
+			local rD = 4 + 26 * pT
 			ring.Size = Vector3.new(0.08, rD, rD)
-			ring.Transparency = 0.28 + 0.55 * pT
+			ring.Transparency = 0.24 + 0.55 * pT
+			local rIn = 2 + 16 * pT
+			ringInner.Size = Vector3.new(0.08, rIn, rIn)
+			ringInner.Transparency = 0.35 + 0.55 * pT
 
-			if not impactTriggered and progress >= 0.48 then
+			if not impactTriggered and progress >= 0.46 then
 				impactTriggered = true
-				addSafeShake(0.85)
+				addSafeShake(0.9)
+				spawnScorchMark(BOSS_INTRO_POS, 9.5)
+				spawnPixelBurst(
+					Vector3.new(BOSS_INTRO_POS.X, 2.0, BOSS_INTRO_POS.Z),
+					Color3.fromRGB(255, 86, 94),
+					Color3.fromRGB(255, 212, 118),
+					26,
+					16
+				)
 			end
-		elseif progress > 0.56 and progress < 0.75 then
-			local fadeT = (progress - 0.56) / 0.19
-			pillar.Transparency = math.min(1, 0.38 + fadeT * 0.62)
-			ring.Transparency = math.min(1, 0.6 + fadeT * 0.4)
+		elseif progress > 0.56 and progress < 0.78 then
+			local fadeT = (progress - 0.56) / 0.22
+			pillar.Transparency = math.min(1, 0.36 + fadeT * 0.64)
+			outerAura.Transparency = math.min(1, 0.72 + fadeT * 0.28)
+			ring.Transparency = math.min(1, 0.55 + fadeT * 0.45)
+			ringInner.Transparency = math.min(1, 0.72 + fadeT * 0.28)
 		else
 			pillar.Transparency = 1
-			ring.Transparency = if progress < 0.20 then 0.72 - progress * 2 else 1
+			outerAura.Transparency = 1
+			ring.Transparency = if progress < 0.20 then 0.72 - progress * 2.2 else 1
+			ringInner.Transparency = if progress < 0.20 then 0.85 - progress * 1.6 else 1
 		end
 
 		if progress >= 1 then
@@ -262,9 +398,24 @@ local function playCircleTelegraph(
 					then Color3.fromRGB(240, 192, 64)
 					else Color3.fromRGB(216, 48, 62))
 				else Color3.fromRGB(255, 232, 180)
-			addSafeShake(if isPhaseShift then 0.9 else 0.7)
-			if leaveScorch then
+			addSafeShake(if isPhaseShift then 0.95 else 0.7)
+			if isPhaseShift then
+				spawnPixelBurst(
+					Vector3.new(center.X, 2.8, center.Z),
+					Color3.fromRGB(255, 224, 96),
+					Color3.fromRGB(242, 62, 74),
+					34,
+					20
+				)
+			elseif leaveScorch then
 				spawnScorchMark(center, radius)
+				spawnPixelBurst(
+					Vector3.new(center.X, 1.8, center.Z),
+					Color3.fromRGB(255, 82, 88),
+					Color3.fromRGB(255, 198, 92),
+					18,
+					14
+				)
 			end
 			task.delay(0.14, function()
 				outer:Destroy()
@@ -350,6 +501,14 @@ local function playChargeTelegraph(
 		if t >= 1 then
 			conn:Disconnect()
 			addSafeShake(0.6)
+			spawnChargeAfterimages(origin, flatDir, length, travelDuration, epoch)
+			spawnPixelBurst(
+				Vector3.new(endPoint.X, 2.0, endPoint.Z),
+				Color3.fromRGB(255, 92, 88),
+				Color3.fromRGB(255, 214, 112),
+				12,
+				12
+			)
 			task.delay(
 				math.max(0, startTime + duration + travelDuration - Workspace:GetServerTimeNow()),
 				function()

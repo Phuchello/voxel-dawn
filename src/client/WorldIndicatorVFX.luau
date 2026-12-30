@@ -21,34 +21,62 @@ local SIDE_ANCHORS: { [string]: Vector3 } = {
 type Badge = { root: Frame, count: TextLabel, arrow: TextLabel }
 local badges: { [string]: Badge } = {}
 
+local function addPixelBorder(frame: GuiObject, outerColor: Color3, innerColor: Color3)
+	frame.BorderSizePixel = 0
+	local outer = Instance.new("UIStroke")
+	outer.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	outer.Color = outerColor
+	outer.Thickness = 2
+	outer.Parent = frame
+
+	local inset = Instance.new("Frame")
+	inset.Name = "PixelInset"
+	inset.Size = UDim2.new(1, -4, 1, -4)
+	inset.Position = UDim2.fromOffset(2, 2)
+	inset.BackgroundTransparency = 1
+	inset.BorderSizePixel = 0
+	inset.Active = false
+	inset.Parent = frame
+
+	local inner = Instance.new("UIStroke")
+	inner.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	inner.Color = innerColor
+	inner.Thickness = 1
+	inner.Parent = inset
+end
+
 local function makeBadge(gui: ScreenGui, side: string): Badge
 	local root = Instance.new("Frame")
 	root.Name = "SpawnBadge_" .. side
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
-	root.Size = UDim2.fromOffset(42, 42)
-	root.BackgroundColor3 = Color3.fromRGB(151, 28, 38)
+	root.Size = UDim2.fromOffset(40, 40)
+	root.BackgroundColor3 = Color3.fromRGB(58, 14, 24)
+	root.BackgroundTransparency = 0.08
 	root.Visible = false
 	root.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = root
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(255, 173, 132)
-	stroke.Thickness = 2
-	stroke.Parent = root
+
+	addPixelBorder(root, Color3.fromRGB(16, 8, 12), Color3.fromRGB(242, 92, 96))
+
 	local count = Instance.new("TextLabel")
 	count.BackgroundTransparency = 1
 	count.Size = UDim2.fromScale(1, 1)
-	count.Font = Enum.Font.GothamBlack
+	count.Font = Enum.Font.RobotoMono
 	count.TextSize = 18
-	count.TextColor3 = Color3.new(1, 1, 1)
+	count.TextColor3 = Color3.fromRGB(255, 240, 224)
+	count.TextStrokeTransparency = 0.3
 	count.Parent = root
-	local arrow = count:Clone()
-	arrow.Text = "▲"
+
+	local arrow = Instance.new("TextLabel")
+	arrow.BackgroundTransparency = 1
+	arrow.Size = UDim2.fromOffset(18, 18)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-	arrow.TextColor3 = stroke.Color
-	arrow.TextStrokeTransparency = 0.2
+	arrow.Font = Enum.Font.RobotoMono
+	arrow.Text = "▲"
+	arrow.TextSize = 16
+	arrow.TextColor3 = Color3.fromRGB(255, 178, 124)
+	arrow.TextStrokeTransparency = 0.15
 	arrow.Parent = root
+
 	return { root = root, count = count, arrow = arrow }
 end
 
@@ -114,30 +142,23 @@ function WorldIndicatorVFX.Init()
 
 	local mutatorPill = Instance.new("Frame")
 	mutatorPill.Name = "MutatorPill"
-	mutatorPill.Size = UDim2.fromOffset(300, 34)
+	mutatorPill.Size = UDim2.fromOffset(316, 34)
 	mutatorPill.Position = UDim2.fromOffset(18, 84)
-	mutatorPill.BackgroundColor3 = Color3.fromRGB(72, 16, 26)
-	mutatorPill.BackgroundTransparency = 0.12
-	mutatorPill.BorderSizePixel = 0
+	mutatorPill.BackgroundColor3 = Color3.fromRGB(48, 12, 22)
+	mutatorPill.BackgroundTransparency = 0.08
 	mutatorPill.Visible = false
 	mutatorPill.Parent = screenGui
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = mutatorPill
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(255, 110, 96)
-	stroke.Thickness = 2
-	stroke.Parent = mutatorPill
+	addPixelBorder(mutatorPill, Color3.fromRGB(16, 8, 12), Color3.fromRGB(238, 88, 92))
 
 	local mutatorLabel = Instance.new("TextLabel")
 	mutatorLabel.Size = UDim2.fromScale(1, 1)
 	mutatorLabel.BackgroundTransparency = 1
-	mutatorLabel.Text = "☄ CRIMSON FOG  •  +15% Speed  •  +30% ◆"
-	mutatorLabel.TextColor3 = Color3.fromRGB(255, 224, 198)
-	mutatorLabel.Font = Enum.Font.GothamBlack
+	mutatorLabel.Text = "☄ HUYẾT NGUYỆT • +15% Speed • +30% ◆"
+	mutatorLabel.TextColor3 = Color3.fromRGB(255, 226, 200)
+	mutatorLabel.Font = Enum.Font.RobotoMono
 	mutatorLabel.TextSize = 12
+	mutatorLabel.TextStrokeTransparency = 0.35
 	mutatorLabel.Parent = mutatorPill
 
 	for side in pairs(SIDE_ANCHORS) do
@@ -149,14 +170,18 @@ function WorldIndicatorVFX.Init()
 		updateBadges
 	)
 
-	local notice = mutatorLabel:Clone()
+	local notice = Instance.new("TextLabel")
 	notice.Name = "BeaconNotice"
 	notice.Size = UDim2.new(1, 0, 0, 30)
 	notice.Position = UDim2.fromScale(0, 0.68)
-	notice.TextSize = 16
-	notice.TextStrokeTransparency = 0
+	notice.BackgroundTransparency = 1
+	notice.Font = Enum.Font.RobotoMono
+	notice.TextSize = 15
+	notice.TextColor3 = Color3.fromRGB(255, 228, 134)
+	notice.TextStrokeTransparency = 0.1
 	notice.Visible = false
 	notice.Parent = screenGui
+
 	local noticeId = 0
 	Remotes.GetEvent("BeaconNotice").OnClientEvent:Connect(function(message: string)
 		noticeId += 1
