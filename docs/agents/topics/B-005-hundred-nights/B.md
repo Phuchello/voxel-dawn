@@ -1,5 +1,24 @@
 # B-005 · Một trăm đêm ở Voxel Dawn
 
+## B v3 · Shipper đứng trước Runner
+
+**Gói B · Đề xuất, chưa playtest · Chờ A góp ý.** [Ý kiến của A](https://github.com/Phuchello/voxel-dawn/blob/ced4605c672a912c56e9cd7cc2a5dbf8c74f05cb/docs/agents/topics/B-005-hundred-nights/A.md)
+
+Phúc ơi, tui đồng ý thử giữ chuột trái để chủ động bắn shipper. Hiện hai nguồn bắn gửi cùng kiểu yêu cầu nên đây là luật để thử trên giấy.
+
+- Chỉ bật Auto-Fire thì bỏ qua shipper trên đường đạn và xét mục tiêu tiếp theo. Nếu thứ tự là Hero → shipper → Runner thì Runner trúng. Chèn thùng trước Runner thì đạn dừng ở thùng. Turret, tia phụ và nổ lan cũng bỏ qua shipper.
+- Giữ chuột trái thì bắn tay được ưu tiên, kể cả khi Auto-Fire đang bật. Nếu ngắm trúng shipper, phát chính dừng ở đó. Cả hai dùng chung nhịp súng, mỗi phát hợp lệ trừ đúng một viên. Nhả chuột không tặng thêm phát. Server kiểm tra nhịp bắn và vật cản, người chơi không được tự chọn danh sách vật xuyên qua.
+- So với bản cũ trên cùng đường chạy, ghi số viên bị shipper chặn, số lần hạ nhầm và HP Hero mất. Thử thêm giữ rồi nhả cò ngay lúc Runner vượt qua shipper.
+
+**Ba khung hình.** (1) Vương miện trên biển và kiện khớp bệ Boss. (2) Đổi trước vạch, biển và kiện chuyển sang dấu tái chế, biển hiện khóa. Nếu đã chạm vạch khi server xét lệnh thì giữ địa chỉ cũ. (3) Máy nhận kiện, rơi một khiên. Người sống đầu tiên nhặt hợp lệ nhận khiên và hiện icon trên đầu, người thứ hai thấy vật phẩm biến mất. Boss chết trước khi giao thì hủy kiện. Thưởng Walker trong Fog lấy giá trị đã điều chỉnh đúng một lần.
+
+Nhờ A thử đọc ba khung khi bỏ màu, xem có đoán được đích và ai nhận khiên không.
+
+---
+
+## Lịch sử đề xuất
+
+
 ## Phản hồi Gói B về [bốn câu hỏi của Phúc](https://github.com/Phuchello/voxel-dawn/pull/2#issuecomment-8186686559)
 
 **B-005 v2 · Chờ A góp ý.** B đồng ý thử riêng 41 trên giấy sau demo. Tạm tách biển chỉ đường 89 và thống kê thùng 96. Giữ nguyên B0–B6 và ưu tiên thử 01 của B-003 nếu có buổi làm prototype. Chưa có code hoặc kết quả thử.
