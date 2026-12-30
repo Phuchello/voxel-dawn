@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "package": "A",
   "sourceRepo": "VD-Combat-01 + De-AI Nano Banana 3 (Warden) + CC0 Duelyst (Beacon/VFX/Env/UI)",
-  "sourceLicense": "CC0-1.0",
+  "sourceLicense": "Mixed sources. See CREDITS.md and assets/environment/README.md.",
   "resampleMode": "Pixelated",
   "gutterPx": 1,
   "targetTexelDensityPxPerStud": 12,
@@ -41,14 +41,6 @@
       "frameCount": 32,
       "emptyFrames": []
     },
-    "atlas_dawn_beacon_obelysk.png": {
-      "size": [
-        1024,
-        512
-      ],
-      "frameCount": 46,
-      "emptyFrames": []
-    },
     "atlas_vfx_package_a.png": {
       "size": [
         1024,
@@ -65,10 +57,10 @@
     },
     "atlas_env_package_a.png": {
       "size": [
-        512,
-        512
+        1024,
+        1024
       ],
-      "frameCount": 8,
+      "frameCount": 122,
       "emptyFrames": []
     },
     "atlas_ui_package_a.png": {
@@ -120,7 +112,7 @@
       "recommendedWorldHeightStuds": 12.54,
       "studioComparisonScales": {
         "compactTest": {
-          "scale": 1.0,
+          "scale": 1,
           "displayHeightPx": 114,
           "worldHeightStuds": 9.5
         },
@@ -1255,7 +1247,7 @@
         56
       ],
       "nativeBodyHeightPx": 50,
-      "recommendedDisplayScale": 1.0,
+      "recommendedDisplayScale": 1,
       "recommendedWorldHeightStuds": 4.17,
       "clips": {
         "idle": {
@@ -1631,7 +1623,7 @@
         53
       ],
       "nativeBodyHeightPx": 35,
-      "recommendedDisplayScale": 1.0,
+      "recommendedDisplayScale": 1,
       "recommendedWorldHeightStuds": 2.92,
       "clips": {
         "idle": {
@@ -1997,518 +1989,128 @@
       }
     },
     "dawn_beacon": {
-      "sourceSheet": "units_f3_obelyskgoldenflame",
-      "sourceSize": [
-        80,
-        80
-      ],
-      "cropBBox": [
-        5,
-        3,
-        76,
-        67
-      ],
       "cellSize": [
-        74,
-        68
+        60,
+        96
       ],
       "feetAnchorPx": [
-        36,
-        65
+        30,
+        95
       ],
-      "nativeBodyHeightPx": 50,
-      "targetDisplayHeightPx": 50,
-      "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 4.17,
+      "nativeBodyHeightPx": 96,
+      "recommendedDisplayScale": 1,
+      "recommendedWorldHeightStuds": 8,
       "clips": {
         "idle": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 10,
-          "loop": true,
-          "flipXAllowed": true,
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            60,
+            96
+          ],
           "frames": [
             {
               "offset": [
-                1,
-                1
+                2,
+                198
               ],
               "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                77,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                153,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                229,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                305,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                381,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                533,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                609,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                685,
-                1
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                761,
-                1
-              ],
-              "size": [
-                74,
-                68
+                60,
+                96
               ]
             }
           ]
         },
         "activate": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 14,
-          "loop": false,
-          "flipXAllowed": true,
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            60,
+            96
+          ],
           "frames": [
             {
               "offset": [
-                837,
-                1
+                342,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                913,
-                1
+                406,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                1,
-                71
+                470,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                77,
-                71
+                534,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                153,
-                71
+                598,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                229,
-                71
+                662,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                305,
-                71
+                726,
+                198
               ],
               "size": [
-                74,
-                68
+                60,
+                96
               ]
             },
             {
               "offset": [
-                381,
-                71
+                790,
+                198
               ],
               "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                533,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                609,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                685,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            }
-          ]
-        },
-        "hit": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 12,
-          "loop": false,
-          "flipXAllowed": true,
-          "frames": [
-            {
-              "offset": [
-                761,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                837,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                913,
-                71
-              ],
-              "size": [
-                74,
-                68
-              ]
-            }
-          ]
-        },
-        "shatter": {
-          "atlas": "atlas_dawn_beacon_obelysk.png",
-          "fps": 12,
-          "loop": false,
-          "flipXAllowed": true,
-          "frames": [
-            {
-              "offset": [
-                1,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                77,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                153,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                229,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                305,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                381,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                533,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                609,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                685,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                761,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                837,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                913,
-                141
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                1,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                77,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                153,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                229,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                305,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                381,
-                211
-              ],
-              "size": [
-                74,
-                68
-              ]
-            },
-            {
-              "offset": [
-                457,
-                211
-              ],
-              "size": [
-                74,
-                68
+                60,
+                96
               ]
             }
           ]
@@ -3037,99 +2639,121 @@
       }
     },
     "env_arena_pack": {
-      "note": "Cohesive ancient temple floor tiles, Dong Son x Duelyst rune sundial seal, and pixel glow pool.",
+      "note": "Solar sanctuary environment from project-supplied PNGs. Legacy glow_pool retained.",
       "clips": {
         "stone_0": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                194,
-                1
+                854,
+                198
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "stone_1": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                259,
-                1
+                2,
+                298
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "stone_2": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                324,
-                1
+                102,
+                298
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "stone_3": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
-            64,
-            64
+            96,
+            96
           ],
           "frames": [
             {
               "offset": [
-                389,
-                1
+                202,
+                298
               ],
               "size": [
-                64,
-                64
+                96,
+                96
               ]
             }
           ]
         },
         "border": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            96,
+            96
+          ],
+          "frames": [
+            {
+              "offset": [
+                302,
+                298
+              ],
+              "size": [
+                96,
+                96
+              ]
+            }
+          ]
+        },
+        "glow_pool": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
@@ -3139,8 +2763,8 @@
           "frames": [
             {
               "offset": [
-                1,
-                194
+                330,
+                486
               ],
               "size": [
                 64,
@@ -3149,9 +2773,123 @@
             }
           ]
         },
+        "burning_bowl": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": true,
+          "flipXAllowed": false,
+          "cellSize": [
+            48,
+            99
+          ],
+          "frames": [
+            {
+              "offset": [
+                470,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                522,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                574,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                626,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                678,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                730,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                782,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            },
+            {
+              "offset": [
+                834,
+                2
+              ],
+              "size": [
+                48,
+                99
+              ]
+            }
+          ]
+        },
+        "sun_pillar": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            36,
+            72
+          ],
+          "frames": [
+            {
+              "offset": [
+                90,
+                486
+              ],
+              "size": [
+                36,
+                72
+              ]
+            }
+          ]
+        },
         "sundial_seal": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
@@ -3161,34 +2899,12 @@
           "frames": [
             {
               "offset": [
-                1,
-                1
+                2,
+                2
               ],
               "size": [
                 192,
                 192
-              ]
-            }
-          ]
-        },
-        "glow_pool": {
-          "atlas": "atlas_env_package_a.png",
-          "fps": 1,
-          "loop": false,
-          "flipXAllowed": false,
-          "cellSize": [
-            64,
-            64
-          ],
-          "frames": [
-            {
-              "offset": [
-                133,
-                194
-              ],
-              "size": [
-                64,
-                64
               ]
             }
           ]
@@ -3198,34 +2914,56 @@
     "env_prop_crate": {
       "cellSize": [
         66,
-        48
+        60
       ],
       "feetAnchorPx": [
         33,
-        45
+        59
       ],
-      "nativeBodyHeightPx": 48,
-      "recommendedDisplayScale": 1.0,
-      "recommendedWorldHeightStuds": 4.0,
+      "nativeBodyHeightPx": 60,
+      "recommendedDisplayScale": 1,
+      "recommendedWorldHeightStuds": 5,
       "clips": {
         "idle": {
           "atlas": "atlas_env_package_a.png",
-          "fps": 1,
+          "fps": 8,
           "loop": false,
           "flipXAllowed": false,
           "cellSize": [
             66,
-            48
+            60
           ],
           "frames": [
             {
               "offset": [
-                66,
-                194
+                814,
+                486
               ],
               "size": [
                 66,
-                48
+                60
+              ]
+            }
+          ]
+        },
+        "damaged": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 8,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            66,
+            60
+          ],
+          "frames": [
+            {
+              "offset": [
+                884,
+                486
+              ],
+              "size": [
+                66,
+                60
               ]
             }
           ]
@@ -3378,7 +3116,7 @@
         64,
         116
       ],
-      "recommendedDisplayScale": 1.0,
+      "recommendedDisplayScale": 1,
       "clips": {
         "vfx_crimson_cleave": {
           "atlas": "atlas_vfx_boss_skills.png",

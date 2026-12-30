@@ -1,0 +1,482 @@
+[
+  {
+    "key": "camp_flagstone",
+    "path": "camp/camp_flagstone.png",
+    "width": 48,
+    "height": 48,
+    "kind": "tile",
+    "source": "3ca12e7dcc0770528533dbb1b8516ff0c552f2c772f45b3daf90de862e6d1d34"
+  },
+  {
+    "key": "sun_pillar",
+    "path": "camp/sun_pillar.png",
+    "width": 36,
+    "height": 72,
+    "kind": "prop",
+    "source": "a905e379cf04a0f1f4230abe03c10cbb071d44bd2bf9c885d4ed2e035960f5d2"
+  },
+  {
+    "key": "hearth_base",
+    "path": "camp/hearth_base.png",
+    "width": 72,
+    "height": 48,
+    "kind": "prop",
+    "source": "5b409467aac68d0dff6ac46af82233708a07a66caf06d6ef493e79f849c43479"
+  },
+  {
+    "key": "hearth_flame",
+    "path": "camp/hearth_flame.png",
+    "width": 36,
+    "height": 48,
+    "kind": "fx",
+    "source": "23ae48f9794efcf3617d7ae7c1d839ca253a4dcbe4b47efc2a4b5adce318fb1d"
+  },
+  {
+    "key": "dawn_gate",
+    "path": "camp/dawn_gate.png",
+    "width": 144,
+    "height": 120,
+    "kind": "prop",
+    "source": "e3a47bc17f8721da3a1a286d42a05821ddf06f971cfaa5ce851c3c2db2ba8c0a"
+  },
+  {
+    "key": "ready_dim",
+    "path": "camp/ready_dim.png",
+    "width": 24,
+    "height": 24,
+    "kind": "flat",
+    "source": "603bb0b995db058ef033d913371ec79748d8526e86789b3531b45bdb8cc65ecf"
+  },
+  {
+    "key": "ready_lit",
+    "path": "camp/ready_lit.png",
+    "width": 24,
+    "height": 24,
+    "kind": "flat",
+    "source": "6c28201cb8315350b9ff52fdf683c1c0d571ff3ac62565bd965262d72488456e"
+  },
+  {
+    "key": "camp_banner",
+    "path": "camp/camp_banner.png",
+    "width": 24,
+    "height": 56,
+    "kind": "prop",
+    "source": "1376a93ee9db5cd62cad5c028ea9f9703b15b932d2c428b7cb22c269f8215054"
+  },
+  {
+    "key": "processional_path",
+    "path": "camp/processional_path.png",
+    "width": 48,
+    "height": 48,
+    "kind": "tile",
+    "source": "2ac539aac9f06ec34edb3ca82bae1460e5deda7a66a0585ac26a358552abd84d"
+  },
+  {
+    "key": "ready_ring",
+    "path": "camp/ready_ring.png",
+    "width": 96,
+    "height": 96,
+    "kind": "flat",
+    "source": "4e37eabae2b8b59151fd633809a74c5c802f190b8022a3f1ccec4fed49b9c69b"
+  },
+  {
+    "key": "portal_veil",
+    "path": "camp/portal_veil.png",
+    "width": 72,
+    "height": 84,
+    "kind": "fx",
+    "source": "97e6c89b0ed6b648326a4ad1aa4996fbd59b815368e6655c5ebd39b4c9258d01"
+  },
+  {
+    "key": "guide_sign",
+    "path": "camp/guide_sign.png",
+    "width": 52,
+    "height": 44,
+    "kind": "prop",
+    "source": "1a95b8b61bad4c4a74426b8b414bff1df4ef858c79198374e47787ed949a4bc1"
+  },
+  {
+    "key": "camp_lamp",
+    "path": "camp/camp_lamp.png",
+    "width": 24,
+    "height": 44,
+    "kind": "prop",
+    "source": "32f608849050964e09e4485a0d4e34eb944aa5f0a953cf676400f8e18d646a91"
+  },
+  {
+    "key": "camp_step",
+    "path": "camp/camp_step.png",
+    "width": 48,
+    "height": 24,
+    "kind": "span",
+    "source": "c4c1216fec02bdbb646c97909cede9c0e93139f6d8ed379aa5fe0c066e8e9a3d"
+  },
+  {
+    "key": "camp_parapet",
+    "path": "camp/camp_parapet.png",
+    "width": 48,
+    "height": 36,
+    "kind": "span",
+    "source": "075437a16b5d3de5d92f0c6d7408827d73245bb33f3b6b34f56c8b01055822e1"
+  },
+  {
+    "key": "rail_end",
+    "path": "camp/rail_end.png",
+    "width": 24,
+    "height": 40,
+    "kind": "prop",
+    "source": "c3c79a74942594d2febe4b52104bfb602a26acb92814522385f93fe486328cf7"
+  },
+  {
+    "key": "sun_mosaic",
+    "path": "camp/sun_mosaic.png",
+    "width": 120,
+    "height": 120,
+    "kind": "flat",
+    "source": "d04e4f5a9b4a698a5a4a4d571e7d92e37780345d3c44c12f6dde0d5df082557d"
+  },
+  {
+    "key": "camp_tent",
+    "path": "camp/camp_tent.png",
+    "width": 96,
+    "height": 80,
+    "kind": "prop",
+    "source": "dc031b1bce7cf160dfa69c896a35f2c35d64b78f7606b3cfbb7491b1bcefbdcd"
+  },
+  {
+    "key": "supply_crate",
+    "path": "camp/supply_crate.png",
+    "width": 48,
+    "height": 44,
+    "kind": "prop",
+    "source": "6017670bab4981fcf0f219c450b207968df1ba4f7cd9d0822e924f5dc52eb37e"
+  },
+  {
+    "key": "camp_bench",
+    "path": "camp/camp_bench.png",
+    "width": 60,
+    "height": 30,
+    "kind": "prop",
+    "source": "f769afb9587b98a5f0ffaf84f3edc4b1d1779b8886d57d45b324951e7e16c983"
+  },
+  {
+    "key": "arena_slate",
+    "path": "arena/arena_slate.png",
+    "width": 48,
+    "height": 48,
+    "kind": "tile",
+    "source": "160dad6239e3b5d5eae60a3de2ee9c7c99875b04fb4dc893c660ce5eb744ccf8"
+  },
+  {
+    "key": "arena_worn",
+    "path": "arena/arena_worn.png",
+    "width": 48,
+    "height": 48,
+    "kind": "tile",
+    "source": "bef153e0defeb9e36b1787a7523eab0122b7ceb9d04c2ff3a19f47769706d13d"
+  },
+  {
+    "key": "arena_crack",
+    "path": "arena/arena_crack.png",
+    "width": 48,
+    "height": 48,
+    "kind": "tile",
+    "source": "07d33df8877c05d55ed8f208c373e8376bad7c34b0313fa9f5261343b7418b90"
+  },
+  {
+    "key": "outer_dial",
+    "path": "arena/outer_dial.png",
+    "width": 192,
+    "height": 192,
+    "kind": "flat",
+    "source": "3a1c43ed543d92502ffa10e966eccc9a70f34436f0511213597d205f6d746f7a"
+  },
+  {
+    "key": "arena_wall",
+    "path": "arena/arena_wall.png",
+    "width": 48,
+    "height": 48,
+    "kind": "span",
+    "source": "9df319d1273cb959c7610e1efbc337dad881c1b2a0a25c2395d5c206adcafde6"
+  },
+  {
+    "key": "broken_column",
+    "path": "arena/broken_column.png",
+    "width": 36,
+    "height": 44,
+    "kind": "prop",
+    "source": "9da9ba644befd3313e5e011949d027fad59ca8147dbeb2461d13abe10abe2e9d"
+  },
+  {
+    "key": "cover_crate",
+    "path": "arena/cover_crate.png",
+    "width": 66,
+    "height": 60,
+    "kind": "prop",
+    "source": "ffe63e6cb8d528df5764426b93556b7c4816c9e8f123e3bbfc0ff0ff2843487d"
+  },
+  {
+    "key": "cover_damaged",
+    "path": "arena/cover_damaged.png",
+    "width": 66,
+    "height": 60,
+    "kind": "prop",
+    "source": "12bd1d0edaf0ebf3f2aa0ac2958ebf726c8a377a0ca6782ff8dcc33ef6091c2b"
+  },
+  {
+    "key": "beacon_dark",
+    "path": "arena/beacon_dark.png",
+    "width": 60,
+    "height": 96,
+    "kind": "prop",
+    "source": "86e4d695fa9d89fb1bf08f61ac08f35cbb43a8fe05ce4f0c2517d53d76ffdb91"
+  },
+  {
+    "key": "beacon_active",
+    "path": "arena/beacon_active.png",
+    "width": 60,
+    "height": 96,
+    "kind": "prop",
+    "source": "061a6b51969173a3de2fca1d2f7ba21117d5db3ea9cf192e31f2777a8ff2f76b"
+  },
+  {
+    "key": "brazier",
+    "path": "arena/brazier.png",
+    "width": 36,
+    "height": 42,
+    "kind": "prop",
+    "source": "06b5d323a2e795952cc3dea7d037a2849bc7b49685978fc1dccfd3fb4b57d2f0"
+  },
+  {
+    "key": "spawn_threshold",
+    "path": "arena/spawn_threshold.png",
+    "width": 96,
+    "height": 24,
+    "kind": "flat",
+    "source": "383dbda113389a26be42f3253c9f16b0bd768f52fca12395e734917eb12ca92f"
+  },
+  {
+    "key": "fallen_arch",
+    "path": "arena/fallen_arch.png",
+    "width": 96,
+    "height": 66,
+    "kind": "prop",
+    "source": "6714d1f0c68061bb6f57275f98d510428fc2f7cb2db676e176dafb5a47ea6deb"
+  },
+  {
+    "key": "dial_shard",
+    "path": "arena/dial_shard.png",
+    "width": 42,
+    "height": 30,
+    "kind": "flat",
+    "source": "e001018fc9b6acc5581087926b65a157188a8c40aa5753fb1aed47b5c886f282"
+  },
+  {
+    "key": "moss",
+    "path": "details/moss.png",
+    "width": 32,
+    "height": 16,
+    "kind": "flat",
+    "source": "0bab91ad1546c77114c1e2e5644b8f2ac4da9fd961afa18be2004452039f8813"
+  },
+  {
+    "key": "rubble",
+    "path": "details/rubble.png",
+    "width": 36,
+    "height": 20,
+    "kind": "flat",
+    "source": "f423ab464cba4177b0e5d2281537cc93b260684e88d9de6755969cb8d141a438"
+  },
+  {
+    "key": "crack_decal",
+    "path": "details/crack_decal.png",
+    "width": 48,
+    "height": 28,
+    "kind": "flat",
+    "source": "73d889ce0c189fd2b9c73fa8e31c708d93de8df48b33a3c82420a37a99d8d8f0"
+  },
+  {
+    "key": "ash",
+    "path": "details/ash.png",
+    "width": 40,
+    "height": 20,
+    "kind": "flat",
+    "source": "4f12cad7c7721f476bcd24311b06bf263b595581441000bcc9c945a98602e0dd"
+  },
+  {
+    "key": "ivy",
+    "path": "details/ivy.png",
+    "width": 24,
+    "height": 48,
+    "kind": "prop",
+    "source": "3bc57055658fa101965233b7936bb6ad5a261df81e22a15a21c81ec9e779ca65"
+  },
+  {
+    "key": "grass",
+    "path": "details/grass.png",
+    "width": 20,
+    "height": 16,
+    "kind": "prop",
+    "source": "0d4be6cb317f34e645337f0d144c59d0d38de2e2736521d75bde4d4cb2e38f2d"
+  },
+  {
+    "key": "rope",
+    "path": "details/rope.png",
+    "width": 28,
+    "height": 18,
+    "kind": "flat",
+    "source": "20522f8f6228f18ecad26abac36e31724c0d4ce7b46af5d2a51df6e126eab4f6"
+  },
+  {
+    "key": "barrel",
+    "path": "details/barrel.png",
+    "width": 36,
+    "height": 42,
+    "kind": "prop",
+    "source": "f0cda2e6863cd61e95d860b5bab2c9b5a2c4e387d40d24bb151db3dcc1fce049"
+  },
+  {
+    "key": "sack",
+    "path": "details/sack.png",
+    "width": 28,
+    "height": 32,
+    "kind": "prop",
+    "source": "bdd0358fd7a6f4f9e03cc5e180c0a8fb3bbe874e4d63bee52f454983d54902e2"
+  },
+  {
+    "key": "books",
+    "path": "details/books.png",
+    "width": 30,
+    "height": 24,
+    "kind": "prop",
+    "source": "7a46842807bd029cb599fabcb9aaefe5904dcaa8c55ad5e429374ac011979e1d"
+  },
+  {
+    "key": "candle",
+    "path": "details/candle.png",
+    "width": 14,
+    "height": 22,
+    "kind": "prop",
+    "source": "426e72469292a55ac7e8274bf977bfb61b7c04d01b8e149f6d8cd3ed2db32489"
+  },
+  {
+    "key": "banner_torn",
+    "path": "details/banner_torn.png",
+    "width": 24,
+    "height": 56,
+    "kind": "prop",
+    "source": "3f0e492f96212174f96557906e056c3b7e0eb9e6933d85f67a84ba867c4c153d"
+  },
+  {
+    "key": "dawn_seam",
+    "path": "details/dawn_seam.png",
+    "width": 72,
+    "height": 32,
+    "kind": "flat",
+    "source": "dd934cf91f6df52b4dac4e5bb7320b53aaa8dec1a2b566c94764664f3e897557"
+  },
+  {
+    "key": "ember_spark",
+    "path": "details/ember_spark.png",
+    "width": 8,
+    "height": 12,
+    "kind": "fx",
+    "source": "8faa1ac47096c0f6c343a339564c15c32faf6c29333afe41858a3eb785ca452e"
+  },
+  {
+    "key": "class_plinth",
+    "path": "stations/class_plinth.png",
+    "width": 48,
+    "height": 28,
+    "kind": "prop",
+    "source": "c227b9b4657ff4587bc24338b7f944da838abb5530b25b5eb6d2428e48f30de1"
+  },
+  {
+    "key": "training_dummy",
+    "path": "stations/training_dummy.png",
+    "width": 36,
+    "height": 56,
+    "kind": "prop",
+    "source": "8e3cdcee91616e2b860909d8785179b1b6dae6bdec9a26eef0e59af8748db905"
+  },
+  {
+    "key": "wardrobe",
+    "path": "stations/wardrobe.png",
+    "width": 60,
+    "height": 80,
+    "kind": "prop",
+    "source": "1c7ba9a51829e77d115da3dd8fab7809306bce81fae9d699603268f0ce580976"
+  },
+  {
+    "key": "ember_forge",
+    "path": "stations/ember_forge.png",
+    "width": 84,
+    "height": 80,
+    "kind": "prop",
+    "source": "505eaeba20a77fb6a3896fe1bc334e21cc1862babef1132562e86c39144eab6f"
+  },
+  {
+    "key": "anvil",
+    "path": "stations/anvil.png",
+    "width": 44,
+    "height": 32,
+    "kind": "prop",
+    "source": "87147bb6f8794c6960da58d54e278388f3f37f5d778889e3819941327bc34e44"
+  },
+  {
+    "key": "codex",
+    "path": "stations/codex.png",
+    "width": 44,
+    "height": 52,
+    "kind": "prop",
+    "source": "a19c1a9e00fdea389c8c8908d4a94eb623468e4f2476303d3117733c5bba72a2"
+  },
+  {
+    "key": "mode_board",
+    "path": "stations/mode_board.png",
+    "width": 72,
+    "height": 60,
+    "kind": "prop",
+    "source": "53ad8cf2ef0ffb2017f60bf86876e02ffac25284761b4ff7a6a869125b932789"
+  },
+  {
+    "key": "tool_rack",
+    "path": "stations/tool_rack.png",
+    "width": 54,
+    "height": 44,
+    "kind": "prop",
+    "source": "774a26bf0164ad747dfc47664efaae35b21831bb3e2dc7a224873111b64a4d24"
+  },
+  {
+    "key": "pine",
+    "path": "horizon/pine.png",
+    "width": 60,
+    "height": 96,
+    "kind": "prop",
+    "source": "11e616b36428846a1a5f54c0192c8ae8dcf8421e549d1d0a7c44b53712f648fd"
+  },
+  {
+    "key": "cliff",
+    "path": "horizon/cliff.png",
+    "width": 96,
+    "height": 72,
+    "kind": "span",
+    "source": "b1be4cbada61213fd402100a19c47d074b20913548330d3c30bb4c9e59825bc6"
+  },
+  {
+    "key": "distant_ruin",
+    "path": "horizon/distant_ruin.png",
+    "width": 144,
+    "height": 96,
+    "kind": "prop",
+    "source": "b6ab4c8e6fe237ef1ebcc0c4bd58135013ca076a002efa29e18b6a41ddd957af"
+  },
+  {
+    "key": "cloud_bank",
+    "path": "horizon/cloud_bank.png",
+    "width": 144,
+    "height": 48,
+    "kind": "fx",
+    "source": "fb7aba5fcadcd9b4f301674232eee552a694cef92b4da0fa2c67e8424331da80"
+  }
+]

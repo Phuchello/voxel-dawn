@@ -1,6 +1,6 @@
 --!strict
 -- Renders Voxel Dawn's cohesive dark-fantasy pixel art temple arena directly over
--- ArenaBootstrap's exact server colliders using atlas_env_package_a.png (CC0-1.0).
+-- ArenaBootstrap's exact server colliders using the project environment atlas.
 -- Zero changes to physics, collision, or raycast geometry.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,7 +16,7 @@ local PixelArenaRenderer = {}
 
 local ATLAS_NAME = "atlas_env_package_a.png"
 local FLOOR_TOP_Y = 1.0
-local SEAL_SIZE_STUDS = 36
+local SEAL_SIZE_STUDS = 16
 
 type Phase = "Night" | "BloodMoon" | "Dawn"
 
@@ -90,8 +90,8 @@ local function applyPhaseTint(phase: Phase)
 	local floorTint: Color3
 
 	if phase == "BloodMoon" then
-		sealCol = Color3.fromRGB(224, 52, 72)
-		sealAlpha = 0.28
+		sealCol = Color3.fromRGB(215, 149, 152)
+		sealAlpha = 0.48
 		glowCol = Color3.fromRGB(246, 68, 78)
 		glowAlpha = 0.45
 		floorTint = Color3.fromRGB(242, 194, 206)
@@ -102,7 +102,7 @@ local function applyPhaseTint(phase: Phase)
 		glowAlpha = 0.36
 		floorTint = Color3.fromRGB(255, 238, 206)
 	else
-		sealCol = Color3.fromRGB(112, 122, 166)
+		sealCol = Color3.fromRGB(204, 211, 243)
 		sealAlpha = 0.50
 		glowCol = Color3.fromRGB(255, 168, 82)
 		glowAlpha = 0.54
@@ -145,10 +145,9 @@ local function buildTiledFloor(deck: BasePart, outFolder: Folder)
 	plate.CastShadow = false
 	plate.Parent = outFolder
 
-	-- 12 px/stud matches Boss/Walker native density; 64px tile -> 5.333 studs per tile
-	-- For clean 18x18 grid across 96x96 studs, 96 / 18 = 5.3333 studs exactly!
-	local gridCount = 18
-	local tilePx = 64
+	-- Four 48px paving tiles per label at 12 px/stud.
+	local gridCount = 12
+	local tilePx = 96
 	local canvasPx = gridCount * tilePx -- 1152x1152 virtual SurfaceGui canvas
 
 	local sg = Instance.new("SurfaceGui")
@@ -298,8 +297,8 @@ local function attachCrateSprite(cratePart: BasePart, outFolder: Folder)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Sprite_Crate"
 	bb.Adornee = cratePart
-	bb.Size = UDim2.fromScale(5.5, 4.0)
-	bb.StudsOffset = Vector3.new(0, 0.35, 0)
+	bb.Size = UDim2.fromScale(rect[3] / 12, rect[4] / 12)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, FLOOR_TOP_Y + rect[4] / 24 - cratePart.Position.Y, 0)
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.MaxDistance = 0 -- Never distance-cull under high-altitude FOV=9 2D cameras (~330 studs)
@@ -309,6 +308,43 @@ local function attachCrateSprite(cratePart: BasePart, outFolder: Folder)
 	local img = makeEnvImage(bb, "env_prop_crate", "idle", 2)
 	if img then
 		img.Size = UDim2.fromScale(1, 1)
+	end
+end
+
+-- Keep the original lights and colliders. The bowl and shaft are separate
+-- layers so only the burning coals need to change frames.
+local function attachBrazier(base: BasePart, folder: Folder, flames: { ImageLabel })
+	local prefix = base.Name:gsub("_Base$", "")
+	local tall = prefix:match("^Pillar") ~= nil
+	local shaftHeight = if tall then 72 else 36
+	local height = shaftHeight + 99
+	local bb = Instance.new("BillboardGui")
+	bb.Name = prefix .. "_Pixel"
+	bb.Adornee = base
+	bb.Size = UDim2.fromScale(4, height / 12)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, FLOOR_TOP_Y + height / 24 - base.Position.Y, 0)
+	bb.LightInfluence = 0
+	bb.MaxDistance = 0
+	bb.Parent = folder
+	local shaft = makeEnvImage(bb, "env_arena_pack", "sun_pillar", 1)
+	local flame = makeEnvImage(bb, "env_arena_pack", "burning_bowl", 2)
+	if not shaft or not flame then
+		bb:Destroy()
+		return
+	end
+	shaft.AnchorPoint = Vector2.new(0.5, 1)
+	shaft.Position = UDim2.fromScale(0.5, 1)
+	shaft.Size = UDim2.fromScale(0.75, (shaftHeight + 4) / height)
+	flame.Size = UDim2.fromScale(1, 99 / height)
+	table.insert(flames, flame)
+	local parent = base.Parent
+	if parent then
+		for _, suffix in ipairs({ "_Base", "_Shaft", "_Bowl", "_Flame" }) do
+			local part = parent:FindFirstChild(prefix .. suffix)
+			if part then
+				hideLocally(part)
+			end
+		end
 	end
 end
 
@@ -348,6 +384,7 @@ function PixelArenaRenderer.Init()
 	folder.Name = "VoxelDawnPixelArena"
 	folder.Parent = Workspace
 	visualFolder = folder
+	local flames: { ImageLabel } = {}
 
 	-- 1. Hide raw 3D wireframe rings, grid lines, and box crates locally
 	for _, child in ipairs(arena:GetChildren()) do
@@ -359,6 +396,7 @@ function PixelArenaRenderer.Init()
 				attachCrateSprite(child, folder)
 			end
 			if child.Name:match("^Pillar.*_Base$") or child.Name:match("^Brazier.*_Base$") then
+				attachBrazier(child, folder, flames)
 				addGlowPoolAt(folder, child.Position, 12)
 			end
 		end
@@ -382,13 +420,23 @@ function PixelArenaRenderer.Init()
 		end
 	end)
 
-	-- 4. Subtle ambient rotation & pulse on the Dong Son x Duelyst rune seal
+	-- 4. One shared clock, staggered flames and a low-contrast solar inlay.
+	local fire = PixelAtlasData.Entities.env_arena_pack.Clips.burning_bowl
+	local lastTick = -1
 	local t0 = os.clock()
 	animConn = RunService.RenderStepped:Connect(function()
 		if not sealImage or not sealImage.Parent then
 			return
 		end
 		local elapsed = os.clock() - t0
+		local tickIndex = math.floor(elapsed * fire.Fps)
+		if lastTick ~= tickIndex then
+			lastTick = tickIndex
+			for i, img in ipairs(flames) do
+				local rect = fire.Frames[1 + (tickIndex + i * 3) % #fire.Frames]
+				img.ImageRectOffset = Vector2.new(rect[1], rect[2])
+			end
+		end
 		local rotSpeed = if currentPhase == "BloodMoon"
 			then 2.8
 			elseif currentPhase == "Dawn" then 1.6

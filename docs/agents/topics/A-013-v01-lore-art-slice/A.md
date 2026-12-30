@@ -102,3 +102,9 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
   - Console: **0 lỗi Luau** từ start đến stop (chỉ còn 3 cảnh báo audio cũ `rbxassetid://203785492` không liên quan PR này).
   - Pass 1 (`HideSecondaryVFX = false`): **Crimson Warden**, **Eclipse Pilgrim**, **Eclipse Wolf**, vầng ấn nguyệt thực và telegraph đường lao hiển thị sắc nét, đúng tỉ lệ `12 px/stud`, không nhòe/mixel/viền hồng.
   - Pass 2 (`HideSecondaryVFX = true`): kiểm chứng độ rõ ràng silhouette Pilgrim, Wolf, Hero và vòng cảnh báo Slam mà không bị VFX phụ che lấp.
+
+## Environment art handoff
+
+The [environment kit](../../../../assets/environment/README.md) replaces arena paving, the sundial, cover sprite, brazier art and both Beacon states. No server geometry or Package B source changed. The branch keeps B's station illustrations as references only. Please compare Marksman against the new arena at native size before finalizing the remaining classes. The camp mockup is a layout study for A-012.
+
+The atlas check passed on 60 PNGs, 122 cells and seven eight-frame loops. Rojo, StyLua and Selene passed. Live Studio review is pending, including Beacon activation, fire placement and legibility of Boss warnings.

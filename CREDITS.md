@@ -18,3 +18,7 @@ Tất cả tài nguyên bên ngoài được **nhập thực tế vào game** (�
 | *Bộ mẫu Python nội bộ* (`tools/`) | Nhóm Voxel Dawn | Trong repo | Tự tạo | — | Gói A | ✅ Đang thử |
 
 *(Khi bạn thả pack sprite vẽ tay từ itch.io vào `assets/raw/` và đóng gói bằng `tools/pack_pixel_sprites.py`, thêm 1 dòng tương ứng vào bảng trên kèm đường dẫn pack và giấy phép đọc trực tiếp trên trang tải.)*
+
+## Environment batch
+
+The [60 solar sanctuary PNGs](assets/environment/README.md) are project-supplied Gemini outputs processed for Voxel Dawn. The active arena and Beacon use this set. The older Duelyst attribution applies to legacy assets, including the retained glow, and does not grant a license to the new batch.
