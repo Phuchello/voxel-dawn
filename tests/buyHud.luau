@@ -114,6 +114,8 @@ end
 local function loadClient(name)
 	return luau.load(fs.readFile("src/client/" .. name .. ".luau"), { environment = env })()
 end
+modules.PlayerAudio = loadClient("PlayerAudio")
+modules.PlayerIcons = loadClient("PlayerIcons")
 modules.CombatHUD = loadClient("CombatHUD")
 loadClient("WeaponController").Init()
 local shop, gui, boost = find("Buy"), find("ScreenGui"), find("Boost")
