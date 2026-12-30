@@ -11,7 +11,13 @@ function HudLayout.Bottom(width: number, height: number)
 	local side =
 		math.min(170, math.floor((width - (if stacked then 0 else centerWidth)) / 2) - margin - gap)
 	local lift = if stacked then (if height >= 512 then 184 else 120) else 0
-	local short = not stacked and width < 780
+	-- Keep the first interactive row below #19's toggles (end at y=123).
+	local square = stacked and height < 399
+	if square then
+		lift = math.min(lift, height - 254)
+		centerWidth = math.min(centerWidth, math.floor((lift - 16) * 320 / 102))
+	end
+	local short = square or (not stacked and width < 780)
 	local compact = height - lift < 390
 	return {
 		Margin = margin,
