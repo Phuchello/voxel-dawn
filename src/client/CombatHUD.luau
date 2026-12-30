@@ -206,6 +206,14 @@ local function buildEndModal()
 	)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.ZIndex = 31
+	local function fitResult()
+		local width = screenGui.AbsoluteSize.X
+		if width > 0 then
+			card.Size = UDim2.fromOffset(math.min(420, width - 24), 230)
+		end
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitResult)
+	fitResult()
 	addCorner(card, 12)
 	endModalStroke = addStroke(card, Color3.fromRGB(240, 82, 82), 3)
 
@@ -216,7 +224,10 @@ local function buildEndModal()
 	endModalTitle.Text = "GAME OVER"
 	endModalTitle.TextColor3 = Color3.fromRGB(255, 92, 92)
 	endModalTitle.Font = Enum.Font.GothamBlack
-	endModalTitle.TextSize = 30
+	endModalTitle.TextScaled = true
+	local maxTitle = Instance.new("UITextSizeConstraint")
+	maxTitle.MaxTextSize = 30
+	maxTitle.Parent = endModalTitle
 	endModalTitle.ZIndex = 32
 	endModalTitle.Parent = card
 
@@ -228,6 +239,7 @@ local function buildEndModal()
 	endModalStats.TextColor3 = Color3.fromRGB(224, 232, 245)
 	endModalStats.Font = Enum.Font.GothamBold
 	endModalStats.TextSize = 18
+	endModalStats.TextWrapped = true
 	endModalStats.ZIndex = 32
 	endModalStats.Parent = card
 

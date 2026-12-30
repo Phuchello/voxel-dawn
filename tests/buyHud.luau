@@ -6,7 +6,13 @@ local rbx = require("@lune/roblox")
 local function signal()
 	return {
 		Connect = function(self, callback)
-			self.fire = callback
+			local previous = self.fire
+			self.fire = function(...)
+				if previous then
+					previous(...)
+				end
+				callback(...)
+			end
 		end,
 	}
 end
@@ -150,6 +156,7 @@ do
 	local w, h = unpack(size)
 	gui.AbsoluteSize = rbx.Vector2.new(w, h)
 	resize.fire()
+	assert(find("Card").Size.X.Offset == math.min(420, w - 24))
 	-- Mirror #19 ba0d509. Boss and dialogue use different anchors.
 	local bounds = layout.Bottom(w, h)
 	local right = w - bounds.Margin
