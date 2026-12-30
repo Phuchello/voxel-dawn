@@ -6,9 +6,11 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ScreenParticle2D = require(script.Parent.ScreenParticle2D)
 
 type CameraApi = {
 	AddShake: (number) -> (),
+	ShakePreset: ((string) -> ())?,
 }
 
 local BossTelegraphVFX = {}
@@ -30,9 +32,13 @@ local function shouldReduceShake(): boolean
 	return localPlayer:GetAttribute("ReduceCameraShake") == true
 end
 
-local function addSafeShake(intensity: number)
+local function addSafeShake(intensity: number, preset: string?)
 	if cameraApi and not shouldReduceShake() then
-		cameraApi.AddShake(intensity)
+		if preset and cameraApi.ShakePreset then
+			cameraApi.ShakePreset(preset)
+		else
+			cameraApi.AddShake(intensity)
+		end
 	end
 end
 
@@ -267,7 +273,8 @@ local function playIntroPillarVFX(startedAt: number, endsAt: number)
 
 			if not impactTriggered and progress >= 0.46 then
 				impactTriggered = true
-				addSafeShake(0.9)
+				addSafeShake(0.9, "Intro")
+				ScreenParticle2D.Burst("Intro")
 				spawnScorchMark(BOSS_INTRO_POS, 9.5)
 				spawnPixelBurst(
 					Vector3.new(BOSS_INTRO_POS.X, 2.0, BOSS_INTRO_POS.Z),
@@ -300,7 +307,8 @@ local function playBossDefeatBurst(center: Vector3, radius: number, duration: nu
 	if not vfxFolder then
 		return
 	end
-	addSafeShake(1.1)
+	addSafeShake(1.1, "Death")
+	ScreenParticle2D.Burst("Dawn")
 
 	local flashColor = if shouldReduceFlashes()
 		then Color3.fromRGB(224, 162, 92)
@@ -398,8 +406,12 @@ local function playCircleTelegraph(
 					then Color3.fromRGB(240, 192, 64)
 					else Color3.fromRGB(216, 48, 62))
 				else Color3.fromRGB(255, 232, 180)
-			addSafeShake(if isPhaseShift then 0.95 else 0.7)
+			addSafeShake(
+				if isPhaseShift then 0.95 else (if leaveScorch then 0.7 else 0.35),
+				if isPhaseShift then "PhaseShift" else (if leaveScorch then "Slam" else "Rain")
+			)
 			if isPhaseShift then
+				ScreenParticle2D.Burst("Phase2")
 				spawnPixelBurst(
 					Vector3.new(center.X, 2.8, center.Z),
 					Color3.fromRGB(255, 224, 96),
@@ -500,7 +512,7 @@ local function playChargeTelegraph(
 		)
 		if t >= 1 then
 			conn:Disconnect()
-			addSafeShake(0.6)
+			addSafeShake(0.6, "Charge")
 			spawnChargeAfterimages(origin, flatDir, length, travelDuration, epoch)
 			spawnPixelBurst(
 				Vector3.new(endPoint.X, 2.0, endPoint.Z),

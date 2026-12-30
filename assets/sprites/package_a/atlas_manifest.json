@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "package": "A",
   "sourceRepo": "https://github.com/open-duelyst/duelyst",
   "sourceLicense": "CC0-1.0",
@@ -62,6 +62,22 @@
         "blood_burst_big_14"
       ],
       "emptyFrameNote": "Frame 14 is an intentional transparent fade-out frame from the original Duelyst fx_bloodbig sheet."
+    },
+    "atlas_env_package_a.png": {
+      "size": [
+        512,
+        512
+      ],
+      "frameCount": 8,
+      "emptyFrames": []
+    },
+    "atlas_ui_package_a.png": {
+      "size": [
+        512,
+        256
+      ],
+      "frameCount": 6,
+      "emptyFrames": []
     }
   },
   "entities": {
@@ -3174,6 +3190,339 @@
               "size": [
                 120,
                 84
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "env_arena_pack": {
+      "note": "Cohesive ancient temple floor tiles, Dong Son x Duelyst rune sundial seal, and pixel glow pool.",
+      "clips": {
+        "stone_0": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            64,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                194,
+                1
+              ],
+              "size": [
+                64,
+                64
+              ]
+            }
+          ]
+        },
+        "stone_1": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            64,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                259,
+                1
+              ],
+              "size": [
+                64,
+                64
+              ]
+            }
+          ]
+        },
+        "stone_2": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            64,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                324,
+                1
+              ],
+              "size": [
+                64,
+                64
+              ]
+            }
+          ]
+        },
+        "stone_3": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            64,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                389,
+                1
+              ],
+              "size": [
+                64,
+                64
+              ]
+            }
+          ]
+        },
+        "border": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            64,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                1,
+                194
+              ],
+              "size": [
+                64,
+                64
+              ]
+            }
+          ]
+        },
+        "sundial_seal": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            192,
+            192
+          ],
+          "frames": [
+            {
+              "offset": [
+                1,
+                1
+              ],
+              "size": [
+                192,
+                192
+              ]
+            }
+          ]
+        },
+        "glow_pool": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            64,
+            64
+          ],
+          "frames": [
+            {
+              "offset": [
+                133,
+                194
+              ],
+              "size": [
+                64,
+                64
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "env_prop_crate": {
+      "cellSize": [
+        66,
+        48
+      ],
+      "feetAnchorPx": [
+        33,
+        45
+      ],
+      "nativeBodyHeightPx": 48,
+      "recommendedDisplayScale": 1.0,
+      "recommendedWorldHeightStuds": 4.0,
+      "clips": {
+        "idle": {
+          "atlas": "atlas_env_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            66,
+            48
+          ],
+          "frames": [
+            {
+              "offset": [
+                66,
+                194
+              ],
+              "size": [
+                66,
+                48
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "ui_package_a": {
+      "note": "CC0 Duelyst-derived BossHUD brackets, crimson shield crest, diamond badge, and pixel frame corners.",
+      "clips": {
+        "bracket_left": {
+          "atlas": "atlas_ui_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            29,
+            52
+          ],
+          "frames": [
+            {
+              "offset": [
+                1,
+                1
+              ],
+              "size": [
+                29,
+                52
+              ]
+            }
+          ]
+        },
+        "bracket_right": {
+          "atlas": "atlas_ui_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            29,
+            52
+          ],
+          "frames": [
+            {
+              "offset": [
+                31,
+                1
+              ],
+              "size": [
+                29,
+                52
+              ]
+            }
+          ]
+        },
+        "boss_crest": {
+          "atlas": "atlas_ui_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            36,
+            36
+          ],
+          "frames": [
+            {
+              "offset": [
+                61,
+                1
+              ],
+              "size": [
+                36,
+                36
+              ]
+            }
+          ]
+        },
+        "vs_crest": {
+          "atlas": "atlas_ui_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            70,
+            52
+          ],
+          "frames": [
+            {
+              "offset": [
+                98,
+                1
+              ],
+              "size": [
+                70,
+                52
+              ]
+            }
+          ]
+        },
+        "diamond_badge": {
+          "atlas": "atlas_ui_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            88,
+            36
+          ],
+          "frames": [
+            {
+              "offset": [
+                169,
+                1
+              ],
+              "size": [
+                88,
+                36
+              ]
+            }
+          ]
+        },
+        "frame_corner": {
+          "atlas": "atlas_ui_package_a.png",
+          "fps": 1,
+          "loop": false,
+          "flipXAllowed": false,
+          "cellSize": [
+            16,
+            16
+          ],
+          "frames": [
+            {
+              "offset": [
+                258,
+                1
+              ],
+              "size": [
+                16,
+                16
               ]
             }
           ]

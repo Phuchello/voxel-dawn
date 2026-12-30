@@ -197,8 +197,8 @@ local function applyLightingPhase(phase: LightingPhase, instant: boolean?)
 		}
 		targetBloom = { Intensity = 0.44, Threshold = 1.08 }
 		targetRays = { Intensity = 0 }
-		runeColor = Color3.fromRGB(216, 48, 68)
-		runeMat = Enum.Material.Neon
+		runeColor = Color3.fromRGB(168, 44, 62)
+		runeMat = Enum.Material.SmoothPlastic
 		flameColor = Color3.fromRGB(246, 68, 76)
 		lightBrightness = 2.4
 	elseif phase == "Dawn" then
@@ -224,8 +224,8 @@ local function applyLightingPhase(phase: LightingPhase, instant: boolean?)
 		}
 		targetBloom = { Intensity = 0.56, Threshold = 0.92 }
 		targetRays = { Intensity = 0.24 }
-		runeColor = Color3.fromRGB(255, 216, 98)
-		runeMat = Enum.Material.Neon
+		runeColor = Color3.fromRGB(218, 178, 86)
+		runeMat = Enum.Material.SmoothPlastic
 		flameColor = Color3.fromRGB(255, 218, 108)
 		lightBrightness = 2.8
 	else

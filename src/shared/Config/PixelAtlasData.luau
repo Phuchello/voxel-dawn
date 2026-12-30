@@ -36,7 +36,7 @@ local PixelAtlasData = {
 	AssetIds = require(script.Parent.PixelAssetIds),
 
 	Metadata = {
-		Version = "1.1.0",
+		Version = "1.2.0",
 		SourceRepo = "https://github.com/open-duelyst/duelyst",
 		SourceLicense = "CC0-1.0",
 		ResampleMode = "Pixelated",
@@ -52,6 +52,8 @@ local PixelAtlasData = {
 		["atlas_runner_crawler.png"] = { Width = 512, Height = 256, FrameCount = 39 },
 		["atlas_dawn_beacon_obelysk.png"] = { Width = 1024, Height = 512, FrameCount = 46 },
 		["atlas_vfx_package_a.png"] = { Width = 1024, Height = 512, FrameCount = 46 },
+		["atlas_env_package_a.png"] = { Width = 512, Height = 512, FrameCount = 8 },
+		["atlas_ui_package_a.png"] = { Width = 512, Height = 256, FrameCount = 6 },
 	},
 
 	Entities = {
@@ -561,6 +563,163 @@ local PixelAtlasData = {
 						{ 245, 263, 120, 84 },
 						{ 367, 263, 120, 84 },
 						{ 489, 263, 120, 84 },
+					},
+				},
+			},
+		},
+		["env_arena_pack"] = {
+			Clips = {
+				["stone_0"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 64, 64 },
+					Frames = {
+						{ 194, 1, 64, 64 },
+					},
+				},
+				["stone_1"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 64, 64 },
+					Frames = {
+						{ 259, 1, 64, 64 },
+					},
+				},
+				["stone_2"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 64, 64 },
+					Frames = {
+						{ 324, 1, 64, 64 },
+					},
+				},
+				["stone_3"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 64, 64 },
+					Frames = {
+						{ 389, 1, 64, 64 },
+					},
+				},
+				["border"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 64, 64 },
+					Frames = {
+						{ 1, 194, 64, 64 },
+					},
+				},
+				["sundial_seal"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 192, 192 },
+					Frames = {
+						{ 1, 1, 192, 192 },
+					},
+				},
+				["glow_pool"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 64, 64 },
+					Frames = {
+						{ 133, 194, 64, 64 },
+					},
+				},
+			},
+		},
+		["env_prop_crate"] = {
+			CellSize = { 66, 48 },
+			FeetAnchorPx = { 33, 45 },
+			NativeBodyHeightPx = 48,
+			RecommendedDisplayScale = 1.0,
+			RecommendedWorldHeightStuds = 4.0,
+			Clips = {
+				["idle"] = {
+					Atlas = "atlas_env_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 66, 48 },
+					Frames = {
+						{ 66, 194, 66, 48 },
+					},
+				},
+			},
+		},
+		["ui_package_a"] = {
+			Clips = {
+				["bracket_left"] = {
+					Atlas = "atlas_ui_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 29, 52 },
+					Frames = {
+						{ 1, 1, 29, 52 },
+					},
+				},
+				["bracket_right"] = {
+					Atlas = "atlas_ui_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 29, 52 },
+					Frames = {
+						{ 31, 1, 29, 52 },
+					},
+				},
+				["boss_crest"] = {
+					Atlas = "atlas_ui_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 36, 36 },
+					Frames = {
+						{ 61, 1, 36, 36 },
+					},
+				},
+				["vs_crest"] = {
+					Atlas = "atlas_ui_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 70, 52 },
+					Frames = {
+						{ 98, 1, 70, 52 },
+					},
+				},
+				["diamond_badge"] = {
+					Atlas = "atlas_ui_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 88, 36 },
+					Frames = {
+						{ 169, 1, 88, 36 },
+					},
+				},
+				["frame_corner"] = {
+					Atlas = "atlas_ui_package_a.png",
+					Fps = 1,
+					Loop = false,
+					FlipXAllowed = false,
+					CellSize = { 16, 16 },
+					Frames = {
+						{ 258, 1, 16, 16 },
 					},
 				},
 			},

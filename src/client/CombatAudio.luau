@@ -2,6 +2,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -11,12 +12,15 @@ local CombatAudio = {}
 
 local rng = Random.new()
 local soundFolder: Folder? = nil
+local musicFolder: Folder? = nil
+local currentBgm: Sound? = nil
+local currentBgmKey: string? = nil
 local actionEpoch = 0
 local bossDefeatEndsAt = 0
 local victoryToken = 0
 
 local function playCue(cueName: string)
-	local def = SoundConfig[cueName]
+	local def = SoundConfig.Sfx[cueName]
 	if not def or not soundFolder then
 		return
 	end
@@ -41,6 +45,50 @@ local function playCue(cueName: string)
 	end)
 end
 
+local function crossfadeMusic(bgmKey: string, fadeSeconds: number?)
+	if not musicFolder or currentBgmKey == bgmKey then
+		return
+	end
+	local def = SoundConfig.Music[bgmKey]
+	if not def or not string.match(def.AssetId, "^rbxassetid://[1-9]%d*$") then
+		return
+	end
+	local fade = fadeSeconds or 1.4
+	local prev = currentBgm
+	if prev then
+		local outTween = TweenService:Create(prev, TweenInfo.new(fade), { Volume = 0 })
+		outTween:Play()
+		task.delay(fade + 0.1, function()
+			if prev.Parent then
+				prev:Stop()
+				prev:Destroy()
+			end
+		end)
+	end
+
+	local nextSound = Instance.new("Sound")
+	nextSound.Name = bgmKey
+	nextSound.SoundId = def.AssetId
+	nextSound.Looped = def.Looped
+	nextSound.Volume = 0
+	nextSound.Parent = musicFolder
+	nextSound:Play()
+	TweenService:Create(nextSound, TweenInfo.new(fade), { Volume = def.Volume }):Play()
+
+	currentBgm = nextSound
+	currentBgmKey = bgmKey
+end
+
+function CombatAudio.SetMusicPhase(phase: "Night" | "BloodMoon" | "Dawn")
+	if phase == "BloodMoon" then
+		crossfadeMusic("bgm_bloodmoon", 1.2)
+	elseif phase == "Dawn" then
+		crossfadeMusic("bgm_dawn", 1.8)
+	else
+		crossfadeMusic("bgm_night", 1.4)
+	end
+end
+
 function CombatAudio.Init()
 	local existing = SoundService:FindFirstChild("VoxelDawnSFX")
 	if existing then
@@ -51,9 +99,23 @@ function CombatAudio.Init()
 	folder.Parent = SoundService
 	soundFolder = folder
 
+	local existingMusic = SoundService:FindFirstChild("VoxelDawnBGM")
+	if existingMusic then
+		existingMusic:Destroy()
+	end
+	local mFolder = Instance.new("Folder")
+	mFolder.Name = "VoxelDawnBGM"
+	mFolder.Parent = SoundService
+	musicFolder = mFolder
+	currentBgm = nil
+	currentBgmKey = nil
+
+	CombatAudio.SetMusicPhase("Night")
+
 	Remotes.GetEvent("BossIntroState").OnClientEvent:Connect(function(state: any)
 		if state.IntroActive == true then
 			local epoch = actionEpoch
+			CombatAudio.SetMusicPhase("BloodMoon")
 			playCue("sfx_boss_drum_intro")
 			local startedAt = state.IntroStartedAt or Workspace:GetServerTimeNow()
 			local slamDelay = math.max(0, startedAt + 0.42 - Workspace:GetServerTimeNow())
@@ -130,12 +192,20 @@ function CombatAudio.Init()
 			task.delay(waitLeft, function()
 				if victoryToken == myToken then
 					playCue("sfx_dawn_reclaimed")
+					CombatAudio.SetMusicPhase("Dawn")
 				end
 			end)
-		elseif waveState.Phase == "GameOver" or waveState.Phase == "Intermission" then
+		elseif waveState.Phase == "GameOver" then
 			actionEpoch += 1
 			victoryToken += 1
 			bossDefeatEndsAt = 0
+		elseif waveState.Phase == "Intermission" then
+			actionEpoch += 1
+			victoryToken += 1
+			bossDefeatEndsAt = 0
+			CombatAudio.SetMusicPhase("Night")
+		elseif waveState.Wave == 5 and waveState.Phase == "Active" then
+			CombatAudio.SetMusicPhase("BloodMoon")
 		end
 	end)
 end
