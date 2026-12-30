@@ -945,28 +945,53 @@ def upgrade_pilgrim_48f(raw_32: list[Image.Image]) -> dict[str, tuple[float, boo
             d.point((9, 44), fill=P_SHADOW)
         run.append(fr)
 
-    # 3. Attack (10f @ 16fps): hunch charge -> explosive orb thrust + 2f pixel arc smear -> recoil
+    # 3. Attack (10f @ 16fps): hunch charge -> conjure & push crimson-gold Eclipse Orb (NO knife blade!) -> recoil
+    def _replace_knife_with_orb(src: Image.Image, ox: int, oy: int, r: int, bright: bool = False) -> Image.Image:
+        arr = np.array(src.convert("RGBA")).copy()
+        # Mask out the protruding orange blade tip on the right side of Pilgrim's hand
+        arr[25:38, 44:63, 3] = 0
+        out = Image.fromarray(arr, mode="RGBA")
+        d = ImageDraw.Draw(out)
+        # Outer crimson-gold aura ring + dark void eclipse core + bright spark highlight
+        d.ellipse([ox - r - 1, oy - r - 1, ox + r + 1, oy + r + 1], fill=P_CRIM)
+        d.ellipse([ox - r, oy - r, ox + r, oy + r], fill=P_GOLD if bright else P_CRIM)
+        core_r = max(1, r - 2)
+        d.ellipse([ox - core_r, oy - core_r, ox + core_r, oy + core_r], fill=(24, 10, 28, 255))
+        d.point((ox - 1, oy - 1), fill=P_WHITE_GOLD)
+        if bright:
+            draw_star_spark(d, ox, oy, r + 2, P_GOLD, P_WHITE_GOLD)
+        return out
+
     attack: list[Image.Image] = []
     attack.append(shift_frame(p_atk_src[0], -1, 1))
-    f_ch = _tint_mob_rim(shift_frame(p_atk_src[0], -2, 1), (255, 198, 96), 0.25)
-    draw_star_spark(ImageDraw.Draw(f_ch), 46, 30, 3, P_GOLD, P_WHITE_GOLD)
+    # F2-F3: charge Eclipse Orb in front of clasped hands
+    f_ch = _tint_mob_rim(shift_frame(p_atk_src[0], -2, 1), (255, 198, 96), 0.22)
+    f_ch = _replace_knife_with_orb(f_ch, 45, 31, 3, bright=False)
     attack.append(f_ch)
-    f_ch2 = _tint_mob_rim(shift_frame(p_atk_src[1], -1, 0), (255, 128, 72), 0.30)
-    draw_star_spark(ImageDraw.Draw(f_ch2), 50, 29, 4, P_CRIM, P_WHITE_GOLD)
+    f_ch2 = _tint_mob_rim(shift_frame(p_atk_src[1], -1, 0), (255, 128, 72), 0.28)
+    f_ch2 = _replace_knife_with_orb(f_ch2, 48, 31, 4, bright=True)
     attack.append(f_ch2)
-    # Explosive thrust with golden-crimson pixel slash/orb smear
-    f_sm1 = shift_frame(p_atk_src[2], 2, 0)
-    draw_pixel_arc(f_sm1, 40, 30, 17, 15, -62, 62, 2, P_CRIM, P_GOLD, P_WHITE_GOLD)
-    draw_star_spark(ImageDraw.Draw(f_sm1), 57, 30, 4, P_GOLD, P_WHITE_GOLD)
+    # F4-F5: explosive orb launch thrust + crisp crimson-gold release arc
+    f_sm1 = _replace_knife_with_orb(shift_frame(p_atk_src[2], 2, 0), 53, 31, 5, bright=True)
+    draw_pixel_arc(f_sm1, 44, 31, 15, 14, -62, 62, 2, P_CRIM, P_GOLD, P_WHITE_GOLD)
     attack.append(f_sm1)
-    f_sm2 = _tint_mob_rim(shift_frame(p_atk_src[2], 3, 0), (255, 232, 162), 0.32)
-    draw_pixel_arc(f_sm2, 42, 30, 19, 17, -48, 52, 2, P_CRIM, P_WHITE_GOLD)
-    draw_star_spark(ImageDraw.Draw(f_sm2), 59, 31, 3, P_CRIM, P_WHITE_GOLD)
+    f_sm2 = _replace_knife_with_orb(
+        _tint_mob_rim(shift_frame(p_atk_src[2], 3, 0), (255, 232, 162), 0.28),
+        56,
+        31,
+        4,
+        bright=True,
+    )
+    draw_pixel_arc(f_sm2, 46, 31, 16, 15, -48, 52, 2, P_CRIM, P_WHITE_GOLD)
     attack.append(f_sm2)
+    # F6: follow-through recoil with lingering golden-crimson orb sparks
     f_ft = shift_frame(p_atk_src[3], 2, 0)
+    ft_arr = np.array(f_ft.convert("RGBA")).copy()
+    ft_arr[25:38, 44:63, 3] = 0
+    f_ft = Image.fromarray(ft_arr, mode="RGBA")
     d = ImageDraw.Draw(f_ft)
-    for sx, sy in ((54, 24), (58, 36), (52, 40)):
-        d.point((sx, sy), fill=P_GOLD)
+    for sx, sy, col in ((50, 26, P_GOLD), (56, 31, P_CRIM), (52, 36, P_WHITE_GOLD), (59, 28, P_GOLD)):
+        d.point((sx, sy), fill=col)
     attack.append(f_ft)
     attack.append(shift_frame(p_atk_src[4], 1, 0))
     attack.append(p_atk_src[4].copy())

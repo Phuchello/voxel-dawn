@@ -76,12 +76,31 @@ type GhostVFX = {
 	Velocity: Vector3?,
 }
 
+type ClientOrb = {
+	Id: number,
+	Part: Part,
+	Img: ImageLabel?,
+	Origin: Vector3,
+	Direction: Vector3,
+	Speed: number,
+	MaxLife: number,
+	Elapsed: number,
+}
+
+type PounceTelegraph = {
+	Part: Part,
+	Elapsed: number,
+	Duration: number,
+}
+
 local PixelSpriteRenderer = {}
 
 local bobRng = Random.new()
 local localPlayer = Players.LocalPlayer
 local sprites: { [Model]: SpriteEntry } = {}
 local ghosts: { GhostVFX } = {}
+local activeOrbs: { [number]: ClientOrb } = {}
+local activePounceLines: { PounceTelegraph } = {}
 local vfxAnchorFolder: Folder? = nil
 local lastMobSparkAt = 0
 
@@ -950,6 +969,217 @@ local function watchFolder(folder: Instance)
 	end
 end
 
+local function clearMobAbilities()
+	for id, orb in pairs(activeOrbs) do
+		orb.Part:Destroy()
+		activeOrbs[id] = nil
+	end
+	for _, pl in ipairs(activePounceLines) do
+		pl.Part:Destroy()
+	end
+	table.clear(activePounceLines)
+end
+
+local function spawnOrbBurst(pos: Vector3, count: number)
+	if not vfxAnchorFolder or Workspace:GetAttribute("HideSecondaryVFX") == true then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Position = pos
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.Parent = vfxAnchorFolder
+	local em = Instance.new("ParticleEmitter")
+	em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	em.Color = ColorSequence.new(Color3.fromRGB(255, 224, 118), Color3.fromRGB(232, 46, 72))
+	em.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.42),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	em.Lifetime = NumberRange.new(0.18, 0.34)
+	em.Speed = NumberRange.new(3.5, 7.5)
+	em.SpreadAngle = Vector2.new(180, 180)
+	em.LightEmission = 0.85
+	em.Rate = 0
+	em.Parent = anchor
+	em:Emit(count)
+	task.delay(0.4, function()
+		if anchor.Parent then
+			anchor:Destroy()
+		end
+	end)
+end
+
+local function spawnClientOrb(
+	id: number,
+	origin: Vector3,
+	dir: Vector3,
+	speed: number,
+	maxLife: number
+)
+	if not vfxAnchorFolder then
+		return
+	end
+	if activeOrbs[id] then
+		activeOrbs[id].Part:Destroy()
+		activeOrbs[id] = nil
+	end
+	local orbPart = Instance.new("Part")
+	orbPart.Name = `EclipseOrb_{id}`
+	orbPart.Shape = Enum.PartType.Ball
+	orbPart.Size = Vector3.new(0.95, 0.95, 0.95)
+	orbPart.Position = origin
+	orbPart.Color = Color3.fromRGB(168, 22, 48)
+	orbPart.Material = Enum.Material.Neon
+	orbPart.Transparency = 0.15
+	orbPart.Anchored = true
+	orbPart.CanCollide = false
+	orbPart.CanQuery = false
+	orbPart.CanTouch = false
+	orbPart.CastShadow = false
+	orbPart.Parent = vfxAnchorFolder
+
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.35, 0)
+	a0.Parent = orbPart
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.35, 0)
+	a1.Parent = orbPart
+	local tr = Instance.new("Trail")
+	tr.Attachment0 = a0
+	tr.Attachment1 = a1
+	tr.Lifetime = 0.24
+	tr.LightEmission = 0.85
+	tr.Color = ColorSequence.new(Color3.fromRGB(255, 212, 92), Color3.fromRGB(224, 38, 62))
+	tr.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.25),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	tr.WidthScale = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	tr.Parent = orbPart
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 96, 86)
+	light.Range = 9
+	light.Brightness = 0.9
+	light.Shadows = false
+	light.Parent = orbPart
+
+	local bb = Instance.new("BillboardGui")
+	bb.Adornee = orbPart
+	bb.Size = UDim2.fromScale(2.6, 2.6)
+	bb.AlwaysOnTop = false
+	bb.LightInfluence = 0
+	bb.ResetOnSpawn = false
+	bb.Parent = orbPart
+
+	local img = Instance.new("ImageLabel")
+	img.AnchorPoint = Vector2.new(0.5, 0.5)
+	img.Position = UDim2.fromScale(0.5, 0.5)
+	img.Size = UDim2.fromScale(1, 1)
+	img.BackgroundTransparency = 1
+	img.BorderSizePixel = 0
+	img.ResampleMode = Enum.ResamplerMode.Pixelated
+	img.ImageColor3 = Color3.fromRGB(255, 214, 102)
+	local burstDef = PixelAtlasData.Entities["vfx_boss_skills"]
+	local burstClip = burstDef and burstDef.Clips["vfx_eclipse_burst"]
+	if burstClip and #burstClip.Frames >= 3 and assets.ready(burstClip.Atlas) then
+		local r = burstClip.Frames[3]
+		img.ImageRectOffset = Vector2.new(r[1], r[2])
+		img.ImageRectSize = Vector2.new(r[3], r[4])
+		assets.assign(img, burstClip.Atlas)
+	else
+		local envDef = PixelAtlasData.Entities["env_arena_pack"]
+		local gClip = envDef and envDef.Clips["glow_pool"]
+		if gClip and #gClip.Frames > 0 and assets.ready(gClip.Atlas) then
+			local r = gClip.Frames[1]
+			img.ImageRectOffset = Vector2.new(r[1], r[2])
+			img.ImageRectSize = Vector2.new(r[3], r[4])
+			assets.assign(img, gClip.Atlas)
+		end
+	end
+	img.Parent = bb
+
+	activeOrbs[id] = {
+		Id = id,
+		Part = orbPart,
+		Img = img,
+		Origin = origin,
+		Direction = dir,
+		Speed = speed,
+		MaxLife = maxLife,
+		Elapsed = 0,
+	}
+end
+
+local function spawnWolfPounceLine(origin: Vector3, dir: Vector3, length: number, duration: number)
+	if not vfxAnchorFolder or Workspace:GetAttribute("HideSecondaryVFX") == true then
+		return
+	end
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	if flatDir.Magnitude < 0.01 then
+		return
+	end
+	flatDir = flatDir.Unit
+	local len = math.max(0.5, length)
+	local mid = origin + flatDir * (len * 0.5)
+	local part = Instance.new("Part")
+	part.Name = "WolfPounceTelegraph"
+	part.Size = Vector3.new(1.6, 0.04, len)
+	part.CFrame =
+		CFrame.lookAt(Vector3.new(mid.X, 1.052, mid.Z), Vector3.new(mid.X, 1.052, mid.Z) + flatDir)
+	part.Color = Color3.fromRGB(238, 62, 82)
+	part.Material = Enum.Material.Neon
+	part.Transparency = 0.58
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = vfxAnchorFolder
+	table.insert(activePounceLines, {
+		Part = part,
+		Elapsed = 0,
+		Duration = math.max(0.1, duration),
+	})
+end
+
+local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
+	if Workspace:GetAttribute("HideSecondaryVFX") == true then
+		return
+	end
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	if flatDir.Magnitude < 0.01 then
+		return
+	end
+	flatDir = flatDir.Unit
+	local flipX = flatDir.X < -0.05
+	spawnOrbBurst(Vector3.new(origin.X, 1.4, origin.Z), 5)
+	for i, dist in ipairs({ 1.6, 3.8 }) do
+		task.delay((i - 1) * 0.05, function()
+			spawnGhostClip(
+				Vector3.new(origin.X, 1.0, origin.Z) + flatDir * dist,
+				"mob_runner",
+				"attack",
+				flipX,
+				nil,
+				22,
+				nil,
+				nil,
+				Color3.fromRGB(246, 86, 108)
+			)
+		end)
+	end
+end
+
 local function stepSprites(dt: number)
 	local now = Workspace:GetServerTimeNow()
 	local reduceFlashes = localPlayer:GetAttribute("ReduceFlashes") ~= false
@@ -1589,10 +1819,31 @@ local function stepSprites(dt: number)
 			end
 			entry.LastHP = hp
 			-- Crisp white-warm hit-flash tint returning cleanly to normal
+			local castStarted = model:GetAttribute("CastStartedAt")
+			local castDur = model:GetAttribute("CastDuration")
+			local isCasting = entry.EntityId == "mob_walker"
+				and typeof(castStarted) == "number"
+				and typeof(castDur) == "number"
+				and castDur > 0
+				and now >= castStarted
+				and now < castStarted + castDur
+			local pounceStarted = model:GetAttribute("PounceStartedAt")
+			local pounceDur = model:GetAttribute("PounceDuration")
+			local isPouncingWindup = entry.EntityId == "mob_runner"
+				and typeof(pounceStarted) == "number"
+				and typeof(pounceDur) == "number"
+				and pounceDur > 0
+				and now >= pounceStarted
+				and now < pounceStarted + pounceDur
+
 			if now < entry.HitFlashUntil then
 				entry.Image.ImageColor3 = if reduceFlashes
 					then Color3.fromRGB(235, 212, 204)
 					else Color3.fromRGB(255, 224, 206)
+			elseif isCasting and not reduceFlashes then
+				entry.Image.ImageColor3 = Color3.fromRGB(255, 224, 168)
+			elseif isPouncingWindup and not reduceFlashes then
+				entry.Image.ImageColor3 = Color3.fromRGB(255, 196, 196)
 			else
 				entry.Image.ImageColor3 = Color3.new(1, 1, 1)
 			end
@@ -1605,6 +1856,24 @@ local function stepSprites(dt: number)
 					1,
 					#clips.hit.Frames
 				)
+			elseif
+				isCasting
+				and typeof(castStarted) == "number"
+				and typeof(castDur) == "number"
+			then
+				clipName = "attack"
+				local u = math.clamp((now - castStarted) / castDur, 0, 1)
+				targetNudgeX = if entry.LastFlip then 0.25 else -0.25
+				frameIdx1 = math.clamp(1 + math.floor(u * 3), 1, math.min(3, #clips.attack.Frames))
+			elseif
+				isPouncingWindup
+				and typeof(pounceStarted) == "number"
+				and typeof(pounceDur) == "number"
+			then
+				clipName = "attack"
+				local u = math.clamp((now - pounceStarted) / pounceDur, 0, 1)
+				targetNudgeX = if entry.LastFlip then 0.32 else -0.32
+				frameIdx1 = math.clamp(1 + math.floor(u * 2), 1, math.min(2, #clips.attack.Frames))
 			elseif elapsed >= 0 and elapsed < 0.46 then
 				clipName = "attack"
 				if elapsed < 0.14 then
@@ -1716,6 +1985,33 @@ local function stepSprites(dt: number)
 			g.LastFrame = applied
 		end
 	end
+
+	for id, orb in pairs(activeOrbs) do
+		orb.Elapsed += dt
+		if orb.Elapsed >= orb.MaxLife then
+			orb.Part:Destroy()
+			activeOrbs[id] = nil
+		else
+			orb.Part.Position = orb.Origin + orb.Direction * (orb.Speed * orb.Elapsed)
+			if orb.Img then
+				orb.Img.Rotation = (orb.Elapsed * 240) % 360
+			end
+		end
+	end
+
+	for i = #activePounceLines, 1, -1 do
+		local pl = activePounceLines[i]
+		pl.Elapsed += dt
+		if pl.Elapsed >= pl.Duration or not pl.Part.Parent then
+			if pl.Part.Parent then
+				pl.Part:Destroy()
+			end
+			table.remove(activePounceLines, i)
+		else
+			local u = pl.Elapsed / pl.Duration
+			pl.Part.Transparency = 0.58 + u * 0.42
+		end
+	end
 end
 
 function PixelSpriteRenderer.Init()
@@ -1739,6 +2035,51 @@ function PixelSpriteRenderer.Init()
 		for _, child in ipairs(Workspace:GetChildren()) do
 			watch(child)
 		end
+		Remotes.GetEvent("MobAbilityEffect").OnClientEvent:Connect(function(payload: any)
+			if typeof(payload) ~= "table" then
+				return
+			end
+			local t = payload.Type
+			if t == "OrbSpawn" then
+				spawnClientOrb(
+					payload.Id,
+					payload.Origin,
+					payload.Direction,
+					payload.Speed or 22,
+					payload.MaxLife or 1.45
+				)
+			elseif t == "OrbImpact" then
+				local orb = activeOrbs[payload.Id]
+				if orb then
+					orb.Part:Destroy()
+					activeOrbs[payload.Id] = nil
+				end
+				if typeof(payload.Position) == "Vector3" then
+					spawnOrbBurst(payload.Position, 6)
+				end
+			elseif t == "WolfPounceTelegraph" then
+				if
+					typeof(payload.Origin) == "Vector3"
+					and typeof(payload.Direction) == "Vector3"
+				then
+					spawnWolfPounceLine(
+						payload.Origin,
+						payload.Direction,
+						payload.Length or 10.5,
+						payload.Duration or 0.32
+					)
+				end
+			elseif t == "WolfPounceDash" then
+				if
+					typeof(payload.Origin) == "Vector3"
+					and typeof(payload.Direction) == "Vector3"
+				then
+					spawnWolfAfterimages(payload.Origin, payload.Direction)
+				end
+			elseif t == "ClearAll" then
+				clearMobAbilities()
+			end
+		end)
 	end)
 	Remotes.GetEvent("EnemyBatchUpdate").OnClientEvent:Connect(function(kind, position)
 		if typeof(kind) ~= "string" or typeof(position) ~= "Vector3" then
@@ -2071,6 +2412,7 @@ function PixelSpriteRenderer.Init()
 				g.Anchor:Destroy()
 			end
 			table.clear(ghosts)
+			clearMobAbilities()
 			for _, entry in pairs(sprites) do
 				if entry.IsBeacon and entry.Model:GetAttribute("BeaconActive") ~= true then
 					entry.BeaconActivated = false
