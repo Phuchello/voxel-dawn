@@ -24,12 +24,27 @@ import json
 import math
 import os
 import random
+import sys
 from collections import deque
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+PIXEL_FIXER_DIR = os.environ.get("VOXEL_DAWN_PIXEL_FIXER_DIR", "").strip()
+if PIXEL_FIXER_DIR and Path(PIXEL_FIXER_DIR).is_dir():
+    sys.path.insert(0, PIXEL_FIXER_DIR)
+
+try:
+    from pixelfixer import detect as _pf_detect
+    from pixelfixer.reconstruct import reconstruct as _pf_reconstruct
+
+    HAS_PIXEL_FIXER = True
+except ImportError:
+    _pf_detect = None
+    _pf_reconstruct = None
+    HAS_PIXEL_FIXER = False
 
 ROOT = Path(__file__).resolve().parents[1]
 COMBAT01_DIR = Path(
@@ -159,6 +174,54 @@ def chroma_key_cell(cell_rgb: Image.Image, mask_watermark: bool = False, wm_box:
     return Image.fromarray(arr, mode="RGBA")
 
 
+def detect_sheet_step(
+    raw_rgb_sample: Image.Image,
+    keyed_sample: Image.Image,
+    target_h: float,
+    label: str = "",
+) -> tuple[float, float] | None:
+    if not HAS_PIXEL_FIXER or _pf_detect is None:
+        return None
+    kbb = keyed_sample.getbbox()
+    if not kbb:
+        return None
+    fg_h = max(1, kbb[3] - kbb[1])
+    det = _pf_detect(np.array(raw_rgb_sample.convert("RGBA")))
+    sx = float(det["step_x"])
+    sy = float(det["step_y"])
+    aspect = sx / max(sy, 1e-6)
+    est_rec_h = fg_h / max(sy, 1e-6)
+    if sx < 1.5 or sy < 1.5 or not (0.78 <= aspect <= 1.28) or est_rec_h < target_h * 0.92:
+        print(
+            f"[pixel-art-fixer] {label}: guard rejected step=({sx:.2f},{sy:.2f}) "
+            f"est_h={est_rec_h:.1f} vs target={target_h:.1f} -> LANCZOS fallback"
+        )
+        return None
+    print(
+        f"[pixel-art-fixer] {label}: locked step=({sx:.2f},{sy:.2f}) "
+        f"est_h={est_rec_h:.1f} (consensus={det.get('consensus')})"
+    )
+    return (sx, sy)
+
+
+def reconstruct_keyed_cell(
+    cell_rgba: Image.Image,
+    grid_step: tuple[float, float] | None,
+) -> Image.Image:
+    if grid_step is None or not HAS_PIXEL_FIXER or _pf_reconstruct is None:
+        return cell_rgba
+    sx, sy = grid_step
+    arr = np.array(cell_rgba.convert("RGBA")).copy()
+    # Fill transparent pixels with OUTLINE_RGB (#0A0812) so 5-bit mode voting inside
+    # pixelfixer.reconstruct never leaks chroma-key magenta onto opaque boundary cells.
+    arr[arr[:, :, 3] == 0, :3] = OUTLINE_RGB
+    h, w = arr.shape[:2]
+    cols = max(1, round(w / sx))
+    rows = max(1, round(h / sy))
+    rec = _pf_reconstruct(arr, sx, sy, cols, rows)
+    return Image.fromarray(rec, mode="RGBA")
+
+
 def split_sheet_cells(
     path: Path,
     mask_last_watermark: bool = True,
@@ -197,6 +260,19 @@ def split_sheet_cells(
             )
         rows_out.append(row_cells)
     return rows_out
+
+
+def split_sheet_cells_with_grid(
+    path: Path,
+    target_h: float,
+    mask_last_watermark: bool = True,
+    wm_box: int = 195,
+) -> tuple[list[list[Image.Image]], tuple[float, float] | None]:
+    rows_out = split_sheet_cells(path, mask_last_watermark=mask_last_watermark, wm_box=wm_box)
+    sheet = Image.open(path).convert("RGB")
+    raw_c0 = sheet.crop((0, 0, sheet.width // 4, sheet.height // 2))
+    grid_step = detect_sheet_step(raw_c0, rows_out[0][0], target_h, label=path.name)
+    return rows_out, grid_step
 
 
 def extract_quantized_palette(
@@ -258,31 +334,50 @@ def deai_mob_cell(
     anchor_mode: str = "feet",
     src_ref_w: int = 0,
     src_ref_h: int = 0,
+    grid_step: tuple[float, float] | None = None,
 ) -> Image.Image:
     """De-AI a Nano Banana 3 mob cell to exact logical resolution, locked palette & 1px outline."""
+    if grid_step is not None:
+        cell = reconstruct_keyed_cell(cell, grid_step)
+
     bb = cell.getbbox()
     if not bb:
         return Image.new("RGBA", (cell_w, cell_h), (0, 0, 0, 0))
     crop = cell.crop(bb)
 
-    nw = max(1, round(crop.width * scale))
-    nh = max(1, round(crop.height * scale))
-    if nw > cell_w - 4:
-        s2 = (cell_w - 4) / crop.width
-        nw = max(1, round(crop.width * s2))
-        nh = max(1, round(crop.height * s2))
-    if nh > feet_y - 2:
-        s2 = (feet_y - 2) / crop.height
-        nw = max(1, round(crop.width * s2))
-        nh = max(1, round(crop.height * s2))
+    if grid_step is not None:
+        sx, sy = grid_step
+        nw = max(1, round(crop.width * scale * sx))
+        nh = max(1, round(crop.height * scale * sy))
+        if nw > cell_w - 4:
+            s2 = (cell_w - 4) / nw
+            nw = max(1, round(nw * s2))
+            nh = max(1, round(nh * s2))
+        if nh > feet_y - 2:
+            s2 = (feet_y - 2) / nh
+            nw = max(1, round(nw * s2))
+            nh = max(1, round(nh * s2))
+        down = crop.resize((nw, nh), Image.Resampling.NEAREST)
+        q = quantize_to_palette(down, palette)
+    else:
+        nw = max(1, round(crop.width * scale))
+        nh = max(1, round(crop.height * scale))
+        if nw > cell_w - 4:
+            s2 = (cell_w - 4) / crop.width
+            nw = max(1, round(crop.width * s2))
+            nh = max(1, round(crop.height * s2))
+        if nh > feet_y - 2:
+            s2 = (feet_y - 2) / crop.height
+            nw = max(1, round(crop.width * s2))
+            nh = max(1, round(crop.height * s2))
 
-    down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
-    rgb_enh = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.75, percent=92, threshold=2))
-    rgb_enh = ImageEnhance.Contrast(rgb_enh).enhance(1.16)
-    rgb_enh = ImageEnhance.Color(rgb_enh).enhance(1.12)
-    down_rgba = rgb_enh.convert("RGBA")
-    down_rgba.putalpha(down.getchannel("A"))
-    q = quantize_to_palette(down_rgba, palette)
+        down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+        rgb_enh = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.75, percent=92, threshold=2))
+        rgb_enh = ImageEnhance.Contrast(rgb_enh).enhance(1.16)
+        rgb_enh = ImageEnhance.Color(rgb_enh).enhance(1.12)
+        down_rgba = rgb_enh.convert("RGBA")
+        down_rgba.putalpha(down.getchannel("A"))
+        q = quantize_to_palette(down_rgba, palette)
 
     if anchor_mode == "preserve_float":
         cx_src = (bb[0] + bb[2]) / 2.0
@@ -493,22 +588,22 @@ def build_concept_pilgrim_42f() -> tuple[dict[str, tuple[float, bool, list[Image
         (230, 236, 248), # crisp highlight
     ]
     pal = extract_quantized_palette(NB_PILGRIM_REF, n_colors=20, extra_colors=accents)
-    iw_rows = split_sheet_cells(NB_PILGRIM_IW, mask_last_watermark=True, wm_box=155)
-    cast_rows = split_sheet_cells(NB_PILGRIM_CAST, mask_last_watermark=True, wm_box=155)
-    hd_rows = split_sheet_cells(NB_PILGRIM_HD, mask_last_watermark=True, wm_box=175)
+    iw_rows, iw_step = split_sheet_cells_with_grid(NB_PILGRIM_IW, 54.0, mask_last_watermark=True, wm_box=155)
+    cast_rows, cast_step = split_sheet_cells_with_grid(NB_PILGRIM_CAST, 54.0, mask_last_watermark=True, wm_box=155)
+    hd_rows, hd_step = split_sheet_cells_with_grid(NB_PILGRIM_HD, 54.0, mask_last_watermark=True, wm_box=175)
 
     sc = auto_scale_for_height(iw_rows[0][0], 54.0)
     CW, CH, FX, FY = 64, 64, 32, 59
 
-    I = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in iw_rows[0]]
-    W = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in iw_rows[1]]
-    C = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in (cast_rows[0] + cast_rows[1])]
-    H = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY) for c in hd_rows[0]]
+    I = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY, grid_step=iw_step) for c in iw_rows[0]]
+    W = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY, grid_step=iw_step) for c in iw_rows[1]]
+    C = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY, grid_step=cast_step) for c in (cast_rows[0] + cast_rows[1])]
+    H = [deai_mob_cell(c, pal, sc, CW, CH, FX, FY, grid_step=hd_step) for c in hd_rows[0]]
     D = [
-        deai_mob_cell(hd_rows[1][0], pal, sc, CW, CH, FX, FY),
-        deai_mob_cell(hd_rows[1][1], pal, sc, CW, CH, FX, FY),
-        deai_mob_cell(hd_rows[1][2], pal, sc, CW, CH, FX, FY),
-        deai_mob_cell(hd_rows[1][3], pal, sc, CW, CH, FX, FY, anchor_mode="preserve_float"),
+        deai_mob_cell(hd_rows[1][0], pal, sc, CW, CH, FX, FY, grid_step=hd_step),
+        deai_mob_cell(hd_rows[1][1], pal, sc, CW, CH, FX, FY, grid_step=hd_step),
+        deai_mob_cell(hd_rows[1][2], pal, sc, CW, CH, FX, FY, grid_step=hd_step),
+        deai_mob_cell(hd_rows[1][3], pal, sc, CW, CH, FX, FY, anchor_mode="preserve_float", grid_step=hd_step),
     ]
 
     P_GOLD = (255, 223, 53, 255)
@@ -570,27 +665,41 @@ def build_concept_pilgrim_42f() -> tuple[dict[str, tuple[float, bool, list[Image
 def build_concept_wolf_46f() -> tuple[dict[str, tuple[float, bool, list[Image.Image]]], int]:
     """Build concept-locked 46-frame Eclipse Wolf strictly locked to 16-color gothic palette."""
     pal = WOLF_GOTHIC_PALETTE
-    ir_rows = split_sheet_cells(NB_WOLF_IR, mask_last_watermark=True, wm_box=175)
-    atk_rows = split_sheet_cells(NB_WOLF_ATK, mask_last_watermark=True, wm_box=175)
-    hd_rows = split_sheet_cells(NB_WOLF_HD, mask_last_watermark=True, wm_box=175)
+    ir_rows, ir_step = split_sheet_cells_with_grid(NB_WOLF_IR, 42.0, mask_last_watermark=True, wm_box=175)
+    atk_rows, atk_step = split_sheet_cells_with_grid(NB_WOLF_ATK, 42.0, mask_last_watermark=True, wm_box=175)
+    hd_rows, hd_step = split_sheet_cells_with_grid(NB_WOLF_HD, 42.0, mask_last_watermark=True, wm_box=175)
 
     sc = auto_scale_for_height(ir_rows[0][0], 42.0)
     CW, CH, FX, FY = 96, 64, 48, 58
 
-    def clean_wolf(c: Image.Image, anchor_mode: str = "feet") -> Image.Image:
+    def clean_wolf(
+        c: Image.Image,
+        grid_step: tuple[float, float] | None = None,
+        anchor_mode: str = "feet",
+    ) -> Image.Image:
         muted = _mute_wolf_source(c)
-        q = deai_mob_cell(muted, WOLF_BODY_PALETTE, sc, CW, CH, FX, FY, anchor_mode=anchor_mode)
+        q = deai_mob_cell(
+            muted,
+            WOLF_BODY_PALETTE,
+            sc,
+            CW,
+            CH,
+            FX,
+            FY,
+            anchor_mode=anchor_mode,
+            grid_step=grid_step,
+        )
         return add_crisp_outline(despeckle_pixel_art(q))
 
-    I = [clean_wolf(c) for c in ir_rows[0]]
-    R = [clean_wolf(c) for c in ir_rows[1]]
-    A = [clean_wolf(c) for c in (atk_rows[0] + atk_rows[1])]
-    H = [clean_wolf(c) for c in hd_rows[0]]
+    I = [clean_wolf(c, grid_step=ir_step) for c in ir_rows[0]]
+    R = [clean_wolf(c, grid_step=ir_step) for c in ir_rows[1]]
+    A = [clean_wolf(c, grid_step=atk_step) for c in (atk_rows[0] + atk_rows[1])]
+    H = [clean_wolf(c, grid_step=hd_step) for c in hd_rows[0]]
     D = [
-        clean_wolf(hd_rows[1][0]),
-        clean_wolf(hd_rows[1][1]),
-        clean_wolf(hd_rows[1][2]),
-        clean_wolf(hd_rows[1][3], anchor_mode="preserve_float"),
+        clean_wolf(hd_rows[1][0], grid_step=hd_step),
+        clean_wolf(hd_rows[1][1], grid_step=hd_step),
+        clean_wolf(hd_rows[1][2], grid_step=hd_step),
+        clean_wolf(hd_rows[1][3], grid_step=hd_step, anchor_mode="preserve_float"),
     ]
 
     W_MIST = (114, 96, 122, 255)    # #72607A
@@ -756,8 +865,12 @@ def deai_cell(
     flip_x: bool = False,
     anchor_offset_x: int = 0,
     anchor_offset_y: int = 0,
+    grid_step: tuple[float, float] | None = None,
 ) -> Image.Image:
     """Convert one high-res AI cell into a crisp 128x128 pixel-art frame matching Warden.png."""
+    if grid_step is not None:
+        cell = reconstruct_keyed_cell(cell, grid_step)
+
     if flip_x:
         cell = cell.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
@@ -773,26 +886,41 @@ def deai_cell(
     boot_xs = xs[ys >= boot_cut]
     src_foot_cx = float(boot_xs.mean()) if len(boot_xs) else crop.width / 2.0
 
-    # Clamp scale per-frame ONLY if a weapon/halo would clip 128x128
-    nw = max(1, round(crop.width * scale))
-    nh = max(1, round(crop.height * scale))
-    if nw > BOSS_CELL - 4:
-        s2 = (BOSS_CELL - 4) / crop.width
-        nw = max(1, round(crop.width * s2))
-        nh = max(1, round(crop.height * s2))
-    if nh > BOSS_FEET_Y - 2:
-        s2 = (BOSS_FEET_Y - 2) / crop.height
-        nw = max(1, round(crop.width * s2))
-        nh = max(1, round(crop.height * s2))
+    if grid_step is not None:
+        sx, sy = grid_step
+        nw = max(1, round(crop.width * scale * sx))
+        nh = max(1, round(crop.height * scale * sy))
+        if nw > BOSS_CELL - 4:
+            s2 = (BOSS_CELL - 4) / nw
+            nw = max(1, round(nw * s2))
+            nh = max(1, round(nh * s2))
+        if nh > BOSS_FEET_Y - 2:
+            s2 = (BOSS_FEET_Y - 2) / nh
+            nw = max(1, round(nw * s2))
+            nh = max(1, round(nh * s2))
+        down = crop.resize((nw, nh), Image.Resampling.NEAREST)
+        q = quantize_to_palette(down, palette)
+    else:
+        # Clamp scale per-frame ONLY if a weapon/halo would clip 128x128
+        nw = max(1, round(crop.width * scale))
+        nh = max(1, round(crop.height * scale))
+        if nw > BOSS_CELL - 4:
+            s2 = (BOSS_CELL - 4) / crop.width
+            nw = max(1, round(crop.width * s2))
+            nh = max(1, round(crop.height * s2))
+        if nh > BOSS_FEET_Y - 2:
+            s2 = (BOSS_FEET_Y - 2) / crop.height
+            nw = max(1, round(crop.width * s2))
+            nh = max(1, round(crop.height * s2))
 
-    # Downscale cleanly with BOX + slight unsharp/contrast/sat punch so armor hits crisp #584567/#84729C
-    down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
-    rgb_enh = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=95, threshold=2))
-    rgb_enh = ImageEnhance.Contrast(rgb_enh).enhance(1.18)
-    rgb_enh = ImageEnhance.Color(rgb_enh).enhance(1.14)
-    down_rgba = rgb_enh.convert("RGBA")
-    down_rgba.putalpha(down.getchannel("A"))
-    q = quantize_to_palette(down_rgba, palette)
+        # Downscale cleanly with BOX + slight unsharp/contrast/sat punch so armor hits crisp #584567/#84729C
+        down = crop.resize((nw, nh), Image.Resampling.LANCZOS)
+        rgb_enh = down.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.8, percent=95, threshold=2))
+        rgb_enh = ImageEnhance.Contrast(rgb_enh).enhance(1.18)
+        rgb_enh = ImageEnhance.Color(rgb_enh).enhance(1.14)
+        down_rgba = rgb_enh.convert("RGBA")
+        down_rgba.putalpha(down.getchannel("A"))
+        q = quantize_to_palette(down_rgba, palette)
 
     # Shift slightly warm-bronze shadows back toward cool gothic steel-purple matching Warden.png
     qa = np.array(q)
@@ -1931,10 +2059,14 @@ def main() -> None:
     palette = extract_palette(warden_sheet)
     warden_all = slice_existing_grid(COMBAT01_DIR / "Warden.png", 4, 4, 128, 128)
     if NB_MASTER_P1.exists() and NB_MASTER_P2.exists():
-        raw_m1 = chroma_key_cell(Image.open(NB_MASTER_P1).convert("RGB"))
-        raw_m2 = chroma_key_cell(Image.open(NB_MASTER_P2).convert("RGB"))
-        m1 = deai_cell(raw_m1, palette, auto_scale_for_height(raw_m1, 112.0))
-        m2 = deai_cell(raw_m2, palette, auto_scale_for_height(raw_m2, 112.0))
+        im_m1 = Image.open(NB_MASTER_P1).convert("RGB")
+        im_m2 = Image.open(NB_MASTER_P2).convert("RGB")
+        raw_m1 = chroma_key_cell(im_m1)
+        raw_m2 = chroma_key_cell(im_m2)
+        m1_step = detect_sheet_step(im_m1, raw_m1, 112.0, NB_MASTER_P1.name)
+        m2_step = detect_sheet_step(im_m2, raw_m2, 112.0, NB_MASTER_P2.name)
+        m1 = deai_cell(raw_m1, palette, auto_scale_for_height(raw_m1, 112.0), grid_step=m1_step)
+        m2 = deai_cell(raw_m2, palette, auto_scale_for_height(raw_m2, 112.0), grid_step=m2_step)
         # Build tear-proof 10-frame living idle breathing + continuous cape flutter (inverse pull-sampling)
         def make_master_idle(base_im: Image.Image, p2_mode: bool) -> list[Image.Image]:
             bob_seq = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0]
@@ -1979,47 +2111,49 @@ def main() -> None:
 
     # 3. Slice & De-AI Boss action sheets — EVERY sheet auto-matched to 112px standing height!
     if NB_SLAM_PNG.exists():
-        slam_rows = split_sheet_cells(NB_SLAM_PNG, mask_last_watermark=True)
+        slam_rows, slam_step = split_sheet_cells_with_grid(NB_SLAM_PNG, 112.0, mask_last_watermark=True)
         raw_slam = slam_rows[0] + slam_rows[1]
         slam_scale = auto_scale_for_height(raw_slam[0], 112.0)
     else:
         slam_rows = split_sheet_cells(SLAM_JPG)
+        slam_step = None
         raw_slam = slam_rows[0] + slam_rows[1]
         slam_scale = 0.228
     if NB_CR_PNG.exists():
         # mask_last_watermark=False because sparkle slightly overlaps shin on Rain F4 in 1152x864 sheet
-        cr_rows = split_sheet_cells(NB_CR_PNG, mask_last_watermark=False)
+        cr_rows, cr_step = split_sheet_cells_with_grid(NB_CR_PNG, 112.0, mask_last_watermark=False)
         raw_charge = cr_rows[0]
         raw_rain = cr_rows[1]
         cr_scale = auto_scale_for_height(raw_rain[0], 112.0)
         flip_rain = True  # Keep scythe consistently on RIGHT across all 4 Rain frames!
     else:
         cr_rows = split_sheet_cells(CHARGE_RAIN_JPG)
+        cr_step = None
         raw_charge = cr_rows[0]
         raw_rain = cr_rows[1]
         cr_scale = 0.228
         flip_rain = True
 
-    S = [remove_small_detached_blobs(deai_cell(c, palette, slam_scale, flip_x=False)) for c in raw_slam]
-    C = [remove_small_detached_blobs(deai_cell(c, palette, cr_scale, flip_x=False)) for c in raw_charge]
+    S = [remove_small_detached_blobs(deai_cell(c, palette, slam_scale, flip_x=False, grid_step=slam_step)) for c in raw_slam]
+    C = [remove_small_detached_blobs(deai_cell(c, palette, cr_scale, flip_x=False, grid_step=cr_step)) for c in raw_charge]
     R = [
         remove_small_detached_blobs(
-            deai_cell(raw_rain[0], palette, cr_scale, flip_x=False, anchor_offset_x=-3),
+            deai_cell(raw_rain[0], palette, cr_scale, flip_x=False, anchor_offset_x=-3, grid_step=cr_step),
             min_area=220,
             keep_near_small=False,
         ),
-        remove_small_detached_blobs(deai_cell(raw_rain[1], palette, cr_scale, flip_x=False, anchor_offset_x=-3)),
-        remove_small_detached_blobs(deai_cell(raw_rain[2], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2)),
-        remove_small_detached_blobs(deai_cell(raw_rain[3], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2)),
+        remove_small_detached_blobs(deai_cell(raw_rain[1], palette, cr_scale, flip_x=False, anchor_offset_x=-3, grid_step=cr_step)),
+        remove_small_detached_blobs(deai_cell(raw_rain[2], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2, grid_step=cr_step)),
+        remove_small_detached_blobs(deai_cell(raw_rain[3], palette, cr_scale, flip_x=flip_rain, anchor_offset_x=-2, grid_step=cr_step)),
     ]
 
     # 4. Build intro, phase_shift, death, walk — ALL matched to 112px standing height!
     if NB_INTRO_PNG.exists():
-        intro_rows = split_sheet_cells(NB_INTRO_PNG, mask_last_watermark=True)
+        intro_rows, intro_step = split_sheet_cells_with_grid(NB_INTRO_PNG, 112.0, mask_last_watermark=True)
         intro_raw = intro_rows[0] + intro_rows[1]
         intro_sc = auto_scale_for_height(intro_raw[7], 112.0)
         intro_frames = [
-            remove_small_detached_blobs(deai_cell(c, palette, intro_sc, flip_x=False))
+            remove_small_detached_blobs(deai_cell(c, palette, intro_sc, flip_x=False, grid_step=intro_step))
             for c in intro_raw
         ]
     else:
@@ -2035,19 +2169,19 @@ def main() -> None:
         ]
     phase_shift_frames = make_phase_shift_frames(p1_idle[0], p2_idle[0])
     if NB_DEATH_PNG.exists():
-        death_rows = split_sheet_cells(NB_DEATH_PNG, mask_last_watermark=True)
+        death_rows, death_step = split_sheet_cells_with_grid(NB_DEATH_PNG, 112.0, mask_last_watermark=True)
         death_raw = death_rows[0] + death_rows[1]
         death_sc = auto_scale_for_height(death_raw[0], 112.0)
-        death_frames = [deai_cell(c, palette, death_sc, flip_x=False) for c in death_raw]
+        death_frames = [deai_cell(c, palette, death_sc, flip_x=False, grid_step=death_step) for c in death_raw]
     else:
         death_frames = make_death_frames(p2_idle[0], S[5])
     if NB_WALK_PNG.exists():
-        walk_rows = split_sheet_cells(NB_WALK_PNG, mask_last_watermark=True)
+        walk_rows, walk_step = split_sheet_cells_with_grid(NB_WALK_PNG, 112.0, mask_last_watermark=True)
         walk_raw = walk_rows[0] + walk_rows[1]
         walk_sc = auto_scale_for_height(walk_raw[0], 112.0)
         run_frames = [
             animate_warden_fire_and_halo(
-                remove_small_detached_blobs(deai_cell(c, palette, walk_sc, flip_x=False)),
+                remove_small_detached_blobs(deai_cell(c, palette, walk_sc, flip_x=False, grid_step=walk_step)),
                 idx_r,
                 len(walk_raw),
                 False,

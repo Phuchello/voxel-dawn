@@ -16,6 +16,7 @@ Tất cả tài nguyên bên ngoài được **nhập thực tế vào game** (�
 | *Duelyst Combat SFX & Adaptive BGM* (11 SFX: `f4_juggernaut`, `f4_blacksolus`, `f4_daemongate`, `f4_crawler`, `f4_general`, `spell_daemoniclure`, `spell_firefall`, `spell_soulshatterpact`, `spell_amplification`, `victory_match` + 3 BGM: `music_battlemap_duskfall`, `music_battlemap_abyssian`, `music_battlemap_risensun2`) | Counterplay Games | https://github.com/open-duelyst/duelyst | **CC0-1.0** (Public Domain — xác minh qua GitHub API) | Chuyển từ `.m4a` sang `.ogg` Vorbis nhỏ gọn (`assets/audio/`, tổng `1.86 MB`; 3 track BGM cắt loop fade `55s` @ `80kbps`) để upload Roblox Asset Manager | Gói A | ✅ Đã đóng gói |
 | *Stack Worlds* | PlayDrop Inc. and contributors | https://github.com/playdrop-ai/stack-worlds | **CC BY 4.0** (art) · **MIT** (code) | *(Chưa nhập — mẫu credit chuẩn: "Art from Stack Worlds by PlayDrop Inc. and contributors, CC BY 4.0.")* | Tham khảo | ⏳ Chưa dùng |
 | *Bộ mẫu Python nội bộ* (`tools/`) | Nhóm Voxel Dawn | Trong repo | Tự tạo | — | Gói A | ✅ Đang thử |
+| *`pixel-art-fixer`* (tùy chọn build-time qua `VOXEL_DAWN_PIXEL_FIXER_DIR`) | Retro-Diffusion | https://github.com/Retro-Diffusion/pixel-art-fixer | **MIT** | Tích hợp tùy chọn vào [`tools/build_pr30_sprites.py`](tools/build_pr30_sprites.py) để phát hiện lưới & tái tạo pixel thật trước khi lượng tử hóa palette (có fallback `LANCZOS` nếu chưa cài) | Gói A (`PR #30 v18`) | ✅ Đã tích hợp |
 
 ## Tài nguyên tự sinh của dự án (v2.3.0 — tách biệt khỏi nguồn CC0-1.0)
 

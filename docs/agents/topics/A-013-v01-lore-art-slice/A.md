@@ -279,3 +279,24 @@ Giữ nguyên từ commit trước tại `docs/assets/handoff_b28/` (`backdrop_n
 7. **Kiểm chứng (`v17`):**
    - `stylua --check src/`: pass (`0`); `selene src/`: `0 errors / 0 warnings`; `rojo build`: pass (`0`); `hardcoded-paths: 0`.
    - Đã soi trực tiếp cả **3 atlas** đã xuất lại + ảnh chụp live `v17` (`idle/run` áo choàng liền mạch + `Blood Rain` lửa bám đúng mũi lưỡi hái + halo rỗng sạch đẹp + Sói tím tro 16 màu). Build sẵn bản mortal (`VD-PR30-v17-Live.rbxlx`) và bản preview (`VD-PR30-v17-Preview.rbxlx`, đang chạy **live Play** trong tiến trình Studio mới).
+
+## 13. PR #30 `v18` — Tái tạo lưới pixel thật bằng công cụ MIT `Retro-Diffusion/pixel-art-fixer`
+
+1. **Tích hợp tùy chọn không hardcode (`tools/build_pr30_sprites.py`):**
+   - Đọc đường dẫn công cụ qua biến môi trường `VOXEL_DAWN_PIXEL_FIXER_DIR` (`hardcoded-paths: 0`), tự động fallback sạch về `LANCZOS` nếu máy chưa cài `pixelfixer`.
+   - Bổ sung `detect_sheet_step()`, `reconstruct_keyed_cell()` (lấp nền trong suốt bằng `#0A0812` trước khi bỏ phiếu 5-bit mode để tuyệt đối tránh ám hồng magenta lên viền đục), và `split_sheet_cells_with_grid()`.
+   - Tái tạo **một bước `(step_x, step_y)` khóa chung cho mỗi sheet nguồn** (tối ưu tốc độ & đồng nhất mật độ pixel giữa mọi frame), nhân `scale * sx/sy` trước khi resize `Image.Resampling.NEAREST` (bỏ `UnsharpMask` / `Contrast` / `Color` gây ringing trên pixel lưới thật) rồi lượng tử hóa đúng palette từng thực thể.
+   - **Lưới lọc an toàn (sanity guard):** tự động khóa **`12/13`** sheet nguồn vào lưới pixel thật (`warden_p1`, `warden_p2`, `15_walk`, `16_intro`, `17_death`, `18_slam`, `20_pilg_iw`, `21_pilg_cast`, `22_pilg_hd`, `23_wolf_ir`, `24_wolf_atk`, `25_wolf_hd`) và chặn đúng `19_warden_charge_rain_8f.png` (`1152×864`, bước ảo `(12.16, 16.76)` → `est_h = 15.3 < 112 × 0.92`) để fallback sạch về `LANCZOS`.
+2. **Đo đạc định lượng & giảm mạnh pixel nhiễu đơn lẻ (orphan pixels) so với `v17`:**
+   - `atlas_boss_crimson_warden_states.png` (`44f`, `h = 116 px`): `36,878 → 20,878` (**`-43.4%`**).
+   - `atlas_boss_crimson_warden_combat.png` (`46f`, `h = 116 px`): `35,171 → 27,641` (**`-21.4%`**).
+   - `atlas_walker_nightfiend.png` (`42f`, `h = 56 px`): `16,987 → 8,629` (**`-49.2%`**).
+   - `atlas_runner_crawler.png` (`46f`, `h = 46 px`): `11,031 → 4,222` (**`-61.7%`**).
+   - **Magenta bleed:** **`0` px** trên cả 4 atlas (`649,968` px đục).
+   - **Wolf:** đúng **`16` màu RGB đục**, **`0.000%`** `lum > 235`, độ tương phản `run >= 2:1` vs `#1C2130` đạt **`28.8%`**, `eclipse_wolf_concept_34px.png` giữ nguyên **`59×34`** (`34 px` alpha height).
+   - **Boss:** `idle` / `idle_phase2` **`max_h_leg_gap = 0`**, `rain_windup F1/F12` **`stray_right_box = 0 px`** (`comp_sizes = [5223]`), không rách áo choàng khi soi trực quan.
+3. **Đồng bộ `PixelAtlasData.luau` & kiểm chứng `v18`:**
+   - `python tools/export_atlas_luau.py` + `stylua --check src/`: pass (`0`).
+   - `selene src/`: `0 errors / 0 warnings / 0 parse errors`.
+   - `rojo build default.project.json`: pass (`0`); `git diff --check`: pass (`0`); `hardcoded-paths: 0`.
+   - Soi trực quan đủ cả **4 atlas** + `preview_pr30_warden_deai_sheets.png` + **2/2 ảnh live Studio** trên tiến trình Studio mới sạch (`VD-PR30-v18-Preview.rbxlx`, **`0` lỗi Luau**, đang chạy **live Play**). Build sẵn bản mortal `VD-PR30-v18-Live.rbxlx`.
