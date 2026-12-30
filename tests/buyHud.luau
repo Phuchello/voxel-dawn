@@ -369,3 +369,24 @@ for _, phase in { "GameOver", "Victory" } do
 	assert(banner.Visible and not modal.Visible and find("SkipWaveBtn").Visible)
 end
 print("PASS: single end card, late stats, Play Again and restored banner")
+
+-- A's delayed Dawn banner is centered at 24% of the usable viewport.
+for _, size in { { 360, 340 }, { 640, 360 }, { 480, 320 }, { 360, 640 } } do
+	local w, h = table.unpack(size)
+	gui.AbsoluteSize = rbx.Vector2.new(w, h)
+	resize.fire()
+	wave({ Phase = "Victory", Wave = 5 })
+	local card = find("Card")
+	local top = card.Position.Y.Offset - card.Size.Y.Offset / 2
+	local dawnBottom = 0.24 * h + (if w < 480 then 34 else 38)
+	assert(top > dawnBottom and top + card.Size.Y.Offset <= h)
+	assert(stats.Position.Y.Offset + stats.Size.Y.Offset <= card.Size.Y.Offset - 70)
+	local before = #calls
+	find("RestartBtn").Activated.fire()
+	assert(#calls == before + 1 and calls[#calls][1] == "RestartMatch")
+	wave({ Phase = "Intermission", Wave = 1 })
+	assert(not modal.Visible and banner.Visible)
+	wave({ Phase = "Active", Wave = 1, EnemiesRemaining = 7 })
+	assert(not modal.Visible)
+end
+print("PASS: Dawn clearance and immediate replay before delayed reveal")

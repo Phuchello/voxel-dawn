@@ -70,6 +70,7 @@ local dashFill: Frame
 local dashLabel: TextLabel
 local autoFireBtn: TextButton
 
+local fitResult: () -> ()
 local endModalBackdrop: Frame
 local endModalTitle: TextLabel
 local endModalStats: TextLabel
@@ -207,10 +208,26 @@ local function buildEndModal()
 	)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.ZIndex = 31
-	local function fitResult()
+	fitResult = function()
 		local width = screenGui.AbsoluteSize.X
 		if width > 0 then
-			card.Size = UDim2.fromOffset(math.min(420, width - 24), 230)
+			local height = screenGui.AbsoluteSize.Y
+			local top = (height - 230) / 2
+			local cardHeight = 230
+			if currentPhase == "Victory" then
+				-- Reserve the delayed DAWN RECLAIMED banner in BossHUD.
+				local edge = math.ceil(height * 0.24 + (if width < 480 then 34 else 38))
+				top = math.max(top, edge + 6)
+				cardHeight = math.clamp(height - top - 6, 184, 230)
+				top = math.min(top, height - cardHeight - 6)
+			end
+			card.Position = UDim2.new(0.5, 0, 0, math.floor(top + cardHeight / 2))
+			card.Size = UDim2.fromOffset(math.min(420, width - 24), cardHeight)
+			if endModalStats then
+				local tight = cardHeight < 216
+				endModalTitle.Position = UDim2.fromOffset(16, if tight then 5 else 20)
+				endModalStats.Position = UDim2.fromOffset(16, if tight then 51 else 74)
+			end
 		end
 	end
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitResult)
@@ -959,6 +976,7 @@ end
 
 function CombatHUD.UpdateWaveState(waveState: any)
 	currentPhase = waveState.Phase or "Intermission"
+	fitResult()
 	currentWave = waveState.Wave or 1
 	if currentPhase ~= "Intermission" or currentWave ~= 1 then
 		classPanel.Visible = false
@@ -994,7 +1012,7 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		bannerTitle.TextColor3 = if isBloodMoon
 			then Color3.fromRGB(255, 92, 92)
 			else Color3.fromRGB(255, 224, 110)
-		aliveLabel.Text = string.format("%d zombies left", waveState.EnemiesRemaining or 0)
+		aliveLabel.Text = string.format("%d enemies left", waveState.EnemiesRemaining or 0)
 	elseif currentPhase == "Victory" then
 		endModalTitle.Text = "DAWN REACHED - VICTORY!"
 		endModalTitle.TextColor3 = Color3.fromRGB(255, 218, 96)
