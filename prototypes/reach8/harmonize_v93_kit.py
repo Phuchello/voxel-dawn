@@ -126,8 +126,9 @@ def _extract_water_mask(rgba: Image.Image) -> np.ndarray:
     return is_opaque & (is_cyan_water | is_white_foam)
 
 
-def build_waterfall_anim(wf_img: Image.Image, n_frames: int = 6) -> list[Image.Image]:
+def build_waterfall_anim(wf_img: Image.Image, n_frames: int = 4) -> list[Image.Image]:
     """Scroll ONLY real cascading water-curtain pixels downward while keeping rock ledges stationary.
+    Uses exact cyclic spacing (fidx * run_len / n_frames) so f0->f1->f2->f3->f0 transitions stay uniform.
     Also breaks the bottom 18 px into irregular whitewater tongues so zero straight horizontal cut appears.
     """
     base = np.asarray(wf_img.convert("RGBA"), dtype=np.uint8)
@@ -143,10 +144,9 @@ def build_waterfall_anim(wf_img: Image.Image, n_frames: int = 6) -> list[Image.I
     )
     frames: list[Image.Image] = []
     for fidx in range(n_frames):
-        shift = fidx * 5  # downward N->S motion step in logical pixels
         out = base.copy()
         for x in range(w):
-            # Scroll each contiguous vertical water run independently so boulders stay untouched!
+            # Scroll each contiguous vertical water run independently with exact cyclic phase!
             col_mask = water_mask[:, x]
             y = 0
             while y < h:
@@ -158,8 +158,9 @@ def build_waterfall_anim(wf_img: Image.Image, n_frames: int = 6) -> list[Image.I
                     y += 1
                 run_len = y - y0
                 if run_len >= 8:
+                    shift = int(round(fidx * run_len / n_frames))
                     seg = base[y0:y, x, :].copy()
-                    out[y0:y, x, :] = np.roll(seg, shift % run_len, axis=0)
+                    out[y0:y, x, :] = np.roll(seg, shift, axis=0)
         # Break bottom horizontal edge into organic falling whitewater tongues (zero diagonal stripes!)
         for y in range(h - 18, h):
             dist_bot = float((h - 1) - y)
@@ -219,25 +220,31 @@ def clean_plunge_pool_interior(pool_img: Image.Image) -> Image.Image:
 
 
 def build_splash_anim(wf_img: Image.Image, n_frames: int = 4) -> list[Image.Image]:
-    """Slice real whitewater spray pixels directly from the base of v93_waterfall_curtain."""
+    """Slice real whitewater spray pixels directly from the base of v93_waterfall_curtain.
+    Keeps the bottom 40% foam base anchored (zero horizontal flip flicker) while gently bobbing
+    only the upper 60% mist rows across frames.
+    """
     arr = np.asarray(wf_img.convert("RGBA"), dtype=np.uint8)
     h, w = arr.shape[:2]
     crop = arr[int(h * 0.78) : h, int(w * 0.08) : int(w * 0.92)].copy()
     base = Image.fromarray(crop, mode="RGBA").resize((48, 24), Image.Resampling.BOX)
     base = _clean_alpha(base, thresh=95)
-    frames: list[Image.Image] = []
     b_arr = np.asarray(base, dtype=np.uint8)
+    bh = b_arr.shape[0]
+    anchor_y = int(round(bh * 0.60))  # upper 60% mist bobs; lower 40% foam base stays stationary!
+    yshifts = (0, -1, -2, -1)
+    frames: list[Image.Image] = []
     for fidx in range(n_frames):
         cur = b_arr.copy()
-        if fidx % 2 == 1:
-            cur = cur[:, ::-1, :]
-        # Subtle vertical spray bounce (0 or 2px) from real droplet cluster
-        yshift = (fidx % 3) - 1
-        cur = np.roll(cur, yshift, axis=0)
-        if yshift > 0:
-            cur[:yshift, :, :] = 0
-        elif yshift < 0:
-            cur[yshift:, :, :] = 0
+        ys = yshifts[fidx % len(yshifts)]
+        if ys != 0:
+            upper = np.zeros_like(b_arr[:anchor_y])
+            dst_start = max(0, ys)
+            src_start = max(0, -ys)
+            copy_len = anchor_y - max(dst_start, src_start)
+            if copy_len > 0:
+                upper[dst_start : dst_start + copy_len] = b_arr[src_start : src_start + copy_len]
+            cur[:anchor_y] = upper
         frames.append(_quantize_alpha(Image.fromarray(cur, mode="RGBA"), colors=20))
     return frames
 
@@ -775,8 +782,12 @@ def main() -> None:
         loaded[fname] = h_im
         print(f"  harmonized {fname:28s} -> {h_im.size}")
 
-    # 2. Extract real-pixel animation strips (waterfall 6f, splash 4f, water flow 4f, reeds sway 4f)
-    wf_frames = build_waterfall_anim(loaded["v93_waterfall_curtain.png"], n_frames=6)
+    # 2. Extract real-pixel animation strips (waterfall 4f exact cyclic, splash 4f anchored, water flow 4f, reeds sway 4f)
+    for stale in ("v93_waterfall_anim_f4.png", "v93_waterfall_anim_f5.png"):
+        stale_p = OUT_DIR / stale
+        if stale_p.exists():
+            stale_p.unlink()
+    wf_frames = build_waterfall_anim(loaded["v93_waterfall_curtain.png"], n_frames=4)
     for i, fr in enumerate(wf_frames):
         fr.save(OUT_DIR / f"v93_waterfall_anim_f{i}.png", "PNG")
 

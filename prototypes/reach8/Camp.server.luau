@@ -203,21 +203,22 @@ do
 		p.Parent = world
 	end
 
-	local z = zMin
 	local segIdx = 0
-	while z < zMax - 0.01 do
-		local zNext = math.min(zMax, z + step)
-		local zMid = (z + zNext) * 0.5
-		local inBridgeMouth = zMid >= RiverShape.BridgeZMin and zMid <= RiverShape.BridgeZMax
-		if not inBridgeMouth then
+	local function addShoreSpan(spanStart, spanEnd)
+		local z = spanStart
+		while z < spanEnd - 0.01 do
+			local zNext = math.min(spanEnd, z + step)
 			segIdx += 1
 			local _, _, _, xw1, xe1 = RiverShape.sample(z)
 			local _, _, _, xw2, xe2 = RiverShape.sample(zNext)
 			addShoreSeg("BrookW_" .. segIdx, xw1 - 0.25, z, xw2 - 0.25, zNext)
 			addShoreSeg("BrookE_" .. segIdx, xe1 + 0.25, z, xe2 + 0.25, zNext)
+			z = zNext
 		end
-		z = zNext
 	end
+	-- Exact cut strictly at BridgeZMin (2.2) & BridgeZMax (6.8) — ZERO 0.7-stud corner gaps!
+	addShoreSpan(zMin, RiverShape.BridgeZMin)
+	addShoreSpan(RiverShape.BridgeZMax, zMax)
 	-- Close north plunge-pool rim cleanly against cliff base
 	local _, _, _, xwN, xeN = RiverShape.sample(zMin)
 	local poolCap = guard("BrookN_Cap", (xwN + xeN) * 0.5, 0, zMin, (xeN - xwN) + 1.2, 0.8)

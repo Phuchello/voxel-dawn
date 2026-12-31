@@ -614,8 +614,7 @@ def main() -> None:
             img_k = im_k.convert("RGBA")
         v93_kit_frames.append({"key": k, "index": 0, "image": img_k, "x": 0, "y": 0, "w": img_k.width, "h": img_k.height})
     for fidx in range(4):
-        src_i = (0, 1, 3, 5)[fidx]
-        with Image.open(v93_h / f"v93_waterfall_anim_f{src_i}.png") as im_wf:
+        with Image.open(v93_h / f"v93_waterfall_anim_f{fidx}.png") as im_wf:
             img_wf = im_wf.convert("RGBA")
         v93_kit_frames.append({"key": "v93_waterfall_anim", "index": fidx, "image": img_wf, "x": 0, "y": 0, "w": img_wf.width, "h": img_wf.height})
     kit_atlas, kit_tiles, kit_h = pack_frames_tight(v93_kit_frames, width=1024, max_h=768)

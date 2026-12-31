@@ -109,3 +109,36 @@
 | Live / Dynamic Connections | `15 / 3` | **`15 / 3`** | Zero leak |
 | Static Checks | PASS | `stylua --check` EXIT `0` · `selene` `0/0` · `rojo build` EXIT `0` · `git diff --check` EXIT `0` | PASS |
 | Studio Console | `0` Luau errors | `0` Luau errors (`3` pre-existing `rbxassetid://203785492` warnings) | PASS |
+
+---
+
+## 6. V9.3.2 Final Mentor Remediation (`#50` comments `8255812460`, `8256992374`, `8257162877`)
+
+**Scope:** Local commit on `feat/a-emberfall-v93-environment-rebuild` (no push/merge/publish/tag). Zero new buildings, lights, or particles.
+
+### Fixes Verified
+1. **Exact Bridge Mouth Shore Colliders (`Camp.server.luau`):** Replaced the `zMid` skip loop (which created 0.7-stud corner gaps at `[1.5, 2.2]` and `[6.8, 7.5]`) with two exact spans clamped at `RiverShape.BridgeZMin` (`2.2`) and `RiverShape.BridgeZMax` (`6.8`):
+   - `BrookW_1..11` covers `z = -18.5..2.2` (`BrookW_10@z=0.50`, `BrookW_11@z=1.85`).
+   - `BrookW_12+` covers `z = 6.8..20.0` (`BrookW_12@z=7.80`, `BrookW_13@z=9.80`).
+2. **Cyclic 4-Frame Waterfall Loop (`harmonize_v93_kit.py` + `build.py`):** Switched to exact cyclic phase spacing (`shift = int(round(fidx * run_len / 4))`) per contiguous water run and packed `f0..f3` directly (removed stale `f4/f5`).
+   - Measured mean abs RGBA step diffs: `f0→f1: 10.599`, `f1→f2: 10.411`, `f2→f3: 10.496`, `f3→f0: 11.245` (vs prior `14.23` vs `16.19` wrap jump).
+3. **Anchored Splash (Zero Flip Flicker):** Removed horizontal `cur[:, ::-1, :]` flip in `build_splash_anim`; bottom 40% foam base stays anchored while only upper 60% mist rows bob by `(0, -1, -2, -1)` px. (Bottom 40% diff `11.0` solely from MEDIANCUT palette quantization, zero geometric flip.)
+
+### 4-Corner Diagonal Bridge Collision & Tier Verification (`REAL_STUDIO_PC`, Client Physics `Humanoid:MoveTo`)
+
+| Push Test | Start `(X, Y, Z)` | End `(X, Y, Z)` | `minY / maxY` | River Penetrated |
+|---|---|---|---:|---|
+| `NW_from_bank` | `(22.80, 2.81, 1.00)` | `(25.36, 2.81, 1.12)` | `2.79 / 2.81` | **`false` (`0.00`)** |
+| `SW_from_bank` | `(22.80, 2.81, 8.00)` | `(27.12, 2.80, 8.03)` | `2.80 / 2.81` | **`false` (`0.00`)** |
+| `NE_from_bank` | `(38.80, 2.81, 1.00)` | `(34.05, 2.81, 1.00)` | `2.80 / 2.81` | **`false` (`0.00`)** |
+| `SE_from_bank` | `(38.80, 2.81, 8.00)` | `(35.93, 2.81, 7.90)` | `2.79 / 2.81` | **`false` (`0.00`)** |
+| `NW_from_deck` | `(28.00, 3.56, 4.00)` | `(23.19, 2.81, 1.03)` | `2.80 / 3.48` | **`false` (`0.00`)** |
+| `SW_from_deck` | `(28.00, 3.56, 5.00)` | `(23.00, 2.81, 8.80)` | `2.80 / 3.49` | **`false` (`0.00`)** |
+| `NE_from_deck` | `(33.60, 3.56, 4.00)` | `(38.64, 2.81, 0.04)` | `2.80 / 3.48` | **`false` (`0.00`)** |
+| `SE_from_deck` | `(33.60, 3.56, 5.00)` | `(38.52, 2.81, 8.47)` | `2.80 / 3.49` | **`false` (`0.00`)** |
+
+- **West → East Crossing:** `westEntryY = 2.81 → crownMaxY = 3.56 → eastExitX = 38.57, eastExitY = 2.81` (PASS, zero snag).
+- **East → West Crossing:** `crownMaxY = 3.56 → westExitX = 23.05, westExitY = 2.81` (PASS, zero snag).
+- **Exact M-001 Tier Caps (Unchanged):** `Low: 3L / 8P` · `Medium: 6L / 20P` · `High: 10L / 40P`.
+- **Budget & Static Checks:** `Textures.luau = 7.537 MiB (≤ 8.5)` · `Decoded RGBA = 11.863 MiB (≤ 16.0)` · `Inst = 1,711` · `Decode = 314.7 ms` · `CpuUs = 317.1 µs` · `Live/Dyn Conns = 15 / 3` · `stylua --check` EXIT `0` · `selene` `0/0` · `rojo build` EXIT `0` · `git diff --check 1e0abd0..HEAD` EXIT `0`.
+- **Console / Classification:** `0` Luau errors (`3` pre-existing `rbxassetid://203785492` warnings) · `REAL_STUDIO_PC` · `SIMULATED_LOW_TIER` · `MOBILE_UNVERIFIED` · `REAL_STUDIO_2P: BLOCKED`.
