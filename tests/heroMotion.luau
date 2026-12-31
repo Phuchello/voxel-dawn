@@ -290,3 +290,73 @@ assert(#failures == 0, table.concat(failures, ", "))
 print(
 	"PASS: same-tick root, Humanoid, five overlapping rigs, delayed metadata, removal and cleanup"
 )
+
+-- Measure the lowest of the eight transformed corners, independently of the pose formula.
+local rigging = luau.load(fs.readFile("src/server/HeroMotionRig.luau"), {
+	environment = { Instance = r.Instance, Vector3 = r.Vector3, CFrame = r.CFrame, Enum = r.Enum },
+})()
+local kit = r.deserializeModel(fs.readFile("src/shared/Assets/PlayerKit.rbxm"))[1]
+for _, name in { "hero_marksman", "hero_engineer", "hero_mech_gunner" } do
+	local model = kit[name]:Clone()
+	local floor = -3 - rigging.GroundOffset(model, 3)
+	rigging.Configure(model)
+	local boots = {}
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and m.Name:match("^Motion_Boot") then
+			boots[m:GetAttribute("MotionSide")] = m
+		end
+	end
+	local function clearance(m)
+		local cf = m.C0 * m.Transform * m.C1:Inverse()
+		local half = m.Part1.Size / 2
+		local low = math.huge
+		for x = -1, 1, 2 do
+			for y = -1, 1, 2 do
+				for z = -1, 1, 2 do
+					local corner = cf * (half * r.Vector3.new(x, y, z))
+					low = math.min(low, corner.Y - floor)
+				end
+			end
+		end
+		return low
+	end
+	local player, body, _, _, shell = makeActor(31)
+	function shell:GetDescendants()
+		return model:GetDescendants()
+	end
+	players.PlayerAdded:Fire(player)
+	for _, x in { 0, 1 } do
+		body.AssemblyLinearVelocity = r.Vector3.new(x, 0, -1).Unit * 14
+		tick(120)
+		local mins, maxs = { math.huge, math.huge }, { -math.huge, -math.huge }
+		local floating = 0
+		for sample = 1, 120 do
+			step:Fire(2 * math.pi / (120 * 14 * 0.8))
+			local gaps = { clearance(boots[-1]), clearance(boots[1]) }
+			for i, gap in gaps do
+				mins[i] = math.min(mins[i], gap)
+				maxs[i] = math.max(maxs[i], gap)
+			end
+			if math.min(gaps[1], gaps[2]) > 1e-4 then
+				floating += 1
+			end
+		end
+		print(
+			string.format(
+				"%s x=%d L %.7f..%.7f R %.7f..%.7f float %d",
+				name,
+				x,
+				mins[1],
+				maxs[1],
+				mins[2],
+				maxs[2],
+				floating
+			)
+		)
+		assert(floating == 0)
+		for i = 1, 2 do
+			assert(math.abs(mins[i]) < 1e-4 and maxs[i] > 0.099 and maxs[i] <= 0.1001)
+		end
+	end
+	players.PlayerRemoving:Fire(player)
+end

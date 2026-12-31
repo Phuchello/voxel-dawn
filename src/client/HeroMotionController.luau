@@ -11,6 +11,7 @@ type Actor = {
 	Root: BasePart,
 	Humanoid: Humanoid,
 	Joints: { [Motor6D]: Joint },
+	Boots: { [number]: Motor6D },
 	Pending: { [Motor6D]: boolean },
 	Removing: RBXScriptConnection?,
 	Added: RBXScriptConnection?,
@@ -56,6 +57,16 @@ local function resolve(actor: Actor, motor: Motor6D)
 	end
 	actor.Pending[motor] = nil
 	if group == "Leg" or group == "Cloth" or group == "Head" then
+		if
+			group == "Leg"
+			and (
+				motor.Name == "Motion_Boot"
+				or motor.Name == "Motion_BootL"
+				or motor.Name == "Motion_BootR"
+			)
+		then
+			actor.Boots[side] = motor
+		end
 		actor.Joints[motor] = { Motor = motor, Group = group, Side = if side == -1 then -1 else 1 }
 	end
 end
@@ -66,6 +77,7 @@ local function attach(player: Player, rig: Model, root: BasePart, humanoid: Huma
 		Root = root,
 		Humanoid = humanoid,
 		Joints = {},
+		Boots = {},
 		Pending = {},
 		Removing = nil,
 		Added = nil,
@@ -85,6 +97,10 @@ local function attach(player: Player, rig: Model, root: BasePart, humanoid: Huma
 		if inst:IsA("Motor6D") then
 			actor.Pending[inst] = nil
 			if actor.Joints[inst] then
+				local side = actor.Joints[inst].Side
+				if actor.Boots[side] == inst then
+					actor.Boots[side] = nil
+				end
 				actor.Joints[inst] = nil
 				inst.Transform = CFrame.identity
 			end
@@ -141,6 +157,29 @@ local function watch(player: Player)
 	end
 end
 
+local function bottom(cf: CFrame, half: Vector3): number
+	return cf.Y
+		- math.abs(cf.RightVector.Y) * half.X
+		- math.abs(cf.UpVector.Y) * half.Y
+		- math.abs(cf.LookVector.Y) * half.Z
+end
+
+-- All five joints on a side share the hip pivot and the same corrected pose.
+local function legPose(actor: Actor, side: number, dash: number): CFrame
+	local stride = side * math.sin(actor.Phase) * actor.Gait
+	local rotation =
+		CFrame.Angles(stride * 0.48 * actor.Forward - dash * 0.3, 0, stride * 0.30 * actor.Strafe)
+	local lift = math.abs(stride) * 0.10
+	local motor = actor.Boots[side]
+	if motor and motor.Part1 then
+		local half = motor.Part1.Size / 2
+		local rest = motor.C1:Inverse()
+		-- Keep the stance sole at its rest height, lift only the swinging foot.
+		lift = bottom(rest, half) - bottom(rotation * rest, half) + math.max(0, stride) * 0.10
+	end
+	return CFrame.new(0, lift, 0) * rotation
+end
+
 local function step(dt: number)
 	local now = os.clock()
 	for player, actor in pairs(actors) do
@@ -165,6 +204,8 @@ local function step(dt: number)
 		local kick = if alive then Motion.Pulse(now - actor.ShotAt, 0.22) else 0
 		local breath = if alive then math.sin(now * 2.6 + player.UserId % 17) else 0
 		local dash = if alive and grounded then math.clamp((speed - 23) / 20, 0, 1) else 0
+		local left = legPose(actor, -1, dash)
+		local right = legPose(actor, 1, dash)
 		for _, joint in actor.Joints do
 			if not joint.Motor.Parent then
 				continue
@@ -175,11 +216,7 @@ local function step(dt: number)
 			end
 			local pose = CFrame.identity
 			if joint.Group == "Leg" then
-				local stride = math.sin(actor.Phase + (if joint.Side < 0 then math.pi else 0))
-					* gait
-				local pitch = stride * 0.48 * actor.Forward - dash * 0.3
-				local roll = stride * 0.30 * actor.Strafe
-				pose = CFrame.new(0, math.abs(stride) * 0.10, 0) * CFrame.Angles(pitch, 0, roll)
+				pose = if joint.Side < 0 then left else right
 			elseif joint.Group == "Cloth" then
 				pose = CFrame.Angles(
 					-actor.Cloth * 0.25 + breath * 0.025,

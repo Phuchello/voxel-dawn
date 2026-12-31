@@ -44,12 +44,20 @@ local function stripDefaultAvatar(character: Model)
 	end
 end
 
-local function applyHeroRig(character: Model, classId: string)
-	local hrp = character:WaitForChild("HumanoidRootPart", 5)
+local function applyHeroRig(player: Player, character: Model)
+	if player.Character ~= character or not character.Parent or not playerClasses[player] then
+		return
+	end
+	local hrp = character:FindFirstChild("HumanoidRootPart")
 	if not hrp or not hrp:IsA("BasePart") then
 		return
 	end
 
+	local height = HeroMotionRig.RootHeight(character, hrp)
+	if not height then
+		return
+	end
+	local classId = playerClasses[player]
 	stripDefaultAvatar(character)
 
 	local existing = character:FindFirstChild(HERO_RIG_NAME)
@@ -78,18 +86,7 @@ local function applyHeroRig(character: Model, classId: string)
 		end
 	end
 
-	local offset = 0.2
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		local rootToGround = humanoid.HipHeight + hrp.Size.Y / 2
-		if humanoid.RigType == Enum.HumanoidRigType.R6 then
-			local leg = character:FindFirstChild("Left Leg")
-			if leg and leg:IsA("BasePart") then
-				rootToGround += leg.Size.Y
-			end
-		end
-		offset = HeroMotionRig.GroundOffset(rig, rootToGround)
-	end
+	local offset = HeroMotionRig.GroundOffset(rig, height)
 	HeroMotionRig.Configure(rig)
 	rig:PivotTo(hrp.CFrame * CFrame.new(0, offset, 0))
 	rig.Parent = character
@@ -111,6 +108,16 @@ local function onPlayerAdded(player: Player)
 			end
 			task.defer(function()
 				if child.Parent == character then
+					-- Reuse this listener for late rig inputs. No yielding across respawns.
+					if
+						(
+							child:IsA("Humanoid")
+							or child.Name == "HumanoidRootPart"
+							or child.Name == "Left Leg"
+						) and not character:FindFirstChild(HERO_RIG_NAME)
+					then
+						applyHeroRig(player, character)
+					end
 					hideDefaultInstance(child)
 					for _, desc in ipairs(child:GetDescendants()) do
 						hideDefaultInstance(desc)
@@ -120,8 +127,8 @@ local function onPlayerAdded(player: Player)
 		end)
 
 		task.defer(function()
-			if character.Parent then
-				applyHeroRig(character, playerClasses[player] or "Marksman")
+			if not character:FindFirstChild(HERO_RIG_NAME) then
+				applyHeroRig(player, character)
 			end
 		end)
 	end
@@ -150,7 +157,7 @@ end
 function CharacterAppearanceService.SetPlayerClass(player: Player, classId: string)
 	playerClasses[player] = classId
 	if player.Character then
-		applyHeroRig(player.Character, classId)
+		applyHeroRig(player, player.Character)
 	end
 end
 
