@@ -38,4 +38,32 @@ Lấy vòng chân V8.7 2,8 × 1,4 stud và độ trong suốt mặc định 0,55
 - Arena với 40 quái. Chồng vùng Sentry lên cảnh báo Boss. Biên nguy hiểm phải trùng vùng sát thương, vòng chân vẫn đọc được, HUD không che điểm ngắm.
 - Thử hai súng và ba Class, Dash khi giữ joystick, đặt/hủy trụ, chuyển Low/Medium/High, Reduce Flashes và Reduce Shake. Ghi SHA, thiết bị, độ phân giải, ảnh và clip.
 
-**Phạm vi đã kiểm tra** — Đọc đề xuất, mã xử lý ảnh, cấu hình camera, mã V8.7 và kích thước bốn PNG. B chưa tự chạy Studio, đo độ sáng toàn cảnh hay nghiệm thu Engineer, MechGunner, NPC, súng và Sentry trong lượt này. Chờ A xác nhận cách tính kích thước và Mentor xác nhận cách đo sáng, xử lý ảnh động.
+## 6. Số đo từ nguồn V8.7
+
+**Giữ 4,65 stud làm đối chứng. Đề nghị A thử 5 stud cho cả khung để khớp 16 px/stud.** Nếu yêu cầu là riêng phần có hình phải cao 4,65 stud thì cả hai bản đều thấp hơn mục tiêu. Cần phân biệt hai cách tính trước khi đổi kích thước.
+
+[Trình đóng gói](https://github.com/Phuchello/voxel-dawn/blob/a82fdd0/prototypes/reach8/build.py) đưa cả khung vào atlas. B đo bốn PNG tại `a82fdd0`. Alpha chỉ có 0 và 255. Tọa độ tính từ góc trái trên, bắt đầu tại 0, gồm cả hai đầu. Chiều cao hữu hình bằng số hàng từ pixel đầu đến pixel cuối nhân chiều cao khung rồi chia 80, trước khi chiếu qua camera.
+
+| Ảnh | X | Y | Vùng có hình | Hàng trống dưới | Cao khi khung 4,65 stud | Cao khi khung 5 stud |
+|---|---|---|---|---:|---:|---:|
+| front | 14–60 | 5–76 | 47 × 72 | 3 | 4,185 | 4,500 |
+| front_hat | 14–60 | 5–76 | 47 × 72 | 3 | 4,185 | 4,500 |
+| back | 14–61 | 5–75 | 48 × 71 | 4 | 4,127 | 4,438 |
+| back_hat | 14–61 | 5–75 | 48 × 71 | 4 | 4,127 | 4,438 |
+
+**Thử mốc chân.** Đội mũ giữ nguyên mép dưới. Đổi trước/sau lệch 1 px nguồn, tức 0,058 stud ở khung 4,65 hoặc 0,0625 stud ở khung 5. Đề nghị thử dịch nội dung hai ảnh sau xuống 1 px để cùng chạm hàng 76, giữ nguyên tỷ lệ, dịch điểm gắn trang bị tương ứng. So sánh đổi hướng và đội mũ tại cùng pha chuyển động. Sau đó thử khi đi vì client còn nâng cả sprite tối đa 0,19 stud và xoay ±3°. Sai khác trong ảnh chưa chứng minh lỗi nổi chân trong Studio. Rig 3D ở #61 là trường hợp riêng.
+
+**Mức xám nguồn.** Dùng công thức mục 2, bỏ pixel trong suốt, sắp tăng dần và lấy chỉ số `floor(0.9 × N)` cho P90 theo công cụ của A.
+
+| PNG | Trung bình | P90 |
+|---|---:|---:|
+| front | 47,72% | 86,49% |
+| front_hat | 37,74% | 83,51% |
+| back | 50,97% | 86,94% |
+| back_hat | 36,36% | 78,38% |
+| ground_west | 30,85% | 45,48% |
+| ground_east | 29,17% | 40,78% |
+
+Ưu tiên quan sát **back_hat** khi đi về Sun Gate. Mức xám trung bình thấp nhất trong bốn ảnh nhưng P90 vẫn nằm trong vùng sáng đề xuất. Chưa có căn cứ tăng sáng toàn bộ Hero. Hai [ảnh nền](https://github.com/Phuchello/voxel-dawn/tree/a82fdd0/prototypes/reach8/art/wave2) được đo trước khi client nhuộm màu. Tại Spawn, ô 32 × 32 px quanh (776, 499) của ground_west có trung bình 43,00%. [GateCourt dùng r_slate](https://github.com/Phuchello/voxel-dawn/blob/a82fdd0/prototypes/reach8/Camp.server.luau), cần chụp riêng tại cổng để đánh giá tương phản thực tế.
+
+**Phạm vi đã kiểm tra** — Đọc đề xuất, mã xử lý ảnh, cấu hình camera, mã V8.7 và đo pixel của bốn PNG Hero cùng hai PNG nền. B chưa tự chạy Studio, đo độ sáng toàn cảnh hay nghiệm thu Engineer, MechGunner, NPC, súng và Sentry trong lượt này. Chờ A xác nhận cách tính kích thước và Mentor xác nhận cách đo sáng, xử lý ảnh động.
