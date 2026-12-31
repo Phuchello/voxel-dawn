@@ -1,0 +1,31 @@
+local policy = require("../src/client/QualityPolicy")
+local s = policy.new()
+local function feed(fps, seconds)
+	for _ = 1, fps * seconds do
+		policy.sample(s, 1 / fps)
+	end
+end
+feed(20, 5)
+assert(s.level == 2, "warmup plus transient")
+feed(20, 2)
+assert(s.level == 1, "sustained overload")
+feed(30, 20)
+assert(s.level == 1, "no bouncing")
+feed(60, 9)
+policy.sample(s, 2)
+feed(60, 5)
+assert(s.level == 1, "pause invalidates fast streak")
+feed(60, 6)
+assert(s.level == 2, "recover one tier")
+feed(60, 11)
+assert(s.level == 3, "recover high")
+feed(40, 4)
+assert(s.level == 2, "high overload")
+feed(30, 20)
+assert(s.level == 2, "stable 30")
+local samples = table.create(20, 0.01)
+samples[19] = 0.03
+samples[20] = 0.05
+local fps, ms, p95 = policy.summary(samples)
+assert(math.abs(ms - 13) < 0.001 and math.abs(fps - 1000 / 13) < 0.001 and p95 == 30, "metrics")
+print("PASS adaptive quality and benchmark metrics")

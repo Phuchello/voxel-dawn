@@ -1,4 +1,5 @@
 --!strict
+local Quality = require(script.Parent.AdaptiveQuality)
 -- Renders Voxel Dawn's cohesive Solar Sanctuary pixel art arena directly over
 -- ArenaBootstrap's exact server colliders using atlas_env_package_a.png (1024x1024).
 -- Zero changes to physics, collision, or raycast geometry.
@@ -971,17 +972,25 @@ function PixelArenaRenderer.Init()
 
 	-- 5. Single shared 8-FPS clock driving all sanctuary flames, lamps, gate light & sundial drift
 	local lastTick = -1
+	local nextAmbient = 0
+	local player = game:GetService("Players").LocalPlayer
 	local t0 = os.clock()
 	animConn = RunService.RenderStepped:Connect(function()
 		local elapsed = os.clock() - t0
-		local tickIndex = math.floor(elapsed * 8)
+		if elapsed < nextAmbient or player:GetAttribute("LocationZone") == "Camp" then
+			return
+		end
+		local profile = Quality.current()
+		nextAmbient = elapsed + 0.9 / profile.ambient
+		local tickIndex = math.floor(elapsed * profile.environment)
 		if lastTick ~= tickIndex then
 			lastTick = tickIndex
 			for _, item in ipairs(animSprites) do
 				if item.Image.Parent then
 					local clip = getClip("env_arena_pack", item.ClipName)
 					if clip and #clip.Frames > 0 then
-						local rect = clip.Frames[1 + (tickIndex + item.PhaseOffset) % #clip.Frames]
+						local rect =
+							clip.Frames[1 + (math.floor(elapsed * 8) + item.PhaseOffset) % #clip.Frames]
 						item.Image.ImageRectOffset = Vector2.new(rect[1], rect[2])
 					end
 				end

@@ -1,4 +1,5 @@
 --!strict
+local Quality = require(script.Parent.AdaptiveQuality)
 -- Pooled 2D pixel particle emitter for ScreenGui ambient atmosphere & Boss cinematics.
 -- Strictly honors ReduceFlashes (halves count & lowers opacity).
 
@@ -120,7 +121,7 @@ function ScreenParticle2D.Burst(kind: BurstKind)
 		}
 		else paletteForMode("BloodMoon")
 
-	for _ = 1, count do
+	for _ = 1, math.ceil(count * Quality.current().particles) do
 		local p = acquire()
 		if not p then
 			break
@@ -225,7 +226,7 @@ function ScreenParticle2D.Init()
 		if shouldReduceFlashes() then
 			rate *= 0.65
 		end
-		spawnAccum += dt * rate
+		spawnAccum += math.min(dt, 0.1) * rate * Quality.current().particles
 		while spawnAccum >= 1 do
 			spawnAccum -= 1
 			spawnAmbient()
