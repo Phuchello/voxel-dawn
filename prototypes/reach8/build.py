@@ -635,18 +635,24 @@ def main() -> None:
         plaza_ov = im_p.convert("RGBA")
     with Image.open(v93_h / "v93_river_sheet.png") as im_r:
         river_ov = im_r.convert("RGBA")
+    with Image.open(v93_h / "v93_river_south_sheet.png") as im_rs:
+        river_south_ov = im_rs.convert("RGBA")
     with Image.open(v93_h / "v93_east_yard_overlay.png") as im_y:
         yard_ov = im_y.convert("RGBA")
     with Image.open(v93_h / "v93_west_trails_overlay.png") as im_w:
         west_ov = im_w.convert("RGBA")
+    with Image.open(v93_h / "v93_south_road_overlay.png") as im_sr:
+        south_road_ov = im_sr.convert("RGBA")
     with Image.open(v93_h / "meadow_tile_v93.png") as mt_im:
         meadow_tile_img = mt_im.convert("RGBA")
 
     packed_atlases.append(("v93_valley_backdrop", bg_ov, {"v93_valley_backdrop": [[0, 0, bg_ov.width, bg_ov.height]]}, bg_ov.height))
     packed_atlases.append(("v92_plaza_overlay", plaza_ov, {"v92_plaza_overlay": [[0, 0, plaza_ov.width, plaza_ov.height]]}, plaza_ov.height))
     packed_atlases.append(("v92_river_sheet", river_ov, {"v92_river_sheet": [[0, 0, river_ov.width, river_ov.height]]}, river_ov.height))
+    packed_atlases.append(("v93_river_south_sheet", river_south_ov, {"v93_river_south_sheet": [[0, 0, river_south_ov.width, river_south_ov.height]]}, river_south_ov.height))
     packed_atlases.append(("v92_east_yard_overlay", yard_ov, {"v92_east_yard_overlay": [[0, 0, yard_ov.width, yard_ov.height]]}, yard_ov.height))
     packed_atlases.append(("v93_west_trails_overlay", west_ov, {"v93_west_trails_overlay": [[0, 0, west_ov.width, west_ov.height]]}, west_ov.height))
+    packed_atlases.append(("v93_south_road_overlay", south_road_ov, {"v93_south_road_overlay": [[0, 0, south_road_ov.width, south_road_ov.height]]}, south_road_ov.height))
     packed_atlases.append(("meadow_tile", meadow_tile_img, {"meadow_tile": [[0, 0, meadow_tile_img.width, meadow_tile_img.height]]}, meadow_tile_img.height))
 
     decoder = DECODER_SRC.read_text(encoding="utf-8").split('DECODER = """')[1].split('"""')[0]

@@ -142,3 +142,61 @@
 - **Exact M-001 Tier Caps (Unchanged):** `Low: 3L / 8P` · `Medium: 6L / 20P` · `High: 10L / 40P`.
 - **Budget & Static Checks:** `Textures.luau = 7.537 MiB (≤ 8.5)` · `Decoded RGBA = 11.863 MiB (≤ 16.0)` · `Inst = 1,711` · `Decode = 314.7 ms` · `CpuUs = 317.1 µs` · `Live/Dyn Conns = 15 / 3` · `stylua --check` EXIT `0` · `selene` `0/0` · `rojo build` EXIT `0` · `git diff --check 1e0abd0..HEAD` EXIT `0`.
 - **Console / Classification:** `0` Luau errors (`3` pre-existing `rbxassetid://203785492` warnings) · `REAL_STUDIO_PC` · `SIMULATED_LOW_TIER` · `MOBILE_UNVERIFIED` · `REAL_STUDIO_2P: BLOCKED`.
+
+---
+
+## 7. V9.3.3 Downstream River & South Road Continuity (`#50` comments `8258193415`, `8258265444`)
+
+**Scope:** Local-then-pushed branch checkpoint on `feat/a-emberfall-v93-environment-rebuild` (no merge, no PR, no main edit, no publish, no tag). Zero new buildings, lights, particles, or pine walls blocking map edges.
+
+### Root Fixes Verified
+1. **Extended Downstream River (`river_shape.json`, `RiverShape.luau`, `harmonize_v93_kit.py`, `build.py`, `World.client.luau`):**
+   - Extended shared Catmull-Rom control points from `z = +22.0` to `z = +50.0` (`LutZMax = 48.0`).
+   - Rendered ONE unified scanline-warped river canvas (`384×1088`, `Z ∈ [-20, +48]`), removed the premature `fade_row = (19.2 - zs) / 2.2` cutoff, stamped 3 additional real `v93_mossy_rocks` downstream, and sliced at `z = +20.0` into `v93_river_sheet.png` (`[0:640]`) + `v93_river_south_sheet.png` (`[640:1088]`) for a mathematically zero-seam join.
+   - Extended the existing pooled `brookShimmers` flow range to `z = -13.0 → +34.0` (zero added particles) and added 3 subtle existing riverbank props (`v93_mossy_rocks`, `v93_river_reeds`).
+2. **Extended Old South Village Road (`harmonize_v93_kit.py`, `build.py`, `World.client.luau`):**
+   - Removed `south_fade` from `build_plaza_overlay` and switched both `build_plaza_overlay` and `build_south_road_overlay` to world-space UV modulo (`floor(wx * 16) % 128`, `floor(wz * 16) % 128`) so cobblestones align pixel-for-pixel across `z = +18.0`.
+   - Added `v93_south_road_overlay.png` (`384×480`, `X ∈ [-14, +10], Z ∈ [+18, +48]`) continuing the meandering South Village Road past every camera edge, plus an organic spur ending cleanly at the SW Cottage front gate (`-10.4, 24.8`).
+3. **Synced Downstream Collision & Narrow Viewport Guard (`Camp.server.luau`, `World.client.luau`):**
+   - Extended downstream shoreline collision from `zMax = 20.0` to `zMax = 28.0` (past `Guard_OuterS` at `z = +26.5`).
+   - Added aspect-aware `maxFocusZ = math.clamp(28 - 10 * zoom, 10, 18)` so `z_bottom` stays strictly inside `z = +48` on both wide (`1728×800`) and narrow (`774×672`) viewports.
+
+### Downstream Shoreline Collision Verification (`REAL_STUDIO_PC`, Client Physics `Humanoid:MoveTo`)
+
+| Push Test | End `(X, Z)` | Bank Edge `X` | `minY` | River Penetrated |
+|---|---|---:|---:|---|
+| `W_z16` | `(29.41, 15.79)` | `30.48` | `2.79` | **`false` (`0.00`)** |
+| `E_z16` | `(37.19, 14.90)` | `35.90` | `2.80` | **`false` (`0.00`)** |
+| `W_z20` | `(29.58, 20.12)` | `30.65` | `2.80` | **`false` (`0.00`)** |
+| `E_z20` | `(39.05, 19.52)` | `38.04` | `2.78` | **`false` (`0.00`)** |
+| `W_z24` | `(29.70, 23.81)` | `30.76` | `2.79` | **`false` (`0.00`)** |
+| `E_z24` | `(38.80, 24.41)` | `37.74` | `2.79` | **`false` (`0.00`)** |
+| `W_z26` | `(29.59, 25.23)` | `30.68` | `2.79` | **`false` (`0.00`)** |
+| `E_z26` | `(38.63, 25.21)` | `37.51` | `2.80` | **`false` (`0.00`)** |
+
+- **Bridge Crossing Sanity:** `crownMaxY = 3.56 → westToEastEndX = 38.64` (smooth, zero snag).
+- **Exact M-001 Tier Caps (Unchanged):** `Low: 3L / 8P` · `Medium: 6L / 20P` · `High: 10L / 40P`.
+
+### 15s `Low`-Tier Moving Benchmark & Budget (`SIMULATED_LOW_TIER` · `REAL_STUDIO_PC`)
+
+| Metric | V9.3.3 Measured | Budget / Target |
+|---|---:|---|
+| `Textures.luau` (RLE) | **`8.018 MiB`** | `≤ 8.5 MiB` (`0.482 MiB` headroom) |
+| Decoded RGBA RAM | **`13.223 MiB`** | `≤ 16.0 MiB` (`2.777 MiB` headroom) |
+| Active Camp Instances | **`1,748`** | `~2,000` |
+| Cold-Start Decode | `340.7 ms` | Healthy |
+| Live / Dynamic Connections | `15 / 3` | Zero leak |
+| `Low` 15s Moving (`905` frames) | **`60.0 FPS`** · `P50 16.66 / P95 17.86 / P99 18.53 ms` | **`0 / 0`** spikes `>33.3 / >50 ms` |
+| `Low` `CpuUs` / `Lights` / `Particles` | `260.0 µs` / `3` / `8` | `StatsMem = 2,293.8 MB` |
+| Static Checks & Console | `stylua` EXIT `0` · `selene` `0/0` · `rojo build` EXIT `0` · `git diff --check` EXIT `0` | `0` Luau errors (`3` pre-existing `rbxassetid://203785492`) |
+
+### Visual Proofs & Honest Disclosures
+- Compact QA JPG proofs committed under `docs/art/v933_qa/`:
+  - `v933_ab_bridge_downstream.jpg` (3-row comparison: V9.3.1 Shot 04 vs V9.3.3, V9.3.2 Shot 05 vs V9.3.3, Wide vs Narrow downstream)
+  - `v933_04_bridge_cottage_samecam.jpg` (Wide `1728×800`, same camera as Shot 04)
+  - `v933_05_bridge_samecam.jpg` (Wide `1728×800`, same gameplay camera as Shot 05)
+  - `v933_06_downstream_wide.jpg` (Wide `1728×800`, Hero at `(25, 0, 22)`)
+  - `v933_07_bridge_narrow.jpg` (Narrow `774×672`, Hero on bridge crown)
+  - `v933_08_downstream_narrow.jpg` (Narrow `774×672`, Hero near downstream river & south road)
+- Studio walk clips recorded locally (`status: completed`, `warnings: []`): `emberfall_v933_downstream_wide.mp4` (`~36.4 MB`) & `emberfall_v933_downstream_narrow.mp4` (kept local, excluded from Git to avoid repo bloat).
+- Classification: **`REAL_STUDIO_PC`** · **`SIMULATED_LOW_TIER`** · **`MOBILE_UNVERIFIED`** · **`REAL_STUDIO_2P: BLOCKED`**.

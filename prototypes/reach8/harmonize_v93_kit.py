@@ -448,17 +448,18 @@ def _edge_wiggle(wx: np.ndarray, wz: np.ndarray) -> np.ndarray:
     )
 
 
-def build_river_overlay(
+def build_river_sheets(
     river_shape: dict,
     water_tile: np.ndarray,
     bank_west: Image.Image,
     pool_img: Image.Image,
     rocks_img: Image.Image,
-) -> Image.Image:
-    """Scanline-warped REAL riverbank strips + REAL deep water + REAL plunge pool + REAL mossy rocks.
-    Zero horizontal cuts, zero stair-stepping, 100% synced to shared river_shape.json!
+) -> tuple[Image.Image, Image.Image]:
+    """Render ONE continuous scanline-warped river canvas spanning X in [20, 44], Z in [-20, +48]
+    (384x1088 px @ 16 px/stud), then slice at z=+20.0 into north [0:640] & south [640:1088] sheets
+    for a mathematically zero-seam join past every wide & narrow camera south edge!
     """
-    x0, z0, W, H = 20.0, -20.0, 384, 640
+    x0, z0, W, H = 20.0, -20.0, 384, 1088
     pts = river_shape["control_points"]
     xs = x0 + (np.arange(W, dtype=np.float32) + 0.5) / 16.0
     zs = z0 + (np.arange(H, dtype=np.float32) + 0.5) / 16.0
@@ -595,16 +596,17 @@ def build_river_overlay(
         (26.6, 0.2, True),
         (34.6, 11.4, False),
         (30.2, 14.6, True),
+        (37.6, 21.8, False),
+        (29.8, 25.4, True),
+        (35.2, 31.2, False),
     ]:
         px = int(round((rx_w - x0) * 16.0)) - 17
         py = int(round((rz_w - z0) * 16.0)) - 14
         canvas.alpha_composite(rock_flip if flip else rock_sm, (max(0, min(W - 34, px)), max(0, min(H - 28, py))))
 
-    # Apply smooth bottom forest fade cleanly on final alpha
-    c_arr = np.asarray(canvas, dtype=np.uint8).copy()
-    fade_row = np.clip((19.2 - zs) / 2.2, 0.0, 1.0)[:, None]
-    c_arr[..., 3] = np.where((c_arr[..., 3].astype(np.float32) * fade_row) > 110, 255, 0)
-    return _quantize_alpha(Image.fromarray(c_arr, mode="RGBA"), colors=28, run2=True)
+    # Quantize ONE unified canvas before slicing at z=+20.0 (row 640) => exact pixel/palette continuity!
+    full = _quantize_alpha(canvas, colors=28, run2=True)
+    return full.crop((0, 0, W, 640)), full.crop((0, 640, W, H))
 
 
 def build_plaza_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> Image.Image:
@@ -637,10 +639,11 @@ def build_plaza_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> Image
     cm = sdf + wiggle * 0.65
     dirt_sdf = cm + 0.95
 
-    cu = np.floor((wx - x0) * 16.0).astype(np.int64) % 128
-    cv = np.floor((wz - z0) * 16.0).astype(np.int64) % 128
-    su = np.floor((wx - x0) * 16.0).astype(np.int64) % 48
-    sv = np.floor((wz - z0) * 16.0).astype(np.int64) % 48
+    # World-space UV modulo ensures pixel-exact tile continuity across z=+18.0 into south road!
+    cu = np.floor(wx * 16.0).astype(np.int64) % 128
+    cv = np.floor(wz * 16.0).astype(np.int64) % 128
+    su = np.floor(wx * 16.0).astype(np.int64) % 48
+    sv = np.floor(wz * 16.0).astype(np.int64) % 48
 
     rgb = np.zeros((H, W, 3), dtype=np.float32)
     alpha = np.zeros((H, W), dtype=np.uint8)
@@ -661,14 +664,60 @@ def build_plaza_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> Image
     soot_w = np.clip((2.2 - hd) / 1.3, 0.0, 1.0) * 0.50
     rgb *= (1.0 - soot_w)[..., None]
 
-    # Feather west & south borders organically so zero hard rectangular clip appears
+    # Feather west border only; keep south border at full opacity for seamless join at z=+18.0!
     west_fade = np.clip((wx - (x0 + 0.8)) / 2.2, 0.0, 1.0)
-    south_fade = np.clip(((z0 + H / 16.0) - wz) / 1.4, 0.0, 1.0)
-    edge_a = np.minimum(west_fade, south_fade)
-    alpha = np.where((alpha.astype(np.float32) * edge_a) > 96, 255, 0).astype(np.uint8)
+    alpha = np.where((alpha.astype(np.float32) * west_fade) > 96, 255, 0).astype(np.uint8)
     return _quantize_alpha(
         Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), alpha]), mode="RGBA"),
         colors=26,
+        run2=True,
+    )
+
+
+def build_south_road_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> Image.Image:
+    """Continuing Old South Village Road past all camera bounds (X in [-14, +10], Z in [+18, +48]).
+    Uses world-space UV modulo matching build_plaza_overlay for zero-seam join at z=+18.0!
+    """
+    x0, z0, W, H = -14.0, 18.0, 384, 480
+    xs = x0 + (np.arange(W, dtype=np.float32) + 0.5) / 16.0
+    zs = z0 + (np.arange(H, dtype=np.float32) + 0.5) / 16.0
+    wx, wz = np.meshgrid(xs, zs)
+
+    main_road = _poly_margin(
+        wx,
+        wz,
+        [(0.6, 17.5, 2.5), (1.4, 22.5, 2.4), (0.6, 28.5, 2.3), (-0.8, 35.5, 2.3), (-1.4, 42.5, 2.4), (-1.0, 48.5, 2.5)],
+    )
+    sw_spur = _poly_margin(
+        wx,
+        wz,
+        [(-10.4, 24.8, 1.8), (-6.8, 24.4, 1.8), (-1.8, 22.8, 1.9), (1.0, 22.2, 2.0)],
+    )
+    sdf = _smax(main_road, sw_spur, 1.4)
+    wiggle = _edge_wiggle(wx, wz)
+    cm = sdf + wiggle * 0.65
+    dirt_sdf = cm + 0.95
+
+    cu = np.floor(wx * 16.0).astype(np.int64) % 128
+    cv = np.floor(wz * 16.0).astype(np.int64) % 128
+    su = np.floor(wx * 16.0).astype(np.int64) % 48
+    sv = np.floor(wz * 16.0).astype(np.int64) % 48
+
+    rgb = np.zeros((H, W, 3), dtype=np.float32)
+    alpha = np.zeros((H, W), dtype=np.uint8)
+    dirt_m = dirt_sdf > 0.0
+    rgb[dirt_m] = soil_tile[sv, su][dirt_m]
+    alpha[dirt_m] = 255
+    cobble_m = cm > 0.0
+    rgb[cobble_m] = cobble_tile[cv, cu][cobble_m]
+
+    # Softly blend outer dirt edge into muted moss-green meadow tone
+    moss_m = dirt_m & (cm < -0.35)
+    rgb[moss_m] = rgb[moss_m] * 0.55 + np.array([46.0, 74.0, 62.0]) * 0.45
+
+    return _quantize_alpha(
+        Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), alpha]), mode="RGBA"),
+        colors=24,
         run2=True,
     )
 
@@ -814,34 +863,43 @@ def main() -> None:
     soil = make_real_soil_tile(loaded["v93_riverbank_segment.png"])
     water = make_real_water_tile(loaded["v93_plunge_pool.png"])
 
-    river_ov = build_river_overlay(
+    river_ov, river_south_ov = build_river_sheets(
         river_shape, water, loaded["v93_riverbank_segment.png"], loaded["v93_plunge_pool.png"], loaded["v93_mossy_rocks.png"]
     )
     plaza_ov = build_plaza_overlay(cobble, soil)
+    south_road_ov = build_south_road_overlay(cobble, soil)
     yard_ov = build_east_yard_overlay(cobble, soil)
     west_ov = build_west_trails_overlay(cobble, soil)
     meadow_macro = build_meadow_macro_tile(loaded["v93_river_reeds.png"], loaded["v93_mossy_rocks.png"])
 
     river_ov.save(OUT_DIR / "v93_river_sheet.png", "PNG")
+    river_south_ov.save(OUT_DIR / "v93_river_south_sheet.png", "PNG")
     plaza_ov.save(OUT_DIR / "v93_plaza_overlay.png", "PNG")
+    south_road_ov.save(OUT_DIR / "v93_south_road_overlay.png", "PNG")
     yard_ov.save(OUT_DIR / "v93_east_yard_overlay.png", "PNG")
     west_ov.save(OUT_DIR / "v93_west_trails_overlay.png", "PNG")
     meadow_macro.save(OUT_DIR / "meadow_tile_v93.png", "PNG")
-    print(f"V9.3 overlays saved: plaza={plaza_ov.size}, west={west_ov.size}, river={river_ov.size}, east_yard={yard_ov.size}, meadow={meadow_macro.size}")
+    print(
+        f"V9.3.3 overlays saved: plaza={plaza_ov.size}, south_road={south_road_ov.size}, "
+        f"west={west_ov.size}, river={river_ov.size}, river_south={river_south_ov.size}, "
+        f"east_yard={yard_ov.size}, meadow={meadow_macro.size}"
+    )
 
     if args.preview_dir:
         pdir = Path(args.preview_dir)
         pdir.mkdir(parents=True, exist_ok=True)
-        # Composite full valley ground preview spanning X in [-38,+54], Z in [-20,+20] (1472x640)
-        canvas = Image.new("RGBA", (1472, 640), (36, 56, 50, 255))
-        for y in range(0, 640, 256):
+        # Composite full valley ground preview spanning X in [-38,+54], Z in [-20,+48] (1472x1088)
+        canvas = Image.new("RGBA", (1472, 1088), (36, 56, 50, 255))
+        for y in range(0, 1088, 256):
             for x in range(0, 1472, 256):
                 canvas.paste(meadow_macro, (x, y))
         canvas.alpha_composite(west_ov, (0, 64))         # X=-38 -> 0, Z=-16 -> 64
-        canvas.alpha_composite(river_ov, (928, 0))       # X=20 -> (20+38)*16=928
-        canvas.alpha_composite(plaza_ov, (224, 128))     # X=-24 -> (-24+38)*16=224, Z=-12 -> 128
-        canvas.alpha_composite(yard_ov, (1152, 320))     # X=34 -> (34+38)*16=1152, Z=0 -> 320
-        canvas.save(pdir / "preview_v931_ground_river.png", "PNG")
+        canvas.alpha_composite(river_ov, (928, 0))       # X=20 -> 928, Z=-20 -> 0
+        canvas.alpha_composite(river_south_ov, (928, 640))  # X=20 -> 928, Z=20 -> 640
+        canvas.alpha_composite(plaza_ov, (224, 128))     # X=-24 -> 224, Z=-12 -> 128
+        canvas.alpha_composite(south_road_ov, (384, 608))  # X=-14 -> (-14+38)*16=384, Z=18 -> (18+20)*16=608
+        canvas.alpha_composite(yard_ov, (1152, 320))     # X=34 -> 1152, Z=0 -> 320
+        canvas.save(pdir / "preview_v933_south_continuity.png", "PNG")
 
         # Quick harmonized kit contact sheet on dark #243832 meadow backdrop
         sheet = Image.new("RGBA", (1024, 520), (36, 56, 50, 255))

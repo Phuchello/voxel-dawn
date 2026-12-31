@@ -604,10 +604,12 @@ local function overlaySurface(name, key, x0, x1, z0, z1, y, zOff, tint)
 	return im, p
 end
 
--- === 1. V9.3.1 REAL-PIXEL OVERLAYS (SCANLINE-WARPED RIVER, FORGE/TRAINING TRAILS & SOUTH ROADS) ===
+-- === 1. V9.3.3 REAL-PIXEL OVERLAYS (CONTINUOUS RIVER & SOUTH ROAD PAST ALL CAMERA EDGES!) ===
 overlaySurface("V92RiverWater", "v92_river_sheet", 20, 44, -20, 20, 0.022, -11)
+overlaySurface("V93RiverWaterSouth", "v93_river_south_sheet", 20, 44, 20, 48, 0.022, -11)
 overlaySurface("V93WestTrails", "v93_west_trails_overlay", -38, -16, -16, 12, 0.025, -10)
 overlaySurface("V92PlazaOverlay", "v92_plaza_overlay", -24, 26, -12, 18, 0.026, -9)
+overlaySurface("V93SouthRoadOverlay", "v93_south_road_overlay", -14, 10, 18, 48, 0.026, -9)
 overlaySurface("V92EastYardOverlay", "v92_east_yard_overlay", 34, 54, 0, 20, 0.026, -9)
 
 -- === 2. LIVE DIRECTIONAL N->S RIVER FLOW, SPRAY, REEDS, SMOKE, LEAF & BIRD POOLS ===
@@ -831,11 +833,14 @@ prop("v93_mossy_rocks", 24.6, 0, -6.2, 2.8)
 prop("v93_mossy_rocks", 36.8, 0, -1.2, 2.8)
 prop("v93_river_reeds", -24.4, 0, 4.0, 2.4)
 prop("v93_mossy_rocks", -24.0, 0, 8.2, 2.6)
--- Subtle cohesive V9.3 reeds tufts softening outer rapids-to-meadow transition
+-- Subtle cohesive V9.3 reeds tufts softening outer rapids-to-meadow transition & downstream banks
 prop("v93_river_reeds", 24.0, 0, -8.4, 2.2)
 prop("v93_river_reeds", 23.6, 0, -1.6, 2.1)
 prop("v93_river_reeds", 37.2, 0, -3.5, 2.2)
 prop("v93_river_reeds", 38.0, 0, 11.2, 2.1)
+prop("v93_mossy_rocks", 37.8, 0, 21.6, 2.8)
+prop("v93_river_reeds", 29.4, 0, 23.8, 2.4)
+prop("v93_river_reeds", 36.8, 0, 28.4, 2.5)
 
 -- Cliff faces wrapping stairs, GateCourt & Forge foothill cleanly
 for _, cf in
@@ -1520,19 +1525,20 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		if disableBias then
 			camNorthBias = 0
 		end
+		local zoom = math.max(1, 1.26 * cam.ViewportSize.Y / cam.ViewportSize.X)
+		local maxFocusZ = math.clamp(28 - 10 * zoom, 10, 18)
 		local gateShift = v.Z < -18 and -2.5 or 0
 		-- Tightened inside valley terrain buffer [-115..+115] x [-95..+95] => ZERO map edges!
 		local focus = arena and pos(0, 0, -110)
 			or pos(
 				math.clamp(v.X, -32, 34),
 				math.clamp(v.Y - 3, -2, 4),
-				math.clamp(v.Z - 6 + gateShift + camNorthBias, -28, 19)
+				math.clamp(v.Z - 6 + gateShift + camNorthBias, -28, maxFocusZ)
 			)
 		if not camAt or (camAt - focus).Magnitude > 42 then
 			camAt = focus
 		end
 		camAt = camAt:Lerp(focus, 1 - math.exp(-dt * 8))
-		local zoom = math.max(1, 1.26 * cam.ViewportSize.Y / cam.ViewportSize.X)
 		cam.CFrame = CFrame.lookAt(camAt + Vector3.new(0, 68, 62) * zoom, camAt)
 	end
 
@@ -1627,7 +1633,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			for i, bs in ipairs(brookShimmers) do
 				if i <= maxRipples then
 					local u = (t * 0.075 + bs.phase) % 1
-					local sz = -13.0 + u * 31.8
+					local sz = -13.0 + u * 47.0
 					local sx = RiverShape.sampleFast(sz)
 					if isNearAndVisible(cam, v.X, v.Z, sx, 0.05, sz, profile.cullDist + 10) then
 						if math.abs(sx - bs.lastX) > 0.03 or math.abs(sz - bs.lastZ) > 0.03 then

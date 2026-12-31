@@ -23,7 +23,11 @@ RiverShape.ControlPoints = {
 	{ 9.2, 32.0, 3.1, 2.8 },
 	{ 13.8, 32.6, 2.2, 2.8 },
 	{ 18.0, 33.8, 3.4, 3.8 },
-	{ 22.0, 35.0, 4.0, 4.4 },
+	{ 22.0, 34.4, 3.6, 3.8 },
+	{ 28.0, 33.4, 3.1, 3.3 },
+	{ 34.0, 31.8, 3.4, 3.6 },
+	{ 41.0, 31.2, 3.8, 4.0 },
+	{ 50.0, 32.0, 4.2, 4.4 },
 }
 
 local function catmull(a, b, c, d, t)
@@ -70,7 +74,7 @@ end
 
 -- Pre-baked LUT for zero per-frame spline math in RenderStepped water flow!
 RiverShape.LutZMin = -18.0
-RiverShape.LutZMax = 21.0
+RiverShape.LutZMax = 48.0
 RiverShape.LutStep = 0.25
 RiverShape.Lut = {}
 do

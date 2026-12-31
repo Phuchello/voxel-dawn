@@ -185,7 +185,7 @@ guard("Guard_ForgeES", -19.8, 2, -7.6, 0.8, 1.8)
 -- === V9.3 CURVED SEGMENTED RIVER SHORELINE COLLISION (derived from shared RiverShape!) ===
 -- Zero straight walls at X=25/36.8! Oriented overlapping segments follow both curved banks tightly.
 do
-	local zMin, zMax, step = -18.5, 20.0, 2.0
+	local zMin, zMax, step = -18.5, 28.0, 2.0
 	local function addShoreSeg(name, x1, z1, x2, z2)
 		local mx, mz = (x1 + x2) * 0.5, (z1 + z2) * 0.5
 		local dx, dz = x2 - x1, z2 - z1
