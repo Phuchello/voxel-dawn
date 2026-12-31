@@ -123,6 +123,7 @@ function WeaponController.Init()
 	UserInputService.WindowFocusReleased:Connect(reset)
 	localPlayer.CharacterRemoving:Connect(reset)
 	Remotes.GetEvent("BossStateChanged").OnClientEvent:Connect(function(state: any)
+		-- A short cinematic pause across all modes. WaveService also holds the spawn queue.
 		intro = state.IntroActive == true
 		if intro then
 			reset()
@@ -192,7 +193,9 @@ function WeaponController.Init()
 
 	stateEvent.OnClientEvent:Connect(function(state: any)
 		if equippedWeaponId ~= state.WeaponId then
-			reset()
+			-- A switch invalidates the range and muzzle, not an ongoing mouse press.
+			nextScan = 0
+			track(false, nil)
 		end
 		equippedWeaponId = state.WeaponId
 		rateMultiplier = state.FireRate / WeaponsConfig[state.WeaponId].FireRate

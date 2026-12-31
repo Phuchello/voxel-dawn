@@ -53,7 +53,10 @@ end
 local layout = require("../src/shared/HudLayout")
 local config = {
 	Upgrades = require("../src/shared/Config/Upgrades"),
-	Weapons = { VoxelRifle = { MagazineSize = 30, FireRate = 8, DisplayName = "Rifle" } },
+	Weapons = {
+		PixelShotgun = { MagazineSize = 6, FireRate = 1.6, DisplayName = "Shotgun" },
+		VoxelRifle = { MagazineSize = 30, FireRate = 8, DisplayName = "Rifle" },
+	},
 }
 local player = {
 	CharacterRemoving = signal(),
@@ -353,6 +356,27 @@ input.InputBegan.fire(
 run.Heartbeat.fire()
 assert(calls[4][1] == "FireWeapon")
 modules.CombatHUD.UpdateWaveState = updateWave
+local function switchHeld(weapon, rate, ammo)
+	event("PlayerStateUpdate").OnClientEvent.fire({
+		WeaponId = weapon,
+		Ammo = ammo,
+		MaxAmmo = ammo,
+		FireRate = rate,
+		Diamonds = 100,
+		Levels = { HP = 0, Damage = 0, Boost = 0 },
+	})
+end
+switchHeld("PixelShotgun", 1.6, 6)
+now += 1
+step()
+assert(#calls == 5 and calls[5][1] == "FireWeapon" and calls[5][2] == "PixelShotgun")
+input.InputEnded.fire({ UserInputType = types.MouseButton1 })
+now += 1
+step()
+assert(#calls == 5)
+table.remove(calls)
+switchHeld("VoxelRifle", 8, 30)
+print("PASS: held manual fire survives rifle to shotgun until release")
 print("PASS: bottom HUD resize, Boost disabled/enabled, mouse, touch, Z and arena fire")
 
 balance(100, true)

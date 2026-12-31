@@ -16,16 +16,22 @@ local CombatHUD = {}
 local localPlayer = Players.LocalPlayer
 
 local screenGui: ScreenGui
+local crosshairTicks: { Frame } = {}
 local autoMode = false
 local tracked: BasePart? = nil
 
 function CombatHUD.SetAutoTarget(enabled: boolean, target: BasePart?)
+	if autoMode ~= enabled then
+		local color = if enabled then Color3.fromRGB(83, 239, 255) else Color3.new(1, 1, 1)
+		for _, tick in crosshairTicks do
+			tick.BackgroundColor3 = color
+		end
+	end
 	autoMode = enabled
 	tracked = target
 end
 
 local crosshairRoot: Frame
-local crosshairTicks: { Frame } = {}
 local hitmarkerLines: { Frame } = {}
 local hitmarkerRemaining = 0
 local bloomAmount = 0
@@ -894,7 +900,7 @@ function CombatHUD.Init(
 		end
 
 		bloomAmount = math.max(0, bloomAmount - dt * 28)
-		local spread = 9 + bloomAmount
+		local spread = (if autoMode then 6 else 9) + bloomAmount
 		crosshairTicks[1].Position = UDim2.new(0.5, 0, 0.5, -spread)
 		crosshairTicks[2].Position = UDim2.new(0.5, 0, 0.5, spread)
 		crosshairTicks[3].Position = UDim2.new(0.5, -spread, 0.5, 0)
