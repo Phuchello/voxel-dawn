@@ -420,14 +420,15 @@ local function addLight(x, y, z, color, brightness, range, group, priority)
 	return l, entry
 end
 
-local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
+local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha, occKind)
 	local a = Instance.new("Attachment")
 	a.Position = Vector3.new(x, y + 0.19, z)
 	a.Parent = anchors
 	local r = tiles[k][1]
+	local finalH = h or w * r[4] / r[3]
 	local gui = Instance.new("BillboardGui")
 	gui.Name = k
-	gui.Size = UDim2.fromScale(w, h or w * r[4] / r[3])
+	gui.Size = UDim2.fromScale(w, finalH)
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.Adornee = a
 	gui.LightInfluence = 0
@@ -445,7 +446,9 @@ local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
 			y = y,
 			z = z,
 			w = w,
-			fadeAlpha = fadeAlpha or 0.55,
+			h = finalH,
+			kind = occKind or "prop",
+			fadeAlpha = fadeAlpha or 0.62,
 			current = alpha or 0,
 		})
 	end
@@ -470,8 +473,8 @@ local function prop(k, x, y, z, w, fadeAlpha)
 	return im, a, gui
 end
 
-local function addLoopSprite(k, x, y, z, w, h, fps, fade, alpha, fadeAlpha)
-	local im, a, gui = sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
+local function addLoopSprite(k, x, y, z, w, h, fps, fade, alpha, fadeAlpha, occKind)
+	local im, a, gui = sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha, occKind)
 	for i = #motion, 1, -1 do
 		if motion[i].im == im then
 			table.remove(motion, i)
@@ -563,11 +566,81 @@ local function splitBuilding(key, x, y, z, w, h, roofFadeAlpha)
 		y = y,
 		z = z + 0.2,
 		w = w,
-		fadeAlpha = roofFadeAlpha or 0.42,
+		h = h,
+		topFrac = 0.52,
+		kind = "roof",
+		fadeAlpha = roofFadeAlpha or 0.68,
 		current = 0,
 		tag = key,
 	})
 	return baseIm, roofIm
+end
+
+-- Canopy-only selective occlusion & rooted sway helper using zero-byte atlas sub-rects (_canopy + _trunk).
+-- Bottom 28% trunk stays firmly static & opaque; top 72% canopy pivots gently at trunk seam and fades on overlap!
+local treeSwayCounter = 0
+local function splitTree(key, x, y, z, w, tint, fadeAlpha)
+	local r = tiles[key][1]
+	local h = w * r[4] / r[3]
+	local sx, sz = x + w * 0.06, z + w * 0.05
+	floorFx("v85_cast_shadow", sx, y + 0.04, sz, w * 0.96, w * 0.30, -8, 0.24)
+	local a = Instance.new("Attachment")
+	a.Position = Vector3.new(x, y + 0.19, z)
+	a.Parent = anchors
+	local gui = Instance.new("BillboardGui")
+	gui.Name = key
+	gui.Size = UDim2.fromScale(w, h)
+	gui.SizeOffset = Vector2.new(0, 0.5)
+	gui.Adornee = a
+	gui.LightInfluence = 0
+	gui.MaxDistance = 240
+	gui.Parent = a
+
+	local trunkIm = image(gui, key .. "_trunk")
+	trunkIm.Position = UDim2.fromScale(0, 0.72)
+	trunkIm.Size = UDim2.fromScale(1, 0.28)
+	trunkIm.ImageTransparency = 0
+
+	local canopyIm = image(gui, key .. "_canopy")
+	canopyIm.AnchorPoint = Vector2.new(0.5, 1.0)
+	canopyIm.Position = UDim2.fromScale(0.5, 0.72)
+	canopyIm.Size = UDim2.fromScale(1, 0.72)
+	canopyIm.ImageTransparency = 0
+
+	if tint then
+		trunkIm.ImageColor3 = tint
+		canopyIm.ImageColor3 = tint
+	end
+
+	treeSwayCounter += 1
+	local freq = 0.71 + (treeSwayCounter % 5) * 0.17
+	local phase = (x * 0.37 + z * 0.23) + treeSwayCounter * 1.13
+	table.insert(breezeSway, {
+		im = canopyIm,
+		amp = 0.75,
+		freq = freq,
+		phase = phase,
+		x = x,
+		z = z,
+		y = y,
+	})
+	table.insert(occluders, {
+		im = canopyIm,
+		trunkIm = trunkIm,
+		trunkRatio = if key == "v93_pine_cluster" then 0.90 else 0.72,
+		x = x,
+		y = y,
+		z = z + 0.15,
+		w = w,
+		h = h,
+		topFrac = 1.0,
+		kind = "canopy",
+		fadeAlpha = fadeAlpha or 0.75,
+		current = 0,
+		trunkCurrent = 0,
+		tag = key,
+	})
+	return canopyIm, trunkIm, a, gui
 end
 
 local function overlaySurface(name, key, x0, x1, z0, z1, y, zOff, tint)
@@ -654,7 +727,7 @@ for i, rd in ipairs({
 			table.remove(motion, mIdx)
 		end
 	end
-	table.insert(reedsSway, { im = rim, a = ra, x = rd[1], z = rd[2], phase = i * 0.23, lastF = 1 })
+	table.insert(reedsSway, { im = rim, a = ra, x = rd[1], z = rd[2], phase = i * 0.37, lastF = 1 })
 end
 
 -- Chimney smoke rising gently above Eastern Cottage roof
@@ -865,7 +938,8 @@ cliffSideFace("a16_w2_cliff_east", -12.54, -0.05, 4.08, -38.0, -24.0, Enum.Norma
 floorFx("v85_ao_east", -18.8, 0.04, -18.0, 2.2, 6.2, -9, 0.18)
 floorFx("v85_ao_east", 17.8, 0.04, -31.0, 2.8, 14.0, -9, 0.16)
 
--- === 6. BATCHED V9.3.1 ALPINE PINE CLUSTERS (CRISP 12.5-14.5 STUDS, BRIDGE & COTTAGE CLEAR!) ===
+-- === 6. V9.3.4 SPLIT-CANOPY ALPINE PINES (STATIC TRUNK + ROOTED SWAY + SCREEN-SPACE OCCLUSION!) ===
+local coolPineTint = Color3.fromRGB(154, 168, 198)
 for _, pc in ipairs({
 	{ -48, -24, 14.5, true },
 	{ -48, 0, 14.0, false },
@@ -881,21 +955,25 @@ for _, pc in ipairs({
 	{ 18, -36, 14.5, true },
 	{ -36, -34, 14.0, true },
 }) do
-	local pim = prop("v93_pine_cluster", pc[1], 0, pc[2], pc[3], 0.52)
-	if pc[4] then
-		pim.ImageColor3 = Color3.fromRGB(154, 168, 198)
-	end
+	splitTree("v93_pine_cluster", pc[1], 0, pc[2], pc[3], if pc[4] then coolPineTint else nil, 0.75)
 end
 -- Framing shoulder pines beside waterfall cliff (clearly behind, zero blocking!)
-prop("v93_pine_cluster", 22.8, 0, -25.5, 12.5, 0.55)
-prop("v93_pine_cluster", 43.2, 0, -25.5, 13.0, 0.55)
+splitTree("v93_pine_cluster", 22.8, 0, -25.5, 12.5, nil, 0.75)
+splitTree("v93_pine_cluster", 43.2, 0, -25.5, 13.0, nil, 0.75)
 -- Crisp individual pines framing far clear of Tailor, East Bridge & Eastern Cottage doorway
-prop("a16_w2_pine", 19.2, 0, 26.8, 7.6, 0.45)
-prop("v92_pine_crooked", 53.5, 0, 24.5, 8.2, 0.45)
+splitTree("a16_w2_pine", 19.2, 0, 26.8, 7.6, nil, 0.75)
+splitTree("v92_pine_crooked", 53.5, 0, 24.5, 8.2, nil, 0.75)
 
 -- L4 subtle foreground framing boughs at bottom-left & bottom-right corners (clear of Eastern Cottage!)
-prop("pine", -36, 0, 24.5, 9.2, 0.45)
-prop("v92_pine_crooked", 56.5, 0, 21.5, 8.4, 0.45)
+splitTree("pine", -36, 0, 24.5, 9.2, nil, 0.75)
+splitTree("v92_pine_crooked", 56.5, 0, 21.5, 8.4, nil, 0.75)
+
+-- V9.3.4 Five purposeful village storytelling props (zero new lights/particles!)
+prop("barrel", -24.0, 0, -2.6, 1.9)
+prop("sack", -22.6, 0, -2.2, 1.8)
+prop("v93_mossy_rocks", 25.2, 0, 7.2, 2.4)
+prop("v93_mossy_rocks", 36.4, 0, 1.8, 2.4)
+prop("guide_sign", 2.8, 0, 19.2, 2.6, 0.55)
 
 -- === 8. SUN GATE (embedded in Northern Mountain Ridge + Veo Loop + Ready Cascade) ===
 local stairBrazierLights = {}
@@ -993,7 +1071,7 @@ addLight(-10.5, 2.3, -4.5, Color3.fromRGB(255, 184, 104), 1.65, 26, "hearth", 1)
 floorFx("v86_warm_bounce", -10.8, 0.05, -5.0, 10.0, 8.0, -5, 0.34)
 floorFx("v85_cast_shadow", -14.8, 0.05, -8.0, 11.2, 3.6, -8, 0.22)
 sprite("a16_tree_trunk", -15.5, -0.25, -8.5, 12, false, 0, 11)
-addLoopSprite("v85_loop_amber_tree", -15.5, -0.25, -8.45, 12, 11, 8, true, 0, 0.45)
+addLoopSprite("v85_loop_amber_tree", -15.5, -0.25, -8.45, 12, 11, 8, true, 0, 0.75, "canopy")
 for _, hl in { { -18.0, 2.8, -7.7 }, { -12.7, 2.6, -7.8 } } do
 	local lim = sprite("v86_hanging_lantern", hl[1], hl[2], hl[3], 1.1, false, 0, 2.2)
 	table.insert(
@@ -1425,6 +1503,59 @@ local waterTicks = 0
 local inArenaPaused = false
 local renderCpuUs = 0
 local cachedHeated, cachedForged = false, false
+local lastCamZoom, lastHitZMax, lastHitZMin, lastHitXMin, lastHitXMax = 1.0, 0, 0, 0, 0
+
+-- Exact 3D frustum corner ray intersection with ground plane Y=0 for responsive Camp camera.
+local CAM_BASE_OFFSET = Vector3.new(0, 68, 62)
+local CAMP_FOV_RAD = math.rad(23)
+local function solveCampCamBounds(aspect, zoom, focusY)
+	local offset = CAM_BASE_OFFSET * zoom
+	local camH = math.max(10, focusY + offset.Y)
+	local fwd = (-offset).Unit
+	local right = fwd:Cross(Vector3.yAxis).Unit
+	local up = right:Cross(fwd).Unit
+	local tanV = math.tan(CAMP_FOV_RAD * 0.5)
+	local tanH = tanV * aspect
+	local minRelX, maxRelX = 1e9, -1e9
+	local minRelZ, maxRelZ = 1e9, -1e9
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			local dir = (fwd + right * (sx * tanH) + up * (sy * tanV)).Unit
+			local dy = math.min(-0.08, dir.Y)
+			local tHit = -camH / dy
+			local rx = offset.X + dir.X * tHit
+			local rz = offset.Z + dir.Z * tHit
+			if rx < minRelX then
+				minRelX = rx
+			end
+			if rx > maxRelX then
+				maxRelX = rx
+			end
+			if rz < minRelZ then
+				minRelZ = rz
+			end
+			if rz > maxRelZ then
+				maxRelZ = rz
+			end
+		end
+	end
+	local southReach = maxRelZ
+	local northReach = -minRelZ
+	local sideReach = math.max(-minRelX, maxRelX)
+	local minFX = math.max(-32, -108 + sideReach)
+	local maxFX = math.min(34, 108 - sideReach)
+	if minFX > maxFX then
+		local m = (minFX + maxFX) * 0.5
+		minFX, maxFX = m, m
+	end
+	local minFZ = math.max(-28, -88 + northReach)
+	local maxFZ = math.min(18, 47.0 - southReach)
+	if minFZ > maxFZ then
+		local m = (minFZ + maxFZ) * 0.5
+		minFZ, maxFZ = m, m
+	end
+	return minFX, maxFX, minFZ, maxFZ, minRelX, maxRelX, minRelZ, maxRelZ
+end
 
 local function pauseCampForArena()
 	for _, wl in ipairs(managedLights) do
@@ -1525,21 +1656,37 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		if disableBias then
 			camNorthBias = 0
 		end
-		local zoom = math.max(1, 1.26 * cam.ViewportSize.Y / cam.ViewportSize.X)
-		local maxFocusZ = math.clamp(28 - 10 * zoom, 10, 18)
+		local vpOverride = world:GetAttribute("DebugViewportSize")
+		local vp = if typeof(vpOverride) == "Vector2" then vpOverride else cam.ViewportSize
+		local aspect = math.max(0.35, vp.X / math.max(1, vp.Y))
+		local zoom = math.clamp(1.26 * vp.Y / math.max(1, vp.X), 1.0, 1.55)
+		local focusY = math.clamp(v.Y - 3, -2, 4)
+		local minFX, maxFX, minFZ, maxFZ, minRelX, maxRelX, minRelZ, maxRelZ =
+			solveCampCamBounds(aspect, zoom, focusY)
 		local gateShift = v.Z < -18 and -2.5 or 0
-		-- Tightened inside valley terrain buffer [-115..+115] x [-95..+95] => ZERO map edges!
+		-- Ray-ground-plane clamped inside Valley [-108..+108] x [-88..+47] => ZERO map edges on portrait & ultrawide!
 		local focus = arena and pos(0, 0, -110)
 			or pos(
-				math.clamp(v.X, -32, 34),
-				math.clamp(v.Y - 3, -2, 4),
-				math.clamp(v.Z - 6 + gateShift + camNorthBias, -28, maxFocusZ)
+				math.clamp(v.X, minFX, maxFX),
+				focusY,
+				math.clamp(v.Z - 6 + gateShift + camNorthBias, minFZ, maxFZ)
 			)
 		if not camAt or (camAt - focus).Magnitude > 42 then
 			camAt = focus
 		end
 		camAt = camAt:Lerp(focus, 1 - math.exp(-dt * 8))
-		cam.CFrame = CFrame.lookAt(camAt + Vector3.new(0, 68, 62) * zoom, camAt)
+		if not arena then
+			-- Re-clamp after lerp so camera lag, resize, or rotation never overshoots overlay bounds!
+			local lx = math.clamp(camAt.X - L.Origin.X, minFX, maxFX)
+			local lz = math.clamp(camAt.Z - L.Origin.Z, minFZ, maxFZ)
+			camAt = Vector3.new(L.Origin.X + lx, camAt.Y, L.Origin.Z + lz)
+			lastCamZoom = zoom
+			lastHitXMin = lx + minRelX
+			lastHitXMax = lx + maxRelX
+			lastHitZMin = lz + minRelZ
+			lastHitZMax = lz + maxRelZ
+		end
+		cam.CFrame = CFrame.lookAt(camAt + CAM_BASE_OFFSET * zoom, camAt)
 	end
 
 	-- Hero scale A/B mode (default 5.0 studs per A-017, "4.65" for reference check)
@@ -1592,20 +1739,92 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 
-	-- Smooth occluder fade (SKIPPED while in Arena for true Arena pause!)
+	-- Distance-gated 2D screen-space selective occlusion using TRUE BillboardGui UpVector/RightVector!
 	if not arena then
 		local occLerp = 1 - math.exp(-dt * 10)
+		local vs = cam.ViewportSize
+		local camUp = cam.CFrame.UpVector
+		local camRight = cam.CFrame.RightVector
+		local heroBaseW = pos(v.X, v.Y - 2.6, v.Z)
+		local footSp = cam:WorldToViewportPoint(heroBaseW)
+		local headSp = cam:WorldToViewportPoint(heroBaseW + camUp * currentHeroScale)
+		local hHeight = math.max(18, math.abs(footSp.Y - headSp.Y))
+		local hHalfW = hHeight * 0.28
+		local hx0 = headSp.X - hHalfW
+		local hx1 = headSp.X + hHalfW
+		local hy0 = math.min(headSp.Y, footSp.Y)
+		local hy1 = math.max(headSp.Y, footSp.Y)
+		local heroOnScreen = headSp.Z > 0 and hx1 >= 0 and hx0 <= vs.X
+
+		local testAlpha = world:GetAttribute("TestOcclusionAlpha")
+		local useTest = typeof(testAlpha) == "number"
+		local canopyHits = {}
+		local hitSet = {}
+
 		for _, a in occluders do
-			local yBand = if a.tag then 5.5 else 3.5
-			local inHeightBand = math.abs(v.Y - a.y) < yBand
-			local occluded = inHeightBand
-				and math.abs(v.X - a.x) < a.w * 0.55
-				and v.Z < a.z
-				and v.Z > a.z - a.w * 1.2
-			local target = occluded and a.fadeAlpha or 0
+			local dx = v.X - a.x
+			local dz = v.Z - a.z
+			local hit = false
+			if heroOnScreen and (dx * dx + dz * dz) < 576 and a.z > v.Z - 0.8 then
+				local yBand = if a.kind == "roof" then 5.5 else 4.2
+				if math.abs(v.Y - a.y) < yBand then
+					local sprHVal = a.h or a.w
+					local baseW = pos(a.x, a.y + 0.19, a.z)
+					local spBot = cam:WorldToViewportPoint(baseW)
+					local spTop = cam:WorldToViewportPoint(baseW + camUp * sprHVal)
+					local spLeft = cam:WorldToViewportPoint(baseW - camRight * (a.w * 0.38))
+					local spRight = cam:WorldToViewportPoint(baseW + camRight * (a.w * 0.38))
+					if spBot.Z > 0 and spTop.Z > 0 then
+						local sprH = math.max(8, math.abs(spBot.Y - spTop.Y))
+						local ox0 = math.min(spLeft.X, spRight.X)
+						local ox1 = math.max(spLeft.X, spRight.X)
+						local topFrac = a.topFrac or 1.0
+						local oy0 = math.min(spTop.Y, spBot.Y)
+						local oy1 = oy0 + sprH * topFrac
+						if ox1 >= hx0 and ox0 <= hx1 and oy1 >= hy0 and oy0 <= hy1 then
+							hit = true
+							hitSet[a] = true
+							if a.kind == "canopy" then
+								table.insert(canopyHits, a)
+							end
+						end
+					end
+				end
+			end
+			if not hit then
+				if math.abs(a.current) > 0.002 then
+					a.current += (0 - a.current) * occLerp
+					a.im.ImageTransparency = a.current
+				end
+				if a.trunkIm and math.abs(a.trunkCurrent or 0) > 0.002 then
+					a.trunkCurrent = (a.trunkCurrent or 0) + (0 - (a.trunkCurrent or 0)) * occLerp
+					a.trunkIm.ImageTransparency = a.trunkCurrent
+				end
+			end
+		end
+
+		local stackedCanopy = #canopyHits >= 2
+		for a in pairs(hitSet) do
+			local target
+			if a.kind == "canopy" then
+				local baseA = if useTest then testAlpha else (a.fadeAlpha or 0.75)
+				target = if stackedCanopy then math.min(0.90, baseA + 0.11) else baseA
+			elseif a.kind == "roof" then
+				target = if useTest then testAlpha else (a.fadeAlpha or 0.68)
+			else
+				target = a.fadeAlpha or 0.62
+			end
 			if math.abs(target - a.current) > 0.002 then
 				a.current += (target - a.current) * occLerp
 				a.im.ImageTransparency = a.current
+			end
+			if a.trunkIm then
+				local tTarget = math.min(0.88, target * (a.trunkRatio or 0.78))
+				if math.abs(tTarget - (a.trunkCurrent or 0)) > 0.002 then
+					a.trunkCurrent = (a.trunkCurrent or 0)
+						+ (tTarget - (a.trunkCurrent or 0)) * occLerp
+					a.trunkIm.ImageTransparency = a.trunkCurrent
+				end
 			end
 		end
 	end
@@ -2029,6 +2248,11 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	world:SetAttribute("V93LiveConnections", liveConns)
 	world:SetAttribute("V93DynamicConnections", dynamicConns)
 	world:SetAttribute("V93CleanedConnections", cleanedConns)
+	world:SetAttribute("V934CamZoom", math.round(lastCamZoom * 1000) / 1000)
+	world:SetAttribute("V934CamHitZMax", math.round(lastHitZMax * 100) / 100)
+	world:SetAttribute("V934CamHitZMin", math.round(lastHitZMin * 100) / 100)
+	world:SetAttribute("V934CamHitXMin", math.round(lastHitXMin * 100) / 100)
+	world:SetAttribute("V934CamHitXMax", math.round(lastHitXMax * 100) / 100)
 
 	cachedHeated = t - (world:GetAttribute("Fire") or 0) < 15
 	cachedForged = t - (world:GetAttribute("Workshop") or 0) < 20
@@ -2066,16 +2290,25 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 					else 1.0
 				if wl.group == "hearth" then
 					local hAmp = if reduceFlashes then 0.02 else 0.14
-					wl.light.Brightness = (cachedHeated and 2.1 or 1.35) + math.sin(t * 7.2) * hAmp
+					local newB = (cachedHeated and 2.1 or 1.35) + math.sin(t * 7.2) * hAmp
+					if math.abs(newB - wl.light.Brightness) > 0.01 then
+						wl.light.Brightness = newB
+					end
 					wl.light.Range = cachedHeated and 28 or 24
 				elseif wl.group == "gate" then
 					local gAmp = if reduceFlashes then 0.04 else 0.30
-					wl.light.Brightness = if deadline > 0
+					local newB = if deadline > 0
 						then 2.1 + math.sin(t * 7) * gAmp
 						else 1.0 + math.sin(t * 2.2) * (gAmp * 0.4)
+					if math.abs(newB - wl.light.Brightness) > 0.01 then
+						wl.light.Brightness = newB
+					end
 				elseif wl.group ~= "forge_impact" then
 					local lAmp = if reduceFlashes then 0.02 else 0.10
-					wl.light.Brightness = wl.base * boost + math.sin(t * 4.2 + wl.phase) * lAmp
+					local newB = wl.base * boost + math.sin(t * 4.2 + wl.phase) * lAmp
+					if math.abs(newB - wl.light.Brightness) > 0.01 then
+						wl.light.Brightness = newB
+					end
 				end
 			else
 				wl.light.Enabled = false

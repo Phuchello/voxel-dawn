@@ -414,7 +414,8 @@ def build_meadow_macro_tile(reeds_img: Image.Image, rocks_img: Image.Image) -> I
         macro.alpha_composite(tuft, (px, py))
     for px, py in ((92, 118), (206, 174)):
         macro.alpha_composite(peb, (px, py))
-    return _quantize_alpha(macro, colors=20)
+    # Reclaim ~0.12-0.18 MiB RLE headroom while preserving twilight pixel crispness
+    return _quantize_alpha(macro, colors=18, run2=True)
 
 
 def _dist_seg(x: np.ndarray, y: np.ndarray, ax: float, ay: float, bx: float, by: float):
@@ -454,6 +455,7 @@ def build_river_sheets(
     bank_west: Image.Image,
     pool_img: Image.Image,
     rocks_img: Image.Image,
+    wf_img: Image.Image,
 ) -> tuple[Image.Image, Image.Image]:
     """Render ONE continuous scanline-warped river canvas spanning X in [20, 44], Z in [-20, +48]
     (384x1088 px @ 16 px/stud), then slice at z=+20.0 into north [0:640] & south [640:1088] sheets
@@ -587,9 +589,48 @@ def build_river_sheets(
         (pool_cx - pool_w // 2, max(0, pool_top)),
     )
 
-    # Layer 4: Stamp REAL v93_mossy_rocks clusters along rapids & bends
+    # Layer 3.5: V9.3.4 Submerged rocks beneath water shimmer + Bridge cast shadow onto water!
+    sub_rock = rocks_img.resize((28, 22), Image.Resampling.BOX)
+    sub_arr = np.asarray(sub_rock, dtype=np.float32).copy()
+    sub_arr[..., 0] *= 0.55
+    sub_arr[..., 1] *= 0.78
+    sub_arr[..., 2] *= 0.88
+    sub_arr[..., 3] *= 0.48
+    sub_img = Image.fromarray(np.clip(sub_arr, 0, 255).astype(np.uint8), mode="RGBA")
+    sub_flip = sub_img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    for rx_w, rz_w, flip in [
+        (31.2, -10.4, False),
+        (28.4, -1.6, True),
+        (32.8, 12.6, False),
+        (34.2, 23.4, True),
+    ]:
+        px = int(round((rx_w - x0) * 16.0)) - 14
+        py = int(round((rz_w - z0) * 16.0)) - 11
+        canvas.alpha_composite(sub_flip if flip else sub_img, (max(0, min(W - 28, px)), max(0, min(H - 22, py))))
+
+    # Real cropped whitewater foam wisps immediately downstream of mid-stream rocks
+    wf_arr = np.asarray(wf_img.convert("RGBA"), dtype=np.uint8)
+    wh, ww = wf_arr.shape[:2]
+    foam_crop = Image.fromarray(wf_arr[int(wh * 0.80) : int(wh * 0.94), int(ww * 0.25) : int(ww * 0.75)], mode="RGBA")
+    foam_wisp = foam_crop.resize((22, 8), Image.Resampling.BOX)
+    fa = np.asarray(foam_wisp, dtype=np.float32).copy()
+    fa[..., 3] *= 0.58
+    foam_wisp = Image.fromarray(np.clip(fa, 0, 255).astype(np.uint8), mode="RGBA")
+
+    # Bridge Cast Shadow onto river water directly beneath East Bridge (X in [25.6..36.0], Z in [2.2..6.8])
+    c_sh = np.asarray(canvas, dtype=np.float32).copy()
+    bx_mask = np.clip(np.minimum((wx - 25.4) / 0.6, (36.2 - wx) / 0.6), 0.0, 1.0)
+    bz_mask = np.clip(np.minimum((wz - 2.0) / 0.6, (7.0 - wz) / 0.6), 0.0, 1.0)
+    sh_w = bx_mask * bz_mask * (c_sh[..., 3] > 128)
+    c_sh[..., 0] *= 1.0 - sh_w * 0.42  # 0.58 cool navy under bridge
+    c_sh[..., 1] *= 1.0 - sh_w * 0.38  # 0.62
+    c_sh[..., 2] *= 1.0 - sh_w * 0.28  # 0.72
+    canvas = Image.fromarray(np.clip(c_sh, 0, 255).astype(np.uint8), mode="RGBA")
+
+    # Layer 4: Stamp REAL v93_mossy_rocks clusters along rapids & bends (+ downstream foam wisps!)
     rock_sm = rocks_img.resize((34, 28), Image.Resampling.BOX)
     rock_flip = rock_sm.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    foam_spots = {(27.0, -7.8), (30.4, -4.6), (34.6, 11.4), (29.8, 25.4)}
     for rx_w, rz_w, flip in [
         (27.0, -7.8, False),
         (30.4, -4.6, True),
@@ -602,6 +643,10 @@ def build_river_sheets(
     ]:
         px = int(round((rx_w - x0) * 16.0)) - 17
         py = int(round((rz_w - z0) * 16.0)) - 14
+        if (rx_w, rz_w) in foam_spots:
+            fx = max(0, min(W - 22, px + 6))
+            fy = max(0, min(H - 8, py + 24))
+            canvas.alpha_composite(foam_wisp, (fx, fy))
         canvas.alpha_composite(rock_flip if flip else rock_sm, (max(0, min(W - 34, px)), max(0, min(H - 28, py))))
 
     # Quantize ONE unified canvas before slicing at z=+20.0 (row 640) => exact pixel/palette continuity!
@@ -654,6 +699,14 @@ def build_plaza_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> Image
 
     cobble_m = cm > 0.0
     rgb[cobble_m] = cobble_tile[cv, cu][cobble_m]
+
+    # V9.3.4 Worn soil doorsteps directly outside Guild Hall (18.0, -11.2) & Tailor (13.5, 7.6)
+    guild_wear = np.clip(1.0 - np.hypot((wx - 18.0) / 2.2, (wz + 11.2) / 1.1), 0.0, 1.0)
+    tailor_wear = np.clip(1.0 - np.hypot((wx - 13.5) / 1.9, (wz - 7.6) / 1.0), 0.0, 1.0)
+    wear_m = np.maximum(guild_wear, tailor_wear) > 0.35
+    if np.any(wear_m):
+        rgb[wear_m] = rgb[wear_m] * 0.42 + soil_tile[sv, su][wear_m] * 0.58
+        alpha[wear_m] = 255
 
     # Subtle warm hearthstone bounce directly beneath central Hearth (-10.5, -4.5)
     hd = np.hypot((wx + 10.5) / 1.05, (wz + 4.5) / 0.95)
@@ -710,6 +763,12 @@ def build_south_road_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> 
     alpha[dirt_m] = 255
     cobble_m = cm > 0.0
     rgb[cobble_m] = cobble_tile[cv, cu][cobble_m]
+
+    # V9.3.4 Worn soil doorstep outside SW Homestead gate (-11.0, 24.8)
+    sw_wear = np.clip(1.0 - np.hypot((wx + 11.0) / 2.0, (wz - 24.8) / 1.1), 0.0, 1.0) > 0.32
+    if np.any(sw_wear):
+        rgb[sw_wear] = rgb[sw_wear] * 0.40 + soil_tile[sv, su][sw_wear] * 0.60
+        alpha[sw_wear] = 255
 
     # Softly blend outer dirt edge into muted moss-green meadow tone
     moss_m = dirt_m & (cm < -0.35)
@@ -789,6 +848,14 @@ def build_west_trails_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) ->
     cobble_m = cm > 0.25
     rgb[cobble_m] = cobble_tile[cv, cu][cobble_m]
 
+    # V9.3.4 Subtle cart wheel-rut tracks along Forge South haul path (x ~ -29, z in [-3..+4.5])
+    in_haul_z = (wz >= -3.0) & (wz <= 4.5)
+    rut_l = np.abs(wx - (-29.2 - 0.8 + np.sin(wz * 0.55) * 0.12)) < 0.24
+    rut_r = np.abs(wx - (-29.2 + 0.8 + np.sin(wz * 0.55) * 0.12)) < 0.24
+    rut_m = in_haul_z & (rut_l | rut_r) & dirt_m
+    if np.any(rut_m):
+        rgb[rut_m] = soil_tile[sv, su][rut_m] * 0.82
+
     # Softly blend outer dirt edge into muted moss-green meadow tone
     moss_m = dirt_m & (cm < -0.35)
     rgb[moss_m] = rgb[moss_m] * 0.55 + np.array([46.0, 74.0, 62.0]) * 0.45
@@ -864,7 +931,12 @@ def main() -> None:
     water = make_real_water_tile(loaded["v93_plunge_pool.png"])
 
     river_ov, river_south_ov = build_river_sheets(
-        river_shape, water, loaded["v93_riverbank_segment.png"], loaded["v93_plunge_pool.png"], loaded["v93_mossy_rocks.png"]
+        river_shape,
+        water,
+        loaded["v93_riverbank_segment.png"],
+        loaded["v93_plunge_pool.png"],
+        loaded["v93_mossy_rocks.png"],
+        loaded["v93_waterfall_curtain.png"],
     )
     plaza_ov = build_plaza_overlay(cobble, soil)
     south_road_ov = build_south_road_overlay(cobble, soil)

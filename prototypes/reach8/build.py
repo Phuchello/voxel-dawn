@@ -694,6 +694,17 @@ def main() -> None:
             atlas_map[f"{split_key}_roof"] = atlas_map[split_key]
             atlas_map[f"{split_key}_base"] = atlas_map[split_key]
 
+    # Zero-byte sub-rect canopy-only occlusion/sway splits for tall trees (top 72% canopy, bottom 28% static trunk!)
+    for tree_key in ("v93_pine_cluster", "a16_w2_pine", "v92_pine_crooked", "pine"):
+        if tree_key in all_tiles and tree_key in atlas_map:
+            rx, ry, rw, rh = all_tiles[tree_key][0]
+            canopy_h = int(round(rh * 0.72))
+            trunk_h = rh - canopy_h
+            all_tiles[f"{tree_key}_canopy"] = [[rx, ry, rw, canopy_h]]
+            all_tiles[f"{tree_key}_trunk"] = [[rx, ry + canopy_h, rw, trunk_h]]
+            atlas_map[f"{tree_key}_canopy"] = atlas_map[tree_key]
+            atlas_map[f"{tree_key}_trunk"] = atlas_map[tree_key]
+
     textures_luau = "\n".join(luau_parts)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "Textures.luau").write_text(textures_luau, encoding="utf-8")
