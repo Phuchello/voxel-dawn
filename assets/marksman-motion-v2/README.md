@@ -31,3 +31,5 @@ node render.cjs
 The script checks the bottom opaque row in all 144 cells and the farthest toe pixel on each four-frame contact. The preview advances one pixel per tick on the front pass and reverses on the rear pass. frames.json includes the contact coordinates relative to each pass. This check does not measure Roblox camera motion or collision.
 
 Run `node check.cjs` after rendering to check both legs in every exported frame. It traces opaque pixels from the hip to each foot within its own half of the sprite.
+
+The _body and _hair PNGs are generated locally by render.cjs. Git tracks the eight complete sheets in out/. Run the rebuild before loading separate layers.
