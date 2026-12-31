@@ -17,3 +17,11 @@ An earlier Boss QA using the old atlas completed **14 attacks, 16 rendered-frame
 The ignored local `build/` folder contains a Studio-only scripted inspection module and builder. They are not mapped into the normal Rojo project. The disposable place includes input/respawn hooks and exercises forward/backward/strafe/diagonal movement, real Dash, stop, front view, both weapons and three real Class rigs.
 
 Checks: Rojo build, StyLua and the animation/gameplay Lune suites. Lune physics/input remain mocked; the numeric observations above came from actual Studio play. Two-client, touch and 50/100-AI performance tests remain outside this solo pass. Do not use protected or scripted QA places as release builds.
+
+## Follow-up `a7abef4` (Lune only, not yet run in Studio)
+
+The Studio observations above, including the 0.045 / 0.051 stud intersection, describe `cd8fcb5`. `a7abef4` changed the walking pose and the rig spawn timing afterwards.
+
+Lune measurement of the lowest Boot corner, 120 samples per stride at 14 studs/s, straight and diagonal, all three Classes: **-0.000021 to +0.09999 stud**, with **0/120** samples where both soles were off the floor. Dash and Toe parts are not covered by this measurement.
+
+Still to check in Studio: standing, straight and diagonal walk, Dash, respawn (rig appears once, at floor height), Class choice and both weapons.
