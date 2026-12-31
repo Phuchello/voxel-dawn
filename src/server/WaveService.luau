@@ -145,7 +145,8 @@ local function needsLoadWait(): boolean
 		return false
 	end
 	for _, p in Players:GetPlayers() do
-		if not loaded[p] then
+		local character = p.Character
+		if not loaded[p] or not character or not character:FindFirstChildOfClass("Humanoid") then
 			return true
 		end
 	end
@@ -249,15 +250,9 @@ local function isPlayerAlive(player: Player): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
-local function countAlivePlayers(): number
-	local alive = 0
-	for _, player in ipairs(Players:GetPlayers()) do
-		if isPlayerAlive(player) then
-			alive += 1
-		end
-	end
-	return alive
-end
+-- A failed spawn may never emit Died. Recheck while nobody can fight.
+local SPAWN_GRACE_SECONDS = 10
+local pendingDefeatDeadline: number? = nil
 
 local function respawnDownedPlayers()
 	for _, player in ipairs(Players:GetPlayers()) do
@@ -280,10 +275,14 @@ local function resetMutator()
 end
 
 local function triggerGameOver()
+	pendingDefeatDeadline = nil
 	if phase == "GameOver" or phase == "Victory" then
 		return
 	end
 	phase = "GameOver"
+	firstLoadDeadline = nil
+	waitingForPlayers = false
+	table.clear(loaded)
 	table.clear(spawnQueue)
 	table.clear(plannedDirections)
 	resetMutator()
@@ -301,14 +300,34 @@ end
 
 local function checkAllPlayersDown()
 	if phase ~= "Active" and phase ~= "Intermission" then
+		pendingDefeatDeadline = nil
 		return
 	end
-	if #Players:GetPlayers() == 0 then
+	local members = Players:GetPlayers()
+	if #members == 0 then
+		pendingDefeatDeadline = nil
 		return
 	end
-	if countAlivePlayers() == 0 then
-		triggerGameOver()
+	local pending = false
+	for _, player in members do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not humanoid then
+			pending = true
+		elseif humanoid.Health > 0 then
+			pendingDefeatDeadline = nil
+			return
+		end
 	end
+	if pending then
+		local now = os.clock()
+		local deadline = pendingDefeatDeadline or firstLoadDeadline or (now + SPAWN_GRACE_SECONDS)
+		if now < deadline then
+			pendingDefeatDeadline = deadline
+			return
+		end
+	end
+	triggerGameOver()
 end
 
 local function connectCharacterDeath(player: Player, character: Model)
@@ -417,6 +436,10 @@ local function runMatchLoop()
 
 	while true do
 		local dt = task.wait(0.1)
+		local deadline = firstLoadDeadline
+		if pendingDefeatDeadline or (deadline and waitingForPlayers and os.clock() >= deadline) then
+			checkAllPlayersDown()
+		end
 		if not matchStarted or #Players:GetPlayers() == 0 then
 			continue
 		end
@@ -503,6 +526,7 @@ local function handleRestartMatch(_player: Player)
 		return
 	end
 	lastRestartTime = now
+	pendingDefeatDeadline = nil
 	finaleToken += 1
 	defeatEndsAt = 0
 

@@ -741,5 +741,83 @@ do
 	check("S8 active join cannot pause spawns", w.phase() == "Active" and #w.spawns >= 2)
 end
 
+-- S9: a connected player whose character has not spawned is not a defeated player.
+-- The remaining player may leave during that transient state; after the delayed
+-- client spawns and reports ready, the first wave must still start normally.
+do
+	local w = newWorld()
+	local first = w.join("First")
+	w.ready(first)
+	w.pump(5)
+	local delayed = w.join("Delayed")
+	delayed.Character = nil
+	w.leave(first)
+	w.pump(2) -- includes the 0.1s PlayerRemoving defeat check
+	check(
+		"S9 missing character does not trigger false GameOver",
+		w.phase() == "Intermission",
+		"phase=" .. tostring(w.phase())
+	)
+	delayed:LoadCharacter()
+	w.ready(delayed)
+	local tReady = w.now
+	local started = w.firstTime(function(st)
+		return st.Phase == "Active"
+	end, 65)
+	check(
+		"S9 delayed client can still start wave1",
+		started - tReady >= 4.9 and started - tReady <= 5.2 and #w.spawns == 0
+	)
+	w.pump(2)
+	check("S9 first enemy spawns after countdown", #w.spawns == 1)
+end
+
+do
+	local w = newWorld()
+	local first = w.join("First")
+	local delayed = w.join("Delayed")
+	delayed.Character = {
+		FindFirstChildOfClass = function()
+			return nil
+		end,
+	}
+	w.ready(delayed)
+	w.leave(first)
+	w.pump(590)
+	check(
+		"S10 early ack cannot start without Humanoid",
+		w.phase() == "Intermission" and #w.spawns == 0
+	)
+	w.pump(15)
+	check("S10 failed spawn ends at original load deadline", w.phase() == "GameOver")
+	check("S10 defeat clears the loading flag", not w.stateAt(w.now).WaitingForPlayers)
+end
+
+for _, recover in { true, false } do
+	local w = newWorld()
+	local first = w.join("First")
+	w.ready(first)
+	w.pump(60)
+	local late = w.join("Late")
+	late.Character = nil
+	w.killHero(first)
+	w.pump(90)
+	check("S11 last member spawning during combat gets grace", w.phase() == "Active")
+	if recover then
+		late:LoadCharacter()
+		w.pump(20)
+		check("S11 spawn cancels pending defeat", w.phase() == "Active")
+		w.killHero(late)
+		w.pump(2)
+		check("S11 genuine all-down still ends combat", w.phase() == "GameOver")
+	else
+		local other = w.join("Other")
+		other.Character = nil
+		w.leave(late)
+		w.pump(20)
+		check("S11 roster changes cannot extend grace", w.phase() == "GameOver")
+	end
+end
+
 print(string.format("waveClock: %d checks, %d failed", total, #fails))
 assert(#fails == 0, #fails .. " check(s) failed")
