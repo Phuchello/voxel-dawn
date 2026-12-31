@@ -1,9 +1,9 @@
 {
-  "topic": "A-016 · Emberfall Village (First Art Slice)",
+  "topic": "A-016 · Emberfall Village (Wave 1 + Wave 2 Art Slice)",
   "pixelsPerStud": 16,
   "conceptRef": "prototypes/reach8/emberfall.png",
   "heroScaleRef": "assets/sprites/hero_marksman_female/chuan_80px/marksman_front.png (80x80 raw; 4.65 studs in World.client.luau)",
-  "notes": "First layered pixel slice only. Does NOT modify Layout.luau, World.client.luau, Camp.server.luau, or Package B files.",
+  "notes": "Wave 1 (16 layered PNGs) + Wave 2 (12 unified 16 px/stud village buildings, shoreline, foliage, and ground PNGs). Does NOT modify Layout.luau, World.client.luau, Camp.server.luau, src/, or Package B files.",
   "assets": [
     {
       "file": "amber_tree_trunk.png",
@@ -203,6 +203,133 @@
       "drawOrder": 2,
       "fadeBehindHero": false,
       "provenance": "Derived from Nano Banana 04_outfitter_stall.png, striped teal-and-ivory awning with scalloped valance sharing exact canvas & pivot with counter_posts."
+    },
+    {
+      "file": "wave2/forge_pavilion.png",
+      "group": "forge_pavilion",
+      "layer": "wave2_building",
+      "pixelSize": [272, 224],
+      "studSize": [17.0, 14.0],
+      "pivotPx": [136, 220],
+      "pivotNorm": [0.5, 0.9821],
+      "worldAnchor": [-33, 1.85, -15.2],
+      "fadeBehindHero": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud pixel-art forge pavilion aligned to emberfall.png palette (teal shingles, timber beams, glowing stone hearth)."
+    },
+    {
+      "file": "wave2/guild_hall.png",
+      "group": "guild_hall",
+      "layer": "wave2_building",
+      "pixelSize": [304, 240],
+      "studSize": [19.0, 15.0],
+      "pivotPx": [152, 236],
+      "pivotNorm": [0.5, 0.9833],
+      "worldAnchor": [26, -0.2, -15.5],
+      "fadeBehindHero": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud timber-framed guild hall with slate roof, sun banner, and warm lantern windows."
+    },
+    {
+      "file": "wave2/dock_bell_hoist.png",
+      "group": "dock_bell",
+      "layer": "wave2_prop",
+      "pixelSize": [96, 112],
+      "studSize": [5.2, 6.1],
+      "pivotPx": [48, 108],
+      "pivotNorm": [0.5, 0.9643],
+      "worldAnchor": [-3, -2.1, 24.0],
+      "fadeBehindHero": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud stone-and-timber dock bell post replacing legacy V7 stone arch."
+    },
+    {
+      "file": "wave2/footbridge_east.png",
+      "group": "footbridge_east",
+      "layer": "wave2_prop",
+      "pixelSize": [192, 112],
+      "studSize": [13.8, 8.0],
+      "pivotPx": [96, 108],
+      "pivotNorm": [0.5, 0.9643],
+      "worldAnchor": [40, -1.65, 7.4],
+      "fadeBehindHero": false,
+      "provenance": "Wave 2 Emberfall 16 px/stud arched timber footbridge with stone abutments and warm bridge lanterns (east vista)."
+    },
+    {
+      "file": "wave2/east_waterfall.png",
+      "group": "east_waterfall",
+      "layer": "wave2_env",
+      "pixelSize": [112, 192],
+      "studSize": [8.8, 15.0],
+      "pivotPx": [56, 188],
+      "pivotNorm": [0.5, 0.9792],
+      "worldAnchor": [46.2, -3.4, -10.8],
+      "fadeBehindHero": false,
+      "provenance": "Wave 2 Emberfall 16 px/stud two-tier mossy cliff waterfall with bright turquoise foam pools."
+    },
+    {
+      "file": "wave2/camp_tent.png",
+      "group": "camp_tent",
+      "layer": "wave2_prop",
+      "pixelSize": [112, 96],
+      "studSize": [6.8, 5.8],
+      "pivotPx": [56, 92],
+      "pivotNorm": [0.5, 0.9583],
+      "worldAnchor": [-24.2, -0.15, -2.5],
+      "fadeBehindHero": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud teal canvas expedition tent with timber ridge poles, positioned clear of Amber Tree roots."
+    },
+    {
+      "file": "wave2/pine_tree_hero.png",
+      "group": "pine_tree_hero",
+      "layer": "wave2_foliage",
+      "pixelSize": [112, 160],
+      "studSize": [7.0, 10.0],
+      "pivotPx": [56, 156],
+      "pivotNorm": [0.5, 0.975],
+      "fadeBehindHero": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud blue-spruce pine replacing legacy V7 pine sprites around village perimeter."
+    },
+    {
+      "file": "wave2/cliff_side_east.png",
+      "group": "cliff_side_east",
+      "layer": "wave2_cliff",
+      "pixelSize": [48, 64],
+      "studSize": [3.0, 4.0],
+      "pivotPx": [24, 64],
+      "pivotNorm": [0.5, 1.0],
+      "provenance": "Wave 2 Emberfall 16 px/stud east-facing mossy stone cliff trim for SurfaceGui side faces."
+    },
+    {
+      "file": "wave2/ground_meadow_tile.png",
+      "group": "ground_tiles",
+      "layer": "meadow_tile",
+      "pixelSize": [128, 128],
+      "studSize": [8.0, 8.0],
+      "tileableXY": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud seamless blue-hour grass meadow base tile (RGB)."
+    },
+    {
+      "file": "wave2/ground_cobble_tile.png",
+      "group": "ground_tiles",
+      "layer": "cobble_tile",
+      "pixelSize": [128, 128],
+      "studSize": [8.0, 8.0],
+      "tileableXY": true,
+      "provenance": "Wave 2 Emberfall 16 px/stud seamless warm-slate village cobblestone path tile (RGB)."
+    },
+    {
+      "file": "wave2/ground_west.png",
+      "group": "ground_composite",
+      "layer": "west_half",
+      "pixelSize": [800, 768],
+      "studSize": [50.0, 48.0],
+      "provenance": "Wave 2 Emberfall 16 px/stud western half of village ground composite (800x768, under 1024x1024 EditableImage cap)."
+    },
+    {
+      "file": "wave2/ground_east.png",
+      "group": "ground_composite",
+      "layer": "east_half",
+      "pixelSize": [800, 768],
+      "studSize": [50.0, 48.0],
+      "provenance": "Wave 2 Emberfall 16 px/stud eastern half of village ground composite (800x768, under 1024x1024 EditableImage cap)."
     }
   ]
 }

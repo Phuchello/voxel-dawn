@@ -1,11 +1,19 @@
-# A-016 · Emberfall Village — First Art Slice (16 px/stud)
+# A-016 · Emberfall Village — Wave 1 + Wave 2 Art Slice (16 px/stud)
 
-Bộ 16 PNG nền trong suốt tách lớp từ ảnh **Nano Banana thật** (khóa phong cách theo `emberfall.png`), đã khử nền `#00FF00` / `#FF00FF`, khử viền ám màu, xóa watermark góc và chuẩn hóa mật độ **16 px / stud**.
+Bộ **28 PNG** chuẩn hóa mật độ **16 px / stud** theo phong cách `emberfall.png`:
+- **Đợt 1 (16 PNG nền trong tách lớp):** Cây lá vàng, Vòm Mặt Trời 3 lớp nguyên vẹn, 3 bộ vách rêu (`stair`, `forge`, `creek`) và Tiệm may 2 lớp.
+- **Đợt 2 (`wave2/`, 12 PNG đồng bộ toàn làng):** `forge_pavilion`, `guild_hall`, `dock_bell_hoist`, `footbridge_east`, `east_waterfall`, `camp_tent`, `pine_tree_hero`, `cliff_side_east`, 2 tile nền liền mạch (`ground_meadow_tile`, `ground_cobble_tile`) và cặp nền làng thật `16 px/stud` (`ground_west` + `ground_east`, mỗi nửa `800×768` nằm gọn dưới giới hạn `1024×1024` của `EditableImage`).
 
-> **Phạm vi:** Chỉ bổ sung trong `prototypes/reach8/art/` trên nhánh `art/a016-emberfall-slice`. **Không sửa** `Layout.luau`, `World.client.luau`, `Camp.server.luau` hay file Gói B. Đã xóa ảnh mockup 2D Python cũ (`preview_1x_village_slice.png`) và thay bằng **5 ảnh chụp Play thật trong Roblox Studio** (bản sao riêng `build/reach8-studio-qa/out/Emberfall-A016-QA.rbxl`, dùng `EditableImage` `a16` riêng `1024×1024`).
+> **Phạm vi:** Chỉ bổ sung trong `prototypes/reach8/art/` trên nhánh `art/a016-emberfall-slice`. **Không sửa** `Layout.luau`, `World.client.luau`, `Camp.server.luau`, `src/` hay file Gói B. Đã nghiệm thu bằng **9 ảnh chụp Play thật trong Roblox Studio** (5 ảnh Đợt 1 + 4 ảnh Đợt 2 trên bản sao QA `build/reach8-studio-qa/out/Emberfall-A016-QA.rbxl`, **`0` lỗi Luau**).
 
 ## Ảnh nghiệm thu (mở trực tiếp)
-- **Studio Play thật sau khi sửa 5 lỗi (camera 52°–55°, 0 lỗi Luau):**
+- **Studio Play thật Đợt 2 — Toàn làng đồng bộ 16 px/stud (`0` lỗi Luau):**
+  - [studio_w2_1_spawn.jpg](previews/studio_w2_1_spawn.jpg) — Toàn cảnh từ Spawn `(0, 0, 0)`: nền đá cuội + cỏ 16 px/stud (`ground_west`/`ground_east`), Lò rèn, Nhà hội, Cây lá vàng, Lều, Tiệm may và Hero 80px đồng nhất mật độ pixel.
+  - [studio_w2_2_forge.jpg](previews/studio_w2_2_forge.jpg) — Sân rèn phía tây: `forge_pavilion` (lò lửa ấm, mái ngói xanh), `camp_tent`, hàng thông `pine_tree_hero` và vách rêu `cliff_forge`.
+  - [studio_w2_3_guild_bridge.jpg](previews/studio_w2_3_guild_bridge.jpg) — Khu đông: `guild_hall`, thác 2 tầng `east_waterfall`, cầu gỗ vòm `footbridge_east` và Tiệm may.
+  - [studio_w2_4_dock_outfitter.jpg](previews/studio_w2_4_dock_outfitter.jpg) — Bến nam & bờ suối: `dock_bell_hoist`, Tiệm may, hàng thông mới và bờ đá rêu `cliff_creek`.
+  - [preview_wave2_sheet.png](previews/preview_wave2_sheet.png) — Bảng tổng hợp toàn bộ 12 asset Đợt 2 + nền làng `1600×768`.
+- **Studio Play thật Đợt 1 (camera 52°–55°, `0` lỗi Luau):**
   - [studio_1_spawn.jpg](previews/studio_1_spawn.jpg) — Toàn cảnh từ Spawn `(0, 0, 0)`: tủ đồ lọt gọn dưới mái tiệm may, lều tránh rễ cây, HUD gọn góc trái trên.
   - [studio_2_behind_tree.jpg](previews/studio_2_behind_tree.jpg) — Test mờ tán khi Hero đứng sau cây lá vàng (gốc giữ nguyên, tán mờ thấy rõ Hero), vách rêu `cliff_stair` & `cliff_forge` phủ kín hai bên cầu thang.
   - [studio_3_sun_gate.jpg](previews/studio_3_sun_gate.jpg) — Vòm Mặt Trời nguyên vẹn + khe mở `6.12 studs`, HUD chuyển sang góc trái trên nên đỉnh đĩa vàng và tia sáng thoáng 100%.
@@ -48,9 +56,13 @@ Bộ 16 PNG nền trong suốt tách lớp từ ảnh **Nano Banana thật** (kh
   - Sao chép helper `cliffFace` (`SurfaceGui` `Enum.NormalId.Back`) và thứ tự `dot` camera-axis của `wardrobe` dưới mái tiệm may; nhớ `math.floor` cho `motion` frame index.
   - **Không sửa** `Layout.luau` hay `Camp.server.luau` — mọi chỉnh sửa trên đều chạy sạch ở phía client.
 
-## Giới hạn Đợt 1 (Sơ bộ — chờ Đợt 2)
-Đây **vẫn là lát cắt nghệ thuật sơ bộ Đợt 1** (4 cụm mới: cây lá vàng, Sun Gate, 3 vách rêu, tiệm may). Cảnh vẫn còn chưa đồng nhất hoàn toàn vì:
-- **`ground.png` cũ** có mật độ thấp hơn (~5–8 px/stud) và nét mềm hơn hẳn so với cụm 16 px/stud mới.
-- **Các công trình & đạo cụ V7 còn lại** (`r_pavilion` lò rèn, `r_hall` hội quán, `r_bell`/`r_hoist` bến thuyền, `camp_tent`, `r_trickle` thác nước, `r_pine`/`r_ridge`/`r_skyline`) vẫn lấy từ bộ cũ nên bảng màu/nét viền chưa ăn nhập 100%.
-- **Một vài mặt bên hướng Đông (`East`) và mặt trước cầu gỗ** (`Meadow` bậc `x=17, 28`, hông phải `Forge`, mặt nam `Footbridge`) vẫn là khối `#222b3f` phẳng.
-- **Đề xuất Đợt 2:** Chuẩn hóa `ground.png`/tileset 16 px/stud + thay 5–6 công trình/đạo cụ V7 còn lại theo cùng một phong cách `emberfall.png` để toàn bộ làng Emberfall khớp chặt về mật độ pixel, ánh sáng và viền nét.
+## Đợt 2 (`wave2/`, 12 PNG) & Ghi chú nghiệm thu trung thực
+- **Bảng tóm tắt Đợt 2** (chi tiết đầy đủ tại [manifest.json](manifest.json)):
+  - Công trình & đạo cụ: `wave2/forge_pavilion.png` (`272×224`, `17×14s`), `wave2/guild_hall.png` (`304×240`, `19×15s`), `wave2/dock_bell_hoist.png` (`96×112`, `5.2×6.1s`), `wave2/footbridge_east.png` (`192×112`, `13.8×8s`), `wave2/east_waterfall.png` (`112×192`, `8.8×15s`), `wave2/camp_tent.png` (`112×96`, `6.8×5.8s`), `wave2/pine_tree_hero.png` (`112×160`, `7×10s`), `wave2/cliff_side_east.png` (`48×64`, `3×4s`).
+  - Nền làng 16 px/stud: `wave2/ground_meadow_tile.png` (`128×128`), `wave2/ground_cobble_tile.png` (`128×128`), `wave2/ground_west.png` (`800×768`), `wave2/ground_east.png` (`800×768`).
+- **Tách EditableImage khi Mentor tích hợp vào `World.client.luau`:** dùng thêm `a16_w2` (`1024×1024`) cho 8 sprite Đợt 2 và cặp `ground_w` / `ground_e` (`800×768`) để không vượt trần `1024×1024` của Roblox Studio.
+- **Các điểm còn mở ghi nhận trung thực từ 4 ảnh Studio Đợt 2 (chờ chốt Đợt 3 nếu cần):**
+  1. Bên phải `east_waterfall` vẫn còn sprite `r_ridge` V7 cũ nổi cạnh cắt thẳng trên mặt nước (`studio_w2_3_guild_bridge.jpg`) — nên bỏ hoặc thay bằng cụm đá/sương rìa thác khi tích hợp.
+  2. Mép nước phía đông quanh Nhà hội / chân cầu gỗ và các đạo cụ nhỏ V7 còn lại (`training_dummy`, `r_records`, `r_desk`, `hearth_base`) vẫn dùng bản cũ, chưa phủ đủ viền đá bờ đông.
+  3. Tại bến nam (`studio_w2_4_dock_outfitter.jpg`), `dock_bell_hoist` đặt tại `(-3, -2.1, 24.0)` bật mờ `fade` khi Hero đứng ngay chân cầu thang `(-1, 22)` — khi tích hợp chính thức nên dịch nhẹ cột chuông ra mép trái bến (`x ≈ -4.5`) hoặc tắt `fade` cho cột mảnh.
+  4. Đầu phải `footbridge_east` hiện kết thúc phía trên mặt nước trống (đúng thiết kế hậu cảnh V8.0 chờ mở đảo đông).
