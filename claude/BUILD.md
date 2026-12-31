@@ -7,3 +7,5 @@ For a small task, run only the relevant Lune test first. buyHud = firing/selecti
 Open the local place in Studio. Do not publish or connect multiple Rojo sessions. Distinguish actual client results from mocks. If present, tools/checkPlayerKitStudio.luau checks each client's replicated rigs. Test normal solo Waves 1–5, Boss intro and attacks, Victory/replay. Then 2 and 4 clients, late join, switch class/weapon, touch and HUD, audio. Record FPS, frame p95 and server SimStepMs separately. A 40-enemy benchmark, invulnerability or a QA shortcut is not a normal win. No release until Phuc accepts the evidence on the same revision.
 
 If blocked, report the first failing path:line and reproduction. Avoid re-reading unrelated docs.
+
+For local pixel QA only, install Python Pillow, put Rojo on PATH and create build/ first. Run `python tools/build_2d_qa.py --out build/PixelQA.rbxlx` from the root. Add `--wave5 --verify-p0` for the isolated Boss test or `--wave5 --benchmark --godmode` for 40 mobs. Keep output names distinct. Log missing optional hero preview and audio warnings. Never ship these modified places.

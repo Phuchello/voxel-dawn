@@ -447,3 +447,16 @@ for _, classOnly in { true, false } do
 	assert(calls[before + 2][2] == (if classOnly then "MechGunner" else "Split"))
 end
 print("PASS: replay discards early grants and restores only fresh Class or Fate input")
+
+wave({ Phase = "Intermission", Wave = 1, WaitingForPlayers = true, CanSkip = false })
+assert(not find("SkipWaveBtn").Visible)
+local waitingLabel
+for _, object in objects do
+	if object.Text == "Waiting for players..." then
+		waitingLabel = object
+	end
+end
+assert(waitingLabel)
+wave({ Phase = "Intermission", Wave = 1, CanSkip = true, IntermissionLeft = 5 })
+assert(find("SkipWaveBtn").Visible and waitingLabel.Text == "Starting in 5s...")
+print("PASS: initial wait and skip visibility")
