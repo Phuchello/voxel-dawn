@@ -307,20 +307,111 @@ def build_v83_frames() -> list[dict]:
         ),
     )
 
-    # Optional future hooks for Gemini Veo video-to-flipbook loops
-    loops_dir = ART_DIR / "video_loops"
-    for loop_name, key in (
-        ("waterfall", "v84_loop_waterfall"),
-        ("sun_gate", "v84_loop_sun_gate"),
-        ("amber_tree", "v84_loop_amber_tree"),
-    ):
-        sub = loops_dir / loop_name
-        if sub.is_dir():
-            for idx, fp in enumerate(sorted(sub.glob("frame_*.png"))):
-                with Image.open(fp) as lf:
-                    add(key, lf.convert("RGBA"), idx)
+    # 9. V8.5 architectural bevelled stone coping curb (vertical 16x64 & horizontal 64x16)
+    def make_stone_curb(w: int, h: int, vertical: bool) -> Image.Image:
+        img = Image.new("RGBA", (w, h), (76, 86, 108, 255))
+        px = img.load()
+        for y in range(h):
+            for x in range(w):
+                if vertical:
+                    if x in (0, w - 1):
+                        px[x, y] = (34, 42, 60, 255)
+                    elif x in (1, 2):
+                        px[x, y] = (146, 158, 182, 255)
+                    elif x in (w - 3, w - 2):
+                        px[x, y] = (48, 56, 76, 255)
+                    elif y % 16 == 0:
+                        px[x, y] = (44, 52, 70, 255)
+                    elif y % 16 == 1:
+                        px[x, y] = (128, 138, 162, 255)
+                    else:
+                        n = ((x * 7 + y * 13) % 5)
+                        if n == 0 and 4 <= x <= 10 and (y % 29) < 3:
+                            px[x, y] = (82, 122, 74, 255)  # subtle moss fleck
+                        elif n == 1:
+                            px[x, y] = (92, 102, 126, 255)
+                        elif n == 2:
+                            px[x, y] = (68, 78, 98, 255)
+                else:
+                    if y in (0, h - 1):
+                        px[x, y] = (34, 42, 60, 255)
+                    elif y in (1, 2):
+                        px[x, y] = (146, 158, 182, 255)
+                    elif y in (h - 3, h - 2):
+                        px[x, y] = (48, 56, 76, 255)
+                    elif x % 16 == 0:
+                        px[x, y] = (44, 52, 70, 255)
+                    elif x % 16 == 1:
+                        px[x, y] = (128, 138, 162, 255)
+                    else:
+                        n = ((x * 11 + y * 7) % 5)
+                        if n == 0 and 4 <= y <= 10 and (x % 29) < 3:
+                            px[x, y] = (82, 122, 74, 255)
+                        elif n == 1:
+                            px[x, y] = (92, 102, 126, 255)
+                        elif n == 2:
+                            px[x, y] = (68, 78, 98, 255)
+        return img
+
+    add("v85_stone_curb_v", make_stone_curb(16, 64, True))
+    add("v85_stone_curb_h", make_stone_curb(64, 16, False))
+
+    # 10. V8.5 eastward elevation shadow cast onto lower grass beside +2/+4 terraces (32x64)
+    ao_e = Image.new("RGBA", (32, 64), (0, 0, 0, 0))
+    px = ao_e.load()
+    for x in range(32):
+        xf = 1.0 - (x / 31.0)
+        val = (xf ** 1.35) * 0.90
+        qf = val * 6.0
+        for y in range(64):
+            q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 6.0)
+            if q > 0:
+                px[x, y] = (16, 22, 42, int(q * 138))
+    add("v85_ao_east", ao_e)
+
+    # 11. V8.5 directional pixel-dithered contact shadow ellipse (64x32)
+    cs = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    px = cs.load()
+    for y in range(32):
+        for x in range(64):
+            dx = (x - 31.5) / 31.0
+            dy = (y - 15.5) / 15.0
+            d = math.sqrt(dx * dx + dy * dy)
+            if d < 1.0:
+                val = ((1.0 - d) ** 0.75) * 0.92
+                qf = val * 4.0
+                q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 4.0)
+                if q > 0:
+                    px[x, y] = (16, 23, 42, int(q * 155))
+    add("v85_cast_shadow", cs)
+
+    # 12. V8.5 delicate non-glowing emberfall.png waterline foam strip (64x16)
+    wl = Image.new("RGBA", (64, 16), (0, 0, 0, 0))
+    px = wl.load()
+    for x in range(64):
+        crest = int(3 + math.sin(x * 0.25) * 1.4 + math.cos(x * 0.12) * 0.8)
+        for y in range(max(0, crest), min(16, crest + 4)):
+            d = y - crest
+            if d == 0:
+                px[x, y] = (196, 240, 248, 210)
+            elif d == 1:
+                px[x, y] = (108, 200, 224, 155)
+            elif (x + y) % 2 == 0:
+                px[x, y] = (68, 162, 198, 90)
+    add("v85_waterline", wl)
 
     return frames
+
+
+def build_video_loop_frames(loop_name: str, key: str) -> list[dict]:
+    out: list[dict] = []
+    sub = ART_DIR / "video_loops" / loop_name
+    if sub.is_dir():
+        for idx, fp in enumerate(sorted(sub.glob("frame_*.png"))):
+            with Image.open(fp) as lf:
+                im = lf.convert("RGBA")
+            out.append({"key": key, "index": idx, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
+    return out
 
 
 def main() -> None:
@@ -370,6 +461,13 @@ def main() -> None:
     a16_v83_frames = build_v83_frames()
     a16_v83_atlas, a16_v83_tiles, a16_v83_h = pack_frames(a16_v83_frames, 512)
 
+    wf_loop = build_video_loop_frames("waterfall", "v85_loop_waterfall")
+    at_loop = build_video_loop_frames("amber_tree", "v85_loop_amber_tree")
+    sg_loop = build_video_loop_frames("sun_gate", "v85_loop_sun_gate")
+    loops_env_frames = wf_loop + at_loop
+    loops_env_atlas, loops_env_tiles, loops_env_h = pack_frames(loops_env_frames, 1024)
+    loops_gate_atlas, loops_gate_tiles, loops_gate_h = pack_frames(sg_loop, 1024)
+
     with Image.open(ART_W2_DIR / "ground_west.png") as im:
         gw = im.convert("RGBA")
     with Image.open(ART_W2_DIR / "ground_east.png") as im:
@@ -386,13 +484,15 @@ def main() -> None:
         + f'add("a16",1024,1024,"{encode_rle(a16_atlas)}")\n'
         + f'add("a16_w2",1024,1024,"{encode_rle(a16_w2_atlas)}")\n'
         + f'add("a16_v83",512,512,"{encode_rle(a16_v83_atlas)}")\n'
+        + f'add("a16_loops_env",1024,1024,"{encode_rle(loops_env_atlas)}")\n'
+        + f'add("a16_loops_gate",1024,1024,"{encode_rle(loops_gate_atlas)}")\n'
         + f'add("ground_w",{gw.width},{gw.height},"{encode_rle(gw)}")\n'
         + f'add("ground_e",{ge.width},{ge.height},"{encode_rle(ge)}")\n'
         + "return images\n"
     )
     (OUT_DIR / "Textures.luau").write_text(textures_luau, encoding="utf-8")
 
-    all_tiles = {**world_tiles, **a16_tiles, **a16_w2_tiles, **a16_v83_tiles}
+    all_tiles = {**world_tiles, **a16_tiles, **a16_w2_tiles, **a16_v83_tiles, **loops_env_tiles, **loops_gate_tiles}
     (OUT_DIR / "tiles.json").write_text(json.dumps(all_tiles, separators=(",", ":")), encoding="utf-8")
 
     project = json.loads((HERE / "reach8.project.json").read_text(encoding="utf-8"))
@@ -402,10 +502,12 @@ def main() -> None:
     (HERE / "generated.project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
 
     print(
-        f"Emberfall V8.4 build OK | world={len(world_frames)}f maxY={world_h} "
+        f"Emberfall V8.5 build OK | world={len(world_frames)}f maxY={world_h} "
         f"| a16={len(a16_frames)}f maxY={a16_h} "
         f"| a16_w2={len(a16_w2_frames)}f maxY={a16_w2_h} "
         f"| a16_v83={len(a16_v83_frames)}f maxY={a16_v83_h} "
+        f"| loops_env={len(loops_env_frames)}f maxY={loops_env_h} "
+        f"| loops_gate={len(sg_loop)}f maxY={loops_gate_h} "
         f"| ground_w={gw.width}x{gw.height} ground_e={ge.width}x{ge.height} "
         f"| Textures.luau={len(textures_luau) / 1_048_576:.2f} MB"
     )

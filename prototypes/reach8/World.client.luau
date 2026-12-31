@@ -38,6 +38,8 @@ local texture = Content.fromObject(atlas)
 local a16Texture = Content.fromObject(textures.a16)
 local a16w2Texture = Content.fromObject(textures.a16_w2)
 local a16v83Texture = Content.fromObject(textures.a16_v83)
+local a16LoopsEnv = Content.fromObject(textures.a16_loops_env)
+local a16LoopsGate = Content.fromObject(textures.a16_loops_gate)
 local groundW = Content.fromObject(textures.ground_w)
 local groundE = Content.fromObject(textures.ground_e)
 
@@ -56,9 +58,15 @@ local function image(parent, key)
 	im.Size = UDim2.fromScale(1, 1)
 	im.BackgroundTransparency = 1
 	im.ResampleMode = Enum.ResamplerMode.Pixelated
-	im.ImageContent = if string.sub(key, 1, 7) == "a16_w2_"
-		then a16w2Texture
-		elseif string.sub(key, 1, 4) == "v83_" or string.sub(key, 1, 4) == "v84_" then a16v83Texture
+	im.ImageContent = if string.sub(key, 1, 14) == "v85_loop_sun_g"
+		then a16LoopsGate
+		elseif string.sub(key, 1, 9) == "v85_loop_" then a16LoopsEnv
+		elseif string.sub(key, 1, 7) == "a16_w2_" then a16w2Texture
+		elseif string.sub(key, 1, 4) == "v83_" or string.sub(key, 1, 4) == "v84_" or string.sub(
+			key,
+			1,
+			4
+		) == "v85_" then a16v83Texture
 		elseif string.sub(key, 1, 4) == "a16_" then a16Texture
 		else texture
 	frame(im, key)
@@ -67,6 +75,7 @@ local function image(parent, key)
 end
 
 local motion, occluders, lamps, pads = {}, {}, {}, {}
+local loopMotion = {}
 local breezeSway = {}
 local worldLights = {}
 
@@ -385,7 +394,9 @@ local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
 end
 
 local function prop(k, x, y, z, w, fadeAlpha)
-	flat("shade", x, y + 0.05, z, w * 0.94, w * 0.27).ImageTransparency = 0.28
+	-- Consistent directional south-east cast shadow beneath every standing prop/tree
+	local sx, sz = x + w * 0.06, z + w * 0.05
+	floorFx("v85_cast_shadow", sx, y + 0.04, sz, w * 0.96, w * 0.30, -8, 0.24)
 	local im, a, gui = sprite(k, x, y, z, w, true, 0, nil, fadeAlpha)
 	if k == "a16_w2_pine" or k == "pine" then
 		table.insert(breezeSway, { im = im, amp = 0.85, freq = 1.0, phase = x * 0.37 + z * 0.23 })
@@ -393,6 +404,64 @@ local function prop(k, x, y, z, w, fadeAlpha)
 		table.insert(breezeSway, { im = im, amp = 2.2, freq = 2.1, phase = x * 0.5 })
 	end
 	return im, a, gui
+end
+
+local function addLoopSprite(k, x, y, z, w, h, fps, fade, alpha, fadeAlpha)
+	local im, a, gui = sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
+	-- Remove from generic 6-FPS motion list and drive at exact dedicated video-loop FPS
+	for i = #motion, 1, -1 do
+		if motion[i][1] == im then
+			table.remove(motion, i)
+		end
+	end
+	if #tiles[k] > 1 then
+		table.insert(loopMotion, { im = im, key = k, fps = fps, last = -1 })
+	end
+	return im, a, gui
+end
+
+-- Helper to stamp a repeating architectural stone coping curb flush onto a terrace rim
+local function stoneCurbH(x, y, z, w)
+	local p = Instance.new("Part")
+	p.Name = "CurbH"
+	p.Anchored = true
+	p.Size = Vector3.new(w, 0.02, 0.65)
+	p.Transparency = 1
+	p.Position = pos(x, y + 0.03, z)
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Parent = world
+	floorArt(p, "v85_stone_curb_h", true, 4, -5, Color3.fromRGB(224, 228, 238))
+end
+
+local function stoneCurbV(x, y, z, d)
+	local p = Instance.new("Part")
+	p.Name = "CurbV"
+	p.Anchored = true
+	p.Size = Vector3.new(0.65, 0.02, d)
+	p.Transparency = 1
+	p.Position = pos(x, y + 0.03, z)
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Parent = world
+	floorArt(p, "v85_stone_curb_v", true, 4, -5, Color3.fromRGB(224, 228, 238))
+end
+
+local function stairCheek(x, yBottom, yTop, zSouth, zNorth)
+	local p = Instance.new("Part")
+	p.Name = "StairCheek"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Color = Color3.fromRGB(82, 92, 114)
+	p.Material = Enum.Material.Slate
+	p.Size = Vector3.new(0.55, yTop - yBottom + 0.12, math.abs(zSouth - zNorth) + 0.1)
+	p.Position = pos(x, (yBottom + yTop) / 2, (zSouth + zNorth) / 2)
+	p.Parent = world
 end
 
 -- Subtle tight warm glow (replaces giant V8.3 neon floor puddles!)
@@ -412,20 +481,76 @@ for i = -7, 7 do
 	pn.ImageColor3 = Color3.fromRGB(178, 186, 224)
 end
 
--- Subtle grounding AO shadows beneath raised terraces & cliffs
+-- Subtle grounding AO shadows beneath raised terraces & cliffs (south + east directional drop!)
 for _, a in
 	{
-		{ -11.2, 0.04, -22.0, 9.0, 2.2, -10, 0.22 },
-		{ 11.2, 0.04, -22.0, 9.0, 2.2, -10, 0.22 },
-		{ 0.0, 0.04, -13.1, 14.0, 2.0, -10, 0.28 },
-		{ -40.2, 0.04, -7.0, 5.4, 2.0, -10, 0.24 },
-		{ -25.8, 0.04, -7.0, 5.4, 2.0, -10, 0.24 },
-		{ -17.5, -3.36, 19.0, 21.0, 2.2, -55, 0.28 },
-		{ 9.5, -3.36, 19.0, 16.0, 2.2, -55, 0.28 },
-		{ -3.0, -3.36, 30.8, 14.0, 2.2, -55, 0.25 },
+		{ -11.2, 0.04, -22.0, 9.0, 2.2, -10, 0.20 },
+		{ 11.2, 0.04, -22.0, 9.0, 2.2, -10, 0.20 },
+		{ 0.0, 0.04, -13.1, 14.0, 2.0, -10, 0.24 },
+		{ -40.2, 0.04, -7.0, 5.4, 2.2, -10, 0.20 },
+		{ -25.8, 0.04, -7.0, 5.4, 2.2, -10, 0.20 },
+		{ -17.5, -3.36, 19.0, 21.0, 2.2, -55, 0.24 },
+		{ 9.5, -3.36, 19.0, 16.0, 2.2, -55, 0.24 },
+		{ -3.0, -3.36, 30.8, 14.0, 2.2, -55, 0.22 },
 	}
 do
 	floorFx("v84_soft_ao", a[1], a[2], a[3], a[4], a[5], a[6], a[7])
+end
+
+-- Directional eastward elevation drop-shadows cast by +2 Forge, +2 Landing & +4 GateCourt onto y=0 grass
+for _, ae in
+	{
+		{ -22.3, 0.04, -14.0, 2.4, 12.6, 0.16 },
+		{ 17.0, 0.04, -30.0, 3.0, 14.4, 0.14 },
+		{ 8.5, 0.04, -16.5, 2.2, 5.4, 0.18 },
+	}
+do
+	floorFx("v85_ao_east", ae[1], ae[2], ae[3], ae[4], ae[5], -9, ae[6])
+end
+
+-- Delicate non-glowing waterline foam hugging south creek cliffs, dock pilings & east creek edges
+for _, wf in
+	{
+		{ -21.0, -3.34, 18.25, 10.0, 1.4 },
+		{ -12.0, -3.34, 18.25, 9.0, 1.4 },
+		{ 6.0, -3.34, 18.25, 9.0, 1.4 },
+		{ 14.0, -3.34, 18.25, 8.0, 1.4 },
+		{ -32.5, -3.34, 16.25, 9.0, 1.4 },
+		{ 22.5, -3.34, 16.25, 10.0, 1.4 },
+		{ -40.0, -3.34, 13.25, 6.0, 1.3 },
+		{ 31.0, -3.34, 13.25, 6.0, 1.3 },
+		{ -3.0, -3.34, 30.25, 13.2, 1.5 },
+		{ 45.4, -3.33, -8.8, 8.2, 1.8 },
+	}
+do
+	floorFx("v85_waterline", wf[1], wf[2], wf[3], wf[4], wf[5], -50, 0.34)
+end
+
+-- Architectural bevelled stone coping curbs framing EVERY raised terrace cleanly (zero raw cut edges!)
+-- Forge (+2, x in [-42.5,-23.5], z in [-20,-8], ForgeStep mouth [-37.5,-28.5])
+stoneCurbV(-42.2, 2.0, -14.0, 12.2)
+stoneCurbV(-23.8, 2.0, -14.0, 12.2)
+stoneCurbH(-33.0, 2.0, -19.7, 19.2)
+stoneCurbH(-40.15, 2.0, -8.25, 4.9)
+stoneCurbH(-25.85, 2.0, -8.25, 4.9)
+stairCheek(-37.72, 0.0, 2.05, -4.0, -8.0)
+stairCheek(-28.28, 0.0, 2.05, -4.0, -8.0)
+-- GateCourt (+4, x in [-15.5,15.5], z in [-37,-23], Upper mouth [-6.5,6.5])
+stoneCurbV(-15.2, 4.0, -30.0, 14.2)
+stoneCurbV(15.2, 4.0, -30.0, 14.2)
+stoneCurbH(0.0, 4.0, -36.7, 31.2)
+stoneCurbH(-11.1, 4.0, -23.25, 9.0)
+stoneCurbH(11.1, 4.0, -23.25, 9.0)
+-- Landing (+2, x in [-7.5,7.5], z in [-19,-14]) + flanking stair cheeks on Lower & Upper
+stoneCurbV(-7.22, 2.0, -16.5, 5.2)
+stoneCurbV(7.22, 2.0, -16.5, 5.2)
+stairCheek(-6.72, 0.0, 2.05, -10.0, -14.0)
+stairCheek(6.72, 0.0, 2.05, -10.0, -14.0)
+stairCheek(-6.72, 2.0, 4.05, -19.0, -23.0)
+stairCheek(6.72, 2.0, 4.05, -19.0, -23.0)
+-- Ground-hugging moss tufts along Forge east retaining wall foot for natural transition
+for _, mz in { -9.2, -13.6, -17.8 } do
+	prop("moss", -22.9, 0, mz, 1.8)
 end
 
 -- Dense North Hillside pine forest wrapping seamlessly behind GateCourt, Forge & Guild
@@ -493,7 +618,7 @@ do
 	floorFx(fl[1], fl[2], fl[3], fl[4], fl[5], fl[6], -6, 0.04)
 end
 
--- Wrap exposed East vertical faces of Meadow steps, Forge, and GateCourt (zero raw gray squares!)
+-- Wrap exposed East & West vertical faces of Meadow steps, Forge, Landing, and GateCourt
 for _, ef in
 	{
 		{ 17.04, -3.45, 0.08, 16, 18 },
@@ -505,12 +630,22 @@ for _, ef in
 		{ 43.04, -3.45, 0.08, -16, -10 },
 		{ -23.46, -0.05, 2.08, -20, -8 },
 		{ 15.54, -0.05, 4.08, -37, -23 },
+		{ 7.52, -0.05, 2.08, -19, -14 },
 	}
 do
 	cliffSideFace("a16_w2_cliff_east", ef[1], ef[2], ef[3], ef[4], ef[5], Enum.NormalId.Right)
 end
--- West-facing mossy cliff along East opposite bank framing the narrow creek gorge
-for _, zseg in { { -10, 5.2 }, { 10.6, 31.5 } } do
+for _, wf in
+	{
+		{ -15.54, -0.05, 4.08, -37, -23 },
+		{ -7.52, -0.05, 2.08, -19, -14 },
+		{ -42.54, -0.05, 2.08, -20, -8 },
+	}
+do
+	cliffSideFace("a16_w2_cliff_east", wf[1], wf[2], wf[3], wf[4], wf[5], Enum.NormalId.Left)
+end
+-- West-facing mossy cliff along East opposite bank extended fully to z=34 to seal bottom-right corner
+for _, zseg in { { -10, 5.2 }, { 10.6, 34.0 } } do
 	cliffSideFace("a16_w2_cliff_east", 45.18, -3.45, 0.08, zseg[1], zseg[2], Enum.NormalId.Left)
 end
 -- Mossy cliff framing north creek edge under EastBank where waterfall emerges + seal NE gap behind Guild
@@ -597,9 +732,9 @@ for _, side in { -1, 1 } do
 	end
 end
 
--- A-016 intact Sun Gate (14x15 studs, shared pivot, 6.12-stud natural opening)
-flat("shade", 0, 4.05, -29.8, 13.6, 3.4).ImageTransparency = 0.28
-local gateGlow = sprite("a16_gate_glow", 0, 3.75, -30.05, 14, false, 0.22, 15)
+-- A-016 intact Sun Gate (14x15 studs) with live Gemini Veo 8-frame portal glow behind crisp stone & gold
+floorFx("v85_cast_shadow", 0.5, 4.05, -29.4, 14.0, 3.8, -8, 0.22)
+local gateGlow = addLoopSprite("v85_loop_sun_gate", 0, 3.75, -30.05, 14, 15, 10, false, 0.16)
 sprite("a16_gate_stone", 0, 3.75, -30.0, 14, false, 0, 15)
 local ring = sprite("a16_gate_gold", 0, 3.75, -29.95, 14, false, 0, 15)
 local gateWash = softGlow(0, 7.2, -29.2, 9.0, 0.56)
@@ -659,19 +794,19 @@ for i = 1, 6 do
 	gateMotes[i] = { im = im, a = a, idx = i }
 end
 
--- Hearth, Amber Tree & Camp seating
+-- Hearth, Amber Tree (live Gemini Veo 8-frame swaying canopy!) & Camp seating
 prop("hearth_base", -11, 0, -4, 4)
 local flame = sprite("fire", -11, 1.4, -3.85, 3)
 local firelight = softGlow(-11, 2.2, -4, 8.2, 0.48)
 local hearthLight = addLight(-11, 2.3, -4, Color3.fromRGB(255, 184, 104), 1.25, 20)
-flat("shade", -16, 0.05, -8, 10.5, 3.0).ImageTransparency = 0.25
+floorFx("v85_cast_shadow", -15.3, 0.05, -7.5, 11.2, 3.6, -8, 0.22)
 sprite("a16_tree_trunk", -16, -0.25, -8.0, 12, false, 0, 11)
-local treeCanopy = sprite("a16_tree_canopy", -16, -0.25, -7.95, 12, true, 0, 11, 0.45)
-table.insert(breezeSway, { im = treeCanopy, amp = 1.0, freq = 0.9, phase = 0.6 })
+addLoopSprite("v85_loop_amber_tree", -16, -0.25, -7.95, 12, 11, 8, true, 0, 0.45)
 prop("camp_bench", -13, 0, -7, 4)
 prop("camp_bench", -8, 0, -7, 3.5)
-flat("shade", -24.2, 0.05, -2.5, 6.4, 2.0).ImageTransparency = 0.25
-sprite("a16_w2_camp_tent", -24.2, -0.15, -2.5, 6.8, true, 0, 5.8, 0.58)
+-- Shifted camp tent slightly SE so ridge pole clears Forge south stone retaining wall cleanly
+floorFx("v85_cast_shadow", -23.4, 0.05, -1.2, 6.8, 2.4, -8, 0.24)
+sprite("a16_w2_camp_tent", -24.0, -0.15, -1.6, 6.8, true, 0, 5.8, 0.58)
 prop("barrel", -18, 0, -6, 2)
 
 -- Autumn leaf carpets matching the amber tree palette
@@ -726,8 +861,8 @@ cliffFace("a16_cliff_forge_s", -38.75, -0.05, 2.08, -7.95, 2.5)
 cliffFace("a16_cliff_forge_s", -27.25, -0.05, 2.08, -7.95, 2.5)
 cliffFace("a16_cliff_forge_r", -24.75, -0.05, 2.08, -7.95, 2.5)
 
--- Wave 2 Forge Pavilion
-flat("shade", -33, 2.05, -14.8, 16.2, 4.4).ImageTransparency = 0.28
+-- Wave 2 Forge Pavilion (consistent directional SE cast shadow)
+floorFx("v85_cast_shadow", -32.2, 2.05, -14.3, 16.8, 4.8, -8, 0.24)
 sprite("a16_w2_forge_pavilion", -33, 1.85, -15.2, 17, true, 0, 14, 0.58)
 softGlow(-33, 4.2, -14.2, 7.2, 0.52)
 addLight(-33, 4.5, -14.0, Color3.fromRGB(255, 166, 92), 1.2, 18, "forge")
@@ -756,8 +891,8 @@ for i = 1, 3 do
 	dummySparks[i] = { im = im, a = a, idx = i }
 end
 
--- Wave 2 Guild Hall
-flat("shade", 26, 0.05, -15.0, 18.2, 4.8).ImageTransparency = 0.28
+-- Wave 2 Guild Hall (consistent directional SE cast shadow)
+floorFx("v85_cast_shadow", 26.8, 0.05, -14.4, 18.8, 5.2, -8, 0.24)
 sprite("a16_w2_guild_hall", 26, -0.2, -15.5, 19, true, 0, 15, 0.58)
 softGlow(23.5, 3.2, -14.2, 3.8, 0.58)
 softGlow(28.5, 3.2, -14.2, 3.8, 0.58)
@@ -767,7 +902,7 @@ prop("r_desk", 31, 0, -12, 6)
 prop("camp_banner", 18, 0, -13, 2, 0.65)
 
 -- A-016 Outfitter stall (20, 0, 6)
-flat("shade", 20, 0.05, 6, 10.6, 2.8).ImageTransparency = 0.25
+floorFx("v85_cast_shadow", 20.6, 0.05, 6.4, 11.2, 3.2, -8, 0.24)
 sprite("a16_outfitter_posts", 20, -0.25, 6.0, 11, false, 0, 9)
 sprite("wardrobe", 22.4, -0.05, 5.78, 3.3, false, 0)
 sprite("a16_outfitter_awning", 20, -0.25, 6.20, 11, true, 0, 9, 0.58)
@@ -780,24 +915,24 @@ prop("moss", 17.2, 0, 7.6, 1.6)
 prop("grass", 23.8, 0, 7.2, 1.6)
 prop("moss", 21.0, 0, 8.2, 1.5)
 
--- Wave 2 Dock Bell post (fade=false so slender post stays solid)
-flat("shade", -4.6, -1.95, 24.0, 4.4, 1.6).ImageTransparency = 0.28
+-- Wave 2 Dock Bell post + Dock pier shadow cast onto turquoise creek water
+floorFx("v85_cast_shadow", -2.4, -3.34, 27.0, 14.2, 9.2, -52, 0.26)
+floorFx("v85_cast_shadow", -4.2, -1.95, 24.3, 4.6, 1.8, -8, 0.24)
 local dockBellIm = sprite("a16_w2_dock_bell", -4.6, -2.1, 24.0, 5.2, false, 0, 6.1)
 local bellRippleIm, bellRipplePart = flat("ready_ring", -3, -3.32, 28.4, 4.0, 4.0)
 bellRippleIm.ImageTransparency = 1
 bellRippleIm.ImageColor3 = Color3.fromRGB(196, 242, 250)
 
--- Wave 2 Arched Footbridge bridging solid land <-> EastBank across narrow turquoise creek
-flat("shade", 35.2, -3.34, 7.8, 4.0, 5.6).ImageTransparency = 0.28
-flat("shade", 44.8, -3.34, 7.8, 4.0, 5.6).ImageTransparency = 0.28
+-- Wave 2 Arched Footbridge bridging solid land <-> EastBank + crisp arch shadow on turquoise water
+floorFx("v85_cast_shadow", 40.3, -3.34, 8.6, 12.2, 5.4, -52, 0.26)
 sprite("a16_w2_footbridge", 40, -1.65, 7.4, 13.8, false, 0, 8.0)
 softGlow(35.1, 2.1, 7.6, 3.6, 0.58)
 softGlow(44.9, 2.1, 7.6, 3.6, 0.58)
 addLight(35.1, 2.5, 7.6, Color3.fromRGB(255, 206, 138), 0.7, 11, "lamp")
 addLight(44.9, 2.5, 7.6, Color3.fromRGB(255, 206, 138), 0.7, 11, "lamp")
 
--- Wave 2 Two-tier East Waterfall nestled cleanly into EastBank cliff gorge (ready for Veo loop swap!)
-sprite("a16_w2_waterfall", 45.4, -3.4, -10.8, 8.8, false, 0, 15.0)
+-- Live Gemini Veo 8-frame East Waterfall nestled cleanly into EastBank cliff gorge
+addLoopSprite("v85_loop_waterfall", 45.4, -3.4, -10.8, 8.8, 15.0, 10, false, 0)
 -- Subtle cohesive pine flank covering the east side of the waterfall cliff
 prop("a16_w2_pine", 48.8, 0, -13.8, 8.4, 0.55)
 prop("a16_w2_pine", 48.5, 0, -7.8, 7.6, 0.55)
@@ -1080,6 +1215,13 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		lastFrame = tickId
 		for _, a in motion do
 			frame(a[1], a[2], 1 + math.floor(tickId + a[3]) % #tiles[a[2]])
+		end
+	end
+	for _, lp in ipairs(loopMotion) do
+		local lt = math.floor(t * lp.fps)
+		if lt ~= lp.last then
+			lp.last = lt
+			frame(lp.im, lp.key, 1 + lt % #tiles[lp.key])
 		end
 	end
 

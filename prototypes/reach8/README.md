@@ -1,4 +1,4 @@
-# Emberfall Village · V8.4 (Enclosed Valley & Authentic `emberfall.png` Palette)
+# Emberfall Village · V8.5 (Veo Pixel Flipbooks & Architectural Shadow Audit)
 
 Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`).
 
@@ -8,18 +8,32 @@ Requires Python 3 + Pillow (`pip install pillow`) and `rojo` (via `rokit`). Run 
 
 ```powershell
 python prototypes/reach8/build.py
-rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V84-QA.rbxl
+rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V85-QA.rbxl
 ```
 
 `build.py` reads strictly relative repository inputs:
 - `prototypes/reach/{atlas.png,sprites.png,rects.json,tiles.json}`
 - `prototypes/reach8/art/*.png` (16 Wave 1 A-016 PNGs)
 - `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites + `ground_west.png` + `ground_east.png`)
+- `prototypes/reach8/art/video_loops/{waterfall,sun_gate,amber_tree}/frame_00..07.png` (3x8-frame Gemini Veo pixel flipbooks extracted by `prototypes/reach8/extract_veo_loops.py`)
 - `assets/sprites/hero_marksman_female/chuan_80px/marksman_{front,back,front_hat,back_hat}.png`
 - `tools/build_sprite_preview.py` (RLE `EditableImage` decoder)
-- Cohesive V8.4 `a16_v83` (`512x512`, `11f`, `maxY=293`): 4-frame seamless animated turquoise creek water (`v84_creek_water`), exact `16 px/stud` surround `v84_meadow_tile`, subtle `v84_soft_ao`, `v84_leaf_carpet`, muted pastel `v84_flowers_gold` / `v84_flowers_lavender`, tight `v84_soft_glow`, tiny `v84_firefly`, plus auto-loader hooks for `art/video_loops/{waterfall,sun_gate,amber_tree}/frame_*.png`.
+- Packed V8.5 atlases: `a16_v83` (`16f`, `maxY=293` including `v85_stone_curb_v`, `v85_stone_curb_h`, `v85_ao_east`, `v85_cast_shadow`, `v85_waterline`), `a16_loops_env` (`16f`, `maxY=549`), and `a16_loops_gate` (`8f`, `maxY=483`).
 
-Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) are gitignored.
+Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) and raw `.mp4` sources are excluded from git.
+
+## V8.5 Veo Pixel Flipbooks & Architectural Shadow Audit (Verified in Studio)
+
+- **3 Gemini Veo 8-frame pixel flipbooks (`extract_veo_loops.py`):**
+  - `waterfall` (`112x192`, `10 FPS`): Rock and moss locked verbatim to `east_waterfall.png`; only turquoise cascades and splash foam animate.
+  - `sun_gate` (`224x240`, `10 FPS`): Golden portal shimmer and rising dust motes layered behind crisp verbatim `sun_gate_stone` + `sun_gate_gold`.
+  - `amber_tree` (`192x176`, `8 FPS`): Swaying golden canopy and falling leaves with trunk masked out so `a16_tree_trunk` stays rock-solid (`alpha=0.000`) while canopy keeps smooth occlusion fade (`alpha=0.450`).
+- **Micro-detail architectural & directional shadow pass:**
+  - Bevelled stone coping curbs (`v85_stone_curb_v`, `v85_stone_curb_h`) framing `Forge`, `GateCourt`, and `Landing` edges so raw brick faces never cut flat into grass.
+  - Flanking stone stair cheeks on `ForgeStep`, `Lower`, and `Upper` staircases.
+  - Eastward elevation drop-shadows (`v85_ao_east`) cast onto `y=0` grass, plus consistent SE directional cast shadows (`v85_cast_shadow`) under buildings, props, `Footbridge`, and `Dock`.
+  - Delicate animated waterline foam (`v85_waterline`), `camp_tent` shifted SE clear of the `Forge` wall (`-24.0, -0.15, -1.6`), and `EastBank` cliff extended to `z=34` to seal east/south seams.
+- Verified live in Studio Play: `0` Luau errors (only unrelated Roblox default sound `203785492`), all 3 flipbooks advancing frames live, and Amber Tree canopy occlusion confirmed (`a16_tree_trunk=0.000`, `v85_loop_amber_tree=0.450`).
 
 ## V8.4 Enclosed Valley & Authentic Palette Upgrades (Verified in Studio)
 
