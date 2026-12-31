@@ -1,26 +1,42 @@
-# Emberfall Village · V8.5 (Veo Pixel Flipbooks & Architectural Shadow Audit)
+# Emberfall Village · V8.6 (Hero Vertical Slice Redesign)
 
-Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`).
+Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`). Keeps commit `0b0b88d` (V8.5) intact in history for A/B comparison.
 
 ## Reproducible Build (Zero Sibling Worktree Paths)
 
 Requires Python 3 + Pillow (`pip install pillow`) and `rojo` (via `rokit`). Run from the repo root:
 
 ```powershell
+python prototypes/reach8/generate_v86_ground.py
+python prototypes/reach8/extract_v86_assets.py
 python prototypes/reach8/build.py
-rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V85-QA.rbxl
+rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V86-QA.rbxl
 ```
 
 `build.py` reads strictly relative repository inputs:
 - `prototypes/reach/{atlas.png,sprites.png,rects.json,tiles.json}`
 - `prototypes/reach8/art/*.png` (16 Wave 1 A-016 PNGs)
-- `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites + `ground_west.png` + `ground_east.png`)
+- `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites + regenerated organic `ground_west.png` + `ground_east.png`)
 - `prototypes/reach8/art/video_loops/{waterfall,sun_gate,amber_tree}/frame_00..07.png` (3x8-frame Gemini Veo pixel flipbooks extracted by `prototypes/reach8/extract_veo_loops.py`)
+- `prototypes/reach8/art/v86/*.png` (13 V8.6 sprites: `v86_traveler_0..3`, `v86_blacksmith_0..3`, `v86_gate_guard_0..1`, `v86_ruin_arch_l/r`, `v86_distant_cottage`)
 - `assets/sprites/hero_marksman_female/chuan_80px/marksman_{front,back,front_hat,back_hat}.png`
 - `tools/build_sprite_preview.py` (RLE `EditableImage` decoder)
-- Packed V8.5 atlases: `a16_v83` (`16f`, `maxY=293` including `v85_stone_curb_v`, `v85_stone_curb_h`, `v85_ao_east`, `v85_cast_shadow`, `v85_waterline`), `a16_loops_env` (`16f`, `maxY=549`), and `a16_loops_gate` (`8f`, `maxY=483`).
+- Packed V8.6 atlases: `a16_v83` (`16f`, `maxY=293`), `a16_v86` (`23f`, `maxY=293`), `a16_loops_env` (`16f`, `maxY=549`), and `a16_loops_gate` (`8f`, `maxY=483`). `Textures.luau` totals `13.82 MB`.
 
-Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) and raw `.mp4` sources are excluded from git.
+Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) and raw `.mp4`/`.webm` sources are excluded from git.
+
+## V8.6 Hero Vertical Slice Redesign (Verified in Studio)
+
+Directly addresses `claude/EMBERFALL-V85-ART-REVIEW.md` (items 1-6) on the primary axis `Spawn -> Amber Tree -> Hearth -> Stairs -> Sun Gate` plus adjacent Forge activity:
+
+1. **Framing & Spawn North-Bias (`Camp.server.luau`, `World.client.luau`):** Deterministic default Spawn moved to `(-1.5, 0.1, 3.2)` slightly off-axis with subtle idle north-bias (`-4.8`) keeping identical Hero pixel scale (`FOV=23`). Toggle `DisableSpawnBias = true` for exact 1:1 V8.5 A/B comparisons.
+2. **Organic Ground & 3 Transition Clusters (`generate_v86_ground.py`):** Replaced rigid `+` crossroad with warm sandstone cobble plaza, feathered hearth-to-twilight stone warmth, tapering curved side trails, layered twilight meadow grass, and 3 baked transition clusters: gnarled Amber Tree roots lifting slabs, broken mossy threshold steps, and encroaching grass/stray stepping stones. Keeps a `>=10`-stud clear north axis.
+3. **Hearth Gathering Activity:** Animated hooded `v86_traveler` (`4f`) warming hands on a mossy log bench beside the campfire (clear of tree trunk), 2 swaying `v86_hanging_lantern` bough lanterns, and motivated `v86_warm_bounce` lighting.
+4. **Forge Activity & Supply Lane:** Animated `v86_blacksmith` (`4f`) on a synchronized `2.0s` cycle (`raise -> strike -> white-gold flash + 6 sparks + 3D spatial clang`), relocated `camp_tent` cleanly into the west meadow pocket, and grouped `tool_rack`, `v86_coal_cart`, `v86_firewood`, and `sack` on the west supply lane.
+5. **5 Depth Layers, Lore & Sequential Ready Cascade:** Ancient mossy `v86_ruin_arch_l/r`, 2 standing `v86_gate_guard` Dawn Sentinels, 2 warm-lit distant cottages (`v86_distant_cottage`), feathered Layer-5 `v86_valley_vista` behind the open Sun Gate arch, carved cracked-sun Landing medallion & stair glyphs driven sequentially (`Foot -> Landing -> Upper -> Sun Gate`) on real server `Count`/`Deadline` state (reversing cleanly on Cancel).
+6. **Readable Wayfinding & Clean HUD:** Subtle cyan/ivory `v86_hero_ring` under local and teammate feet, permanent bottom `guide` bar removed, and `HideHud = true` support for pure diegetic captures.
+7. **East Bank Seam Fix:** Tiled `a16_w2_cliff_east` in clean `4`-stud segments from `z=-10` to `34.6` with zero horizontal stretch.
+- Verified live in Studio Play (`Emberfall-V86-QA.rbxl`): `0` Luau errors, `0` new sound errors (only unrelated default Roblox `203785492`), crisp `1350x588` A/B & vertical-axis stills, and `30.44 MB` non-black gameplay clip.
 
 ## V8.5 Veo Pixel Flipbooks & Architectural Shadow Audit (Verified in Studio)
 

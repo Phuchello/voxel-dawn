@@ -163,7 +163,7 @@ spawnPoint.Anchored = true
 spawnPoint.Transparency = 1
 spawnPoint.CanCollide = false
 spawnPoint.Size = Vector3.new(5, 0.2, 3)
-spawnPoint.Position = pos(0, 0.1, 0)
+spawnPoint.Position = pos(-1.5, 0.1, 3.2)
 spawnPoint.Neutral = true
 spawnPoint.Duration = 0
 spawnPoint.Parent = world
@@ -195,7 +195,9 @@ local function move(p, zone)
 	local hr = root(p)
 	if hr then
 		hr.AssemblyLinearVelocity = Vector3.zero
-		hr.CFrame = CFrame.new(pos((p.UserId % 3 - 1) * 2.5, 3.5, zone == "Arena" and -110 or 4))
+		local spawnX = zone == "Arena" and 0 or -1.5
+		local spawnZ = zone == "Arena" and -110 or 3.2
+		hr.CFrame = CFrame.new(pos(spawnX + (p.UserId % 3 - 1) * 2.5, 3.5, spawnZ))
 	end
 end
 local function clear(p)
@@ -215,6 +217,12 @@ local function add(p)
 		h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		clear(p)
 		p:SetAttribute("LocationZone", "Camp")
+		task.wait(0.05)
+		local hr = character:FindFirstChild("HumanoidRootPart")
+		if hr and p:GetAttribute("LocationZone") == "Camp" then
+			hr.AssemblyLinearVelocity = Vector3.zero
+			hr.CFrame = CFrame.new(pos(-1.5, 3.0, 3.2))
+		end
 	end)
 end
 P.PlayerAdded:Connect(add)
