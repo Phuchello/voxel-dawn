@@ -22,6 +22,6 @@ Checks: Rojo build, StyLua and the animation/gameplay Lune suites. Lune physics/
 
 The Studio observations above, including the 0.045 / 0.051 stud intersection, describe `cd8fcb5`. `a7abef4` changed the walking pose and the rig spawn timing afterwards.
 
-Lune measurement of the lowest Boot corner, 120 samples per stride at 14 studs/s, straight and diagonal, all three Classes: **-0.000021 to +0.09999 stud**, with **0/120** samples where both soles were off the floor. Dash and Toe parts are not covered by this measurement.
+Lune measurement of the lowest Boot corner, 120 samples per stride at 14 studs/s, straight and diagonal, all three Classes: **-0.000021 to +0.09999 stud**, with **0/120** samples where both soles were off the floor. All leg parts, seven directions, walk and Dash speed (240 samples each): deepest intersection is **0.0023 stud** walking and **0.040 stud** dashing (both Toe), below one source pixel (0.083 stud); no sample had both sides above 0.01 stud.
 
 Still to check in Studio: standing, straight and diagonal walk, Dash, respawn (rig appears once, at floor height), Class choice and both weapons.
