@@ -1,0 +1,510 @@
+{
+  "schemaVersion": "1.0.0",
+  "compiledFor": "Voxel Dawn (Package A — A-014)",
+  "compiledDate": "2026-12-30",
+  "note": "Explicitly separates verified open-source repositories from commercial design references. Every entry documents what Voxel Dawn borrows and what it rejects.",
+  "entries": [
+    {
+      "id": "shattered-pixel-dungeon",
+      "name": "Shattered Pixel Dungeon",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/00-Evan/shattered-pixel-dungeon",
+      "stack": "Java / LibGDX",
+      "license": "GPL-3.0",
+      "popularity": "~7,000+ GitHub stars",
+      "designLessons": [
+        "Tight grid readability with zero visual clutter",
+        "Strict resource pressure forcing hard tactical decisions per room",
+        "Isolated boss chambers with unmistakable silhouette & telegraph contrast"
+      ],
+      "voxelDawnTakeaway": "Enforce hard resource & room constraints so every player choice (shoot vs dash vs light Beacon) carries cost.",
+      "avoid": "Turn-based pacing and ultra-tiny 16x16 icons that vanish under real-time horde chaos."
+    },
+    {
+      "id": "mindustry",
+      "name": "Mindustry",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/Anuken/Mindustry",
+      "stack": "Java / LibGDX (custom fork)",
+      "license": "GPL-3.0",
+      "popularity": "~30,300+ GitHub stars",
+      "designLessons": [
+        "Wave defense powered by spatial chokepoints and turret coverage radii",
+        "Multithreaded/lightweight simulation separating core logic from rendering",
+        "Clear color-coded energy/ammo links binding base economy to combat"
+      ],
+      "voxelDawnTakeaway": "Bind Engineer turrets to lit Dawn Beacon radii so turrets feel anchored to the world instead of dropped randomly.",
+      "avoid": "Full conveyor-belt logistics complexity inside a fast 5-wave co-op survival ARPG."
+    },
+    {
+      "id": "pixelorama",
+      "name": "Pixelorama",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/Orama-Interactive/Pixelorama",
+      "stack": "Godot / GDScript",
+      "license": "MIT",
+      "popularity": "Leading open-source pixel sprite editor (already installed in local toolchain)",
+      "designLessons": [
+        "Deterministic layer-based pixel editing with strict palette indexing",
+        "Frame-by-frame onion skinning preventing broken outlines and cape tears"
+      ],
+      "voxelDawnTakeaway": "Use indexed palettes (16-24 opaque colors) and frame audits to kill AI-generated color muddiness.",
+      "avoid": "Mixing blurred/gradient AI outputs directly into atlas PNGs without quantization & despeckle."
+    },
+    {
+      "id": "survivors-roguelike-kit",
+      "name": "survivors-roguelike-kit",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/Roo-Roo-Roo/survivors-roguelike-kit",
+      "stack": "Unity 2D",
+      "license": "Open-sourced former commercial kit (verify repo license before reusing code)",
+      "popularity": "Popular modular Unity 2D survivor kit",
+      "designLessons": [
+        "Modular wave-spawn tables decoupled from upgrade data",
+        "Clean character/stage/upgrade selection flow"
+      ],
+      "voxelDawnTakeaway": "Reference data-driven wave + upgrade schema separation (do NOT port proprietary art directly).",
+      "avoid": "Pure passive Vampire-Survivors auto-walk feel with zero positioning skill."
+    },
+    {
+      "id": "godot-roguelike-example",
+      "name": "godot-roguelike-example",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/statico/godot-roguelike-example",
+      "stack": "Godot 4",
+      "license": "Open source (verify repo LICENSE)",
+      "popularity": "Well-structured Godot 4 reference",
+      "designLessons": [
+        "BSP room isolation ensuring tight combat pockets",
+        "Clean behavior-tree enemy state separation"
+      ],
+      "voxelDawnTakeaway": "Isolate combat inside a tight octagonal sanctum with clear outer abyss walls.",
+      "avoid": "Over-engineering multi-floor procedural dungeon generation for Demo v0.2."
+    },
+    {
+      "id": "nt-recreated-public",
+      "name": "nt-recreated-public (Nuclear Throne rebuild)",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/toarch7/nt-recreated-public",
+      "stack": "GML / Node.js tooling (BYO assets)",
+      "license": "Code-reference only; original assets remain proprietary to Vlambeer",
+      "popularity": "Community reference rebuild",
+      "designLessons": [
+        "30-50% cursor-lead camera with inertial spring damping",
+        "Aggressive hit-feel micro-details: white hit-flash, micro-shake, ejected brass, corpse knockback"
+      ],
+      "voxelDawnTakeaway": "Adopt cursor-weighted framing and tighten weapon ranges so threats feel close and punchy.",
+      "avoid": "Shipping or copying any proprietary Nuclear Throne assets."
+    },
+    {
+      "id": "brotato-mod-ecosystem",
+      "name": "Brotato Open-Source Modding Ecosystem (ContentLoader)",
+      "origin": "Global",
+      "status": "open_source",
+      "url": "https://github.com/BrotatoMods/Brotato-ContentLoader",
+      "stack": "Godot GDScript",
+      "license": "MIT / community mod licenses (base game proprietary to Blobfish)",
+      "popularity": "Major modding community (100-1,800+ stars across ecosystem repos)",
+      "designLessons": [
+        "Data-driven item/weapon/stat-tradeoff dictionaries",
+        "Fixed compact arena (~2000x1500 units; Old shrinks to 67%) engineered for 360-degree kiting"
+      ],
+      "voxelDawnTakeaway": "Pair tight arena size with sharp +/- stat trade-offs (every buff carries a real constraint).",
+      "avoid": "Flat featureless ground with no visual story or environmental cover."
+    },
+    {
+      "id": "rustgrave",
+      "name": "Rustgrave",
+      "origin": "China",
+      "status": "open_source",
+      "url": "https://github.com/SSC-STUDIO/Rustgrave",
+      "stack": "Godot 4",
+      "license": "Open source (verify repo LICENSE)",
+      "popularity": "CN indie Godot 4 arena survival roguelite",
+      "designLessons": [
+        "Stylized 2D arena survival blending Brotato and Vampire Survivors pacing",
+        "Focused wave pressure and punchy particle feedback"
+      ],
+      "voxelDawnTakeaway": "Study tight enemy-density ramp and wave climax cadence for Waves 1-5.",
+      "avoid": "Unbounded screen-filling particle spam that buries telegraphs."
+    },
+    {
+      "id": "no-survivor-game",
+      "name": "no-survivor-game",
+      "origin": "China",
+      "status": "open_source",
+      "url": "https://github.com/Mocas-12/no-survivor-game",
+      "stack": "Godot 4 / GDScript / HTML5",
+      "license": "Open source (verify repo LICENSE)",
+      "popularity": "Playable CN web-export Godot 4 survivor",
+      "designLessons": [
+        "Compact loop from wave farming to XP gem pickup and build evolution",
+        "Instant readability inside browser-sized viewports"
+      ],
+      "voxelDawnTakeaway": "Keep every key combat event legible inside a single 16:9 viewport frame.",
+      "avoid": "Long flat early waves with zero tension or hazard variety."
+    },
+    {
+      "id": "soul-knight-cn-remakes",
+      "name": "SoulKnight CN Open-Source Remakes (huyanjueluowei / Final-Knight- / WHU-HZY)",
+      "origin": "China",
+      "status": "open_source",
+      "url": "https://github.com/huyanjueluowei/SoulKnight",
+      "relatedUrls": [
+        "https://github.com/GAMECREATOR1010/Final-Knight-",
+        "https://github.com/WHU-HZY/Soul_Knight"
+      ],
+      "stack": "Unity / C++",
+      "license": "Academic/practice open-source repos (original Soul Knight IP belongs to ChillyRoom)",
+      "popularity": "Widely studied CN university/dev replicas",
+      "designLessons": [
+        "Dual-weapon switch + active skill cooldown rhythm",
+        "Perimeter-walled rectangular rooms with interior pillar cover",
+        "Clear color contrast separating player bullets from enemy red orbs"
+      ],
+      "voxelDawnTakeaway": "Mirror tight perimeter walls + dual-weapon switching + distinct bullet-vs-orb color separation.",
+      "avoid": "Copying Soul Knight sprites or mobile-only touch HUD sprawl on PC."
+    },
+    {
+      "id": "instfun-pixel-zombie-survival",
+      "name": "instfun-game-pixel-zombie-survival",
+      "origin": "China",
+      "status": "open_source",
+      "url": "https://gitee.com/arover77/instfun-game-pixel-zombie-survival",
+      "stack": "H5 / HTML5 Canvas",
+      "license": "Open source on Gitee (verify repo LICENSE)",
+      "popularity": "Gitee pixel zombie wave survival reference",
+      "designLessons": [
+        "Night-ruins atmosphere with barricades, scrap economy, and gun shop loop",
+        "Risk-reward loop balancing defense repairs vs weapon upgrades"
+      ],
+      "voxelDawnTakeaway": "Tie barricades/turrets directly to the in-match economy so Light vs Greed matters every wave.",
+      "avoid": "Purely defensive camping behind invincible walls."
+    },
+    {
+      "id": "warm-snow",
+      "name": "Warm Snow (暖雪 — BadMudStudio)",
+      "origin": "China",
+      "status": "commercial_reference",
+      "url": "https://steamcommunity.com/app/1296830/",
+      "stack": "Commercial ARPG Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "Benchmark CN indie action roguelite (Indienova / Zhihu staple)",
+      "designLessons": [
+        "4-Slot Relic Binding (Core / Power / Agility / Efficacy): 1 item behaves 4 completely different ways depending on slot",
+        "Sect identity locks playstyle before RNG loot begins",
+        "Tight courtyard arenas engineered for high-tempo dash-and-shatter loops"
+      ],
+      "voxelDawnTakeaway": "Adapt into Voxel Dawn's 3-Slot Eclipse Seal Binding (Weapon / Dash / Beacon-Turret) for existing Fatebounds -> 4x3 = 12 distinct playstyle mutations.",
+      "avoid": "Excessive numerical bloat beyond what a 2-person team can balance in a 5-wave run."
+    },
+    {
+      "id": "otherworld-legends",
+      "name": "Otherworld Legends (战魂铭人 — ChillyRoom)",
+      "origin": "China",
+      "status": "commercial_reference",
+      "url": "https://wiki.biligame.com/zhmr/",
+      "stack": "Commercial 2.5D Pixel Action Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "CN benchmark for 2.5D pixel hit-feel (顿帧)",
+      "designLessons": [
+        "Frame-precise hitstop (顿帧), cancel windows, afterimages, and crisp SFX sync",
+        "Hidden item-merge recipes creating joyful discovery",
+        "Compact arenas forcing active spacing, pulling, and dodge timing"
+      ],
+      "voxelDawnTakeaway": "Keep hit-feedback tactile and tight; avoid giant empty rooms where enemies just walk in straight lines.",
+      "avoid": "Fighting-game frame-cancel complexity in a co-op ranged ARPG."
+    },
+    {
+      "id": "magicraft",
+      "name": "Magicraft (魔法工艺 — Wave Game)",
+      "origin": "China",
+      "status": "commercial_reference",
+      "url": "https://wiki.biligame.com/mfgys/",
+      "stack": "Commercial Spell-Programming Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "CN benchmark for logical trigger-chain synergies",
+      "designLessons": [
+        "Composable logic chains (Base Shot -> Split -> Modifier -> Detonate)",
+        "Pillars and arena walls participate mechanically via bounce & choke rules"
+      ],
+      "voxelDawnTakeaway": "Make arena pillars & barricades mechanically real (block Pilgrim orbs, break Boss Charge, slow Wolves) instead of decorative props.",
+      "avoid": "Unbounded recursive projectile chains that tank 40-enemy co-op frame times."
+    },
+    {
+      "id": "gunfire-reborn",
+      "name": "Gunfire Reborn (枪火重生 — Duoyi)",
+      "origin": "China",
+      "status": "commercial_reference",
+      "url": "https://wiki.biligame.com/qhcs/",
+      "stack": "Commercial Co-op FPS Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "CN gold standard for co-op build trinity & elemental reactions",
+      "designLessons": [
+        "3-layer build trinity: Hero Ascension x Scroll x Gemini Weapon",
+        "Elemental reaction combos rewarding team coordination (e.g., Mark + Detonate)",
+        "Multi-tiered combat arenas with clear cover anchors"
+      ],
+      "voxelDawnTakeaway": "Implement Co-op Solar Brand + Detonate resonance across Marksman / Engineer / MechGunner.",
+      "avoid": "3D FPS verticality & massive loot RNG tables incompatible with our 2.5D pixel demo scope."
+    },
+    {
+      "id": "enter-the-gungeon",
+      "name": "Enter the Gungeon",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://www.boristhebrave.com/",
+      "stack": "Unity (pseudo-3D tilted projection)",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for locked-room bullet-hell readability",
+      "designLessons": [
+        "Discrete enclosed chambers with camera clamped to room perimeter",
+        "Pseudo-3D 45-degree wall tilt keeping crisp 2D pixel art readability",
+        "Destructible cover & high-contrast bullet silhouettes"
+      ],
+      "voxelDawnTakeaway": "Frame the entire 64x64 Octagonal Sanctum clearly inside gameplay view with visible stone perimeter walls.",
+      "avoid": "Opaque clutter covering player feet during boss patterns."
+    },
+    {
+      "id": "binding-of-isaac",
+      "name": "The Binding of Isaac",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://bindingofisaacrebirth.fandom.com/wiki/Rooms",
+      "stack": "Commercial Top-Down Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global archetype for 13x7 single-screen room lock",
+      "designLessons": [
+        "Strict 13x7 tile single-screen rooms forcing instant threat assessment",
+        "Strong synergy rules multiplying simple baseline stats"
+      ],
+      "voxelDawnTakeaway": "Use compact screen-relative room density as our reference ceiling against bloated empty arenas.",
+      "avoid": "Purely flat orthogonal walls with no 2.5D depth."
+    },
+    {
+      "id": "vietnam-ecosystem",
+      "name": "Vietnam Open-Source Game Ecosystem (Reference Context)",
+      "origin": "Vietnam",
+      "status": "open_source",
+      "url": "https://github.com/greenraygames/vietquoctruyenky",
+      "relatedUrls": [
+        "https://github.com/ndt08075-a11y/Free-Source-Game-Collection"
+      ],
+      "stack": "Mixed H5 / Frontend / Educational collections",
+      "license": "Varies by repo (verify per repo before use)",
+      "popularity": "Community learning & indie architecture initiatives",
+      "designLessons": [
+        "Most commercial Vietnamese indie titles remain closed-source; open-source repos focus on frontend architecture and H5 collections",
+        "Strong untapped differentiation opportunity in Vietnamese cultural iconography (Dong Son bronze drum sun motifs, ritual sealing lore)"
+      ],
+      "voxelDawnTakeaway": "Differentiate Voxel Dawn against generic AI fantasy games by grounding the Solar Sanctum, Beacons, and Eclipse seal lore in Dong Son geometry + tragic dawn mythos.",
+      "avoid": "Generic dark-fantasy dungeon clones lacking cultural identity."
+    },
+    {
+      "id": "hades",
+      "name": "Hades (Supergiant Games)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://www.supergiantgames.com/games/hades/",
+      "stack": "Commercial Isometric Action Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for curated slot-based Duo Boon synergies",
+      "designLessons": [
+        "Fixed 4-slot assignment (Attack / Special / Dash / Call) paired with Duo Boons",
+        "Privileged Status rewards combining 2 distinct status effects instead of spamming 1 button"
+      ],
+      "voxelDawnTakeaway": "Tie bonus detonation damage to combining Solar Brand + another team/skill source.",
+      "avoid": "Purely flat color-swapped numerical boosts that do not change gameplay feel."
+    },
+    {
+      "id": "dead-cells",
+      "name": "Dead Cells (Motion Twin)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://dead-cells.com/",
+      "stack": "Commercial Roguevania Action",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for stat commitment & status affix multipliers",
+      "designLessons": [
+        "Strict 3-color stat commitment (Brutality / Tactics / Survival) punishes diluted builds",
+        "Weapon affixes trigger massive conditional multipliers (+60% vs poisoned/bleeding targets)"
+      ],
+      "voxelDawnTakeaway": "Keep hard Class trade-offs sharp so each pick commits to a clear role.",
+      "avoid": "Platformer verticality incompatible with our 2.5D top-down arena."
+    },
+    {
+      "id": "tiny-rogues",
+      "name": "Tiny Rogues (RubyDev)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://store.steampowered.com/app/2088570/Tiny_Rogues/",
+      "stack": "Commercial Single-Screen Bullet-Hell Roguelite",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for micro-arena density & ARPG trait webs",
+      "designLessons": [
+        "Ultra-compact single-screen rooms replace macro-kiting with crisp pixel micro-dodging",
+        "Deep on-hit / crit / status trait webs multiply simple baseline weapons"
+      ],
+      "voxelDawnTakeaway": "Use tight chamber boundaries so dash timing & Eclipse Seal choices actually matter.",
+      "avoid": "Extreme unreadable bullet clutter without clear telegraph contrast."
+    },
+    {
+      "id": "hyper-light-drifter",
+      "name": "Hyper Light Drifter (Heart Machine)",
+      "origin": "Global",
+      "status": "commercial_reference",
+      "url": "https://www.heartmachine.com/hyper-light-drifter",
+      "stack": "Commercial Top-Down Action",
+      "license": "Proprietary (design study only)",
+      "popularity": "Global benchmark for push-pull combat resource loops",
+      "designLessons": [
+        "Melee slashes physically recharge firearm ammo, forcing risky close-quarters rhythm",
+        "Compact arenas punish passive corner camping"
+      ],
+      "voxelDawnTakeaway": "Reward aggressive risk (Active Reload, fighting inside lit Beacons) instead of passive 120-stud sniping.",
+      "avoid": "Punishing one-shot death loops inside a co-op wave survival game."
+    }
+  ],
+  "robloxLuauFoundations": [
+    {
+      "id": "rbxutil",
+      "name": "Sleitnick/RbxUtil (Trove, Signal, Spring)",
+      "url": "https://github.com/Sleitnick/RbxUtil",
+      "license": "MIT",
+      "priority": "recommended_v02",
+      "replaces": "Manual connection/VFX/callback cleanup and raw Lerp camera/HUD easing",
+      "benefit": "Trove prevents leaked listeners/projectiles on wave clear & restart; Spring gives snappier camera/HUD feel."
+    },
+    {
+      "id": "rbx-camera-shaker",
+      "name": "Sleitnick/RBXCameraShaker",
+      "url": "https://github.com/Sleitnick/RBXCameraShaker",
+      "license": "MIT",
+      "priority": "recommended_v02",
+      "replaces": "Single-scalar camera shake inside TopDownCamera.luau",
+      "benefit": "Layered shakes (gun micro-punch, Boss Slam impact, Blood Rain rumble) integrated cleanly with ReduceCameraShake."
+    },
+    {
+      "id": "fastcast-redux",
+      "name": "EtiTheSpirit/FastCastRedux",
+      "url": "https://github.com/EtiTheSpirit/FastCastRedux",
+      "license": "MIT",
+      "priority": "optional_v02_plus",
+      "replaces": "Custom projectile raycast logic if adding pierce/ricochet/pillar-bounce orbs",
+      "benefit": "Battle-tested raycasted projectile simulation with pierce and bounce hooks."
+    },
+    {
+      "id": "profile-store",
+      "name": "MadStudioRoblox/ProfileStore",
+      "url": "https://github.com/MadStudioRoblox/ProfileStore",
+      "license": "MIT",
+      "priority": "hub_v02",
+      "replaces": "Raw DataStoreService calls in future Ember Camp persistence",
+      "benefit": "Built-in session-locking prevents lost or duplicated Boss Cards, Classes, and Dawn Shards in co-op."
+    },
+    {
+      "id": "jecs",
+      "name": "Ukendio/jecs",
+      "url": "https://github.com/Ukendio/jecs",
+      "license": "MIT",
+      "priority": "optional_v05",
+      "replaces": "Only needed if scaling beyond 100+ active enemies with heavy status systems",
+      "benefit": "Fast Luau ECS; NOT needed right now because DummyTargetService already handles 40 enemies at 59.9 FPS."
+    }
+  ],
+  "modernRobloxTechStack": [
+    {
+      "id": "github-actions-gates",
+      "name": "GitHub Actions CI (Gates A-E)",
+      "priority": "immediate",
+      "purpose": "Auto-run stylua --check, selene, rojo build, hardcoded-paths check, and Python atlas quality audit on every PR."
+    },
+    {
+      "id": "audio-api-sfx",
+      "name": "ChipTone / jsfxr + Roblox Audio API (AudioPlayer, AudioPitchShifter, AudioReverb)",
+      "urls": ["https://sfbgames.itch.io/chiptone", "https://sfxr.me/"],
+      "priority": "immediate",
+      "purpose": "Royalty-free crisp pixel SFX with +-8% random pitch variation per shot/hit and subtle temple reverb."
+    },
+    {
+      "id": "ldtk",
+      "name": "LDtk (Level Designer Toolkit)",
+      "url": "https://ldtk.io/",
+      "license": "MIT",
+      "priority": "v02",
+      "purpose": "Author 64x64 Octagonal Solar Sanctum and Ember Camp with Auto-Layers; export JSON to ArenaLayoutData.luau via Python/Lune."
+    },
+    {
+      "id": "wally-lune",
+      "name": "Wally + Lune",
+      "priority": "v02",
+      "purpose": "Manage MIT Luau packages (RbxUtil, RBXCameraShaker, ProfileStore) and run headless Luau unit tests under 1s."
+    },
+    {
+      "id": "buffer-networking",
+      "name": "Luau buffer + UnreliableRemoteEvent (ByteNet / Blink) + --!native",
+      "priority": "coop_scale",
+      "purpose": "Cut EnemyBatchUpdate bandwidth by ~70-85% for 4-player co-op and speed up server separation AI."
+    }
+  ],
+  "assetAutomationPipelines": [
+    {
+      "id": "gemini-image-api",
+      "name": "Gemini Image API (gemini-2.5-flash-image / google-genai SDK) + built-in image-generator",
+      "model": "gemini-2.5-flash-image",
+      "costModel": "Free tier / pay-as-you-go API",
+      "automation": "Python batch loop feeding [master_ref.png, prompt] -> build/raw/ -> build_pr30_sprites.py",
+      "bestFor": "Immediate zero-browser replacement for manual Nano Banana web prompting (props, keyframes, decals)."
+    },
+    {
+      "id": "pixellab-mcp",
+      "name": "PixelLab (API + Aseprite Plugin + Official MCP)",
+      "url": "https://pixellab.ai/",
+      "mcpEndpoint": "https://api.pixellab.ai/mcp",
+      "costModel": "Paid credits / subscription",
+      "automation": "Direct MCP integration into coding agent + /create-character-v3, /animate-with-text-v3, /create-tileset (Wang tiles)",
+      "bestFor": "Fastest grid-locked pixel sprites, single-frame animations, and seamless Wang tilesets straight from chat."
+    },
+    {
+      "id": "retro-diffusion-mcp",
+      "name": "Retro Diffusion (55+ Tool MCP + REST API + Local GPU + Aseprite Plugin)",
+      "url": "https://retrodiffusion.ai/",
+      "costModel": "Paid API / Local GPU license",
+      "automation": "MCP server, REST API, or local GPU generation with custom palette lock & normal/depth maps",
+      "bestFor": "Strict palette-locked sprites, parallax auto-layers, and optional dynamic normal maps."
+    },
+    {
+      "id": "blender-3d-to-2d",
+      "name": "Dead Cells 3D-to-2D Pipeline (Blender Ortho Toon -> PixelOver / Python Quantizer)",
+      "url": "https://www.blender.org/",
+      "costModel": "Free / Open-source (Blender)",
+      "automation": "Rigged low-detail 3D model rendered with Orthographic Camera (no AA) -> quantized via existing Python palette/outline script",
+      "bestFor": "100% consistent frames, 0% AI look, effortless 288 modular Hero combos (PR #32), and future Act II/III Bosses."
+    },
+    {
+      "id": "ai-sprite-animator",
+      "name": "isabellagreco1997/ai-sprite-animator (AI Video -> Sprite Sheet)",
+      "url": "https://github.com/isabellagreco1997/ai-sprite-animator",
+      "videoRef": "https://www.youtube.com/watch?v=aUe62LSHn0c",
+      "license": "MIT",
+      "costModel": "Free / Open-source tool (BYO AI video generator)",
+      "automation": "intake.py (walk period, drift, grid) -> key_green.py (chroma + spill removal) -> reconstruct.py (sprite sheet + timing JSON)",
+      "bestFor": "Act II/III Bosses, 4-legged mobs, billowing capes, and looping VFX from 1 master_ref.png."
+    },
+    {
+      "id": "pixel-art-fixer",
+      "name": "Retro-Diffusion/pixel-art-fixer (Pixel Grid Reconstruction)",
+      "url": "https://github.com/Retro-Diffusion/pixel-art-fixer",
+      "license": "MIT",
+      "costModel": "Free / Open-source (Python reference + Rust backend)",
+      "automation": "Classical multi-channel grid periodicity detection + native true-pixel reconstruction replacing blurry LANCZOS downscales",
+      "bestFor": "Cleaning BOTH static Nano Banana images and AI video frames before palette locking (Gates A-C)."
+    }
+  ]
+}

@@ -38,6 +38,7 @@ type WaveDef = {
 type EnemyServiceApi = {
 	SpawnEnemy: (string, SpawnOptions?) -> number?,
 	ClearAll: () -> (),
+	ClearProjectiles: (() -> ())?,
 	GetAliveCount: () -> number,
 	SetOnEnemyKilled: ((string, number) -> ()) -> (),
 	SetMutatorModifiers: (number, number) -> (),
@@ -133,6 +134,23 @@ local spawnQueue: { SpawnQueueItem } = {}
 local plannedDirections: { DirectionSummary } = {}
 local skipRequested = false
 local matchStarted = false
+-- First join only. A client can acknowledge itself, never grant a skip or extend the deadline.
+local firstLoadDeadline: number? = nil
+local loaded: { [Player]: boolean } = {}
+local waitingForPlayers = false
+
+local function needsLoadWait(): boolean
+	local deadline = firstLoadDeadline
+	if not deadline or os.clock() >= deadline then
+		return false
+	end
+	for _, p in Players:GetPlayers() do
+		if not loaded[p] then
+			return true
+		end
+	end
+	return false
+end
 local lastRestartTime = 0
 local rng = Random.new()
 
@@ -157,7 +175,8 @@ local function broadcastWaveState()
 		MaxWaves = #WAVES,
 		EnemiesRemaining = getRemainingEnemies(),
 		IntermissionLeft = math.max(0, math.ceil(intermissionLeft)),
-		CanSkip = phase == "Intermission" and intermissionLeft > 0,
+		CanSkip = phase == "Intermission" and intermissionLeft > 0 and not waitingForPlayers,
+		WaitingForPlayers = waitingForPlayers,
 		IsBloodMoon = waveDef.IsBloodMoon,
 		MutatorName = if phase == "Active" then waveDef.MutatorName else nil,
 		SpawnDirections = if phase == "Intermission" then plannedDirections else {},
@@ -272,6 +291,9 @@ local function triggerGameOver()
 		bossApi.ClearBoss()
 	end
 	if enemyApi then
+		if enemyApi.ClearProjectiles then
+			enemyApi.ClearProjectiles()
+		end
 		enemyApi.ClearAll()
 	end
 	broadcastWaveState()
@@ -303,6 +325,9 @@ local function connectCharacterDeath(player: Player, character: Model)
 end
 
 local function startWave(waveIndex: number)
+	firstLoadDeadline = nil
+	waitingForPlayers = false
+	table.clear(loaded)
 	phase = "Active"
 	currentWave = waveIndex
 	skipRequested = false
@@ -335,6 +360,9 @@ local function beginIntermission(seconds: number)
 	phase = "Intermission"
 	intermissionLeft = seconds
 	skipRequested = false
+	if enemyApi and enemyApi.ClearProjectiles then
+		enemyApi.ClearProjectiles()
+	end
 	spawnQueue, plannedDirections = buildSpawnPlan(currentWave)
 	broadcastWaveState()
 end
@@ -345,6 +373,9 @@ local finaleToken = 0
 local function handleWaveCleared()
 	if phase ~= "Active" then
 		return
+	end
+	if enemyApi and enemyApi.ClearProjectiles then
+		enemyApi.ClearProjectiles()
 	end
 	resetMutator()
 	if currentWave >= #WAVES then
@@ -386,11 +417,20 @@ local function runMatchLoop()
 
 	while true do
 		local dt = task.wait(0.1)
-		if #Players:GetPlayers() == 0 then
+		if not matchStarted or #Players:GetPlayers() == 0 then
 			continue
 		end
 
 		if phase == "Intermission" then
+			local waiting = needsLoadWait()
+			if waiting ~= waitingForPlayers then
+				waitingForPlayers = waiting
+				broadcastWaveState()
+			end
+			if waiting then
+				skipRequested = false
+				continue
+			end
 			if skipRequested then
 				skipRequested = false
 				if weaponApi then
@@ -444,7 +484,12 @@ local function runMatchLoop()
 end
 
 local function handleSkipWave(_player: Player)
-	if phase == "Intermission" and intermissionLeft > 0 then
+	if
+		phase == "Intermission"
+		and intermissionLeft > 0
+		and not waitingForPlayers
+		and not needsLoadWait()
+	then
 		skipRequested = true
 	end
 end
@@ -481,10 +526,19 @@ local function handleRestartMatch(_player: Player)
 	end
 	currentWave = 1
 	respawnAllPlayers()
+	firstLoadDeadline = nil
+	waitingForPlayers = false
+	table.clear(loaded)
 	beginIntermission(4)
 end
 
 local function onPlayerAdded(player: Player)
+	if matchStarted and needsLoadWait() then
+		waitingForPlayers = true
+		skipRequested = false
+		intermissionLeft = INITIAL_INTERMISSION
+		broadcastWaveState()
+	end
 	player.CharacterAdded:Connect(function(character: Model)
 		connectCharacterDeath(player, character)
 	end)
@@ -497,6 +551,8 @@ local function onPlayerAdded(player: Player)
 
 	if not matchStarted then
 		matchStarted = true
+		firstLoadDeadline = os.clock() + 60
+		waitingForPlayers = true
 		currentWave = 1
 		beginIntermission(INITIAL_INTERMISSION)
 	else
@@ -523,6 +579,11 @@ function WaveService.Init(
 	local skipEvent = Remotes.GetEvent("SkipWave")
 	local restartEvent = Remotes.GetEvent("RestartMatch")
 
+	Remotes.GetEvent("CombatClientReady").OnServerEvent:Connect(function(player: Player)
+		if not matchStarted or firstLoadDeadline then
+			loaded[player] = true
+		end
+	end)
 	skipEvent.OnServerEvent:Connect(handleSkipWave)
 	restartEvent.OnServerEvent:Connect(handleRestartMatch)
 
@@ -536,7 +597,8 @@ function WaveService.Init(
 	end)
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(function(_player: Player)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		loaded[player] = nil
 		task.delay(0.1, checkAllPlayersDown)
 	end)
 

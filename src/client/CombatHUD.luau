@@ -995,14 +995,34 @@ function CombatHUD.SetAutoFire(mode: string)
 	end
 end
 
+-- Unknown until the first server wave. Only buffer early grants during startup.
+local choiceWindowOpen: boolean? = nil
+local classGranted = false
+local fateGranted = false
+
+function CombatHUD.CanChooseClass(): boolean
+	return choiceWindowOpen == true and classGranted
+end
+
+function CombatHUD.CanChooseFate(): boolean
+	return choiceWindowOpen == true and fateGranted
+end
+
+local function refreshChoices()
+	classPanel.Visible = CombatHUD.CanChooseClass()
+	fatePanel.Visible = CombatHUD.CanChooseFate()
+end
+
 function CombatHUD.UpdateWaveState(waveState: any)
 	currentPhase = waveState.Phase or "Intermission"
 	fitResult()
 	currentWave = waveState.Wave or 1
-	if currentPhase ~= "Intermission" or currentWave ~= 1 then
-		classPanel.Visible = false
-		fatePanel.Visible = false
+	choiceWindowOpen = waveState.Phase == "Intermission" and waveState.Wave == 1
+	if not choiceWindowOpen then
+		classGranted = false
+		fateGranted = false
 	end
+	refreshChoices()
 	currentMaxWaves = waveState.MaxWaves or 5
 	local finished = currentPhase == "GameOver" or currentPhase == "Victory"
 	banner.Visible = not finished
@@ -1022,7 +1042,9 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		bannerTitle.TextColor3 = if isBloodMoon
 			then Color3.fromRGB(255, 110, 110)
 			else Color3.fromRGB(255, 224, 110)
-		aliveLabel.Text = string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
+		aliveLabel.Text = if waveState.WaitingForPlayers
+			then "Waiting for players..."
+			else string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
 	elseif currentPhase == "Active" then
 		bannerStroke.Color = if isBloodMoon
 			then Color3.fromRGB(255, 58, 72)
@@ -1060,8 +1082,9 @@ function CombatHUD.UpdateWaveState(waveState: any)
 end
 
 function CombatHUD.UpdatePlayerState(state: any)
-	classPanel.Visible = state.CanChooseClass == true
-	fatePanel.Visible = state.CanChooseFate == true
+	classGranted = choiceWindowOpen ~= false and state.CanChooseClass == true
+	fateGranted = choiceWindowOpen ~= false and state.CanChooseFate == true
+	refreshChoices()
 	local target = state.MarkedTarget
 	lockLabel.Adornee = if target
 		then target.PrimaryPart or target:FindFirstChildWhichIsA("BasePart", true)

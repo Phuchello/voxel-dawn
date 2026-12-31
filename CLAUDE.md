@@ -1,0 +1,1 @@
+For Voxel Dawn, read claude/START.md first. It is the compact builder handoff. Follow AGENTS.md and its required project documents before work. Load only the current task's files. Do not ingest build/ or the entire repository.

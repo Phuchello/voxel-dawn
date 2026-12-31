@@ -52,9 +52,13 @@ do
 	end
 	assert(model.PrimaryPart)
 	if not turret then
+		model:SetAttribute("PlayerKitId", id)
 		for _, part in model:GetChildren() do
 			if part ~= model.PrimaryPart then
-				local weld = r.Instance.new("WeldConstraint")
+				-- Persist the offset explicitly so a raw clone keeps its shape on physics activation.
+				local weld = r.Instance.new("Weld")
+				weld.C0 = model.PrimaryPart.CFrame:ToObjectSpace(part.CFrame)
+				weld.C1 = r.CFrame.identity
 				weld.Part0 = model.PrimaryPart
 				weld.Part1 = part
 				weld.Parent = part

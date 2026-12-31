@@ -411,13 +411,26 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		end
 		titleLabel.Visible = true
 		local showCrest = crest ~= nil and crest.Visible and crest:GetAttribute("Allowed") ~= false
-		local pad = if showCrest then 48 else 12
-		if barHeightPx <= 34 then
+		local smallCrest = barHeightPx <= 34
+		if crest then
+			crest.Size = if smallCrest then UDim2.fromOffset(24, 24) else UDim2.fromOffset(32, 32)
+			crest.Position = if smallCrest
+				then UDim2.new(0, 8, 0.5, 0)
+				else UDim2.new(0, 10, 0.5, 0)
+		end
+		local pad = if showCrest then (if smallCrest then 38 else 48) else 10
+		if barHeightPx <= 30 then
+			titleLabel.TextSize = 9
+			titleLabel.Position = UDim2.fromOffset(pad, 1)
+			titleLabel.Size = UDim2.new(1, -(pad + 10), 0, 11)
+			hpBg.Position = UDim2.fromOffset(pad, 13)
+			hpBg.Size = UDim2.new(1, -(pad + 10), 0, 13)
+		elseif barHeightPx <= 34 then
 			titleLabel.TextSize = 10
 			titleLabel.Position = UDim2.fromOffset(pad, 2)
-			titleLabel.Size = UDim2.new(1, -(pad + 12), 0, 12)
-			hpBg.Position = UDim2.fromOffset(pad, 15)
-			hpBg.Size = UDim2.new(1, -(pad + 12), 0, 14)
+			titleLabel.Size = UDim2.new(1, -(pad + 10), 0, 12)
+			hpBg.Position = UDim2.fromOffset(pad, 16)
+			hpBg.Size = UDim2.new(1, -(pad + 10), 0, 14)
 		elseif barHeightPx <= 40 then
 			titleLabel.TextSize = 10
 			titleLabel.Position = UDim2.fromOffset(pad, 2)
@@ -598,35 +611,41 @@ function BossHUD.Mount(parent: Instance): BossHudHandle
 		quoteLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		if not stacked and w >= 780 then
 			isCompactBar = false
-			barHeightPx = 46
-			container.Size = UDim2.fromOffset(404, 46)
+			barHeightPx = 34
+			container.Size = UDim2.fromOffset(340, 34)
 			container.AnchorPoint = Vector2.new(0.5, 1)
-			container.Position = UDim2.new(0.5, 0, 1, -134)
-			quoteLabel.Size = UDim2.fromOffset(500, 22)
+			container.Position = UDim2.new(0.5, 0, 1, -124)
+			quoteLabel.Size = UDim2.fromOffset(420, 18)
 			quoteLabel.AnchorPoint = Vector2.new(0.5, 1)
-			quoteLabel.Position = UDim2.new(0.5, 0, 1, -186)
-			quoteLabel.TextSize = 13
+			quoteLabel.Position = UDim2.new(0.5, 0, 1, -162)
+			quoteLabel.TextSize = 12
 			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
+			if bossBracketLeft then
+				bossBracketLeft.Size = UDim2.fromOffset(14, 30)
+			end
+			if bossBracketRight then
+				bossBracketRight.Size = UDim2.fromOffset(14, 30)
+			end
 			setSpriteAllowed(bossBracketLeft, true)
 			setSpriteAllowed(bossBracketRight, true)
 			setSpriteAllowed(crest, true)
 		elseif not stacked then
 			isCompactBar = false
-			local barW = math.clamp(w - 2 * (bMargin + side + 8), 188, 404)
-			local barH = if h < 350 then 38 else 44
-			local qH = if h < 350 then 16 else 20
+			local barW = math.clamp(w - 2 * (bMargin + side + 8), 188, 320)
+			local barH = 30
+			local qH = 16
 			barHeightPx = barH
 			container.Size = UDim2.fromOffset(barW, barH)
 			container.AnchorPoint = Vector2.new(0.5, 1)
-			container.Position = UDim2.new(0.5, 0, 1, -134)
+			container.Position = UDim2.new(0.5, 0, 1, -124)
 			quoteLabel.Size = UDim2.fromOffset(barW, qH)
 			quoteLabel.AnchorPoint = Vector2.new(0.5, 1)
-			quoteLabel.Position = UDim2.new(0.5, 0, 1, -(138 + barH))
-			quoteLabel.TextSize = if h < 350 then 10 else 12
+			quoteLabel.Position = UDim2.new(0.5, 0, 1, -158)
+			quoteLabel.TextSize = 10
 			quoteLabel.TextXAlignment = Enum.TextXAlignment.Center
 			setSpriteAllowed(bossBracketLeft, false)
 			setSpriteAllowed(bossBracketRight, false)
-			setSpriteAllowed(crest, barW >= 290 and barH >= 42)
+			setSpriteAllowed(crest, false)
 		elseif buyTop >= 224 then
 			-- Tall stacked portrait (e.g. 360x640): BossBar + Quote sit cleanly above BUY
 			isCompactBar = false

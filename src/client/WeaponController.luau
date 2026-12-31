@@ -95,11 +95,15 @@ function WeaponController.Init()
 
 	local classEvent = Remotes.GetEvent("SelectClass")
 	local function choose(id: string)
-		classEvent:FireServer(id)
+		if CombatHUD.CanChooseClass() then
+			classEvent:FireServer(id)
+		end
 	end
 	local fateEvent = Remotes.GetEvent("SelectFatebound")
 	local function chooseFate(id: string, tier: number)
-		fateEvent:FireServer(id, tier)
+		if CombatHUD.CanChooseFate() then
+			fateEvent:FireServer(id, tier)
+		end
 	end
 	local buyEvent = Remotes.GetEvent("BuyUpgrade")
 	local effectEvent = Remotes.GetEvent("WeaponEffect")

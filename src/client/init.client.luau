@@ -47,5 +47,14 @@ PixelSpriteRenderer.Init()
 task.spawn(PixelArenaRenderer.Init)
 WorldIndicatorVFX.Init()
 Remotes.GetEvent("BossIntroState"):FireServer()
+task.spawn(function()
+	if not game:IsLoaded() then
+		game.Loaded:Wait()
+	end
+	local player = game:GetService("Players").LocalPlayer
+	local character = player.Character or player.CharacterAdded:Wait()
+	character:WaitForChild("HumanoidRootPart", 10)
+	Remotes.GetEvent("CombatClientReady"):FireServer()
+end)
 
 print(string.format("[VoxelDawn][Client] Ready v%s (A1-A5 + World Indicators)", GameConfig.VERSION))
