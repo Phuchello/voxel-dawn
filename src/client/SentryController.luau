@@ -85,11 +85,16 @@ function Controller.Init()
 	local useButton = false
 	local pinned: Vector3? = nil
 	local held = false
+	-- Track one world finger separately from the joystick and HUD.
+	local tap: InputObject? = nil
+	local origin = Vector3.zero
+	local tapSlop = 12
 	local balance, limit = 0, 1
 	local ended = false
 	local pendingUntil, noticeUntil = 0, 0
 	local notice = ""
 	local function close()
+		tap = nil
 		preview = false
 		pinned = nil
 		ghost.Parent = nil
@@ -167,17 +172,30 @@ function Controller.Init()
 			toggle(false)
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
 			close()
-		elseif
-			preview
-			and (
-				input.UserInputType == Enum.UserInputType.Touch
-				or input.UserInputType == Enum.UserInputType.MouseButton1
-			)
-		then
+		elseif preview and input.UserInputType == Enum.UserInputType.Touch and not tap then
+			tap = input
+			origin = input.Position
+		elseif preview and input.UserInputType == Enum.UserInputType.MouseButton1 then
 			pinned = aim(Vector2.new(input.Position.X, input.Position.Y))
 		end
 	end)
-	Input.InputEnded:Connect(function(input)
+	Input.InputChanged:Connect(function(input, processed)
+		if input == tap and (processed or (input.Position - origin).Magnitude > tapSlop) then
+			tap = nil
+		end
+	end)
+	Input.InputEnded:Connect(function(input, processed)
+		if input == tap then
+			tap = nil
+			if
+				preview
+				and not processed
+				and input.UserInputState ~= Enum.UserInputState.Cancel
+				and (input.Position - origin).Magnitude <= tapSlop
+			then
+				pinned = aim(Vector2.new(input.Position.X, input.Position.Y))
+			end
+		end
 		if input.KeyCode == Enum.KeyCode.Q then
 			held = false
 		end

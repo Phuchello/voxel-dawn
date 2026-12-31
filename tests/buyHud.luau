@@ -82,7 +82,13 @@ local player = {
 		end,
 	},
 }
-local input = { WindowFocusReleased = signal(), InputBegan = signal(), InputEnded = signal() }
+local dashCount = 0
+local input = {
+	TouchEnabled = true,
+	WindowFocusReleased = signal(),
+	InputBegan = signal(),
+	InputEnded = signal(),
+}
 local run = { RenderStepped = signal(), Heartbeat = signal() }
 local services = {
 	Players = { LocalPlayer = player },
@@ -102,6 +108,12 @@ local modules = {
 	CombatVFX = {},
 	TopDownCamera = {
 		SetAutoTarget = function() end,
+		GetDashCooldownAlpha = function()
+			return 1
+		end,
+		TryDash = function()
+			dashCount += 1
+		end,
 		GetAimPosition = function()
 			return rbx.Vector3.zero
 		end,
@@ -155,6 +167,9 @@ local updateWave = modules.CombatHUD.UpdateWaveState
 modules.CombatHUD.UpdateWaveState = function() end
 loadClient("WeaponController").Init()
 event("WaveStateChanged").OnClientEvent.fire({ Phase = "Active", Wave = 1, EnemiesRemaining = 2 })
+local dashButton = find("DashTouch")
+dashButton.Activated.fire()
+assert(dashCount == 1)
 local modeButton = find("AutoFireBtn")
 assert(modeButton.Text == "[X] AUTO AIM + FIRE")
 local function step()
@@ -167,9 +182,13 @@ assert(#calls == 1 and calls[1][3] == enemy.Position)
 run.Heartbeat.fire()
 assert(#calls == 1)
 placing = true
+dashButton.Activated.fire()
+assert(dashCount == 1)
 step()
 placing = false
 event("BossStateChanged").OnClientEvent.fire({ IntroActive = true })
+dashButton.Activated.fire()
+assert(dashCount == 1)
 step()
 step()
 assert(#calls == 1)
@@ -550,3 +569,14 @@ assert(waitingLabel)
 wave({ Phase = "Intermission", Wave = 1, CanSkip = true, IntermissionLeft = 5 })
 assert(find("SkipWaveBtn").Visible and waitingLabel.Text == "Starting in 5s...")
 print("PASS: initial wait and skip visibility")
+
+wave({ Phase = "GameOver", Wave = 1 })
+dashButton.Activated.fire()
+assert(dashCount == 1)
+wave({ Phase = "Intermission", Wave = 1 })
+dashButton.Activated.fire()
+assert(dashCount == 1)
+wave({ Phase = "Active", Wave = 1 })
+dashButton.Activated.fire()
+assert(dashCount == 2)
+print("PASS: touch Dash is blocked during placement, intro, results and intermission")

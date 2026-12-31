@@ -94,7 +94,7 @@ local onAutoFireToggle: (() -> ())? = nil
 local onWeaponSelect: ((string) -> ())? = nil
 local onSkipWave: (() -> ())? = nil
 local onRestart: (() -> ())? = nil
-local getDashAlphaFn: (() -> number)? = nil
+local getDashAlphaFn: (() -> number?)? = nil
 
 local reloadActive = false
 local reloadStartTime = 0
@@ -485,12 +485,13 @@ end
 function CombatHUD.Init(
 	autoFireToggleCb: () -> (),
 	weaponSelectCb: (string) -> (),
-	dashAlphaGetter: () -> number,
+	dashAlphaGetter: () -> number?,
 	skipWaveCb: () -> (),
 	restartCb: () -> (),
 	buyCb: (string) -> (),
 	classCb: (string) -> (),
-	fateCb: (string, number) -> ()
+	fateCb: (string, number) -> (),
+	dashCb: () -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
@@ -803,11 +804,22 @@ function CombatHUD.Init(
 	dashLabel = Instance.new("TextLabel")
 	dashLabel.Size = UDim2.fromScale(1, 1)
 	dashLabel.BackgroundTransparency = 1
-	dashLabel.Text = "[Shift] DASH READY"
+	local dashHint = if UserInputService.TouchEnabled then "" else "[Shift] "
+	dashLabel.Text = dashHint .. "DASH READY"
 	dashLabel.TextColor3 = Color3.new(1, 1, 1)
 	dashLabel.Font = Enum.Font.GothamBlack
 	dashLabel.TextSize = 12
 	dashLabel.Parent = dashBg
+	if UserInputService.TouchEnabled then
+		local tap = Instance.new("TextButton")
+		tap.Name = "DashTouch"
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.Text = ""
+		tap.BackgroundTransparency = 1
+		tap.Active = true
+		tap.Parent = dashBg
+		tap.Activated:Connect(dashCb)
+	end
 
 	autoFireBtn = Instance.new("TextButton")
 	autoFireBtn.Name = "AutoFireBtn"
@@ -929,8 +941,11 @@ function CombatHUD.Init(
 
 		if getDashAlphaFn then
 			local alpha = getDashAlphaFn()
-			dashFill.Size = UDim2.fromScale(alpha, 1)
-			dashLabel.Text = if alpha >= 1 then "[Shift] DASH READY" else "[Shift] DASHING..."
+			dashFill.Size = UDim2.fromScale(alpha or 0, 1)
+			dashLabel.Text = if alpha == nil
+				then "DASH LOCKED"
+				elseif alpha >= 1 then dashHint .. "DASH READY"
+				else dashHint .. "DASH COOLDOWN"
 		end
 
 		local character = localPlayer.Character
