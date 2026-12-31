@@ -27,6 +27,7 @@ local kit = if path
 for _, name in { "hero_marksman", "hero_engineer", "hero_mech_gunner" } do
 	local rig = kit[name]:Clone()
 	local root = rig.PrimaryPart
+	close(rigging.GroundOffset(rig, 3), -0.5)
 	local mount = rig.WeaponMount
 	local mountWeld = assert(mount:FindFirstChildWhichIsA("Weld"))
 	local before = {}

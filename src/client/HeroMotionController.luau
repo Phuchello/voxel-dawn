@@ -179,7 +179,7 @@ local function step(dt: number)
 					* gait
 				local pitch = stride * 0.48 * actor.Forward - dash * 0.3
 				local roll = stride * 0.30 * actor.Strafe
-				pose = CFrame.Angles(pitch, 0, roll)
+				pose = CFrame.new(0, math.abs(stride) * 0.10, 0) * CFrame.Angles(pitch, 0, roll)
 			elseif joint.Group == "Cloth" then
 				pose = CFrame.Angles(
 					-actor.Cloth * 0.25 + breath * 0.025,

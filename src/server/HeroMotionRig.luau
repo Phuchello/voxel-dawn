@@ -34,6 +34,28 @@ local HEAD = {
 }
 local CLOTH = { Cape = true, Tail = true, CapeTail = true }
 
+function HeroMotionRig.GroundOffset(rig: Model, rootToGround: number): number
+	local root = rig.PrimaryPart
+	if not root then
+		return 0.2
+	end
+	local sole = math.huge
+	for _, part in ipairs(rig:GetChildren()) do
+		if
+			part:IsA("BasePart")
+			and (part.Name == "Boot" or part.Name == "BootL" or part.Name == "BootR")
+		then
+			local cf = root.CFrame:ToObjectSpace(part.CFrame)
+			local half = part.Size / 2
+			local extent = math.abs(cf.RightVector.Y) * half.X
+				+ math.abs(cf.UpVector.Y) * half.Y
+				+ math.abs(cf.LookVector.Y) * half.Z
+			sole = math.min(sole, cf.Y - extent)
+		end
+	end
+	return if sole < math.huge then -rootToGround - sole else 0.2
+end
+
 function HeroMotionRig.Configure(rig: Model)
 	local root = rig.PrimaryPart
 	if not root then

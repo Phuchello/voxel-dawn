@@ -78,8 +78,20 @@ local function applyHeroRig(character: Model, classId: string)
 		end
 	end
 
+	local offset = 0.2
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local rootToGround = humanoid.HipHeight + hrp.Size.Y / 2
+		if humanoid.RigType == Enum.HumanoidRigType.R6 then
+			local leg = character:FindFirstChild("Left Leg")
+			if leg and leg:IsA("BasePart") then
+				rootToGround += leg.Size.Y
+			end
+		end
+		offset = HeroMotionRig.GroundOffset(rig, rootToGround)
+	end
 	HeroMotionRig.Configure(rig)
-	rig:PivotTo(hrp.CFrame * CFrame.new(0, 0.2, 0))
+	rig:PivotTo(hrp.CFrame * CFrame.new(0, offset, 0))
 	rig.Parent = character
 
 	local weld = Instance.new("WeldConstraint")
