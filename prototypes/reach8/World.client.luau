@@ -3,6 +3,7 @@ local R = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local Run = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
 local me = P.LocalPlayer
 
 -- Adaptive Graphics #62 (M-001 contract from origin/main @ 55065e1):
@@ -10,25 +11,28 @@ local me = P.LocalPlayer
 -- Never write VDGraphicsTier here, never send it to the server, zero parallel FPS monitors.
 local TIER_PROFILES = {
 	Low = {
+		maxLights = 3,
+		lightRange = 36,
 		particles = 0.20,
-		envHz = 4,
-		loopScale = 0.45,
-		lightCull = 42,
+		cullDist = 52,
 		hideSecondary = true,
+		loopScale = 0.50,
 	},
 	Medium = {
+		maxLights = 6,
+		lightRange = 48,
 		particles = 0.55,
-		envHz = 6,
-		loopScale = 0.75,
-		lightCull = 55,
+		cullDist = 70,
 		hideSecondary = false,
+		loopScale = 0.75,
 	},
 	High = {
+		maxLights = 10,
+		lightRange = 68,
 		particles = 1.00,
-		envHz = 8,
-		loopScale = 1.00,
-		lightCull = 999,
+		cullDist = 96,
 		hideSecondary = false,
+		loopScale = 1.00,
 	},
 }
 local function currentTierProfile()
@@ -40,13 +44,13 @@ me:GetAttributeChangedSignal("VDGraphicsTier"):Connect(function()
 	activeProfile = currentTierProfile()
 end)
 
--- V8.6 moody twilight emberfall.png lighting: warm village sanctuary in the endless night (NO Bloom)
+-- V9 moody twilight lighting: warm sanctuary in the endless night (NO Bloom)
 Lighting.ClockTime = 0
-Lighting.FogColor = Color3.fromRGB(32, 42, 74)
-Lighting.FogStart = 120
-Lighting.FogEnd = 380
-Lighting.Ambient = Color3.fromRGB(66, 76, 114)
-Lighting.OutdoorAmbient = Color3.fromRGB(56, 68, 104)
+Lighting.FogColor = Color3.fromRGB(28, 38, 66)
+Lighting.FogStart = 115
+Lighting.FogEnd = 340
+Lighting.Ambient = Color3.fromRGB(68, 78, 114)
+Lighting.OutdoorAmbient = Color3.fromRGB(58, 70, 104)
 Lighting.Brightness = 1
 
 for _, oldFx in Lighting:GetChildren() do
@@ -57,34 +61,37 @@ end
 local cc = Instance.new("ColorCorrectionEffect")
 cc.Name = "EmberfallCC"
 cc.Contrast = 0.06
-cc.Saturation = 0.08
+cc.Saturation = 0.06
 cc.Brightness = 0.00
-cc.TintColor = Color3.fromRGB(252, 246, 255)
+cc.TintColor = Color3.fromRGB(250, 246, 255)
 cc.Parent = Lighting
 
 local world = workspace:WaitForChild("EmberReach")
 local event = R:WaitForChild("CampAction")
 local L = require(R:WaitForChild("Layout"))
 local pos = L.pos
-local tiles = game:GetService("HttpService"):JSONDecode(script:WaitForChild("Rects").Value)
+
+local rawTiles = HttpService:JSONDecode(script:WaitForChild("Rects").Value)
+local atlasMap = rawTiles.__atlas or {}
+rawTiles.__atlas = nil
+local tiles = rawTiles
+
 local textures = require(script:WaitForChild("Atlas"))
-local atlas = textures.world
-local texture = Content.fromObject(atlas)
-local a16Texture = Content.fromObject(textures.a16)
-local a16w2Texture = Content.fromObject(textures.a16_w2)
-local a16v83Texture = Content.fromObject(textures.a16_v83)
-local a16v86Texture = Content.fromObject(textures.a16_v86)
-local a16LoopsEnv = Content.fromObject(textures.a16_loops_env)
-local a16LoopsGate = Content.fromObject(textures.a16_loops_gate)
-local groundW = Content.fromObject(textures.ground_w)
-local groundE = Content.fromObject(textures.ground_e)
+local atlasContents = {}
+for name, imgObj in pairs(textures) do
+	atlasContents[name] = Content.fromObject(imgObj)
+end
 
 local function clock()
 	return workspace:GetServerTimeNow()
 end
 
 local function frame(im, key, n)
-	local r = tiles[key][n or 1]
+	local list = tiles[key]
+	if not list then
+		return
+	end
+	local r = list[n or 1]
 	im.ImageRectOffset = Vector2.new(r[1], r[2])
 	im.ImageRectSize = Vector2.new(r[3], r[4])
 end
@@ -94,18 +101,8 @@ local function image(parent, key)
 	im.Size = UDim2.fromScale(1, 1)
 	im.BackgroundTransparency = 1
 	im.ResampleMode = Enum.ResamplerMode.Pixelated
-	im.ImageContent = if string.sub(key, 1, 14) == "v85_loop_sun_g"
-		then a16LoopsGate
-		elseif string.sub(key, 1, 9) == "v85_loop_" then a16LoopsEnv
-		elseif string.sub(key, 1, 7) == "a16_w2_" then a16w2Texture
-		elseif string.sub(key, 1, 4) == "v86_" then a16v86Texture
-		elseif string.sub(key, 1, 4) == "v83_" or string.sub(key, 1, 4) == "v84_" or string.sub(
-			key,
-			1,
-			4
-		) == "v85_" then a16v83Texture
-		elseif string.sub(key, 1, 4) == "a16_" then a16Texture
-		else texture
+	local atlasName = atlasMap[key] or "world"
+	im.ImageContent = atlasContents[atlasName] or atlasContents.world
 	frame(im, key)
 	im.Parent = parent
 	return im
@@ -114,26 +111,33 @@ end
 local motion, occluders, lamps, pads = {}, {}, {}, {}
 local loopMotion = {}
 local breezeSway = {}
-local worldLights = {}
+local managedLights = {}
+local brookWaterImgs = {}
+
+local function partRibbon(name, x, y, z, w, h, d, yawDeg, color, material, zBias)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = Vector3.new(w, h, d)
+	p.CFrame = CFrame.new(pos(x, y + (zBias or 0), z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Parent = world
+	return p
+end
 
 local function floorArt(p, key, repeatTile, stepOverride, zOffOverride, tintOverride)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Top
-	gui.ZOffset = zOffOverride
-		or (
-			if key == "v84_creek_water" or key == "r_water"
-				then -60
-				elseif p:GetAttribute("Floor") then -12
-				else -9
-		)
-	if key == "v84_creek_water" or key == "r_water" then
-		p.Transparency = 0
-		p.Color = Color3.fromRGB(40, 110, 150)
-	end
+	gui.ZOffset = zOffOverride or (if p:GetAttribute("Floor") then -12 else -9)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(
-		math.max(16, math.round(p.Size.Z * 16)),
-		math.max(16, math.round(p.Size.X * 16))
+		math.max(16, math.min(512, math.round(p.Size.Z * 16))),
+		math.max(16, math.min(512, math.round(p.Size.X * 16)))
 	)
 	gui.LightInfluence = 0
 	gui.Parent = p
@@ -144,70 +148,38 @@ local function floorArt(p, key, repeatTile, stepOverride, zOffOverride, tintOver
 	canvas.BackgroundTransparency = 1
 	canvas.Rotation = 90
 	canvas.Parent = gui
-	if key == "ground" then
-		local v = p.Position - L.Origin
-		local x0, x1 = v.X - p.Size.X / 2, v.X + p.Size.X / 2
-		local z0, z1 = v.Z - p.Size.Z / 2, v.Z + p.Size.Z / 2
-		local totalW = x1 - x0
-		local function addGroundSlice(tex, sx0, sx1, originX)
-			local im = Instance.new("ImageLabel")
-			im.BackgroundTransparency = 1
-			im.ResampleMode = Enum.ResamplerMode.Pixelated
-			im.ImageContent = tex
-			-- Natural emberfall.png sandstone cobbles & lush meadow moss
-			im.ImageColor3 = Color3.fromRGB(224, 226, 238)
-			local u0 = math.round((sx0 - originX) * 16)
-			local u1 = math.round((sx1 - originX) * 16)
-			local v0 = math.round((z0 + 28) * 16)
-			local v1 = math.round((z1 + 28) * 16)
-			im.ImageRectOffset = Vector2.new(u0, v0)
-			im.ImageRectSize = Vector2.new(u1 - u0, v1 - v0)
-			im.Position = UDim2.fromScale((sx0 - x0) / totalW, 0)
-			im.Size = UDim2.new((sx1 - sx0) / totalW, 1, 1, 0)
-			im.Parent = canvas
-			return im
-		end
-		if x0 < 0 and x1 > 0 then
-			addGroundSlice(groundW, x0, 0, -50)
-			return addGroundSlice(groundE, 0, x1, 0)
-		elseif x1 <= 0 then
-			return addGroundSlice(groundW, x0, x1, -50)
-		else
-			return addGroundSlice(groundE, x0, x1, 0)
-		end
-	end
-	local floorTint = tintOverride
-		or (
-			if p.Name == "GateCourt"
-				then Color3.fromRGB(236, 232, 228)
-				elseif p.Name == "Forge" then Color3.fromRGB(236, 220, 206)
-				else Color3.new(1, 1, 1)
-		)
+	local floorTint = tintOverride or Color3.new(1, 1, 1)
 	local im = image(canvas, key)
 	im.ImageColor3 = floorTint
 	if repeatTile then
-		local step = stepOverride
-			or (
-				if key == "v84_creek_water" or key == "v84_meadow_tile"
-					then 8
-					elseif key == "r_water" then 13
-					elseif key == "camp_step" then 2.5
-					else 5
-			)
-		local cols, rows = math.ceil(p.Size.X / step), math.ceil(p.Size.Z / step)
+		local step = stepOverride or (if key == "camp_step" then 2.5 else 6)
+		local cols = math.min(6, math.max(1, math.ceil(p.Size.X / step)))
+		local rows = math.min(6, math.max(1, math.ceil(p.Size.Z / step)))
 		for i = 0, cols - 1 do
 			for j = 0, rows - 1 do
-				local part = if i + j == 0 then im else image(canvas, key)
-				part.ImageColor3 = floorTint
-				part.Size = UDim2.new(1 / cols, 1, 1 / rows, 1)
-				part.Position = UDim2.fromScale(i / cols, j / rows)
+				local cell = if i + j == 0 then im else image(canvas, key)
+				cell.ImageColor3 = floorTint
+				cell.Size = UDim2.new(1 / cols, 1, 1 / rows, 1)
+				cell.Position = UDim2.fromScale(i / cols, j / rows)
 				if #tiles[key] > 1 then
-					table.insert(motion, { part, key, (i + j) % #tiles[key] })
+					table.insert(motion, {
+						im = cell,
+						key = key,
+						phase = (i + j) % #tiles[key],
+						x = p.Position.X - L.Origin.X,
+						z = p.Position.Z - L.Origin.Z,
+					})
 				end
 			end
 		end
-	elseif #tiles[key] > 1 then
-		table.insert(motion, { im, key, 0 })
+	elseif tiles[key] and #tiles[key] > 1 then
+		table.insert(motion, {
+			im = im,
+			key = key,
+			phase = 0,
+			x = p.Position.X - L.Origin.X,
+			z = p.Position.Z - L.Origin.Z,
+		})
 	end
 	return im
 end
@@ -222,26 +194,7 @@ local function flat(k, x, y, z, w, d)
 	p.CanQuery = false
 	p.CanTouch = false
 	p.Parent = world
-	return floorArt(p, k, k == "v84_creek_water" or k == "r_water"), p
-end
-
--- Exact 16 px/stud tiled meadow bank enclosing all 4 sides of the village valley
-local function meadowBank(name, x0, x1, z0, z1, y, tint)
-	local w, d = x1 - x0, z1 - z0
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.Size = Vector3.new(w, 2, d)
-	p.Position = pos((x0 + x1) / 2, y - 1, (z0 + z1) / 2)
-	p.Color = Color3.fromRGB(48, 72, 62)
-	p.Material = Enum.Material.SmoothPlastic
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Parent = world
-	floorArt(p, "v84_meadow_tile", true, 8, -14, tint or Color3.fromRGB(224, 226, 238))
-	return p
+	return floorArt(p, k, false), p
 end
 
 local function floorFx(k, x, y, z, w, d, zOff, alpha, tint)
@@ -260,7 +213,10 @@ local function floorFx(k, x, y, z, w, d, zOff, alpha, tint)
 	gui.Face = Enum.NormalId.Top
 	gui.ZOffset = zOff
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(math.max(16, math.round(d * 16)), math.max(16, math.round(w * 16)))
+	gui.CanvasSize = Vector2.new(
+		math.max(16, math.min(256, math.round(d * 16))),
+		math.max(16, math.min(256, math.round(w * 16)))
+	)
 	gui.LightInfluence = 0
 	gui.Parent = p
 	local canvas = Instance.new("Frame")
@@ -284,8 +240,18 @@ local function dress(p)
 		return
 	end
 	local k = p:GetAttribute("Floor")
-	if k then
-		floorArt(p, k, k == "r_slate" or k == "r_brick" or k == "camp_step")
+	if k == "valley_grass" then
+		-- Lean Gate 1 greybox meadow surface (zero giant 200-tile ImageLabel bloat!)
+		p.Material = Enum.Material.Grass
+		p.Color = Color3.fromRGB(48, 70, 58)
+		return
+	end
+	if k == "r_slate" then
+		floorArt(p, k, true, 7, -12, Color3.fromRGB(224, 226, 238))
+	elseif k == "r_brick" then
+		floorArt(p, k, true, 6, -12, Color3.fromRGB(232, 214, 200))
+	elseif k == "camp_step" then
+		floorArt(p, k, true, 2.5, -10, Color3.fromRGB(232, 230, 228))
 	end
 end
 
@@ -293,38 +259,6 @@ for _, p in world:GetChildren() do
 	dress(p)
 end
 world.ChildAdded:Connect(dress)
-
--- Solid cerulean bed under the narrow winding turquoise creek (no black void anywhere!)
-local creekBed = Instance.new("Part")
-creekBed.Name = "CreekBed"
-creekBed.Anchored = true
-creekBed.Size = Vector3.new(200, 0.2, 160)
-creekBed.Position = pos(0, -3.55, -10)
-creekBed.Color = Color3.fromRGB(40, 110, 150)
-creekBed.Material = Enum.Material.SmoothPlastic
-creekBed.CanCollide = false
-creekBed.CanQuery = false
-creekBed.CanTouch = false
-creekBed.CastShadow = false
-creekBed.Parent = world
-
--- 4-frame animated turquoise-cerulean creek water surface (toned gently so warm Hearth & Forge lead)
-local water = flat("v84_creek_water", 0, -3.4, 8, 176, 104)
-water.ImageColor3 = Color3.fromRGB(184, 208, 224)
--- Keep relay arena water subtle below the northern trial island
-flat("v84_creek_water", 0, -3.4, -110, 160, 88)
-flat("sun_mosaic", -11, 0.04, -5.3, 9, 9)
-flat("r_dial", 0, 0.04, -110, 16, 16)
-
--- 100% ENCLOSED VALLEY SURROUND (zero exposed map edges or empty ocean voids!)
--- 1) North forested hillside behind GateCourt, Forge & Guild (eliminates north water gap!)
-meadowBank("NorthHillside", -80, 86, -64, -22, 0.0, Color3.fromRGB(204, 210, 228))
--- 2) West forest shelf past Forge & Training Yard
-meadowBank("WestForestShelf", -80, -40, -22, 20, 0.0, Color3.fromRGB(212, 216, 232))
--- 3) East opposite bank across narrow turquoise creek (Footbridge now lands on real solid ground!)
-meadowBank("EastBank", 45.2, 86, -22, 34, 0.0, Color3.fromRGB(218, 222, 236))
--- 4) South opposite creek bank framing the brook channel cleanly
-meadowBank("SouthBank", -80, 86, 31.5, 68, -1.2, Color3.fromRGB(210, 214, 230))
 
 local function cliffFace(k, x, y0, y1, z, w, normalId)
 	local p = Instance.new("Part")
@@ -341,8 +275,10 @@ local function cliffFace(k, x, y0, y1, z, w, normalId)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = normalId or Enum.NormalId.Back
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize =
-		Vector2.new(math.max(16, math.round(w * 16)), math.max(16, math.round((y1 - y0) * 16)))
+	gui.CanvasSize = Vector2.new(
+		math.max(16, math.min(256, math.round(w * 16))),
+		math.max(16, math.min(256, math.round((y1 - y0) * 16)))
+	)
 	gui.LightInfluence = 0
 	gui.ZOffset = 2
 	gui.Parent = p
@@ -365,8 +301,8 @@ local function cliffSideFace(k, xWall, y0, y1, z0, z1, normalId)
 	gui.Face = normalId or Enum.NormalId.Right
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(
-		math.max(16, math.round((z1 - z0) * 16)),
-		math.max(16, math.round((y1 - y0) * 16))
+		math.max(16, math.min(256, math.round((z1 - z0) * 16))),
+		math.max(16, math.min(256, math.round((y1 - y0) * 16)))
 	)
 	gui.LightInfluence = 0
 	gui.ZOffset = 2
@@ -383,7 +319,8 @@ anchors.CanTouch = false
 anchors.CFrame = CFrame.new(L.Origin)
 anchors.Parent = world
 
-local function addLight(x, y, z, color, brightness, range, group)
+-- Every Camp PointLight is strictly registered & capped by M-001 tier (Low<=3, Med<=6, High<=10, Arena=0).
+local function addLight(x, y, z, color, brightness, range, group, priority)
 	local a = Instance.new("Attachment")
 	a.Position = Vector3.new(x, y, z)
 	a.Parent = anchors
@@ -392,14 +329,19 @@ local function addLight(x, y, z, color, brightness, range, group)
 	l.Brightness = brightness
 	l.Range = range
 	l.Shadows = false
+	l.Enabled = false
 	l.Parent = a
-	if group then
-		table.insert(
-			worldLights,
-			{ light = l, base = brightness, group = group, phase = x, x = x, z = z }
-		)
-	end
-	return l
+	local entry = {
+		light = l,
+		base = brightness,
+		group = group or "lamp",
+		priority = priority or 3,
+		phase = x * 0.7 + z * 0.3,
+		x = x,
+		z = z,
+	}
+	table.insert(managedLights, entry)
+	return l, entry
 end
 
 local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
@@ -413,12 +355,12 @@ local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
 	gui.SizeOffset = Vector2.new(0, 0.5)
 	gui.Adornee = a
 	gui.LightInfluence = 0
-	gui.MaxDistance = 224
+	gui.MaxDistance = 240
 	gui.Parent = a
 	local im = image(gui, k)
 	im.ImageTransparency = alpha or 0
 	if #tiles[k] > 1 then
-		table.insert(motion, { im, k, x })
+		table.insert(motion, { im = im, key = k, phase = x, x = x, z = z })
 	end
 	if fade then
 		table.insert(occluders, {
@@ -435,33 +377,36 @@ local function sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
 end
 
 local function prop(k, x, y, z, w, fadeAlpha)
-	-- Consistent directional south-east cast shadow beneath every standing prop/tree
 	local sx, sz = x + w * 0.06, z + w * 0.05
 	floorFx("v85_cast_shadow", sx, y + 0.04, sz, w * 0.96, w * 0.30, -8, 0.24)
 	local im, a, gui = sprite(k, x, y, z, w, true, 0, nil, fadeAlpha)
 	if k == "a16_w2_pine" or k == "pine" then
-		table.insert(breezeSway, { im = im, amp = 0.85, freq = 1.0, phase = x * 0.37 + z * 0.23 })
+		table.insert(
+			breezeSway,
+			{ im = im, amp = 0.85, freq = 1.0, phase = x * 0.37 + z * 0.23, x = x, z = z, y = y }
+		)
 	elseif k == "camp_banner" or k == "v86_hanging_lantern" then
-		table.insert(breezeSway, { im = im, amp = 2.4, freq = 2.1, phase = x * 0.5 })
+		table.insert(
+			breezeSway,
+			{ im = im, amp = 2.4, freq = 2.1, phase = x * 0.5, x = x, z = z, y = y }
+		)
 	end
 	return im, a, gui
 end
 
 local function addLoopSprite(k, x, y, z, w, h, fps, fade, alpha, fadeAlpha)
 	local im, a, gui = sprite(k, x, y, z, w, fade, alpha, h, fadeAlpha)
-	-- Remove from generic 6-FPS motion list and drive at exact dedicated video-loop FPS
 	for i = #motion, 1, -1 do
-		if motion[i][1] == im then
+		if motion[i].im == im then
 			table.remove(motion, i)
 		end
 	end
 	if #tiles[k] > 1 then
-		table.insert(loopMotion, { im = im, key = k, fps = fps, last = -1 })
+		table.insert(loopMotion, { im = im, key = k, fps = fps, last = -1, x = x, z = z, y = y })
 	end
 	return im, a, gui
 end
 
--- Helper to stamp a repeating architectural stone coping curb flush onto a terrace rim
 local function stoneCurbH(x, y, z, w)
 	local p = Instance.new("Part")
 	p.Name = "CurbH"
@@ -473,7 +418,7 @@ local function stoneCurbH(x, y, z, w)
 	p.CanQuery = false
 	p.CanTouch = false
 	p.Parent = world
-	floorArt(p, "v85_stone_curb_h", true, 4, -5, Color3.fromRGB(224, 228, 238))
+	floorArt(p, "v85_stone_curb_h", true, 5, -5, Color3.fromRGB(224, 228, 238))
 end
 
 local function stoneCurbV(x, y, z, d)
@@ -487,7 +432,7 @@ local function stoneCurbV(x, y, z, d)
 	p.CanQuery = false
 	p.CanTouch = false
 	p.Parent = world
-	floorArt(p, "v85_stone_curb_v", true, 4, -5, Color3.fromRGB(224, 228, 238))
+	floorArt(p, "v85_stone_curb_v", true, 5, -5, Color3.fromRGB(224, 228, 238))
 end
 
 local function stairCheek(x, yBottom, yTop, zSouth, zNorth)
@@ -505,108 +450,343 @@ local function stairCheek(x, yBottom, yTop, zSouth, zNorth)
 	p.Parent = world
 end
 
--- Subtle tight warm glow (replaces giant V8.3 neon floor puddles!)
 local function softGlow(x, y, z, w, alpha)
 	local im = sprite("v84_soft_glow", x, y - w * 0.32, z + 0.25, w, false, alpha or 0.58)
-	table.insert(lamps, { im = im, base = alpha or 0.58, phase = x })
+	table.insert(lamps, { im = im, base = alpha or 0.58, phase = x, x = x, z = z, y = y })
 	return im
 end
 
--- Far twilight periwinkle mountain & treeline backdrop (toned down so warm village lights dominate)
-for i = -7, 7 do
-	local rd = sprite("r_ridge", i * 22, -1, -56, 26)
-	rd.ImageColor3 = Color3.fromRGB(100, 112, 162)
-	local sk = sprite("r_skyline", i * 20, 0, -47, 23)
-	sk.ImageColor3 = Color3.fromRGB(120, 132, 178)
-	local pn = sprite("r_pine", i * 15, 0, -39, 18)
-	pn.ImageColor3 = Color3.fromRGB(142, 152, 194)
+local function flatDisc(name, x, y, z, diameter, color, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Shape = Enum.PartType.Cylinder
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = Vector3.new(0.05, diameter, diameter)
+	p.CFrame = CFrame.new(pos(x, y, z)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Parent = world
+	return p
 end
 
--- Layer 5: Atmospheric misty valley vista visible THROUGH the Sun Gate archway
-local gateVista = sprite("v86_valley_vista", 0, -1.2, -48.5, 34, false, 0.08, 14)
-gateVista.ImageColor3 = Color3.fromRGB(220, 228, 248)
-for _, vx in { -6.2, 6.2 } do
-	sprite("r_post", vx, 2.0, -40.5, 3.0)
+-- Smooth organic rounded path builder connecting waypoints with tangent ribbons + cylinder joints.
+local function smoothPath(name, pts, width, y, color, material)
+	for i, pt in ipairs(pts) do
+		flatDisc(name .. "_J" .. i, pt[1], y, pt[2], width, color, material)
+		if i < #pts then
+			local nx, nz = pts[i + 1][1], pts[i + 1][2]
+			local dx, dz = nx - pt[1], nz - pt[2]
+			local len = math.sqrt(dx * dx + dz * dz)
+			if len > 0.05 then
+				local yaw = math.atan2(dx, dz)
+				local seg = Instance.new("Part")
+				seg.Name = name .. "_S" .. i
+				seg.Anchored = true
+				seg.CanCollide = false
+				seg.CanQuery = false
+				seg.CanTouch = false
+				seg.CastShadow = false
+				seg.Size = Vector3.new(width, 0.05, len)
+				seg.CFrame = CFrame.new(pos((pt[1] + nx) / 2, y, (pt[2] + nz) / 2))
+					* CFrame.Angles(0, yaw, 0)
+				seg.Color = color
+				seg.Material = material or Enum.Material.SmoothPlastic
+				seg.Parent = world
+			end
+		end
+	end
 end
 
--- Subtle grounding AO shadows beneath raised terraces & cliffs (south + east directional drop!)
-for _, a in
+-- === 1. TONAL VALLEY CONTOURS & ORGANIC MEADOW VARIATION (ZERO exposed map edges!) ===
+local meadowToneA = Color3.fromRGB(40, 62, 54)
+local meadowToneB = Color3.fromRGB(56, 80, 66)
+local earthCol = Color3.fromRGB(98, 84, 68)
+local cobbleCol = Color3.fromRGB(108, 106, 104)
+local kerbCol = Color3.fromRGB(78, 84, 98)
+
+for _, mp in
 	{
-		{ -11.2, 0.04, -22.0, 9.0, 2.2, -10, 0.20 },
-		{ 11.2, 0.04, -22.0, 9.0, 2.2, -10, 0.20 },
-		{ 0.0, 0.04, -13.1, 14.0, 2.0, -10, 0.24 },
-		{ -40.2, 0.04, -7.0, 5.4, 2.2, -10, 0.20 },
-		{ -25.8, 0.04, -7.0, 5.4, 2.2, -10, 0.20 },
-		{ -17.5, -3.36, 19.0, 21.0, 2.2, -55, 0.24 },
-		{ 9.5, -3.36, 19.0, 16.0, 2.2, -55, 0.24 },
-		{ -3.0, -3.36, 30.8, 14.0, 2.2, -55, 0.22 },
+		{ -28, 28, 38, meadowToneA },
+		{ 62, 20, 44, meadowToneB },
+		{ 68, -14, 38, meadowToneA },
+		{ -62, 12, 42, meadowToneA },
+		{ -2, 54, 44, meadowToneB },
+		{ 14, -22, 18, meadowToneB },
+		{ -14, -20, 16, meadowToneA },
 	}
 do
-	floorFx("v84_soft_ao", a[1], a[2], a[3], a[4], a[5], a[6], a[7])
+	flatDisc("MeadowPatch", mp[1], 0.005, mp[2], mp[3], mp[4], Enum.Material.Grass)
 end
 
--- Directional eastward elevation drop-shadows cast by +2 Forge, +2 Landing & +4 GateCourt onto y=0 grass
-for _, ae in
+-- === 2. ASYMMETRICAL ORGANIC PLAZA & SMOOTH CURVING ROADS (NO boxy protruding corners!) ===
+-- Organic overlapping stone-yard discs around Hearth (-10.5,-4.5) & Spawn (-2.5,5.5)
+for _, pl in
 	{
-		{ -22.3, 0.04, -14.0, 2.4, 12.6, 0.16 },
-		{ 17.0, 0.04, -30.0, 3.0, 14.4, 0.14 },
-		{ 8.5, 0.04, -16.5, 2.2, 5.4, 0.18 },
+		{ -10.5, -4.5, 14.0, cobbleCol },
+		{ -3.5, 2.5, 13.5, cobbleCol },
+		{ -1.5, -6.5, 10.5, cobbleCol },
+		{ 4.5, 3.5, 9.5, earthCol },
+		{ -13.0, 1.0, 9.5, earthCol },
 	}
 do
-	floorFx("v85_ao_east", ae[1], ae[2], ae[3], ae[4], ae[5], -9, ae[6])
+	flatDisc("PlazaLobe", pl[1], 0.025, pl[2], pl[3], pl[4], Enum.Material.SmoothPlastic)
 end
 
--- Delicate non-glowing waterline foam hugging south creek cliffs, dock pilings & east creek edges
-for _, wf in
+-- Old South Village Road winding smoothly south into outer forest (z = +5 -> +74 off-screen!)
+smoothPath(
+	"SouthRoad",
+	{ { -2.5, 5.5 }, { -3.8, 15.0 }, { -3.5, 25.0 }, { -0.8, 38.0 }, { 4.2, 54.0 }, { 10.5, 72.0 } },
+	6.0,
+	0.035,
+	earthCol,
+	Enum.Material.SmoothPlastic
+)
+-- Subtle warm curb stones & lantern marking the South Road entry
+for _, kb in { { -6.8, 16.5, 1.3 }, { 0.3, 17.5, 1.2 }, { -7.0, 26.5, 1.4 }, { 1.4, 29.0, 1.2 } } do
+	partRibbon("RoadStone", kb[1], 0.14, kb[2], kb[3], 0.28, kb[3] * 0.8, kb[1] * 7, kerbCol)
+end
+prop("lamp_light", 1.2, 0, 14.5, 1.8, 0.65)
+softGlow(1.2, 2.0, 14.5, 4.0, 0.56)
+addLight(1.2, 2.4, 14.5, Color3.fromRGB(255, 202, 126), 0.72, 13, "lamp", 3)
+
+-- East Bridge & Meadow Road split cleanly around the brook bridge basin!
+smoothPath(
+	"EastRoadW",
+	{ { 1.5, 4.5 }, { 11.5, 6.2 }, { 22.0, 4.8 }, { 24.6, 4.5 } },
+	4.8,
+	0.035,
+	earthCol,
+	Enum.Material.SmoothPlastic
+)
+smoothPath(
+	"EastRoadE",
+	{ { 37.0, 4.5 }, { 45.0, 4.8 }, { 56.0, 7.5 }, { 73.0, 11.5 }, { 94.0, 16.0 } },
+	4.8,
+	0.035,
+	earthCol,
+	Enum.Material.SmoothPlastic
+)
+
+-- West Haul Path linking Forge south ramp -> Training Yard -> Spawn/Hearth + Forge East approach
+smoothPath(
+	"WestPath",
+	{ { -29.0, -3.5 }, { -29.5, 3.0 }, { -23.0, 5.8 }, { -12.0, 4.2 }, { -3.5, 5.0 } },
+	4.8,
+	0.035,
+	earthCol,
+	Enum.Material.SmoothPlastic
+)
+smoothPath(
+	"ForgeEastPath",
+	{ { -17.0, -12.0 }, { -13.0, -10.0 }, { -10.5, -5.5 } },
+	4.4,
+	0.035,
+	earthCol,
+	Enum.Material.SmoothPlastic
+)
+
+-- Guild curved northeast trail
+smoothPath(
+	"GuildTrail",
+	{ { -0.5, -6.5 }, { 7.5, -5.0 }, { 14.5, -8.5 }, { 18.0, -11.5 } },
+	4.4,
+	0.035,
+	earthCol,
+	Enum.Material.SmoothPlastic
+)
+
+-- === 3. WINDING VARIABLE-WIDTH EAST BROOK (3.4 -> 7.8 studs, VISIBLE 3-layer depth + rapids!) ===
+-- No blocking BrookShoulder parts! Brook cuts visibly between ValleyWest (x=26.2) & ValleyEast (x=36.5).
+local bankMossCol = Color3.fromRGB(54, 78, 62)
+local shallowCol = Color3.fromRGB(48, 102, 122)
+local deepCol = Color3.fromRGB(26, 62, 86)
+local rapidCol = Color3.fromRGB(162, 214, 228)
+
+local brookSegments = {
+	-- { x, z, length, width, yawDeg, hasRapids }
+	{ 33.0, -20.5, 11.5, 3.4, -14, true }, -- Upper gorge chute (narrow!)
+	{ 31.2, -12.5, 11.5, 6.6, -16, false }, -- Upper bend calm pool
+	{ 29.0, -4.5, 11.5, 4.2, 8, true }, -- Mid-stream rocky rapids pinch
+	{ 30.2, 4.5, 12.5, 7.8, 7, false }, -- East Stone Bridge widened basin!
+	{ 31.4, 14.5, 13.0, 5.0, -10, false }, -- South bend past SE cottages
+	{ 29.8, 26.5, 15.0, 3.8, 12, true }, -- Lower narrows riffle
+	{ 33.8, 48.0, 38.0, 6.5, 14, false }, -- Continues SE off-screen!
+}
+for i, seg in ipairs(brookSegments) do
+	local sx, sz, slen, sw, syaw, rapids = seg[1], seg[2], seg[3], seg[4], seg[5], seg[6]
+	-- Stack strictly bottom-to-top so NO opaque Part sits above water at any camera angle!
+	-- Layer 1: mossy outer transitional bank (top y = -0.10)
+	partRibbon(
+		"BrookBank_" .. i,
+		sx,
+		-0.14,
+		sz,
+		sw + 3.4,
+		0.08,
+		slen + 1.4,
+		syaw,
+		bankMossCol,
+		Enum.Material.Grass
+	)
+	-- Layer 2: clearly readable shallow shelf (top y = -0.06)
+	partRibbon("BrookShallow_" .. i, sx, -0.09, sz, sw + 1.5, 0.06, slen + 1.0, syaw, shallowCol)
+	-- Layer 3: deep animated twilight core channel (top y = -0.01, ZOffset = 0!)
+	local core = partRibbon("BrookDeep_" .. i, sx, -0.04, sz, sw, 0.06, slen + 0.8, syaw, deepCol)
+	local wim = floorArt(core, "v9_brook_water", true, 5, -2, Color3.fromRGB(235, 245, 255))
+	table.insert(brookWaterImgs, { im = wim, x = sx, z = sz })
+	-- Rounded water & bank transition discs at segment centers eliminate sharp sawtooth corners!
+	if i < #brookSegments then
+		local nx, nz, nw = brookSegments[i + 1][1], brookSegments[i + 1][2], brookSegments[i + 1][4]
+		local mx, mz, mw = (sx + nx) / 2, (sz + nz) / 2, math.min(sw, nw)
+		flatDisc("BrookBendBank_" .. i, mx, -0.10, mz, mw + 3.0, bankMossCol, Enum.Material.Grass)
+		flatDisc("BrookBendShal_" .. i, mx, -0.06, mz, mw + 1.4, shallowCol)
+		flatDisc("BrookBendDeep_" .. i, mx, -0.015, mz, mw, deepCol)
+	end
+	-- Mossy boulders & whitewater foam bars on narrow rapid chutes
+	if rapids then
+		partRibbon(
+			"BrookBoulderL_" .. i,
+			sx - sw * 0.48,
+			0.22,
+			sz - 1.6,
+			1.5,
+			0.65,
+			1.3,
+			syaw + 20,
+			Color3.fromRGB(74, 86, 96)
+		)
+		partRibbon(
+			"BrookBoulderR_" .. i,
+			sx + sw * 0.46,
+			0.20,
+			sz + 1.5,
+			1.2,
+			0.60,
+			1.2,
+			syaw - 18,
+			Color3.fromRGB(78, 90, 100)
+		)
+		partRibbon("BrookRapid_" .. i, sx, 0.01, sz, sw * 0.72, 0.03, 0.48, syaw, rapidCol)
+		partRibbon(
+			"BrookRapidB_" .. i,
+			sx + 0.15,
+			0.01,
+			sz + 2.2,
+			sw * 0.54,
+			0.03,
+			0.38,
+			syaw,
+			rapidCol
+		)
+	end
+end
+-- Bridge stone abutments anchoring East Stone Bridge cleanly into both brook banks
+partRibbon("BridgeAbutW", 24.9, 0.05, 4.5, 2.0, 0.9, 5.2, 0, Color3.fromRGB(82, 90, 104))
+partRibbon("BridgeAbutE", 36.7, 0.05, 4.5, 2.0, 0.9, 5.2, 0, Color3.fromRGB(82, 90, 104))
+
+-- === 4. GROUPED RESIDENTIAL COTTAGE CLUSTERS (storytelling only, ZERO extra stations!) ===
+-- SW Residential Cluster (shared dirt courtyard + 3 0-deg front-facing cottages + fence + woodpile)
+flatDisc("SWClusterYardA", -19.5, 0.02, 20.5, 16.5, earthCol, Enum.Material.SmoothPlastic)
+flatDisc("SWClusterYardB", -14.5, 0.02, 24.0, 12.5, earthCol, Enum.Material.SmoothPlastic)
+for _, c in
 	{
-		{ -21.0, -3.34, 18.25, 10.0, 1.4 },
-		{ -12.0, -3.34, 18.25, 9.0, 1.4 },
-		{ 6.0, -3.34, 18.25, 9.0, 1.4 },
-		{ 14.0, -3.34, 18.25, 8.0, 1.4 },
-		{ -32.5, -3.34, 16.25, 9.0, 1.4 },
-		{ 22.5, -3.34, 16.25, 10.0, 1.4 },
-		{ -40.0, -3.34, 13.25, 6.0, 1.3 },
-		{ 31.0, -3.34, 13.25, 6.0, 1.3 },
-		{ -3.0, -3.34, 30.25, 13.2, 1.5 },
-		{ 45.4, -3.33, -8.8, 8.2, 1.8 },
+		{ -17.5, 0, 17.5, 8.6, 7.2 },
+		{ -25.8, 0, 20.2, 8.2, 6.8 },
+		{ -13.8, 0, 25.8, 8.0, 6.6 },
 	}
 do
-	floorFx("v85_waterline", wf[1], wf[2], wf[3], wf[4], wf[5], -50, 0.34)
+	floorFx("v85_cast_shadow", c[1] + 0.5, 0.05, c[3] + 0.7, c[4] + 0.4, 2.6, -8, 0.24)
+	sprite("v86_distant_cottage", c[1], c[2] - 0.15, c[3], c[4], false, 0, c[5])
+	softGlow(c[1] + 1.0, c[2] + 1.8, c[3] + 1.2, 3.0, 0.56)
 end
+prop("v86_fence", -22.5, 0, 25.4, 3.8)
+prop("v86_firewood", -21.0, 0, 16.5, 2.6)
+prop("barrel", -14.2, 0, 18.8, 1.7)
 
--- Architectural bevelled stone coping curbs framing EVERY raised terrace cleanly (zero raw cut edges!)
--- Forge (+2, x in [-42.5,-23.5], z in [-20,-8], ForgeStep mouth [-37.5,-28.5])
-stoneCurbV(-42.2, 2.0, -14.0, 12.2)
-stoneCurbV(-23.8, 2.0, -14.0, 12.2)
-stoneCurbH(-33.0, 2.0, -19.7, 19.2)
-stoneCurbH(-40.15, 2.0, -8.25, 4.9)
-stoneCurbH(-25.85, 2.0, -8.25, 4.9)
-stairCheek(-37.72, 0.0, 2.05, -4.0, -8.0)
-stairCheek(-28.28, 0.0, 2.05, -4.0, -8.0)
--- GateCourt (+4, x in [-15.5,15.5], z in [-37,-23], Upper mouth [-6.5,6.5])
-stoneCurbV(-15.2, 4.0, -30.0, 14.2)
-stoneCurbV(15.2, 4.0, -30.0, 14.2)
-stoneCurbH(0.0, 4.0, -36.7, 31.2)
-stoneCurbH(-11.1, 4.0, -23.25, 9.0)
-stoneCurbH(11.1, 4.0, -23.25, 9.0)
--- Landing (+2, x in [-7.5,7.5], z in [-19,-14]) + flanking stair cheeks on Lower & Upper
-stoneCurbV(-7.22, 2.0, -16.5, 5.2)
-stoneCurbV(7.22, 2.0, -16.5, 5.2)
-stairCheek(-6.72, 0.0, 2.05, -10.0, -14.0)
-stairCheek(6.72, 0.0, 2.05, -10.0, -14.0)
-stairCheek(-6.72, 2.0, 4.05, -19.0, -23.0)
-stairCheek(6.72, 2.0, 4.05, -19.0, -23.0)
--- Ground-hugging moss tufts along Forge east retaining wall foot for natural transition
-for _, mz in { -9.2, -13.6, -17.8 } do
-	prop("moss", -22.9, 0, mz, 1.8)
+-- SE Brookside Cluster (2 cottages framing South Road & East Brook)
+flatDisc("SEClusterYardA", 14.5, 0.02, 21.0, 13.5, earthCol, Enum.Material.SmoothPlastic)
+for _, c in { { 11.8, 0, 19.6, 8.2, 6.8 }, { 19.8, 0, 23.0, 8.0, 6.6 } } do
+	floorFx("v85_cast_shadow", c[1] + 0.5, 0.05, c[3] + 0.7, c[4] + 0.4, 2.6, -8, 0.24)
+	sprite("v86_distant_cottage", c[1], c[2] - 0.15, c[3], c[4], false, 0, c[5])
+	softGlow(c[1] + 1.0, c[2] + 1.8, c[3] + 1.2, 3.0, 0.56)
 end
+prop("v86_fence", 15.6, 0, 25.2, 3.6)
 
--- Organic 3-size pine forest clusters (Giant 11.5-13.0, Mid 8.0-9.5, Sapling 4.8-6.0)
+-- Distant East Meadow farmstead pair peeking through trees (sense of wider living world!)
+floorFx("v85_cast_shadow", 50.0, 0.04, 17.2, 8.4, 2.4, -8, 0.24)
+sprite("v86_distant_cottage", 49.5, -0.15, 16.5, 8.0, false, 0, 6.6)
+floorFx("v85_cast_shadow", 52.5, 0.04, -3.3, 8.4, 2.4, -8, 0.24)
+sprite("v86_distant_cottage", 52.0, -0.15, -4.0, 8.0, false, 0, 6.6)
+
+-- Abandoned Mine NW Backdrop (pure lore & visual link to Forge foothill — ZERO interactive station!)
+partRibbon("MineFrameL", -41.5, 3.6, -21.0, 0.9, 3.6, 0.9, 12, Color3.fromRGB(64, 46, 36))
+partRibbon("MineFrameR", -37.8, 3.6, -22.0, 0.9, 3.6, 0.9, 12, Color3.fromRGB(64, 46, 36))
+partRibbon("MineBeam", -39.65, 5.4, -21.5, 4.9, 0.85, 1.1, 12, Color3.fromRGB(58, 42, 32))
+partRibbon("MineMouth", -39.65, 3.5, -22.1, 3.0, 3.2, 0.8, 12, Color3.fromRGB(16, 18, 28))
+partRibbon("MineTrack", -37.4, 2.06, -18.0, 1.2, 0.08, 7.6, 26, Color3.fromRGB(72, 76, 86))
+
+-- === 5. FAR TWILIGHT HORIZON & SUN GATE CANYON VISTA ===
+for i = -6, 6 do
+	local rd = sprite("r_ridge", i * 24, -1, -66, 28)
+	rd.ImageColor3 = Color3.fromRGB(94, 106, 152)
+	local sk = sprite("r_skyline", i * 22, 0, -56, 24)
+	sk.ImageColor3 = Color3.fromRGB(112, 124, 168)
+end
+local gateVista = sprite("v86_valley_vista", 1.5, -1.0, -49.5, 34, false, 0.08, 14)
+gateVista.ImageColor3 = Color3.fromRGB(218, 226, 246)
+
+-- === 6. ARCHITECTURAL CURBS, CLIFFS & GROUNDING ===
+stoneCurbV(-38.7, 2.0, -14.0, 13.2)
+stoneCurbV(-20.2, 2.0, -18.2, 5.2)
+stoneCurbH(-29.5, 2.0, -20.7, 18.4)
+stoneCurbH(-36.0, 2.0, -7.25, 5.8)
+stoneCurbH(-22.5, 2.0, -7.25, 4.6)
+stairCheek(-33.2, 0.0, 2.05, -3.0, -7.0)
+stairCheek(-24.8, 0.0, 2.05, -3.0, -7.0)
+
+stoneCurbV(-12.2, 4.0, -31.0, 14.0)
+stoneCurbV(18.8, 4.0, -33.5, 9.0)
+stoneCurbH(2.0, 4.0, -37.7, 29.0)
+stoneCurbH(-8.0, 4.0, -24.25, 9.2)
+stoneCurbH(11.6, 4.0, -24.25, 10.6)
+stairCheek(-6.7, 0.0, 2.05, -10.5, -14.5)
+stairCheek(3.7, 0.0, 2.05, -10.5, -14.5)
+stairCheek(-3.7, 2.0, 4.05, -20.5, -24.5)
+stairCheek(6.7, 2.0, 4.05, -20.5, -24.5)
+
+-- Cliff faces wrapping stairs, GateCourt & Forge foothill cleanly
+for _, cf in
+	{
+		{ "a16_cliff_stair_l", -11.0, -0.05, 4.08, -23.95, 3.2 },
+		{ "a16_cliff_stair_s", -7.8, -0.05, 4.08, -23.95, 3.2 },
+		{ "a16_cliff_stair_r", -4.8, -0.05, 4.08, -23.95, 2.8 },
+		{ "a16_cliff_stair_l", 7.8, -0.05, 4.08, -23.95, 3.2 },
+		{ "a16_cliff_stair_s", 11.2, -0.05, 4.08, -23.95, 3.6 },
+		{ "a16_cliff_stair_r", 14.8, -0.05, 4.08, -23.95, 3.6 },
+		{ "a16_cliff_forge_l", -37.5, -0.05, 2.08, -6.95, 3.0 },
+		{ "a16_cliff_forge_s", -34.5, -0.05, 2.08, -6.95, 3.0 },
+		{ "a16_cliff_forge_s", -23.6, -0.05, 2.08, -6.95, 2.8 },
+		{ "a16_cliff_forge_r", -21.0, -0.05, 2.08, -6.95, 2.6 },
+	}
+do
+	cliffFace(cf[1], cf[2], cf[3], cf[4], cf[5], cf[6])
+end
+cliffSideFace("a16_w2_cliff_east", -19.96, -0.05, 2.08, -21.0, -15.5, Enum.NormalId.Right)
+cliffSideFace("a16_w2_cliff_east", 16.54, -0.05, 4.08, -38.0, -24.0, Enum.NormalId.Right)
+cliffSideFace("a16_w2_cliff_east", -12.54, -0.05, 4.08, -38.0, -24.0, Enum.NormalId.Left)
+floorFx("v85_ao_east", -18.8, 0.04, -18.0, 2.2, 6.2, -9, 0.18)
+floorFx("v85_ao_east", 17.8, 0.04, -31.0, 2.8, 14.0, -9, 0.16)
+
+-- === 7. STAGGERED 3-SIZE PINE CLUSTERS FRAMING THE VALLEY (leaving roads & vista OPEN!) ===
 local function pineCluster(cx, cz, yBase, seed, skipFn)
 	local offsets = {
-		{ 0.0, 0.0, 11.8 + (seed % 3) * 0.5 },
-		{ 3.6, 1.8, 8.4 + ((seed + 1) % 3) * 0.45 },
-		{ -3.1, 2.5, 5.2 + ((seed + 2) % 3) * 0.35 },
+		{ 0.0, 0.0, 11.4 + (seed % 3) * 0.5 },
+		{ 3.8, 1.9, 8.2 + ((seed + 1) % 3) * 0.45 },
+		{ -3.2, 2.4, 5.4 + ((seed + 2) % 3) * 0.35 },
 	}
 	for k, off in ipairs(offsets) do
 		local jx = cx + off[1] + math.sin(seed * 1.7 + k * 2.1) * 0.9
@@ -617,331 +797,92 @@ local function pineCluster(cx, cz, yBase, seed, skipFn)
 	end
 end
 
--- North Hillside organic clustered pine forest (open sightlines for Sun Gate & 0-deg cottages!)
+-- West, NW & NE valley shoulders
 for i, pt in ipairs({
-	{ -56, -30 },
-	{ -46, -27 },
-	{ -36, -33 },
-	{ -32, -26 },
-	{ -19, -36 },
-	{ 19, -36 },
-	{ 24, -27 },
-	{ 38, -34 },
-	{ 44, -28 },
-	{ 54, -31 },
-	{ -50, -39 },
-	{ -39, -41 },
-	{ -28, -42 },
-	{ 28, -41 },
-	{ 40, -40 },
-	{ 52, -39 },
+	{ -50, -26 },
+	{ -46, -12 },
+	{ -48, 4 },
+	{ -46, 18 },
+	{ -40, 32 },
+	{ -24, 36 },
+	{ 16, 36 },
+	{ 26, -34 },
+	{ 46, -20 },
+	{ 48, -6 },
+	{ 58, 18 },
+	{ 46, 30 },
+	{ 64, 2 },
+	{ -17, -36 },
+	{ 21, -36 },
+	{ -32, -38 },
 }) do
-	pineCluster(pt[1], pt[2], 0, i * 3, function(x, z)
-		local skipGate = (math.abs(x) < 16 and z > -39) or (math.abs(x) < 12 and z > -46)
-		local skipNW = (x > -31 and x < -20 and z > -36 and z < -27)
-		local skipNE = (x > 26 and x < 37 and z > -33 and z < -24)
-		return skipGate or skipNW or skipNE
-	end)
-end
--- Layer 4: Distant inhabited village cottages (STRICT 0-deg front-facing!) + Grounding Kit seam-breakers
-floorFx("v85_cast_shadow", -25.0, 2.04, -30.8, 8.6, 2.6, -8, 0.24)
-sprite("v86_distant_cottage", -25.5, 1.85, -31.5, 8.2, false, 0, 7.0)
-softGlow(-24.4, 3.6, -30.2, 3.2, 0.54)
-prop("moss", -28.0, 2.0, -30.6, 1.7)
-prop("grass", -22.6, 2.0, -30.6, 1.5)
-floorFx("v85_cast_shadow", 32.0, 0.04, -27.3, 8.6, 2.6, -8, 0.24)
-sprite("v86_distant_cottage", 31.5, -0.15, -28.0, 8.2, false, 0, 7.0)
-softGlow(32.6, 1.6, -26.7, 3.2, 0.54)
-prop("moss", 29.0, 0.0, -27.0, 1.7)
-prop("grass", 34.4, 0.0, -27.0, 1.5)
--- Ancient stone pillars flanking North Hillside (ties Sun Gate lore into forest ridge)
-for _, rx in { -21.5, 21.5 } do
-	sprite("r_post", rx, 0, -29.0, 3.0)
-	prop("moss", rx + 1.0, 0, -28.5, 1.6)
-end
-
--- West Forest Shelf organic 3-size clusters (zero fence-like uniform spacing!)
-for i, pt in ipairs({
-	{ -49, -18 },
-	{ -55, -8 },
-	{ -48, 2 },
-	{ -54, 12 },
-	{ -47, 19 },
-	{ -62, -14 },
-	{ -61, 4 },
-	{ -60, 18 },
-}) do
-	pineCluster(pt[1], pt[2], 0, 100 + i * 5)
-end
-
--- East Opposite Bank organic 3-size clusters framing Waterfall gorge & Footbridge landing!
-for i, pt in ipairs({
-	{ 52, -17 },
-	{ 58, -6 },
-	{ 54, 16 },
-	{ 58, 24 },
-	{ 65, -10 },
-	{ 65, 6 },
-	{ 66, 20 },
-}) do
-	pineCluster(pt[1], pt[2], 0, 200 + i * 7, function(x, z)
-		return x < 51.5 and z > 3 and z < 12.5
+	pineCluster(pt[1], pt[2], 0, i * 5, function(x, z)
+		-- Keep South Road, East Meadow Road, and Sun Gate canyon vista wide open!
+		local onSouthRoad = (math.abs(x - 1) < 9 and z > 20)
+		local onEastRoad = (z > -2 and z < 14 and x > 36 and x < 95)
+		local onVista = (x > -6 and x < 9 and z < -30)
+		local nearCottage = (math.abs(x - 19.8) < 6 and math.abs(z - 23.0) < 7)
+			or (math.abs(x - 52.0) < 6 and math.abs(z + 4.0) < 7)
+			or (math.abs(x + 17.5) < 7 and math.abs(z - 20.5) < 7)
+		return onSouthRoad or onEastRoad or onVista or nearCottage
 	end)
 end
 
--- Foreground South Opposite Creek Bank rocks & staggered 3-size framing pines
-for sx = -58, 64, 10 do
-	if math.abs(sx + 3) > 8 then
-		cliffFace("a16_cliff_creek_s", sx, -3.45, -1.1, 31.55, 10.2)
-	end
-end
-for i, pt in ipairs({
-	{ -50, 34.5 },
-	{ -37, 35.8 },
-	{ -22, 34.2 },
-	{ 12, 34.4 },
-	{ 25, 35.6 },
-	{ 39, 34.8 },
-	{ 54, 35.2 },
-}) do
-	pineCluster(pt[1], pt[2], -1.2, 300 + i * 4, function(x, _z)
-		return math.abs(x + 3) < 9.5
-	end)
-end
--- Staggered shoreline seam-breaker rocks/moss flanking South Dock approach
-for _, sm in
-	{
-		{ -10.4, 0, 17.6, 2.2 },
-		{ -8.6, 0, 18.0, 1.7 },
-		{ 2.6, 0, 17.8, 2.1 },
-		{ 4.8, 0, 17.4, 1.6 },
-		{ -11.6, -1.2, 31.8, 2.3 },
-		{ 5.4, -1.2, 31.9, 2.2 },
-	}
-do
-	prop("moss", sm[1], sm[2], sm[3], sm[4])
-end
-for _, fl in
-	{
-		{ "v84_flowers_gold", -18, -1.12, 33.0, 4.0, 2.6 },
-		{ "v84_flowers_lavender", 12, -1.12, 33.2, 4.2, 2.6 },
-		{ "v84_flowers_gold", 49.5, 0.07, 13.5, 4.0, 2.6 },
-		{ "v84_flowers_lavender", 50.2, 0.07, 2.5, 3.8, 2.5 },
-	}
-do
-	floorFx(fl[1], fl[2], fl[3], fl[4], fl[5], fl[6], -6, 0.04)
-end
-
--- Wrap exposed East & West vertical faces of Meadow steps, Forge, Landing, and GateCourt
-for _, ef in
-	{
-		{ 17.04, -3.45, 0.08, 16, 18 },
-		{ 28.04, -3.45, 0.08, 13, 16 },
-		{ 34.04, -3.45, 0.08, 9, 13 },
-		{ 37.04, -3.45, 0.08, 3, 9 },
-		{ 38.04, -3.45, 0.08, -4, 3 },
-		{ 41.04, -3.45, 0.08, -10, -4 },
-		{ 43.04, -3.45, 0.08, -16, -10 },
-		{ -23.46, -0.05, 2.08, -20, -8 },
-		{ 15.54, -0.05, 4.08, -37, -23 },
-		{ 7.52, -0.05, 2.08, -19, -14 },
-	}
-do
-	cliffSideFace("a16_w2_cliff_east", ef[1], ef[2], ef[3], ef[4], ef[5], Enum.NormalId.Right)
-end
-for _, wf in
-	{
-		{ -15.54, -0.05, 4.08, -37, -23 },
-		{ -7.52, -0.05, 2.08, -19, -14 },
-		{ -42.54, -0.05, 2.08, -20, -8 },
-	}
-do
-	cliffSideFace("a16_w2_cliff_east", wf[1], wf[2], wf[3], wf[4], wf[5], Enum.NormalId.Left)
-end
--- West-facing mossy cliff along East opposite bank tiled in 4-stud segments (zero horizontal stretch!)
-for _, zseg in { { -10.0, 5.2 }, { 10.6, 34.6 } } do
-	local z0 = zseg[1]
-	while z0 < zseg[2] - 0.1 do
-		local z1 = math.min(zseg[2], z0 + 4.0)
-		cliffSideFace("a16_w2_cliff_east", 45.18, -3.45, 0.08, z0, z1, Enum.NormalId.Left)
-		z0 = z1
-	end
-end
--- Mossy cliff framing north creek edge under EastBank where waterfall emerges + seal NE gap behind Guild
-meadowBank("NorthEastGorgeCover", 35.0, 45.4, -22.0, -15.95, 0.0, Color3.fromRGB(212, 216, 232))
-cliffFace("a16_cliff_creek_s", 40.2, -3.45, 0.08, -15.92, 10.6)
-cliffFace("a16_cliff_creek_s", 48.0, -3.45, 0.08, -21.95, 6.2)
-prop("a16_w2_pine", 42.4, 0, -17.6, 8.0, 0.55)
-prop("a16_w2_pine", 46.2, 0, -17.0, 8.6, 0.55)
--- Seal south-facing Meadow east step corners so zero dark gray notches face the camera
-for _, stepFace in
-	{
-		{ 42.0, -9.95, 2.2 },
-		{ 39.5, -3.95, 3.2 },
-		{ 37.5, 3.05, 1.4 },
-		{ 35.5, 9.05, 3.2 },
-	}
-do
-	cliffFace("a16_cliff_creek_s", stepFace[1], -3.45, 0.08, stepFace[2], stepFace[3])
-end
-
--- Soft mossy rock edge bushes along Meadow east shoreline steps so corners blend organically
-for _, pt in
-	{
-		{ 39.8, -6.5, 2.1 },
-		{ 37.4, 2.2, 2.0 },
-		{ 36.2, 4.2, 1.9 },
-		{ 33.4, 12.2, 2.2 },
-		{ 27.6, 15.4, 2.0 },
-	}
-do
-	prop("moss", pt[1], 0, pt[2], pt[3])
-end
-
--- A-016 mossy creek bank snapped flush to exact stepped Meadow south faces (z=18, 16, 13)
-for _, seg in
-	{
-		{ -26.0, "a16_cliff_creek_l", 4.0, 18.05 },
-		{ -21.0, "a16_cliff_creek_s", 6.0, 18.05 },
-		{ -15.0, "a16_cliff_creek_s", 6.0, 18.05 },
-		{ -9.75, "a16_cliff_creek_r", 4.5, 18.05 },
-		{ 3.5, "a16_cliff_creek_l", 4.0, 18.05 },
-		{ 9.25, "a16_cliff_creek_s", 7.5, 18.05 },
-		{ 15.0, "a16_cliff_creek_r", 4.0, 18.05 },
-		{ -35.5, "a16_cliff_creek_l", 3.0, 16.05 },
-		{ -32.5, "a16_cliff_creek_s", 3.0, 16.05 },
-		{ -29.5, "a16_cliff_creek_r", 3.0, 16.05 },
-		{ 19.0, "a16_cliff_creek_l", 4.0, 16.05 },
-		{ 22.5, "a16_cliff_creek_s", 3.0, 16.05 },
-		{ 26.0, "a16_cliff_creek_r", 4.0, 16.05 },
-		{ -41.5, "a16_cliff_creek_l", 3.0, 13.05 },
-		{ -38.5, "a16_cliff_creek_r", 3.0, 13.05 },
-		{ 29.5, "a16_cliff_creek_l", 3.0, 13.05 },
-		{ 32.5, "a16_cliff_creek_r", 3.0, 13.05 },
-	}
-do
-	cliffFace(seg[2], seg[1], -3.45, 0.08, seg[4], seg[3])
-end
-
--- Symmetrical leading route from Spawn -> Stairs -> GateCourt
+-- === 8. SUN GATE (embedded in Northern Mountain Ridge + Veo Loop + Ready Cascade) ===
 local stairBrazierLights = {}
 local landingLampLights = {}
 for _, side in { -1, 1 } do
-	for i = 1, 5 do
-		prop(
-			"a16_w2_pine",
-			side * (14.5 + i * 2.8),
-			0,
-			-25 + math.sin(i * 3) * 3,
-			5.5 + i % 3,
-			0.55
-		)
-	end
-	local base = side == -1 and -14.0 or 8.0
-	cliffFace("a16_cliff_stair_l", base, -0.05, 4.08, -22.95, 3.0)
-	cliffFace("a16_cliff_stair_s", base + 3.0, -0.05, 4.08, -22.95, 3.0)
-	cliffFace("a16_cliff_stair_r", base + 6.0, -0.05, 4.08, -22.95, 3.0)
-	prop("moss", side * 8.4, 0, -21.8, 2.0)
-	prop("camp_banner", side * 8, 4, -27, 2.5, 0.65)
-	prop("burning_bowl", side * 6, 0, -10, 2.8, 0.65)
-	softGlow(side * 6, 2.8, -10, 6.2, 0.52)
-	table.insert(
-		stairBrazierLights,
-		addLight(side * 6, 2.6, -10, Color3.fromRGB(255, 184, 108), 1.0, 16, "brazier")
-	)
-	prop("lamp_light", side * 6, 2, -17, 1.8, 0.65)
-	softGlow(side * 6, 3.8, -17, 4.4, 0.54)
-	table.insert(
-		landingLampLights,
-		addLight(side * 6, 4.2, -17, Color3.fromRGB(255, 206, 134), 0.8, 13, "lamp")
-	)
-	prop("r_post", side * 7, 4, -23.7, 2.5, 0.65)
-	for j = 1, 4 do
-		prop(
-			j % 3 == 0 and "grass" or "moss",
-			side * (7.6 + 2 * math.sin(j * side * 2)),
-			0,
-			6 + j * 2.35 + side,
-			1.5
-		)
-	end
+	local bx = if side == -1 then -7.0 else 4.2
+	prop("burning_bowl", bx, 0, -10.5, 2.8, 0.65)
+	softGlow(bx, 2.8, -10.5, 5.6, 0.54)
+	local bl = addLight(bx, 2.6, -10.5, Color3.fromRGB(255, 184, 108), 1.0, 18, "brazier", 3)
+	table.insert(stairBrazierLights, bl)
+	local lx = if side == -1 then -5.2 else 6.2
+	prop("lamp_light", lx, 2, -17.5, 1.8, 0.65)
+	softGlow(lx, 3.8, -17.5, 4.0, 0.56)
+	local ll = addLight(lx, 4.2, -17.5, Color3.fromRGB(255, 206, 134), 0.8, 15, "lamp", 3)
+	table.insert(landingLampLights, ll)
+	prop("camp_banner", 1.5 + side * 7.8, 4, -27.5, 2.5, 0.65)
 end
-
--- Ancient ruined arches & ASYMMETRIC GateCourt details (break rigid symmetry!)
-floorFx("v85_cast_shadow", -14.2, 4.05, -29.8, 6.6, 2.4, -8, 0.24)
-sprite("v86_ruin_arch_l", -14.8, 3.8, -30.5, 6.4, false, 0, 7.4)
-prop("moss", -13.0, 4.0, -29.6, 1.9)
-prop("ivy", -11.4, 4.0, -23.1, 2.6)
-prop("rubble", -12.6, 4.0, -27.2, 2.2)
-floorFx("v85_cast_shadow", 15.4, 4.05, -29.8, 6.6, 2.4, -8, 0.24)
-sprite("v86_ruin_arch_r", 14.8, 3.8, -30.5, 6.4, false, 0, 7.4)
-prop("rubble", 12.2, 4.0, -29.4, 2.6)
-prop("moss", 13.0, 4.0, -29.6, 1.6)
-prop("moss", 10.6, 4.0, -24.4, 1.5)
--- Differentiated Dawn Sentinels: left holds halberd watch; right keeps warm lantern watch over approaching players
+floorFx("v85_cast_shadow", -10.5, 4.05, -30.5, 6.2, 2.2, -8, 0.24)
+sprite("v86_ruin_arch_l", -11.0, 3.8, -31.2, 6.0, false, 0, 7.0)
+floorFx("v85_cast_shadow", 14.8, 4.05, -30.5, 6.2, 2.2, -8, 0.24)
+sprite("v86_ruin_arch_r", 14.2, 3.8, -31.2, 6.0, false, 0, 7.0)
+prop("rubble", 11.4, 4.0, -29.8, 2.4)
+prop("moss", -9.6, 4.0, -29.6, 1.8)
 for _, side in { -1, 1 } do
-	floorFx("v85_cast_shadow", side * 5.2 + 0.25, 4.05, -24.3, 3.0, 1.2, -8, 0.24)
-	addLoopSprite("v86_gate_guard", side * 5.2, 3.9, -24.6, 3.6, 4.6, 1.5, true, 0, 0.55)
-end
--- Ceremonial lantern glow beside right sentinel differentiates silhouettes cleanly
-local guardLantern = sprite("v86_hanging_lantern", 6.5, 5.1, -24.5, 0.95, false, 0, 1.9)
-table.insert(breezeSway, { im = guardLantern, amp = 2.5, freq = 2.0, phase = 1.4 })
-softGlow(6.5, 5.6, -24.4, 3.6, 0.52)
-addLight(6.5, 5.5, -24.2, Color3.fromRGB(255, 206, 128), 0.72, 12, "lamp")
--- Optional Batch 2 Gate Ruins Kit auto-loader (when art/v88/ef_prop_gate_ruins_kit_v01 exists)
-if tiles.v86_ruin_ivy then
-	sprite("v86_ruin_ivy", -11.8, 0.8, -22.8, 2.2, false, 0, 4.4)
-end
-if tiles.v86_ruin_blocks then
-	prop("v86_ruin_blocks", 12.6, 4.0, -28.0, 4.0)
-end
-if tiles.v86_ruin_stele then
-	prop("v86_ruin_stele", 11.2, 4.0, -25.4, 2.6)
-	addLight(11.2, 4.8, -25.2, Color3.fromRGB(255, 196, 112), 0.55, 10, "lamp")
-end
-if tiles.v86_ruin_moss then
-	prop("v86_ruin_moss", -9.8, 4.0, -23.8, 2.5)
+	floorFx("v85_cast_shadow", 1.5 + side * 5.0 + 0.25, 4.05, -25.2, 2.8, 1.2, -8, 0.24)
+	addLoopSprite("v86_gate_guard", 1.5 + side * 5.0, 3.9, -25.5, 3.6, 4.6, 1.5, true, 0, 0.55)
 end
 
--- A-016 intact Sun Gate (14x15 studs) with live Gemini Veo 8-frame portal glow behind crisp stone & gold
-floorFx("v85_cast_shadow", 0.5, 4.05, -29.4, 14.0, 3.8, -8, 0.22)
-local gateGlow = addLoopSprite("v85_loop_sun_gate", 0, 3.75, -30.05, 14, 15, 10, false, 0.58)
-sprite("a16_gate_stone", 0, 3.75, -30.0, 14, false, 0, 15)
-local ring = sprite("a16_gate_gold", 0, 3.75, -29.95, 14, false, 0, 15)
-local gateWash = softGlow(0, 7.2, -29.2, 9.0, 0.62)
-local gatePointLight = addLight(0, 7.6, -28.8, Color3.fromRGB(255, 222, 140), 0.85, 22)
+floorFx("v85_cast_shadow", 2.0, 4.05, -30.4, 14.0, 3.8, -8, 0.22)
+local gateGlow = addLoopSprite("v85_loop_sun_gate", 1.5, 3.75, -31.05, 14, 15, 10, false, 0.58)
+sprite("a16_gate_stone", 1.5, 3.75, -31.0, 14, false, 0, 15)
+local ring = sprite("a16_gate_gold", 1.5, 3.75, -30.95, 14, false, 0, 15)
+local gateWash = softGlow(1.5, 7.2, -30.2, 9.0, 0.62)
+local gatePointLight = addLight(1.5, 7.6, -29.8, Color3.fromRGB(255, 222, 140), 1.0, 26, "gate", 2)
 
--- Cracked-sun stone inlays driving the sequential Ready light cascade (Foot -> Landing -> Upper -> Gate)
-local lowerGlyphDim = floorFx("v86_stair_glyph_dim", 0, 0.05, -9.2, 7.0, 2.0, -7, 0.14)
-local lowerGlyphLit = floorFx("v86_stair_glyph_lit", 0, 0.06, -9.2, 7.0, 2.0, -6, 1.0)
-local landingSunDim = floorFx("v86_cracked_sun_inlay", 0, 2.04, -16.5, 10.0, 5.0, -7, 0.10)
-local landingSunLit = floorFx("v86_cracked_sun_lit", 0, 2.05, -16.5, 10.0, 5.0, -6, 1.0)
-local upperGlyphDim = floorFx("v86_stair_glyph_dim", 0, 4.04, -23.6, 7.0, 2.0, -7, 0.14)
-local upperGlyphLit = floorFx("v86_stair_glyph_lit", 0, 4.05, -23.6, 7.0, 2.0, -6, 1.0)
-local _keepDims = { lowerGlyphDim, landingSunDim, upperGlyphDim }
-local _ = _keepDims
+local _lowerGlyphDim = floorFx("v86_stair_glyph_dim", -1.5, 0.05, -9.8, 6.4, 1.8, -7, 0.14)
+local lowerGlyphLit = floorFx("v86_stair_glyph_lit", -1.5, 0.06, -9.8, 6.4, 1.8, -6, 1.0)
+local _landingSunDim = floorFx("v86_cracked_sun_inlay", 0.5, 2.04, -17.5, 9.5, 4.8, -7, 0.10)
+local landingSunLit = floorFx("v86_cracked_sun_lit", 0.5, 2.05, -17.5, 9.5, 4.8, -6, 1.0)
+local _upperGlyphDim = floorFx("v86_stair_glyph_dim", 1.5, 4.04, -24.8, 6.4, 1.8, -7, 0.14)
+local upperGlyphLit = floorFx("v86_stair_glyph_lit", 1.5, 4.05, -24.8, 6.4, 1.8, -6, 1.0)
+local _ = { _lowerGlyphDim, _landingSunDim, _upperGlyphDim }
 
--- 4-Rune Ready Circle on GateCourt directly before the Sun Gate (pure visual read of Count/Total/Deadline)
-local readyCircle = flat("ready_ring", 0, 4.05, -26.8, 9.4, 9.4)
+local readyCircle = flat("ready_ring", 1.5, 4.05, -27.8, 9.0, 9.0)
 readyCircle.ImageTransparency = 0.55
 readyCircle.ImageColor3 = Color3.fromRGB(244, 206, 126)
-local runeCoords = {
-	{ -3.8, -26.3 },
-	{ -1.4, -27.8 },
-	{ 1.4, -27.8 },
-	{ 3.8, -26.3 },
-}
 local gateRunes = {}
-for i, rc in ipairs(runeCoords) do
-	local runeImg = flat("ready_lit", rc[1], 4.06, rc[2], 1.95, 1.95)
+for i, rc in ipairs({ { -2.3, -27.3 }, { 0.1, -28.8 }, { 2.9, -28.8 }, { 5.3, -27.3 } }) do
+	local runeImg = flat("ready_lit", rc[1], 4.06, rc[2], 1.9, 1.9)
 	runeImg.ImageTransparency = 0.72
 	runeImg.ImageColor3 = Color3.fromRGB(165, 178, 204)
 	gateRunes[i] = runeImg
 end
 
--- Diegetic Sun Gate sign tucked cleanly above the full golden solar crown (zero ray overlap)
 local gateSignAnchor = Instance.new("Attachment")
-gateSignAnchor.Position = Vector3.new(0, 25.0, -29.9)
+gateSignAnchor.Position = Vector3.new(1.5, 20.5, -30.9)
 gateSignAnchor.Parent = anchors
 local gateSignGui = Instance.new("BillboardGui")
 gateSignGui.Name = "SunGateSign"
@@ -967,109 +908,51 @@ gateSignText.TextColor3 = Color3.fromRGB(255, 228, 162)
 gateSignText.Text = "SUN GATE  READY 0/1"
 gateSignText.Parent = gateSignFrame
 
--- Subtle dawn motes rising inside Sun Gate arch
 local gateMotes = {}
 for i = 1, 6 do
-	local im, a = sprite("ember_spark", (i - 3.5) * 0.85, 5, -29.92, 0.30, false, 0.55)
+	local im, a = sprite("ember_spark", 1.5 + (i - 3.5) * 0.85, 5, -30.92, 0.30, false, 0.55)
 	im.ImageColor3 = Color3.fromRGB(255, 232, 164)
 	gateMotes[i] = { im = im, a = a, idx = i }
 end
 
--- Hearth, Amber Tree (live Gemini Veo 8-frame swaying canopy!) & Cozy Traveler Gathering Spot
-prop("hearth_base", -11, 0, -4, 4)
-local flame = sprite("fire", -11, 1.4, -3.85, 3)
-local firelight = softGlow(-11, 2.2, -4, 8.8, 0.42)
-local hearthLight = addLight(-11, 2.3, -4, Color3.fromRGB(255, 184, 104), 1.55, 23)
--- Motivated warm amber ground bounce onto sun mosaic, log bench, traveler boots & Amber Tree roots
-floorFx("v86_warm_bounce", -11.2, 0.05, -4.5, 10.5, 8.5, -5, 0.34)
-floorFx("v86_warm_bounce", -13.3, 0.05, -6.0, 6.4, 4.6, -5, 0.42)
-floorFx("v86_warm_bounce", -15.4, 0.05, -7.4, 5.8, 4.2, -5, 0.46)
-floorFx("v85_cast_shadow", -15.3, 0.05, -7.5, 11.2, 3.6, -8, 0.22)
-sprite("a16_tree_trunk", -16, -0.25, -8.0, 12, false, 0, 11)
-addLoopSprite("v85_loop_amber_tree", -16, -0.25, -7.95, 12, 11, 8, true, 0, 0.45)
--- Swaying warm lanterns hanging from Amber Tree boughs
-for _, hl in { { -18.5, 2.8, -7.2 }, { -13.2, 2.6, -7.3 } } do
+-- === 9. HEARTH, AMBER TREE & TRAVELER (Central Village Focal Point) ===
+flat("sun_mosaic", -10.5, 0.04, -5.8, 8.6, 8.6)
+prop("hearth_base", -10.5, 0, -4.5, 4)
+local flame = sprite("fire", -10.5, 1.4, -4.35, 3)
+local firelight = softGlow(-10.5, 2.2, -4.5, 8.6, 0.42)
+local hearthLight = addLight(-10.5, 2.3, -4.5, Color3.fromRGB(255, 184, 104), 1.65, 26, "hearth", 1)
+floorFx("v86_warm_bounce", -10.8, 0.05, -5.0, 10.0, 8.0, -5, 0.34)
+floorFx("v85_cast_shadow", -14.8, 0.05, -8.0, 11.2, 3.6, -8, 0.22)
+sprite("a16_tree_trunk", -15.5, -0.25, -8.5, 12, false, 0, 11)
+addLoopSprite("v85_loop_amber_tree", -15.5, -0.25, -8.45, 12, 11, 8, true, 0, 0.45)
+for _, hl in { { -18.0, 2.8, -7.7 }, { -12.7, 2.6, -7.8 } } do
 	local lim = sprite("v86_hanging_lantern", hl[1], hl[2], hl[3], 1.1, false, 0, 2.2)
-	table.insert(breezeSway, { im = lim, amp = 3.0, freq = 1.9, phase = hl[1] * 0.6 })
-	addLight(hl[1], hl[2] + 0.5, hl[3], Color3.fromRGB(255, 202, 112), 0.72, 12, "lamp")
+	table.insert(
+		breezeSway,
+		{ im = lim, amp = 3.0, freq = 1.9, phase = hl[1] * 0.6, x = hl[1], z = hl[3], y = hl[2] }
+	)
+	addLight(hl[1], hl[2] + 0.5, hl[3], Color3.fromRGB(255, 202, 112), 0.72, 12, "lamp", 3)
 end
--- Animated hooded village traveler warming hands on mossy log bench beside Hearth (clear of trunk)
-floorFx("v85_cast_shadow", -13.3, 0.05, -4.7, 5.4, 2.2, -8, 0.24)
-addLoopSprite("v86_traveler", -13.6, -0.05, -5.0, 6.0, 4.5, 2.2, true, 0, 0.50)
-prop("moss", -15.5, 0.0, -4.8, 1.4)
--- Relocated camp tent cleanly into west forest meadow pocket (zero clash with Forge stairs/wall)
-floorFx("v85_cast_shadow", -40.8, 0.05, -2.0, 6.8, 2.4, -8, 0.24)
-sprite("a16_w2_camp_tent", -41.4, -0.15, -2.4, 6.8, true, 0, 5.8, 0.58)
-prop("barrel", -18, 0, -6, 2)
+floorFx("v85_cast_shadow", -12.8, 0.05, -5.2, 5.4, 2.2, -8, 0.24)
+addLoopSprite("v86_traveler", -13.1, -0.05, -5.5, 6.0, 4.5, 2.2, true, 0, 0.50)
+floorFx("v84_leaf_carpet", -15.5, 0.07, -8.3, 8.8, 6.0, -6, 0.10)
+prop("barrel", -17.8, 0, -6.4, 2)
 
--- Autumn leaf carpets matching the amber tree palette
-for _, lc in
-	{
-		{ -16.0, 0.07, -7.8, 8.8, 6.0, 0.08 },
-		{ -19.5, 0.07, -5.2, 5.8, 4.2, 0.16 },
-		{ -13.2, 0.07, -6.2, 5.2, 3.8, 0.20 },
-		{ -23.6, 0.07, -1.8, 5.6, 4.0, 0.20 },
-	}
-do
-	floorFx("v84_leaf_carpet", lc[1], lc[2], lc[3], lc[4], lc[5], -6, lc[6])
-end
-
--- Muted pastel wildflower tufts matching emberfall.png (keep main cobble corridor open!)
-for _, fl in
-	{
-		{ "v84_flowers_gold", -19.5, 0.07, 12.2, 4.2, 2.8 },
-		{ "v84_flowers_lavender", -12.5, 0.07, 14.0, 4.0, 2.6 },
-		{ "v84_flowers_gold", -26.5, 0.07, 12.5, 4.4, 2.9 },
-		{ "v84_flowers_lavender", 10.5, 0.07, 12.0, 4.2, 2.7 },
-		{ "v84_flowers_gold", 15.8, 0.07, 13.6, 4.0, 2.6 },
-		{ "v84_flowers_lavender", 24.5, 0.07, 11.4, 4.4, 2.8 },
-		{ "v84_flowers_gold", 31.2, 0.07, -2.5, 4.0, 2.6 },
-		{ "v84_flowers_lavender", 35.8, 0.07, -7.8, 4.2, 2.8 },
-		{ "v84_flowers_gold", 14.5, 0.07, -6.5, 3.8, 2.5 },
-		{ "v84_flowers_lavender", 18.2, 0.07, -3.0, 3.8, 2.5 },
-		{ "v84_flowers_gold", -25.2, 0.07, 2.6, 4.0, 2.6 },
-		{ "v84_flowers_lavender", -10.8, 0.07, 10.2, 3.6, 2.4 },
-	}
-do
-	floorFx(fl[1], fl[2], fl[3], fl[4], fl[5], fl[6], -6, 0.04)
-end
-
--- Ground-bridging grass/moss accents around hearth, forge, and stairs
-for _, pt in
-	{
-		{ "moss", -23.2, -6.5, 1.8 },
-		{ "grass", -41.5, -6.2, 1.7 },
-		{ "moss", -14.5, -3.2, 1.5 },
-		{ "grass", -7.2, -3.5, 1.5 },
-		{ "moss", -17.2, -7.2, 1.6 },
-		{ "grass", -27.4, -3.2, 1.5 },
-	}
-do
-	prop(pt[1], pt[2], 0, pt[3], pt[4])
-end
-
--- A-016 mossy forge retaining wall (+2 studs) flush on Forge south face, split around ForgeStep [-37.5, -28.5]
-cliffFace("a16_cliff_forge_l", -41.25, -0.05, 2.08, -7.95, 2.5)
-cliffFace("a16_cliff_forge_s", -38.75, -0.05, 2.08, -7.95, 2.5)
-cliffFace("a16_cliff_forge_s", -27.25, -0.05, 2.08, -7.95, 2.5)
-cliffFace("a16_cliff_forge_r", -24.75, -0.05, 2.08, -7.95, 2.5)
-
--- Wave 2 Forge Pavilion (consistent directional SE cast shadow + living Blacksmith activity)
-floorFx("v85_cast_shadow", -32.2, 2.05, -14.3, 16.8, 4.8, -8, 0.24)
-sprite("a16_w2_forge_pavilion", -33, 1.85, -15.2, 17, true, 0, 14, 0.58)
-floorFx("v86_warm_bounce", -33.0, 2.04, -12.6, 9.2, 6.4, -5, 0.34)
-softGlow(-33, 4.2, -14.2, 7.6, 0.48)
-addLight(-33, 4.5, -14.0, Color3.fromRGB(255, 166, 92), 1.35, 19, "forge")
--- Animated Blacksmith hammering glowing ingot right inside the furnace glow
-floorFx("v85_cast_shadow", -32.5, 2.05, -12.3, 4.4, 1.8, -8, 0.26)
-local smithIm = sprite("v86_blacksmith", -32.8, 1.95, -12.6, 6.0, true, 0, 5.0, 0.52)
+-- === 10. FORGE (West Foothill Shelf +2) & TRAINING YARD ===
+floorFx("v85_cast_shadow", -27.7, 2.05, -14.8, 16.5, 4.6, -8, 0.24)
+sprite("a16_w2_forge_pavilion", -28.5, 1.85, -15.6, 16.5, true, 0, 13.6, 0.58)
+floorFx("v86_warm_bounce", -28.5, 2.04, -13.1, 9.0, 6.0, -5, 0.34)
+softGlow(-28.5, 4.2, -14.6, 7.2, 0.48)
+addLight(-28.5, 4.5, -14.4, Color3.fromRGB(255, 166, 92), 1.35, 20, "forge", 2)
+floorFx("v85_cast_shadow", -28.0, 2.05, -12.8, 4.4, 1.8, -8, 0.26)
+local smithIm = sprite("v86_blacksmith", -28.3, 1.95, -13.1, 6.0, true, 0, 5.0, 0.52)
 for i = #motion, 1, -1 do
-	if motion[i][1] == smithIm then
+	if motion[i].im == smithIm then
 		table.remove(motion, i)
 	end
 end
-local forgeImpactLight = addLight(-32.8, 3.1, -12.1, Color3.fromRGB(255, 214, 128), 0.1, 14)
--- 3D spatial metallic hammer clang synced strictly to strike frame 3 (verified local engine sound)
+local forgeImpactLight =
+	addLight(-28.3, 3.1, -12.6, Color3.fromRGB(255, 214, 128), 0.1, 14, "forge_impact", 3)
 local anvilSoundPart = Instance.new("Part")
 anvilSoundPart.Name = "AnvilAudioAnchor"
 anvilSoundPart.Anchored = true
@@ -1077,161 +960,90 @@ anvilSoundPart.Transparency = 1
 anvilSoundPart.CanCollide = false
 anvilSoundPart.CanQuery = false
 anvilSoundPart.CanTouch = false
-anvilSoundPart.Position = pos(-32.8, 3.0, -12.6)
+anvilSoundPart.Position = pos(-28.3, 3.0, -13.1)
 anvilSoundPart.Parent = world
 local anvilClang = Instance.new("Sound")
 anvilClang.SoundId = "rbxasset://sounds/volume_slider.ogg"
 anvilClang.PlaybackSpeed = 2.15
-anvilClang.Volume = 0.28
+anvilClang.Volume = 0.24
 anvilClang.RollOffMaxDistance = 26
 anvilClang.RollOffMinDistance = 4
 anvilClang.Parent = anvilSoundPart
 local anvilSparks = {}
 for i = 1, 6 do
-	local im, a = sprite("ember_spark", -32.8, 3.0, -12.3, 0.34, false, 1)
+	local im, a = sprite("ember_spark", -28.3, 3.0, -12.8, 0.34, false, 1)
 	im.ImageColor3 = Color3.fromRGB(255, 232, 142)
 	anvilSparks[i] = { im = im, a = a, idx = i }
 end
--- Organized Forge west supply lane (coal cart, firewood, tool rack, sack)
-prop("tool_rack", -39.6, 2, -14.0, 3.6)
-floorFx("v85_cast_shadow", -39.0, 2.04, -10.3, 4.4, 1.8, -8, 0.24)
-sprite("v86_coal_cart", -39.4, 1.9, -10.6, 4.2, true, 0, 3.1, 0.56)
-floorFx("v85_cast_shadow", -40.5, 2.04, -12.2, 3.2, 1.2, -8, 0.22)
-sprite("v86_firewood", -40.8, 1.95, -12.4, 3.2, true, 0, 2.1, 0.56)
-prop("sack", -37.2, 2, -10.0, 2.4)
+prop("tool_rack", -35.2, 2, -14.4, 3.4)
+sprite("v86_coal_cart", -35.0, 1.9, -11.0, 4.2, true, 0, 3.1, 0.56)
+sprite("v86_firewood", -36.5, 1.95, -12.8, 3.2, true, 0, 2.1, 0.56)
+prop("sack", -33.0, 2, -10.5, 2.2)
 
 local forgeMotes = {}
 for i = 1, 6 do
-	local im, a = sprite("ember_spark", -33, 3.6, -14.1, 0.28, false, 0.6)
+	local im, a = sprite("ember_spark", -28.5, 3.6, -14.6, 0.28, false, 0.6)
 	im.ImageColor3 = Color3.fromRGB(255, 198, 108)
 	forgeMotes[i] = { im = im, a = a, idx = i }
 end
 
--- Training yard (upgraded cleanly with Batch 2 harmonized kit & living Trainee NPC when packed!)
-local dummyIm
-if tiles.v86_target_dummy then
-	dummyIm = prop("v86_target_dummy", -34.2, 0, 6.0, 3.4)
-else
-	dummyIm = prop("training_dummy", -34, 0, 6, 4)
+local dummyIm = prop("v86_target_dummy", -30.5, 0, 6.0, 3.4)
+sprite("v86_backstop", -34.0, -0.05, 6.0, 4.2, true, 0, 3.1, 0.56)
+for _, fx in { -33.0, -29.2, -25.4 } do
+	prop("v86_fence", fx, 0, 11.2, 3.6)
 end
-if tiles.v86_backstop then
-	floorFx("v85_cast_shadow", -37.2, 0.04, 6.2, 4.6, 1.8, -8, 0.24)
-	sprite("v86_backstop", -37.5, -0.05, 6.0, 4.2, true, 0, 3.1, 0.56)
-end
-if tiles.v86_fence then
-	for _, fx in { -36.5, -32.8, -29.0 } do
-		prop("v86_fence", fx, 0, 11.4, 3.6)
-	end
-else
-	for i = 1, 4 do
-		prop("camp_parapet", -43 + i * 4, 0, 12, 4)
-	end
-end
--- Haul-track storytelling props linking Forge stairs (-33,-4) directly to Training Yard (-34,6)
-prop("barrel", -30.2, 0, -2.0, 1.9)
-prop("sack", -30.6, 0, -0.4, 1.9)
-prop("moss", -36.8, 0, -4.6, 1.8)
-prop("moss", -29.4, 0, -4.4, 1.7)
-prop("tool_rack", -39, 0, 5, 4)
-prop("supply_crate", -40, 0, 9, 3.2)
--- Living Village Trainee practicing bow left toward target; steps cleanly aside when Hero enters Range!
-local traineeIm, traineeAnchor = nil, nil
-if tiles.v86_trainee then
-	floorFx("v85_cast_shadow", -30.6, 0.04, 6.2, 2.8, 1.2, -8, 0.24)
-	traineeIm, traineeAnchor = sprite("v86_trainee", -30.8, -0.05, 6.0, 4.0, true, 0, 4.5, 0.55)
-	for i = #motion, 1, -1 do
-		if motion[i][1] == traineeIm then
-			table.remove(motion, i)
-		end
+prop("tool_rack", -35.5, 0, 5.2, 3.8)
+prop("supply_crate", -36.5, 0, 8.8, 3.0)
+local traineeIm, traineeAnchor = sprite("v86_trainee", -27.2, -0.05, 6.0, 4.0, true, 0, 4.5, 0.55)
+for i = #motion, 1, -1 do
+	if motion[i].im == traineeIm then
+		table.remove(motion, i)
 	end
 end
 local dummySparks = {}
 for i = 1, 3 do
-	local im, a = sprite("ember_spark", -34, 2.2, 6.2, 0.42, false, 1)
+	local im, a = sprite("ember_spark", -30.5, 2.2, 6.2, 0.42, false, 1)
 	im.ImageColor3 = Color3.fromRGB(255, 226, 130)
 	dummySparks[i] = { im = im, a = a, idx = i }
 end
 
--- Wave 2 Guild Hall (consistent directional SE cast shadow + seam-breaker foundation tufts)
-floorFx("v85_cast_shadow", 26.8, 0.05, -14.4, 18.8, 5.2, -8, 0.24)
-sprite("a16_w2_guild_hall", 26, -0.2, -15.5, 19, true, 0, 15, 0.58)
-prop("moss", 19.2, 0.0, -14.2, 1.6)
-prop("grass", 33.4, 0.0, -14.2, 1.5)
-softGlow(23.5, 3.2, -14.2, 3.8, 0.58)
-softGlow(28.5, 3.2, -14.2, 3.8, 0.58)
-addLight(26, 3.2, -13.6, Color3.fromRGB(255, 206, 138), 0.85, 15, "lamp")
-prop("r_records", 21.0, 0, -12.6, 3.6)
-prop("r_desk", 31, 0, -12, 6)
-prop("camp_banner", 18, 0, -13, 2, 0.65)
+-- === 11. GUILD HALL, OUTFITTER SHOP, EAST STONE BRIDGE & WATERFALL GORGE ===
+floorFx("v85_cast_shadow", 18.8, 0.05, -13.5, 17.5, 4.8, -8, 0.24)
+sprite("a16_w2_guild_hall", 18.0, -0.2, -14.8, 17.5, true, 0, 13.8, 0.58)
+addLight(18.0, 3.2, -12.6, Color3.fromRGB(255, 206, 138), 0.85, 16, "lamp", 3)
+prop("r_records", 13.8, 0, -11.6, 3.4)
+prop("r_desk", 22.8, 0, -11.4, 5.6)
+prop("camp_banner", 10.6, 0, -12.4, 2, 0.65)
 
--- Outfitter Shop (upgraded to full Batch 2 back-room tailor shop + warm window + seam-breakers!)
-floorFx("v85_cast_shadow", 20.6, 0.05, 6.4, 11.8, 3.6, -8, 0.24)
-if tiles.v86_outfitter_shop then
-	sprite("v86_outfitter_shop", 20, -0.25, 5.8, 11.2, true, 0, 9.2, 0.58)
-	sprite("wardrobe", 22.8, -0.05, 6.25, 2.6, false, 0)
-	softGlow(19.6, 2.2, 6.2, 4.2, 0.52)
-else
-	sprite("a16_outfitter_posts", 20, -0.25, 6.0, 11, false, 0, 9)
-	sprite("wardrobe", 22.4, -0.05, 5.78, 3.3, false, 0)
-	sprite("a16_outfitter_awning", 20, -0.25, 6.20, 11, true, 0, 9, 0.58)
-end
-prop("lamp_light", 16.0, 0, 6.6, 1.8, 0.65)
-softGlow(16.0, 2.0, 6.6, 4.4, 0.54)
-addLight(16.0, 2.5, 6.6, Color3.fromRGB(255, 206, 138), 0.85, 13, "lamp")
-prop("books", 18, 0, 6.4, 2)
-prop("barrel", 14.8, 0, 7.1, 2)
-prop("moss", 17.2, 0, 7.8, 1.6)
-prop("grass", 24.4, 0, 7.2, 1.6)
-prop("moss", 21.0, 0, 8.2, 1.5)
--- Auto-load Merchant NPC when ef_npc_merchant_v01 is packed
-local merchantIm = nil
-if tiles.v86_merchant then
-	floorFx("v85_cast_shadow", 18.6, 0.04, 7.8, 2.8, 1.2, -8, 0.24)
-	merchantIm = addLoopSprite("v86_merchant", 18.4, -0.05, 7.6, 4.0, 4.5, 2.0, true, 0, 0.55)
-end
--- Auto-load Plaza Emblem medallion when ef_floor_plaza_emblem_v01 is packed
-local plazaEmblemLit = nil
-if tiles.v86_plaza_emblem_dim and tiles.v86_plaza_emblem_lit then
-	floorFx("v86_plaza_emblem_dim", -1.5, 0.045, -1.2, 12.0, 7.0, -7, 0.26)
-	plazaEmblemLit = floorFx("v86_plaza_emblem_lit", -1.5, 0.05, -1.2, 12.0, 7.0, -6, 1.0)
-end
--- Auto-load moored Dock Rowboat when ef_prop_rowboat_v01 is packed
-local rowboatIm, rowboatAnchor = nil, nil
-if tiles.v86_rowboat then
-	rowboatIm, rowboatAnchor = sprite("v86_rowboat", 2.2, -3.25, 29.0, 5.2, false, 0, 3.1)
-end
+floorFx("v85_cast_shadow", 14.1, 0.05, 6.8, 11.4, 3.4, -8, 0.24)
+sprite("v86_outfitter_shop", 13.5, -0.25, 6.2, 10.8, true, 0, 8.8, 0.58)
+sprite("wardrobe", 16.2, -0.05, 6.6, 2.6, false, 0)
+softGlow(13.2, 2.2, 6.6, 4.0, 0.52)
+prop("lamp_light", 9.6, 0, 7.0, 1.8, 0.65)
+addLight(9.6, 2.5, 7.0, Color3.fromRGB(255, 206, 138), 0.85, 14, "lamp", 3)
+prop("books", 11.8, 0, 6.8, 2)
 
--- Wave 2 Dock Bell post + Dock pier shadow cast onto turquoise creek water
-floorFx("v85_cast_shadow", -2.4, -3.34, 27.0, 14.2, 9.2, -52, 0.26)
-floorFx("v85_cast_shadow", -4.2, -1.95, 24.3, 4.6, 1.8, -8, 0.24)
-local dockBellIm = sprite("a16_w2_dock_bell", -4.6, -2.1, 24.0, 5.2, false, 0, 6.1)
-local bellRippleIm, bellRipplePart = flat("ready_ring", -3, -3.32, 28.4, 4.0, 4.0)
-bellRippleIm.ImageTransparency = 1
-bellRippleIm.ImageColor3 = Color3.fromRGB(196, 242, 250)
+-- East Stone Bridge over the widened 7.8-stud brook basin (anchor above water y=-0.01 so arch never clips!)
+floorFx("v85_cast_shadow", 31.1, 0.01, 5.1, 12.2, 5.2, -1, 0.22)
+local _bridgeIm, _bridgeAnchor, bridgeGui =
+	sprite("a16_w2_footbridge", 30.8, 0.25, 4.4, 13.8, false, 0, 7.8)
+bridgeGui.SizeOffset = Vector2.new(0, 0.26)
+softGlow(25.9, 2.2, 4.2, 3.4, 0.58)
+softGlow(35.7, 2.2, 4.2, 3.4, 0.58)
+addLight(25.9, 2.6, 4.2, Color3.fromRGB(255, 206, 138), 0.72, 12, "lamp", 3)
 
--- Wave 2 Arched Footbridge bridging solid land <-> EastBank + crisp arch shadow on turquoise water
-floorFx("v85_cast_shadow", 40.3, -3.34, 8.6, 12.2, 5.4, -52, 0.26)
-sprite("a16_w2_footbridge", 40, -1.65, 7.4, 13.8, false, 0, 8.0)
-softGlow(35.1, 2.1, 7.6, 3.6, 0.58)
-softGlow(44.9, 2.1, 7.6, 3.6, 0.58)
-addLight(35.1, 2.5, 7.6, Color3.fromRGB(255, 206, 138), 0.7, 11, "lamp")
-addLight(44.9, 2.5, 7.6, Color3.fromRGB(255, 206, 138), 0.7, 11, "lamp")
+-- NE Mountain Waterfall cascading cleanly down south cliff face into UpperGorgeChute
+addLoopSprite("v85_loop_waterfall", 33.2, -0.5, -19.8, 7.8, 13.5, 10, false, 0)
 
--- Live Gemini Veo 8-frame East Waterfall nestled cleanly into EastBank cliff gorge
-addLoopSprite("v85_loop_waterfall", 45.4, -3.4, -10.8, 8.8, 15.0, 10, false, 0)
--- Subtle cohesive pine flank covering the east side of the waterfall cliff
-prop("a16_w2_pine", 48.8, 0, -13.8, 8.4, 0.55)
-prop("a16_w2_pine", 48.5, 0, -7.8, 7.6, 0.55)
-
--- Tiny gentle warm fireflies (subtle storybook atmosphere)
+-- Subtle warm fireflies (smooth dt motion, culled by tier & distance)
 local fireflies = {}
 for i = 1, 10 do
 	local pts = {
-		{ -16, 1.8, -7 },
-		{ -12, 1.4, 12 },
-		{ 12, 1.5, 11 },
-		{ 25, 1.5, 10 },
-		{ 34, 1.7, -4 },
+		{ -15.5, 1.8, -7.5 },
+		{ -9.0, 1.4, 12.5 },
+		{ 12.0, 1.5, 11.5 },
+		{ 25.0, 1.5, 6.5 },
+		{ 40.5, 1.6, 5.0 },
 	}
 	local pt = pts[((i - 1) % #pts) + 1]
 	local fim, fa = sprite("v84_firefly", pt[1], pt[2], pt[3], 0.42, false, 0.35)
@@ -1246,7 +1058,8 @@ for i = 1, 10 do
 	})
 end
 
--- Relay trial island props (kept intact)
+-- === 12. RELAY TRIAL ARENA (preserved contract, zero ocean) ===
+flat("r_dial", 0, 0.04, -110, 16, 16)
 for i, pt in ipairs(L.Pads) do
 	local v = pt - L.Origin
 	local dim = prop("beacon_dark", v.X, 0, v.Z, 3.9)
@@ -1254,7 +1067,6 @@ for i, pt in ipairs(L.Pads) do
 	local circle = flat("ready_ring", v.X, 0.05, v.Z, 7, 7)
 	pads[i] = { dim, lit, circle }
 end
-
 for _, s in { -1, 1 } do
 	for i = 1, 5 do
 		sprite("r_drop", s * (i - 0.5) * 3.8, -3.1, -93.97, 4, false, 0, 3.1)
@@ -1265,39 +1077,43 @@ for _, s in { -1, 1 } do
 	end
 	flat("r_wall", s * 9, 0.05, -125, 18, 1)
 	flat("r_wall", s * 9, 0.05, -95, 18, 1)
-	prop("a16_w2_pine", s * 19, -3, -128, 6, 0.55)
-	prop("a16_w2_pine", s * 15, -3, -128, 4.8, 0.55)
 end
 
 local motes = {}
-for i = 1, 18 do
-	local im, a = sprite("ember_spark", 0, 0, 0, 0.26)
+for i = 1, 16 do
+	local im, a = sprite("ember_spark", -10.5, 3, -4.5, 0.26)
 	motes[i] = { im, a }
 end
 
+-- === 13. HERO SCALE (A-017: 80x80 = 5.0 studs default, toggleable to 4.65 reference!) ===
+local HERO_SCALE_DEFAULT = 5.0
+local HERO_SCALE_REF = 4.65
+local currentHeroScale = HERO_SCALE_DEFAULT
+
 local heroes = {}
-local function hero(p, root)
-	local art, a, gui = sprite("front", 0, 0, 0, 4.65)
+local function hero(p, _root)
+	local art, a, gui = sprite("front", 0, 0, 0, currentHeroScale)
 	gui.AlwaysOnTop = false
-	local shadow = flat("shade", 0, 0, 0, 3.1, 1.35)
-	local footRing, footRingPart = flat("v86_hero_ring", 0, 0, 0, 2.8, 1.4)
+	local shadow = flat("shade", 0, 0, 0, 3.2, 1.4)
+	local footRing, footRingPart = flat("v86_hero_ring", 0, 0, 0, 2.9, 1.45)
 	footRing.ImageColor3 = if p == me
 		then Color3.fromRGB(140, 232, 255)
 		else Color3.fromRGB(255, 234, 178)
 	footRing.ImageTransparency = 0.24
 	local info = {
 		art = art,
+		gui = gui,
 		anchor = a,
 		shadow = shadow.Parent.Parent.Parent,
 		footRing = footRingPart,
-		root = root,
 		face = "front",
 		walk = 0,
+		scale = currentHeroScale,
 	}
 	heroes[p] = info
 	return info
 end
-local function clear(p)
+local function clearHero(p)
 	local h = heroes[p]
 	if h then
 		h.anchor:Destroy()
@@ -1308,7 +1124,7 @@ local function clear(p)
 		heroes[p] = nil
 	end
 end
-P.PlayerRemoving:Connect(clear)
+P.PlayerRemoving:Connect(clearHero)
 local function hide(b)
 	if b:IsA("BasePart") or b:IsA("Decal") then
 		b.Transparency = 1
@@ -1316,7 +1132,7 @@ local function hide(b)
 end
 local function connect(p)
 	local function onChar(c)
-		clear(p)
+		clearHero(p)
 		c.DescendantAdded:Connect(hide)
 		for _, b in c:GetDescendants() do
 			hide(b)
@@ -1336,6 +1152,7 @@ pcall(function()
 	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
 end)
 
+-- === 14. HUD ===
 local hud = Instance.new("ScreenGui")
 hud.Name = "EmberReach7"
 hud.ResetOnSpawn = false
@@ -1357,18 +1174,15 @@ local function label(id, width, y, clickable)
 	f.Parent = hud
 	return f
 end
-local heading = label("Area", 260, 10)
+local heading = label("Area", 290, 10)
 heading.AnchorPoint = Vector2.new(0, 0)
 heading.Position = UDim2.new(0, 14, 0, 10)
-heading.Size = UDim2.fromOffset(260, 28)
+heading.Size = UDim2.fromOffset(290, 28)
 local use = label("Use", 234, -30, true)
 local extra = label("Extra", 202, -71, true)
 local note = label("Notice", 344, 44)
 note.AnchorPoint = Vector2.new(0, 0)
 note.Position = UDim2.new(0, 14, 0, 44)
-local guide = label("Directions", 322, -18)
-guide.TextSize = 13
-guide.Text = "< Training    |    Gate ^    |    Guild >"
 
 local nearby, noticeUntil, hitUntil = nil, 0, 0
 local function send(action)
@@ -1421,12 +1235,24 @@ for _, p in world:GetChildren() do
 end
 world.ChildAdded:Connect(trackFloor)
 
-local lastFrame = -1
+-- Distance + camera frustum culling helper
+local function isNearAndVisible(cam, playerX, playerZ, x, y, z, maxDist)
+	local dx = playerX - x
+	local dz = playerZ - z
+	if (dx * dx + dz * dz) > maxDist * maxDist then
+		return false
+	end
+	local sp = cam:WorldToViewportPoint(pos(x, y, z))
+	return sp.Z > 0 and sp.X >= -0.2 and sp.X <= 1.2 and sp.Y >= -0.2 and sp.Y <= 1.2
+end
+
+local lastGenericTick = -1
 local camAt = nil
-local camNorthBias = -3.8
+local camNorthBias = -3.2
 local readyWave = 0
 local lastSmithPhase = -1
-local beat = 0
+local logicAccum = 0
+local cachedHeated, cachedForged = false, false
 
 Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
@@ -1437,39 +1263,60 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	local t = clock()
 	local v = root.Position - L.Origin
 	local arena = me:GetAttribute("LocationZone") == "Arena"
-	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = arena and 26 or 23
-	local disableBias = world:GetAttribute("DisableSpawnBias") == true
-	local myVel = root.AssemblyLinearVelocity
-	local mySpeed = Vector3.new(myVel.X, 0, myVel.Z).Magnitude
-	local distFromSpawn = Vector2.new(v.X + 1.5, v.Z - 3.2).Magnitude
-	local biasTarget = (not disableBias and not arena and distFromSpawn < 5.0 and mySpeed < 1.0)
-			and -4.8
-		or 0
-	camNorthBias += (biasTarget - camNorthBias) * (1 - math.exp(-dt * 4.5))
-	if disableBias then
-		camNorthBias = 0
+	local profile = activeProfile
+
+	-- Support instant camera override for Gate 1 overview captures (no effect during normal play)
+	local camOverridePos = world:GetAttribute("DebugCamPos")
+	local camOverrideLook = world:GetAttribute("DebugCamLook")
+	if typeof(camOverridePos) == "Vector3" and typeof(camOverrideLook) == "Vector3" then
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = world:GetAttribute("DebugCamFov") or 36
+		cam.CFrame = CFrame.lookAt(camOverridePos, camOverrideLook)
+	else
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = arena and 26 or 23
+		local disableBias = world:GetAttribute("DisableSpawnBias") == true
+		local myVel = root.AssemblyLinearVelocity
+		local mySpeed = Vector3.new(myVel.X, 0, myVel.Z).Magnitude
+		local distFromSpawn = Vector2.new(v.X + 2.5, v.Z - 5.5).Magnitude
+		local biasTarget = (not disableBias and not arena and distFromSpawn < 5.0 and mySpeed < 1.0)
+				and -4.0
+			or 0
+		camNorthBias += (biasTarget - camNorthBias) * (1 - math.exp(-dt * 4.5))
+		if disableBias then
+			camNorthBias = 0
+		end
+		local gateShift = v.Z < -18 and -2.5 or 0
+		-- Tightened inside valley terrain buffer [-115..+115] x [-95..+95] => ZERO map edges!
+		local focus = arena and pos(0, 0, -110)
+			or pos(
+				math.clamp(v.X, -32, 34),
+				math.clamp(v.Y - 3, -2, 4),
+				math.clamp(v.Z - 6 + gateShift + camNorthBias, -28, 19)
+			)
+		if not camAt or (camAt - focus).Magnitude > 42 then
+			camAt = focus
+		end
+		camAt = camAt:Lerp(focus, 1 - math.exp(-dt * 8))
+		local zoom = math.max(1, 1.26 * cam.ViewportSize.Y / cam.ViewportSize.X)
+		cam.CFrame = CFrame.lookAt(camAt + Vector3.new(0, 68, 62) * zoom, camAt)
 	end
-	local gateShift = v.Z < -18 and -2.5 or 0
-	-- Tightened camera bounds guarantee zero exposed map border from any walkable tile
-	local focus = arena and pos(0, 0, -110)
-		or pos(
-			math.clamp(v.X, -20, 20),
-			math.clamp(v.Y - 3, -2, 4),
-			math.clamp(v.Z - 6 + gateShift + camNorthBias, -26.5, 10)
-		)
-	if not camAt or (camAt - focus).Magnitude > 42 then
-		camAt = focus
-	end
-	camAt = camAt:Lerp(focus, 1 - math.exp(-dt * 8))
-	local zoom = math.max(1, 1.26 * cam.ViewportSize.Y / cam.ViewportSize.X)
-	cam.CFrame = CFrame.lookAt(camAt + Vector3.new(0, 68, 62) * zoom, camAt)
+
+	-- Hero scale A/B mode (default 5.0 studs per A-017, "4.65" for reference check)
+	local targetHeroScale = if world:GetAttribute("HeroScaleMode") == "4.65"
+		then HERO_SCALE_REF
+		else HERO_SCALE_DEFAULT
+	currentHeroScale = targetHeroScale
 
 	for _, p in P:GetPlayers() do
 		local c = p.Character
 		local r = c and c:FindFirstChild("HumanoidRootPart")
 		if r then
 			local h = heroes[p] or hero(p, r)
+			if h.scale ~= currentHeroScale then
+				h.scale = currentHeroScale
+				h.gui.Size = UDim2.fromScale(currentHeroScale, currentHeroScale)
+			end
 			h.art.ImageColor3 = if p == me
 				then Color3.new(1, 1, 1)
 				else Color3.fromRGB(175, 235, 255)
@@ -1501,10 +1348,11 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 				)
 			h.art.Rotation = walking and math.sin(h.walk) * 3 or 0
 		else
-			clear(p)
+			clearHero(p)
 		end
 	end
 
+	-- Smooth occluder fade
 	local occLerp = 1 - math.exp(-dt * 10)
 	for _, a in occluders do
 		local inHeightBand = math.abs(v.Y - a.y) < 3.5
@@ -1517,81 +1365,323 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		a.im.ImageTransparency = a.current
 	end
 
-	beat += dt
-	if beat < 1 / 24 then
+	-- === CONTINUOUS SMOOTH dt MOTION (60 FPS — ZERO 4/6/8 Hz stutter!) ===
+	if not arena then
+		for _, sw in ipairs(breezeSway) do
+			if isNearAndVisible(cam, v.X, v.Z, sw.x, sw.y, sw.z, profile.cullDist) then
+				sw.im.Rotation = math.sin(t * sw.freq + sw.phase) * sw.amp
+			end
+		end
+
+		local maxFireflies = if profile.hideSecondary
+			then 0
+			else math.ceil(#fireflies * profile.particles)
+		for i, ff in ipairs(fireflies) do
+			if
+				i <= maxFireflies
+				and isNearAndVisible(cam, v.X, v.Z, ff.bx, ff.by, ff.bz, profile.cullDist)
+			then
+				ff.a.Position = Vector3.new(
+					ff.bx + math.sin(t * 0.68 + ff.phase) * ff.rad,
+					ff.by + math.sin(t * 1.25 + ff.phase * 1.4) * 0.45,
+					ff.bz + math.cos(t * 0.60 + ff.phase) * (ff.rad * 0.7)
+				)
+				ff.im.ImageTransparency = 0.30 + math.abs(math.sin(t * 1.8 + ff.phase)) * 0.55
+			else
+				ff.im.ImageTransparency = 1
+			end
+		end
+
+		local maxMotes = math.ceil(#motes * profile.particles)
+		for i, m in motes do
+			if i <= maxMotes then
+				local u = (t * 0.46 + i * 0.618) % 1
+				local x = i % 3 == 0 and -10.5 or (i % 2 == 0 and -7.0 or 4.2)
+				local z = x == -10.5 and -4.5 or -10.5
+				if isNearAndVisible(cam, v.X, v.Z, x, 3.0, z, profile.cullDist) then
+					m[2].Position = Vector3.new(
+						x + math.sin(i + u * 4) * 1.2,
+						(x == -10.5 and 3 or 5) + u * (cachedHeated and 6.2 or 3.6),
+						z + 0.25
+					)
+					m[1].ImageTransparency = u
+				else
+					m[1].ImageTransparency = 1
+				end
+			else
+				m[1].ImageTransparency = 1
+			end
+		end
+
+		local maxFm = math.ceil(#forgeMotes * profile.particles)
+		local forgeVis = isNearAndVisible(cam, v.X, v.Z, -28.5, 3.5, -14.5, profile.cullDist)
+		for i, fm in ipairs(forgeMotes) do
+			if i <= maxFm and forgeVis then
+				local u = (t * (cachedForged and 0.8 or 0.42) + fm.idx * 0.29) % 1
+				fm.a.Position = Vector3.new(
+					-28.5 + math.sin(t * 2.4 + fm.idx * 1.7) * 1.8,
+					3.2 + u * (cachedForged and 5.6 or 3.4),
+					-14.5
+				)
+				fm.im.ImageTransparency = if cachedForged then u * 0.8 else 0.32 + u * 0.68
+			else
+				fm.im.ImageTransparency = 1
+			end
+		end
+
+		if isNearAndVisible(cam, v.X, v.Z, 1.5, 7.5, -31.0, profile.cullDist + 16) then
+			local nReady = world:GetAttribute("Count") or 0
+			local dl = world:GetAttribute("Deadline") or 0
+			local maxGm = math.ceil(#gateMotes * profile.particles)
+			for i, gm in ipairs(gateMotes) do
+				if i <= maxGm then
+					local speed = if dl > 0 then 0.9 elseif nReady > 0 then 0.58 else 0.32
+					local u = (t * speed + gm.idx * 0.31) % 1
+					gm.a.Position = Vector3.new(
+						1.5 + (gm.idx - 3.5) * 0.82 + math.sin(t * 2 + gm.idx) * 0.35,
+						4.6 + u * 6.8,
+						-30.88
+					)
+					gm.im.ImageTransparency = if nReady > 0 or dl > 0
+						then u * 0.75
+						else 0.40 + u * 0.60
+				else
+					gm.im.ImageTransparency = 1
+				end
+			end
+		end
+
+		-- Discrete pixel sprite animation (distance + frustum culled!)
+		local tickId = math.floor(t * 6)
+		if tickId ~= lastGenericTick then
+			lastGenericTick = tickId
+			for _, a in motion do
+				if isNearAndVisible(cam, v.X, v.Z, a.x, 1.0, a.z, profile.cullDist) then
+					frame(a.im, a.key, 1 + math.floor(tickId + a.phase) % #tiles[a.key])
+				end
+			end
+		end
+		for _, lp in ipairs(loopMotion) do
+			if isNearAndVisible(cam, v.X, v.Z, lp.x, lp.y + 4, lp.z, profile.cullDist + 12) then
+				local scaledFps = math.max(2, math.round(lp.fps * profile.loopScale))
+				local lt = math.floor(t * scaledFps)
+				if lt ~= lp.last then
+					lp.last = lt
+					frame(lp.im, lp.key, 1 + lt % #tiles[lp.key])
+				end
+			end
+		end
+
+		-- Blacksmith synchronized 2.0s cycle (culled when far away!)
+		if isNearAndVisible(cam, v.X, v.Z, -28.3, 2.5, -13.1, profile.cullDist) then
+			local sPhase = (t % 2.0) / 2.0
+			local sIdx = if sPhase < 0.45
+				then 1
+				elseif sPhase < 0.60 then 2
+				elseif sPhase < 0.78 then 3
+				else 4
+			if sIdx ~= lastSmithPhase then
+				frame(smithIm, "v86_blacksmith", sIdx)
+				if sIdx == 3 then
+					anvilClang:Play()
+				end
+				lastSmithPhase = sIdx
+			end
+			if sIdx == 3 then
+				local sp = (sPhase - 0.60) / 0.18
+				forgeImpactLight.Brightness = (1 - sp) * 2.4
+				local maxAsp = math.ceil(#anvilSparks * profile.particles)
+				for i, asp in ipairs(anvilSparks) do
+					if i <= maxAsp then
+						local ang = asp.idx * 1.05 - 0.4
+						asp.a.Position = Vector3.new(
+							-28.3 + math.cos(ang) * (0.4 + sp * 2.4),
+							3.0 + math.sin(ang) * (0.5 + sp * 1.8) - sp * sp * 1.2,
+							-12.8
+						)
+						asp.im.ImageTransparency = sp * 0.9
+					else
+						asp.im.ImageTransparency = 1
+					end
+				end
+			elseif sIdx == 4 then
+				local cool = 1 - (sPhase - 0.78) / 0.22
+				forgeImpactLight.Brightness = cool * 0.7
+				for _, asp in ipairs(anvilSparks) do
+					asp.im.ImageTransparency = 1
+				end
+			else
+				forgeImpactLight.Brightness = 0.08
+				for _, asp in ipairs(anvilSparks) do
+					asp.im.ImageTransparency = 1
+				end
+			end
+		else
+			for _, asp in ipairs(anvilSparks) do
+				asp.im.ImageTransparency = 1
+			end
+		end
+
+		-- Trainee smooth step-back when Hero enters Range
+		local heroInRange = math.abs(v.X + 30.5) < 5.5 and math.abs(v.Z - 6.0) < 4.5
+		local targetX = heroInRange and -24.2 or -27.2
+		traineeAnchor.Position =
+			traineeAnchor.Position:Lerp(Vector3.new(targetX, 0.14, 6.0), 1 - math.exp(-dt * 8))
+		if heroInRange then
+			frame(traineeIm, "v86_trainee", 4)
+		else
+			local tp = (t % 2.8) / 2.8
+			local tf = if tp < 0.35 then 1 elseif tp < 0.65 then 2 elseif tp < 0.82 then 3 else 4
+			frame(traineeIm, "v86_trainee", tf)
+		end
+
+		-- Gentle lantern glow pulse (smooth dt!)
+		for _, a in lamps do
+			if isNearAndVisible(cam, v.X, v.Z, a.x, a.y, a.z, profile.cullDist) then
+				local boost = cachedForged and -0.14 or 0
+				a.im.ImageTransparency =
+					math.clamp(a.base + boost + 0.06 * math.sin(t * 4.5 + a.phase), 0.15, 0.9)
+			end
+		end
+	end
+
+	-- Dummy hit shake & sparks (smooth dt)
+	if t < hitUntil then
+		dummyIm.Rotation = math.sin(t * 55) * 11
+		dummyIm.ImageColor3 = Color3.fromRGB(255, 224, 150)
+		local p = 1 - (hitUntil - t) / 0.18
+		for _, ds in ipairs(dummySparks) do
+			local ang = ds.idx * 2.1
+			ds.a.Position = Vector3.new(
+				-30.5 + math.cos(ang) * (1.2 + p * 2.6),
+				2.1 + math.sin(ang) * (0.8 + p * 1.8),
+				6.2
+			)
+			ds.im.ImageTransparency = p
+		end
+	else
+		dummyIm.Rotation = 0
+		dummyIm.ImageColor3 = Color3.new(1, 1, 1)
+		for _, ds in ipairs(dummySparks) do
+			ds.im.ImageTransparency = 1
+		end
+	end
+
+	-- === LOW-FREQUENCY TICK (~10 Hz): HARD POINTLIGHT CAPS + HUD + READY CASCADE ===
+	logicAccum += dt
+	if logicAccum < 0.10 then
 		return
 	end
-	beat = 0
+	logicAccum = 0
 
-	local profile = activeProfile
-	local heated = t - (world:GetAttribute("Fire") or 0) < 15
-	local forged = t - (world:GetAttribute("Workshop") or 0) < 20
-	local dockElapsed = t - (world:GetAttribute("Dock") or -10)
+	cachedHeated = t - (world:GetAttribute("Fire") or 0) < 15
+	cachedForged = t - (world:GetAttribute("Workshop") or 0) < 20
 	local start = world:GetAttribute("Start") or 0
 	local deadline = world:GetAttribute("Deadline") or 0
 	local n = world:GetAttribute("Count") or 0
 	local total = world:GetAttribute("Total") or 1
 	local ready = me:GetAttribute("Ready")
+	local hideHud = world:GetAttribute("HideHud") == true
 
-	-- Adaptive Graphics #62 (M-001): PAUSE all decorative Camp loops when player is outside Camp!
-	if not arena then
-		local tickId = math.floor(t * profile.envHz)
-		if tickId ~= lastFrame then
-			lastFrame = tickId
-			for _, a in motion do
-				frame(a[1], a[2], 1 + math.floor(tickId + a[3]) % #tiles[a[2]])
+	-- Hard M-001 PointLight Cap Enforcement (Low <= 3, Med <= 6, High <= 10, Arena = 0)
+	if arena then
+		for _, wl in ipairs(managedLights) do
+			wl.light.Enabled = false
+		end
+		for _, ff in ipairs(fireflies) do
+			ff.im.ImageTransparency = 1
+		end
+		for _, m in motes do
+			m[1].ImageTransparency = 1
+		end
+		for _, fm in ipairs(forgeMotes) do
+			fm.im.ImageTransparency = 1
+		end
+		for _, asp in ipairs(anvilSparks) do
+			asp.im.ImageTransparency = 1
+		end
+		for _, gm in ipairs(gateMotes) do
+			gm.im.ImageTransparency = 1
+		end
+	else
+		local candidates = {}
+		for _, wl in ipairs(managedLights) do
+			local dist = math.sqrt((v.X - wl.x) ^ 2 + (v.Z - wl.z) ^ 2)
+			local maxR = if wl.priority <= 2 then 95 else profile.lightRange
+			if dist <= maxR then
+				table.insert(candidates, { entry = wl, dist = dist })
+			else
+				wl.light.Enabled = false
 			end
 		end
-		for _, lp in ipairs(loopMotion) do
-			local scaledFps = math.max(2, math.round(lp.fps * profile.loopScale))
-			local lt = math.floor(t * scaledFps)
-			if lt ~= lp.last then
-				lp.last = lt
-				frame(lp.im, lp.key, 1 + lt % #tiles[lp.key])
+		table.sort(candidates, function(a, b)
+			if a.entry.priority ~= b.entry.priority then
+				return a.entry.priority < b.entry.priority
+			end
+			return a.dist < b.dist
+		end)
+		for idx, item in ipairs(candidates) do
+			local wl = item.entry
+			if idx <= profile.maxLights then
+				wl.light.Enabled = true
+				local boost = if (wl.group == "forge" or wl.group == "lamp") and cachedForged
+					then 1.32
+					else 1.0
+				if wl.group == "hearth" then
+					wl.light.Brightness = (cachedHeated and 2.1 or 1.35) + math.sin(t * 7.2) * 0.14
+					wl.light.Range = cachedHeated and 28 or 24
+				elseif wl.group == "gate" then
+					wl.light.Brightness = if deadline > 0
+						then 2.1 + math.sin(t * 7) * 0.3
+						else 1.0 + math.sin(t * 2.2) * 0.12
+				elseif wl.group ~= "forge_impact" then
+					wl.light.Brightness = wl.base * boost + math.sin(t * 4.2 + wl.phase) * 0.10
+				end
+			else
+				wl.light.Enabled = false
 			end
 		end
+		firelight.ImageTransparency = (cachedHeated and 0.28 or 0.48) + 0.06 * math.sin(t * 7.5)
+		flame.Size = UDim2.fromScale(1, cachedHeated and 1.35 or 1)
 	end
 
-	local hideHud = world:GetAttribute("HideHud") == true
-	ring.ImageTransparency = 0
-	local gateIdle = math.sin(t * 1.8) * 0.05
-	local gatePulse = math.sin(t * 6.5) * 0.07
-
-	-- Sequential Ready light cascade: Foot -> Landing cracked-sun -> Upper -> Sun Gate (reverses cleanly on Cancel!)
+	-- Sequential Ready light cascade
 	local readyTarget = (n > 0 or deadline > 0) and 1 or 0
 	local waveRate = if readyTarget > readyWave then 0.85 else -1.0
-	readyWave = math.clamp(readyWave + waveRate * math.max(dt, 1 / 24), 0, 1)
+	readyWave = math.clamp(readyWave + waveRate * 0.10, 0, 1)
 	local seg1 = math.clamp(readyWave / 0.30, 0, 1)
 	local seg2 = math.clamp((readyWave - 0.25) / 0.30, 0, 1)
 	local seg3 = math.clamp((readyWave - 0.50) / 0.30, 0, 1)
 	local seg4 = math.clamp((readyWave - 0.72) / 0.28, 0, 1)
-
 	lowerGlyphLit.ImageTransparency = 1 - seg1 * 0.92
 	landingSunLit.ImageTransparency = 1 - seg2 * 0.92
 	upperGlyphLit.ImageTransparency = 1 - seg3 * 0.92
 	for _, bl in ipairs(stairBrazierLights) do
-		bl.Brightness = 1.0 + seg1 * 0.75 + math.sin(t * 4.5) * 0.1
+		if bl.Enabled then
+			bl.Brightness = 1.0 + seg1 * 0.70
+		end
 	end
 	for _, ll in ipairs(landingLampLights) do
-		ll.Brightness = 0.8 + seg2 * 0.70 + math.sin(t * 4.0) * 0.08
+		if ll.Enabled then
+			ll.Brightness = 0.8 + seg2 * 0.65
+		end
 	end
 
+	local gateIdle = math.sin(t * 1.8) * 0.05
+	local gatePulse = math.sin(t * 6.5) * 0.07
+	ring.ImageTransparency = 0
 	if deadline > 0 then
 		gateGlow.ImageTransparency = math.clamp(0.02 + math.abs(gatePulse), 0, 0.22)
 		gateWash.ImageTransparency = 0.32 + math.abs(gatePulse)
-		gatePointLight.Brightness = 2.1 + math.sin(t * 7) * 0.35
 	else
 		gateGlow.ImageTransparency = math.clamp(0.62 - seg4 * 0.56 + gateIdle, 0.04, 0.72)
 		gateWash.ImageTransparency = math.clamp(0.68 - seg4 * 0.30 + gateIdle * 0.5, 0.28, 0.80)
-		gatePointLight.Brightness = 0.85 + seg4 * 1.25 + math.sin(t * 2.2) * 0.12
 	end
-
 	readyCircle.ImageTransparency = if deadline > 0
 		then 0.12 + math.abs(gatePulse)
 		else math.clamp(0.58 - seg3 * 0.38, 0.14, 0.65)
 	for i, runeImg in ipairs(gateRunes) do
-		local isLit = i <= n
-		if isLit then
+		if i <= n then
 			runeImg.ImageTransparency = math.clamp(
 				(if deadline > 0 then math.abs(gatePulse) * 0.35 else 0.04) + (1 - seg3) * 0.5,
 				0,
@@ -1615,229 +1705,6 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		gateSignText.Text = string.format("SUN GATE  READY %d/%d", n, total)
 	end
 
-	if not arena then
-		for _, gm in ipairs(gateMotes) do
-			local speed = if deadline > 0 then 0.9 elseif n > 0 then 0.58 else 0.32
-			local u = (t * speed + gm.idx * 0.31) % 1
-			gm.a.Position = Vector3.new(
-				(gm.idx - 3.5) * 0.82 + math.sin(t * 2 + gm.idx) * 0.35,
-				4.6 + u * 6.8,
-				-29.88
-			)
-			gm.im.ImageTransparency = if n > 0 or deadline > 0 then u * 0.75 else 0.40 + u * 0.60
-		end
-	end
-
-	if arena then
-		-- M-001: keep Camp lights & decorative particles off while fighting in Arena
-		for _, wl in ipairs(worldLights) do
-			wl.light.Enabled = false
-		end
-		hearthLight.Enabled = false
-		gatePointLight.Enabled = false
-		forgeImpactLight.Enabled = false
-		for _, ff in ipairs(fireflies) do
-			ff.im.ImageTransparency = 1
-		end
-		for _, m in motes do
-			m[1].ImageTransparency = 1
-		end
-		for _, fm in ipairs(forgeMotes) do
-			fm.im.ImageTransparency = 1
-		end
-		for _, asp in ipairs(anvilSparks) do
-			asp.im.ImageTransparency = 1
-		end
-		for _, gm in ipairs(gateMotes) do
-			gm.im.ImageTransparency = 1
-		end
-	else
-		hearthLight.Enabled = true
-		gatePointLight.Enabled = true
-		forgeImpactLight.Enabled = true
-		water.Parent.Parent.Brightness = 0.96 + 0.04 * math.sin(t * 0.9)
-		for _, a in lamps do
-			local boost = forged and -0.14 or 0
-			a.im.ImageTransparency =
-				math.clamp(a.base + boost + 0.06 * math.sin(t * 4.5 + a.phase), 0.15, 0.9)
-		end
-		for _, wl in ipairs(worldLights) do
-			local dist = math.sqrt((v.X - wl.x) ^ 2 + (v.Z - wl.z) ^ 2)
-			local inRange = dist <= profile.lightCull
-			wl.light.Enabled = inRange
-			if inRange then
-				local boost = if (wl.group == "forge" or wl.group == "lamp") and forged
-					then 1.35
-					else 1.0
-				wl.light.Brightness = wl.base * boost + math.sin(t * 4.2 + wl.phase) * 0.12
-			end
-		end
-		hearthLight.Brightness = (heated and 2.1 or 1.25) + math.sin(t * 7.2) * 0.15
-		hearthLight.Range = heated and 24 or 20
-		firelight.ImageTransparency = (heated and 0.28 or 0.48) + 0.06 * math.sin(t * 7.5)
-		flame.Size = UDim2.fromScale(1, heated and 1.35 or 1)
-
-		for _, sw in ipairs(breezeSway) do
-			sw.im.Rotation = math.sin(t * sw.freq + sw.phase) * sw.amp
-		end
-
-		local maxFireflies = if profile.hideSecondary
-			then 0
-			else math.ceil(#fireflies * profile.particles)
-		for i, ff in ipairs(fireflies) do
-			if i <= maxFireflies then
-				ff.a.Position = Vector3.new(
-					ff.bx + math.sin(t * 0.68 + ff.phase) * ff.rad,
-					ff.by + math.sin(t * 1.25 + ff.phase * 1.4) * 0.45,
-					ff.bz + math.cos(t * 0.60 + ff.phase) * (ff.rad * 0.7)
-				)
-				ff.im.ImageTransparency = 0.30 + math.abs(math.sin(t * 1.8 + ff.phase)) * 0.55
-			else
-				ff.im.ImageTransparency = 1
-			end
-		end
-
-		local maxMotes = math.ceil(#motes * profile.particles)
-		for i, m in motes do
-			if i <= maxMotes then
-				local u = (t * 0.46 + i * 0.618) % 1
-				local x = i % 3 == 0 and 0 or i % 2 == 0 and -6 or 6
-				local z = x == 0 and -4 or -10
-				if x == 0 then
-					x = -11
-				end
-				m[2].Position = Vector3.new(
-					x + math.sin(i + u * 4) * 1.25,
-					(x == -11 and 3 or 5) + u * (heated and 6.5 or 3.8),
-					z + 0.25
-				)
-				m[1].ImageTransparency = u
-			else
-				m[1].ImageTransparency = 1
-			end
-		end
-
-		-- Synchronized 2.0s Blacksmith hammer cycle: raise -> strike -> sparks+flash+clang -> cool
-		local sPhase = (t % 2.0) / 2.0
-		local sIdx = if sPhase < 0.45
-			then 1
-			elseif sPhase < 0.60 then 2
-			elseif sPhase < 0.78 then 3
-			else 4
-		frame(smithIm, "v86_blacksmith", sIdx)
-		if sIdx == 3 and lastSmithPhase ~= 3 then
-			anvilClang:Play()
-		end
-		lastSmithPhase = sIdx
-		if sIdx == 3 then
-			local sp = (sPhase - 0.60) / 0.18
-			forgeImpactLight.Brightness = (1 - sp) * 2.6
-			local maxAsp = math.ceil(#anvilSparks * profile.particles)
-			for i, asp in ipairs(anvilSparks) do
-				if i <= maxAsp then
-					local ang = asp.idx * 1.05 - 0.4
-					asp.a.Position = Vector3.new(
-						-32.8 + math.cos(ang) * (0.4 + sp * 2.5),
-						3.0 + math.sin(ang) * (0.5 + sp * 1.9) - sp * sp * 1.2,
-						-12.3
-					)
-					asp.im.ImageTransparency = sp * 0.9
-				else
-					asp.im.ImageTransparency = 1
-				end
-			end
-		elseif sIdx == 4 then
-			local cool = 1 - (sPhase - 0.78) / 0.22
-			forgeImpactLight.Brightness = cool * 0.75
-			for _, asp in ipairs(anvilSparks) do
-				asp.im.ImageTransparency = 1
-			end
-		else
-			forgeImpactLight.Brightness = 0.08
-			for _, asp in ipairs(anvilSparks) do
-				asp.im.ImageTransparency = 1
-			end
-		end
-
-		local maxFm = math.ceil(#forgeMotes * profile.particles)
-		for i, fm in ipairs(forgeMotes) do
-			if i <= maxFm then
-				local u = (t * (forged and 0.8 or 0.42) + fm.idx * 0.29) % 1
-				fm.a.Position = Vector3.new(
-					-33 + math.sin(t * 2.4 + fm.idx * 1.7) * 2.0,
-					3.2 + u * (forged and 5.8 or 3.6),
-					-14.0
-				)
-				fm.im.ImageTransparency = if forged then u * 0.8 else 0.32 + u * 0.68
-			else
-				fm.im.ImageTransparency = 1
-			end
-		end
-
-		-- Trainee recruit practices left toward target and cleanly steps back when Hero enters Range!
-		if traineeIm and traineeAnchor then
-			local heroInRange = math.abs(v.X + 34) < 5.5 and math.abs(v.Z - 6) < 4.5
-			local targetX = heroInRange and -27.2 or -30.8
-			traineeAnchor.Position =
-				traineeAnchor.Position:Lerp(Vector3.new(targetX, 0.14, 6.0), 0.18)
-			if heroInRange then
-				frame(traineeIm, "v86_trainee", 4)
-			else
-				local tp = (t % 2.8) / 2.8
-				local tf = if tp < 0.35 then 1 elseif tp < 0.65 then 2 elseif tp < 0.82 then 3 else 4
-				frame(traineeIm, "v86_trainee", tf)
-			end
-		end
-		if merchantIm and math.abs(v.X - 20) < 6 and math.abs(v.Z - 6) < 6 then
-			frame(merchantIm, "v86_merchant", 4)
-		end
-		if plazaEmblemLit then
-			local progressLit = if n > 0 or deadline > 0 or heated then 0.32 else 0.92
-			plazaEmblemLit.ImageTransparency = progressLit
-		end
-		if rowboatIm and rowboatAnchor then
-			local bellBoost = (dockElapsed >= 0 and dockElapsed < 3.0)
-					and (1 - dockElapsed / 3.0) * 0.32
-				or 0
-			rowboatAnchor.Position =
-				Vector3.new(2.2, -3.06 + math.sin(t * 2.1) * (0.08 + bellBoost), 29.0)
-			rowboatIm.Rotation = math.sin(t * 1.6) * (2.2 + bellBoost * 10)
-		end
-	end
-
-	if dockElapsed >= 0 and dockElapsed < 3.0 then
-		local decay = 1 - dockElapsed / 3.0
-		dockBellIm.Rotation = decay * math.sin(t * 9) * 8
-		local ru = (dockElapsed / 1.5) % 1
-		local sz = 4.0 + ru * 9.5
-		bellRipplePart.Size = Vector3.new(sz, 0.02, sz)
-		bellRippleIm.ImageTransparency = 0.25 + ru * 0.75
-	else
-		dockBellIm.Rotation = 0
-		bellRippleIm.ImageTransparency = 1
-	end
-
-	if t < hitUntil then
-		dummyIm.Rotation = math.sin(t * 55) * 11
-		dummyIm.ImageColor3 = Color3.fromRGB(255, 224, 150)
-		local p = 1 - (hitUntil - t) / 0.18
-		for _, ds in ipairs(dummySparks) do
-			local ang = ds.idx * 2.1
-			ds.a.Position = Vector3.new(
-				-34 + math.cos(ang) * (1.2 + p * 2.6),
-				2.1 + math.sin(ang) * (0.8 + p * 1.8),
-				6.2
-			)
-			ds.im.ImageTransparency = p
-		end
-	else
-		dummyIm.Rotation = 0
-		dummyIm.ImageColor3 = Color3.new(1, 1, 1)
-		for _, ds in ipairs(dummySparks) do
-			ds.im.ImageTransparency = 1
-		end
-	end
-
 	nearby = L.closest(root.Position)
 	local count = 0
 	for i, a in pads do
@@ -1849,8 +1716,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			count += 1
 		end
 	end
-	heading.Visible = not hideHud and (arena or ready or n > 0 or nearby == "Gate" or v.Z > -10)
-	guide.Visible = false
+	heading.Visible = not hideHud and (arena or ready or n > 0 or nearby == "Gate" or v.Z > -14)
 	heading.Text = if arena
 		then string.format(
 			"BEACONS  %d / 4   |   %02ds",
@@ -1864,10 +1730,12 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			n,
 			total
 		)
-		elseif v.X < -24 then "WEST   /   TRAINING YARD"
-		elseif v.X > 15 then "EAST   /   GUILD HALL"
-		elseif v.Z > 17 then "SOUTH   /   EMBER DOCK"
-		else "EMBERFALL   /   GATE NORTH"
+		elseif v.X > 36 then "EAST   /   MEADOW & BRIDGE"
+		elseif v.X < -21 and v.Z < -6 then "WEST   /   FOOTHILL FORGE"
+		elseif v.X < -22 then "WEST   /   TRAINING YARD"
+		elseif v.X > 12 and v.Z < -2 then "EAST   /   GUILD HALL"
+		elseif v.Z > 14 then "SOUTH   /   OLD VILLAGE ROAD"
+		else "EMBERFALL VALLEY   /   GATE NORTH"
 	note.Visible = not hideHud and noticeUntil > t
 	use.Visible = not hideHud
 		and (arena or ready or nearby ~= nil and (nearby ~= "Gate" or start == 0))

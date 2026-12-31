@@ -7,13 +7,15 @@ local pos = L.pos
 local world = Instance.new("Folder")
 world.Name = "EmberReach"
 
-local function box(name, x, y, z, w, h, d, hidden)
+local SPAWN_LOCAL = Vector3.new(-2.5, 0, 5.5)
+
+local function box(name, x, y, z, w, h, d, color, hidden)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
 	p.Size = Vector3.new(w, h, d)
 	p.Position = pos(x, y, z)
-	p.Color = Color3.fromRGB(34, 43, 63)
+	p.Color = color or Color3.fromRGB(34, 43, 63)
 	p.Material = Enum.Material.SmoothPlastic
 	p.Transparency = hidden and 1 or 0
 	p.CastShadow = false
@@ -22,24 +24,26 @@ local function box(name, x, y, z, w, h, d, hidden)
 end
 
 local function guard(name, x, yBase, z, w, d)
-	local p = box(name, x, yBase + 2, z, w, 4, d, true)
+	local p = box(name, x, yBase + 2.5, z, w, 5, d, nil, true)
 	p.CanQuery = false
 	p.CanTouch = false
 	return p
 end
 
-local function deck(name, x, y, z, w, d, tile, canCollide)
-	local p = box(name, x, y - 1, z, w, 2, d)
-	p:SetAttribute("Floor", tile or "r_slate")
+local function deck(name, x, y, z, w, d, tile, canCollide, color)
+	local p = box(name, x, y - 1, z, w, 2, d, color or Color3.fromRGB(52, 62, 78))
+	if tile then
+		p:SetAttribute("Floor", tile)
+	end
 	if canCollide == false then
 		p.CanCollide = false
 	end
 	return p
 end
 
--- Invisible smooth WedgePart ramp bridging visual stepped stairs without Humanoid snagging.
--- Local WedgePart slopes up from -Z (low) to +Z (high). Yaw=pi makes north (-Z) the high end.
-local function ramp(name, x, yBottom, yTop, zSouth, zNorth, width)
+-- Invisible smooth WedgePart ramp bridging visual stepped stairs/slopes without Humanoid snagging.
+-- Local WedgePart slopes up from -Z (low) to +Z (high).
+local function rampN(name, x, yBottom, yTop, zSouth, zNorth, width)
 	local height = math.abs(yTop - yBottom)
 	local depth = math.abs(zSouth - zNorth)
 	local p = Instance.new("WedgePart")
@@ -57,103 +61,142 @@ local function ramp(name, x, yBottom, yTop, zSouth, zNorth, width)
 	return p
 end
 
--- Shore strips share a single world-space texture.
-for _, row in
-	{
-		{ -26, -20, -38, 35 },
-		{ -20, -16, -43, 40 },
-		{ -16, -10, -46, 43 },
-		{ -10, -4, -47, 41 },
-		{ -4, 3, -46, 38 },
-		{ 3, 9, -45, 37 },
-		{ 9, 13, -43, 34 },
-		{ 13, 16, -37, 28 },
-		{ 16, 18, -28, 17 },
-	}
-do
-	local n, s, w, e = table.unpack(row)
-	deck("Meadow", (w + e) / 2, 0, (n + s) / 2, e - w, s - n, "ground")
+-- Slopes up from East (+X, low) to West (-X, high) via yaw = -pi/2.
+local function rampW(name, xEast, xWest, yBottom, yTop, zCenter, width)
+	local height = math.abs(yTop - yBottom)
+	local depth = math.abs(xEast - xWest)
+	local p = Instance.new("WedgePart")
+	p.Name = name
+	p.Anchored = true
+	p.Transparency = 1
+	p.CanCollide = true
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = Vector3.new(width, height, depth)
+	p.CFrame = CFrame.new(pos((xEast + xWest) / 2, (yBottom + yTop) / 2, zCenter))
+		* CFrame.Angles(0, -math.pi / 2, 0)
+	p:SetAttribute("WalkRamp", true)
+	p.Parent = world
+	return p
 end
-deck("GateCourt", 0, 4, -30, 31, 14)
-deck("Landing", 0, 2, -16.5, 15, 5)
+
+-- === CONTINUOUS ANCIENT VALLEY GROUND (ZERO island, ZERO surrounding ocean!) ===
+local grassCol = Color3.fromRGB(46, 66, 58)
+local ridgeCol = Color3.fromRGB(54, 62, 82)
+local ridgeHighCol = Color3.fromRGB(64, 72, 96)
+local bedCol = Color3.fromRGB(22, 34, 46)
+
+-- Main West+Central continuous valley slab extending far beyond camera bounds
+deck("ValleyWest", -44.4, 0, 29.5, 141.2, 131.0, "valley_grass", true, grassCol)
+-- Far North continuous mountain valley base
+deck("ValleyNorth", 0, 0, -65.5, 230.0, 59.0, "valley_grass", true, grassCol)
+-- East Meadow continuous slab across the winding East Brook
+deck("ValleyEast", 75.75, 0, 29.5, 78.5, 131.0, "valley_grass", true, grassCol)
+-- Solid recessed dark stream bed underneath the East Brook channel (zero void!)
+deck("BrookBed", 31.35, -1.35, 29.5, 13.5, 131.0, nil, false, bedCol)
+
+-- === ASYMMETRICAL NORTHERN MOUNTAIN RIDGE & SUN GATE TERRACE ===
+-- GateCourt (y = +4, asymmetrical slightly offset east: x in [-12.5, +16.5], z in [-38, -24])
+deck("GateCourt", 2.0, 4, -31.0, 29.0, 14.0, "r_slate", true, Color3.fromRGB(70, 78, 96))
+-- Irregular NE terrace wing step for natural asymmetry
+deck("GateCourtWing", 15.5, 4, -33.5, 7.0, 9.0, "r_slate", true, Color3.fromRGB(66, 74, 92))
+
+-- Winding asymmetrical stairway leading from Central Plaza -> Sun Gate
+deck("Landing", 0.5, 2, -17.5, 14.0, 6.0, "r_slate", true, Color3.fromRGB(66, 74, 92))
 for i = 1, 4 do
-	deck("Lower", 0, i * 0.5, -9.5 - i, 13, 1, "camp_step", false)
-	deck("Upper", 0, 2 + i * 0.5, -18.5 - i, 13, 1, "camp_step", false)
-	deck("ForgeStep", -33, i * 0.5, -3.5 - i, 9, 1, "camp_step", false)
-	deck("DockStep", -3, -i * 0.5, 17.5 + i, 9, 1, "camp_step", false)
+	deck("Lower", -1.5, i * 0.5, -10.5 - i, 10.0, 1.0, "camp_step", false)
+	deck("Upper", 1.5, 2 + i * 0.5, -20.5 - i, 10.0, 1.0, "camp_step", false)
 end
-ramp("LowerRamp", 0, 0, 2, -10, -14, 13)
-ramp("UpperRamp", 0, 2, 4, -19, -23, 13)
-ramp("ForgeRamp", -33, 0, 2, -4, -8, 9)
-ramp("DockRamp", -3, -2, 0, 22, 18, 9)
+rampN("LowerRamp", -1.5, 0, 2, -10.5, -14.5, 10.0)
+rampN("UpperRamp", 1.5, 2, 4, -20.5, -24.5, 10.0)
 
-deck("Forge", -33, 2, -14, 19, 12, "r_brick")
-deck("Dock", -3, -2, 26, 13, 8, "r_bridge")
-deck("Footbridge", 40, 0, 8, 12, 5, "r_bridge")
+-- Stepped Northern Mountain Shoulders wrapping Sun Gate (leaves Canyon Vista Gap x in [-5, +8] open!)
+box("MountainNW_Low", -28.0, 2.2, -37.0, 32.0, 4.4, 18.0, ridgeCol)
+box("MountainNW_Mid", -32.0, 4.6, -46.0, 36.0, 9.2, 16.0, ridgeHighCol)
+box("MountainNW_Peak", -20.0, 6.0, -52.0, 26.0, 12.0, 18.0, ridgeHighCol)
+box("MountainN_GapFloor", 1.5, 1.0, -54.0, 19.0, 2.0, 26.0, Color3.fromRGB(40, 48, 66))
+box("MountainNE_Low", 28.0, 2.0, -34.0, 26.0, 4.0, 18.0, ridgeCol)
+box("MountainNE_Mid", 32.0, 4.2, -45.0, 34.0, 8.4, 18.0, ridgeHighCol)
+box("MountainNE_Peak", 22.0, 5.8, -53.0, 24.0, 11.6, 16.0, ridgeHighCol)
+box("MountainGorgeE", 42.0, 2.8, -28.5, 24.0, 5.6, 17.0, ridgeCol)
+box("MountainRimFarW", -68.0, 3.8, -42.0, 54.0, 7.6, 26.0, ridgeCol)
+box("MountainRimFarE", 74.0, 3.5, -40.0, 56.0, 7.0, 26.0, ridgeCol)
 
--- Invisible perimeter guard rails prevent accidental water falls while preserving stair/bridge mouths.
--- GateCourt (y=4, x in [-15.5, 15.5], z in [-37, -23], Upper mouth x in [-6.5, 6.5])
-guard("Guard_GateN", 0, 4, -37.2, 31.8, 0.8)
-guard("Guard_GateW", -15.7, 4, -30, 0.8, 14.8)
-guard("Guard_GateE", 15.7, 4, -30, 0.8, 14.8)
-guard("Guard_GateSL", -11.2, 4, -22.8, 9.4, 0.8)
-guard("Guard_GateSR", 11.2, 4, -22.8, 9.4, 0.8)
--- Landing (y=2, x in [-7.5, 7.5], z in [-19, -14])
-guard("Guard_LandW", -7.7, 2, -16.5, 0.8, 5.4)
-guard("Guard_LandE", 7.7, 2, -16.5, 0.8, 5.4)
--- Forge (y=2, x in [-42.5, -23.5], z in [-20, -8], ForgeStep mouth x in [-37.5, -28.5])
-guard("Guard_ForgeN", -33, 2, -20.2, 19.8, 0.8)
-guard("Guard_ForgeW", -42.7, 2, -14, 0.8, 12.8)
-guard("Guard_ForgeE", -23.3, 2, -14, 0.8, 12.8)
-guard("Guard_ForgeSL", -40.2, 2, -7.8, 5.4, 0.8)
-guard("Guard_ForgeSR", -25.8, 2, -7.8, 5.4, 0.8)
--- Dock (y=-2, x in [-9.5, 3.5], z in [22, 30], DockStep mouth x in [-7.5, 1.5])
-guard("Guard_DockS", -3, -2, 30.2, 13.8, 0.8)
-guard("Guard_DockW", -9.7, -2, 26, 0.8, 8.8)
-guard("Guard_DockE", 3.7, -2, 26, 0.8, 8.8)
-guard("Guard_DockNL", -8.6, -2, 21.8, 2.2, 0.8)
-guard("Guard_DockNR", 2.6, -2, 21.8, 2.2, 0.8)
--- Footbridge vista edges (east end stops cleanly before open water)
-guard("Guard_BridgeN", 40, 0, 5.3, 12.4, 0.6)
-guard("Guard_BridgeS", 40, 0, 10.7, 12.4, 0.6)
-guard("Guard_BridgeE", 46.2, 0, 8, 0.8, 6.0)
--- Meadow shoreline outer rails (openings left for DockStep [-7.5, 1.5] and Footbridge [5.5, 10.5])
-guard("Guard_ShoreSW1", -17.9, 0, 18.2, 20.6, 0.8)
-guard("Guard_ShoreSE1", 9.4, 0, 18.2, 15.6, 0.8)
-guard("Guard_ShoreSW2", -32.7, 0, 16.2, 9.8, 0.8)
-guard("Guard_ShoreSE2", 22.7, 0, 16.2, 11.4, 0.8)
-guard("Guard_ShoreSW3", -40.2, 0, 13.2, 6.4, 0.8)
-guard("Guard_ShoreSE3", 31.2, 0, 13.2, 6.4, 0.8)
-guard("Guard_ShoreW1", -47.2, 0, -7, 0.8, 13.0)
-guard("Guard_ShoreW2", -46.2, 0, 6, 0.8, 14.0)
-guard("Guard_ShoreW3", -43.4, 0, 14.5, 0.8, 3.8)
-guard("Guard_ShoreE1", 43.2, 0, -13, 0.8, 6.8)
-guard("Guard_ShoreE2", 41.2, 0, -7, 0.8, 6.8)
-guard("Guard_ShoreE3", 38.2, 0, -0.5, 0.8, 6.8)
-guard("Guard_ShoreE4", 37.2, 0, 4.2, 0.8, 2.8)
-guard("Guard_ShoreE5", 34.2, 0, 11.2, 0.8, 4.2)
+-- === WEST FOOTHILL SHELF (y = +2) & NW ABANDONED MINE BACKDROP ===
+deck("Forge", -29.5, 2, -14.0, 19.0, 14.0, "r_brick", true, Color3.fromRGB(78, 66, 62))
+-- Two natural approaches: South haul ramp toward Training Yard + East ramp from Hearth
+for i = 1, 4 do
+	deck("ForgeStepS", -29.0, i * 0.5, -3.0 - i, 8.0, 1.0, "camp_step", false)
+end
+rampN("ForgeRampS", -29.0, 0, 2, -3.0, -7.0, 8.0)
+for i = 1, 4 do
+	deck("ForgeStepE", -16.0 - i, i * 0.5, -12.0, 1.0, 7.0, "camp_step", false)
+end
+rampW("ForgeRampE", -16.0, -20.0, 0, 2, -12.0, 7.0)
+-- Rocky backdrop ridge behind Forge for the Abandoned Mine portal
+box("WestMineRidge", -48.0, 2.6, -22.5, 20.0, 5.2, 18.0, ridgeCol)
+box("WestMineRidgeBack", -58.0, 4.0, -26.0, 22.0, 8.0, 24.0, ridgeHighCol)
 
-box("Maple", -16, 2, -8, 2.4, 4, 2, true)
-box("GuildHouse", 26, 3, -19, 16, 6, 8, true)
-box("Smithy", -33, 4, -17, 15, 5, 5, true)
-deck("Trial", 0, 0, -110, 38, 32)
+-- === EAST STONE BRIDGE spanning the widened 7.8-stud brook basin ===
+deck("Footbridge", 30.8, 0.25, 4.5, 13.0, 4.6, "r_bridge", true, Color3.fromRGB(96, 102, 118))
+
+-- === INVISIBLE PERIMETER PLAY BOUNDS (camera stays deep inside continuous valley!) ===
+-- Outer playable box: x in [-43, +47], z in [-36, +26]
+guard("Guard_OuterW", -43.5, 0, -5.0, 1.0, 64.0)
+guard("Guard_OuterE", 47.5, 0, -5.0, 1.0, 64.0)
+guard("Guard_OuterS", 2.0, 0, 26.5, 92.0, 1.0)
+guard("Guard_OuterN_W", -28.0, 0, -36.5, 32.0, 1.0)
+guard("Guard_OuterN_E", 33.5, 0, -36.5, 30.0, 1.0)
+-- GateCourt terrace rails (open mouth for UpperRamp at x in [-3.5, +6.5])
+guard("Guard_GateN", 2.0, 4, -38.2, 30.0, 0.8)
+guard("Guard_GateW", -12.8, 4, -31.0, 0.8, 14.6)
+guard("Guard_GateE", 19.2, 4, -31.0, 0.8, 16.0)
+guard("Guard_GateSL", -8.2, 4, -23.8, 9.4, 0.8)
+guard("Guard_GateSR", 12.2, 4, -23.8, 11.4, 0.8)
+-- Landing rails
+guard("Guard_LandW", -6.8, 2, -17.5, 0.8, 6.4)
+guard("Guard_LandE", 7.8, 2, -17.5, 0.8, 6.4)
+-- Forge foothill rails (open mouths for ForgeRampS x in [-33,-25] & ForgeRampE z in [-15.5,-8.5])
+guard("Guard_ForgeN", -29.5, 2, -21.2, 19.6, 0.8)
+guard("Guard_ForgeW", -39.2, 2, -14.0, 0.8, 14.6)
+guard("Guard_ForgeSL", -36.2, 2, -6.8, 6.4, 0.8)
+guard("Guard_ForgeSR", -22.4, 2, -6.8, 5.2, 0.8)
+guard("Guard_ForgeEN", -19.8, 2, -18.4, 0.8, 5.6)
+guard("Guard_ForgeES", -19.8, 2, -7.6, 0.8, 1.8)
+-- East Brook bank rails (leaving East Stone Bridge mouth z in [2.2, 6.8] wide open!)
+guard("Guard_BrookWN", 26.2, 0, -17.0, 0.8, 38.4)
+guard("Guard_BrookWS", 26.2, 0, 16.8, 0.8, 20.0)
+guard("Guard_BrookEN", 36.2, 0, -17.0, 0.8, 38.4)
+guard("Guard_BrookES", 36.2, 0, 16.8, 0.8, 20.0)
+-- Bridge parapets
+guard("Guard_BridgeN", 30.8, 0.25, 2.0, 12.6, 0.5)
+guard("Guard_BridgeS", 30.8, 0.25, 7.0, 12.6, 0.5)
+
+-- Functional building & prop colliders
+box("AmberTreeTrunk", -15.5, 2, -8.5, 2.6, 4, 2.2, nil, true)
+box("GuildHouse", 18.0, 3, -15.0, 14.0, 6, 6.5, nil, true)
+box("Smithy", -28.5, 4, -17.5, 14.0, 5, 5.0, nil, true)
+
+-- === RELAY TRIAL ARENA (continuous dark valley floor below — ZERO ocean!) ===
+deck("TrialFloorOuter", 0, -1.6, -110, 160, 100, nil, false, Color3.fromRGB(28, 36, 52))
+deck("Trial", 0, 0, -110, 38, 32, "r_slate", true, Color3.fromRGB(62, 70, 88))
 for _, z in { -126, -94 } do
-	box("Bound", 0, 2, z, 38, 5, 0.5, true)
+	box("Bound", 0, 2, z, 38, 5, 0.5, nil, true)
 end
 for _, x in { -19, 19 } do
-	box("Bound", x, 2, -110, 0.5, 5, 32, true)
+	box("Bound", x, 2, -110, 0.5, 5, 32, nil, true)
 end
+
+-- Only 6 functional sites (Dock removed in V9)
 for id, s in pairs(L.Sites) do
 	local v = s.Pos - L.Origin
 	if id == "Gate" then
-		-- Walkable Sun Gate archway: solid left/right stone pillars + back breach threshold stopper.
-		-- Keeps exact 6.0-stud center opening walkable to match A-016 sun_gate_stone art.
-		box("GatePillarL", v.X - 4.6, v.Y + 2, v.Z, 3.2, 4, 2.5, true)
-		box("GatePillarR", v.X + 4.6, v.Y + 2, v.Z, 3.2, 4, 2.5, true)
-		box("GateThresholdBack", v.X, v.Y + 2, v.Z - 1.8, 6.2, 4, 0.8, true)
+		box("GatePillarL", v.X - 4.6, v.Y + 2, v.Z, 3.2, 4, 2.5, nil, true)
+		box("GatePillarR", v.X + 4.6, v.Y + 2, v.Z, 3.2, 4, 2.5, nil, true)
+		box("GateThresholdBack", v.X, v.Y + 2, v.Z - 1.8, 6.2, 4, 0.8, nil, true)
 	else
-		local w = ({ Guild = 8, Fire = 4, Range = 3, Wardrobe = 6, Workshop = 7, Dock = 4 })[id]
-		box(id, v.X, v.Y + 2, v.Z, w, 4, 2.5, true)
+		local w = ({ Guild = 7.5, Fire = 4.0, Range = 3.0, Wardrobe = 6.0, Workshop = 6.5 })[id]
+		box(id, v.X, v.Y + 2, v.Z, w, 4, 2.5, nil, true)
 	end
 end
 
@@ -163,7 +206,7 @@ spawnPoint.Anchored = true
 spawnPoint.Transparency = 1
 spawnPoint.CanCollide = false
 spawnPoint.Size = Vector3.new(5, 0.2, 3)
-spawnPoint.Position = pos(-1.5, 0.1, 3.2)
+spawnPoint.Position = pos(SPAWN_LOCAL.X, 0.1, SPAWN_LOCAL.Z)
 spawnPoint.Neutral = true
 spawnPoint.Duration = 0
 spawnPoint.Parent = world
@@ -195,8 +238,8 @@ local function move(p, zone)
 	local hr = root(p)
 	if hr then
 		hr.AssemblyLinearVelocity = Vector3.zero
-		local spawnX = zone == "Arena" and 0 or -1.5
-		local spawnZ = zone == "Arena" and -110 or 3.2
+		local spawnX = zone == "Arena" and 0 or SPAWN_LOCAL.X
+		local spawnZ = zone == "Arena" and -110 or SPAWN_LOCAL.Z
 		hr.CFrame = CFrame.new(pos(spawnX + (p.UserId % 3 - 1) * 2.5, 3.5, spawnZ))
 	end
 end
@@ -221,7 +264,7 @@ local function add(p)
 		local hr = character:FindFirstChild("HumanoidRootPart")
 		if hr and p:GetAttribute("LocationZone") == "Camp" then
 			hr.AssemblyLinearVelocity = Vector3.zero
-			hr.CFrame = CFrame.new(pos(-1.5, 3.0, 3.2))
+			hr.CFrame = CFrame.new(pos(SPAWN_LOCAL.X, 3.2, SPAWN_LOCAL.Z))
 		end
 	end)
 end
@@ -350,7 +393,6 @@ event.OnServerEvent:Connect(function(p, action, id, version)
 			p,
 			({
 				Fire = "Hearth kindled",
-				Dock = "Echo across the inlet",
 				Workshop = "Bridge lanterns lit",
 			})[id]
 		)

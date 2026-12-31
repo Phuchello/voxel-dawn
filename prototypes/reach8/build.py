@@ -1,7 +1,12 @@
-"""Self-contained Emberfall V8.2 atlas packer (Python 3 + Pillow).
-Reads ONLY relative repo paths (no sibling worktree paths) and generates:
+"""Self-contained Emberfall Valley V9 atlas packer (Python 3 + Pillow).
+Consolidates atlases with tight cropped heights (zero wasted empty RGBA rows),
+removes dropped Dock / ocean / giant ground_w/e sheets, enforces strict MiB budgets:
+  - Total Textures.luau (encoded RLE): <= 8.5 MiB
+  - Total Decoded RGBA RAM:            <= 16.0 MiB
+Generates:
   - prototypes/reach8/out/Textures.luau
   - prototypes/reach8/out/tiles.json
+  - prototypes/reach8/out/budget_report.json
   - prototypes/reach8/generated.project.json
 Usage: python prototypes/reach8/build.py
 """
@@ -24,22 +29,21 @@ HERO_DIR = ROOT / "assets/sprites/hero_marksman_female/chuan_80px"
 DECODER_SRC = ROOT / "tools/build_sprite_preview.py"
 OUT_DIR = HERE / "out"
 
+MAX_ENCODED_MIB = 8.5
+MAX_DECODED_RGBA_MIB = 16.0
+
 WORLD_ATLAS_KEYS = (
-    "gate shutter ridge skyline pine dial hall records furnace spire bell bridge "
-    "pier desk water slate brick drop wall bank awning trickle pavilion post hoist steps"
+    "ridge skyline pine dial records desk slate brick drop wall post"
 ).split()
 
 WORLD_SPRITE_KEYS = (
-    "sack wardrobe camp_step camp_parapet sun_mosaic rubble gate_light pine grass ivy moss "
-    "barrel camp_banner camp_tent camp_bench tool_rack anvil lamp_light fire hearth_base "
-    "burning_bowl supply_crate books training_dummy ready_ring ready_lit shade blue warm "
-    "cloud_bank ember_spark beacon_dark beacon_pulse forge_light"
+    "sack wardrobe camp_step sun_mosaic rubble grass ivy moss barrel camp_banner "
+    "tool_rack lamp_light fire hearth_base burning_bowl supply_crate books "
+    "training_dummy ready_ring ready_lit shade ember_spark beacon_dark beacon_pulse"
 ).split()
 
 A16_MAP = {
     "a16_tree_trunk": "amber_tree_trunk",
-    "a16_tree_canopy": "amber_tree_canopy",
-    "a16_gate_glow": "sun_gate_glow",
     "a16_gate_stone": "sun_gate_stone",
     "a16_gate_gold": "sun_gate_gold",
     "a16_cliff_stair_l": "cliff_stair_corner_l",
@@ -51,43 +55,76 @@ A16_MAP = {
     "a16_cliff_creek_l": "cliff_creek_corner_l",
     "a16_cliff_creek_s": "cliff_creek_straight",
     "a16_cliff_creek_r": "cliff_creek_corner_r",
-    "a16_outfitter_posts": "outfitter_counter_posts",
-    "a16_outfitter_awning": "outfitter_awning_canopy",
 }
 
 A16_W2_MAP = {
     "a16_w2_forge_pavilion": "forge_pavilion",
     "a16_w2_guild_hall": "guild_hall",
-    "a16_w2_dock_bell": "dock_bell_hoist",
     "a16_w2_footbridge": "footbridge_east",
-    "a16_w2_waterfall": "east_waterfall",
     "a16_w2_camp_tent": "camp_tent",
     "a16_w2_pine": "pine_tree_hero",
     "a16_w2_cliff_east": "cliff_side_east",
 }
 
 
-def pack_frames(frames: list[dict], out_size: int = 1024) -> tuple[Image.Image, dict, int]:
-    atlas = Image.new("RGBA", (out_size, out_size), (0, 0, 0, 0))
+def pack_frames_tight(
+    frames: list[dict], width: int = 1024, max_h: int = 1024
+) -> tuple[Image.Image, dict, int]:
+    """Shelf-pack frames tightly and crop atlas height to a multiple of 16."""
+    canvas = Image.new("RGBA", (width, max_h), (0, 0, 0, 0))
     tiles: dict[str, list[list[int] | None]] = {}
     x, y, line = 1, 1, 0
     for item in sorted(frames, key=lambda f: f["h"], reverse=True):
         w, h = item["w"], item["h"]
-        if x + w >= out_size:
+        if x + w >= width:
             x = 1
             y += line + 2
             line = 0
-        if y + h >= out_size:
+        if y + h >= max_h:
             raise RuntimeError(f"Atlas overflow while packing {item['key']} ({w}x{h} at y={y})")
         crop = item["image"].crop((item["x"], item["y"], item["x"] + w, item["y"] + h))
-        atlas.paste(crop, (x, y))
+        canvas.paste(crop, (x, y))
         bucket = tiles.setdefault(item["key"], [])
         while len(bucket) <= item["index"]:
             bucket.append(None)
         bucket[item["index"]] = [x, y, w, h]
         line = max(line, h)
         x += w + 2
-    return atlas, tiles, y + line
+    used_h = y + line + 1
+    tight_h = min(max_h, max(16, ((used_h + 15) // 16) * 16))
+    return canvas.crop((0, 0, width, tight_h)), tiles, tight_h
+
+
+def pack_frames_split(
+    frames: list[dict], base_name: str, width: int = 1024, max_h: int = 1024
+) -> list[tuple[str, Image.Image, dict, int]]:
+    """Pack frames into 1 tight atlas, splitting into _a/_b only if overflow occurs."""
+    try:
+        img, tiles, th = pack_frames_tight(frames, width=width, max_h=max_h)
+        return [(base_name, img, tiles, th)]
+    except RuntimeError:
+        ordered = sorted(frames, key=lambda f: f["h"], reverse=True)
+        group_a: list[dict] = []
+        group_b: list[dict] = []
+        # First-fit into A up to max_h, rest into B
+        x, y, line = 1, 1, 0
+        for item in ordered:
+            w, h = item["w"], item["h"]
+            nx, ny, nline = x, y, line
+            if nx + w >= width:
+                nx = 1
+                ny += nline + 2
+                nline = 0
+            if ny + h < max_h:
+                group_a.append(item)
+                x = nx + w + 2
+                y = ny
+                line = max(nline, h)
+            else:
+                group_b.append(item)
+        img_a, tiles_a, th_a = pack_frames_tight(group_a, width=width, max_h=max_h)
+        img_b, tiles_b, th_b = pack_frames_tight(group_b, width=width, max_h=max_h)
+        return [(f"{base_name}_a", img_a, tiles_a, th_a), (f"{base_name}_b", img_b, tiles_b, th_b)]
 
 
 def encode_rle(img: Image.Image) -> str:
@@ -111,7 +148,6 @@ def _bayer(x: int, y: int) -> float:
 def _make_radial_glow(
     w: int, h: int, stops: list[tuple[float, tuple[int, int, int, int]]], bands: int = 8
 ) -> Image.Image:
-    """Pixel-stepped Bayer-dithered radial glow."""
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
     cx, cy = (w - 1) * 0.5, (h - 1) * 0.5
@@ -123,7 +159,6 @@ def _make_radial_glow(
             if d >= 1.0:
                 continue
             t = 1.0 - d
-            # Quantize smoothly with Bayer dither for authentic pixel-art light pools
             tf = t * bands
             b = _bayer(x, y)
             tq = min(1.0, max(0.0, (int(tf) + (1 if (tf - int(tf)) > b else 0)) / bands))
@@ -147,69 +182,65 @@ def _make_radial_glow(
     return img
 
 
-def build_v83_frames() -> list[dict]:
-    """Generate cohesive V8.4 emberfall.png-palette assets (animated turquoise creek,
-    meadow surround tile, soft AO, subtle lantern glow, autumn leaves & muted wildflowers).
-    Also loads optional Gemini Veo flipbooks if present under art/video_loops/.
-    """
-    rng = random.Random(8402026)
+def build_v9_env_frames() -> list[dict]:
+    """Generate compact V9 twilight valley tiles & grounding utilities."""
+    rng = random.Random(9002026)
     frames: list[dict] = []
 
     def add(key: str, im: Image.Image, index: int = 0) -> None:
         frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
 
-    # 1. Four-frame seamless tileable turquoise-cerulean creek water (128x128)
-    # Matches emberfall.png crystalline brook palette (no dark navy sea void!)
-    deep = (42, 118, 158, 255)      # #2A769E
-    mid = (62, 160, 198, 255)       # #3EA0C6
-    hi = (106, 202, 226, 255)       # #6ACAE2
-    foam = (196, 242, 250, 255)     # #C4F2FA
-    w_size = 128
-    # Fixed ripple feature seeds wrapped toroidally so frames scroll seamlessly
+    # 1. Deep-twilight mountain brook water (4 seamless 64x64 frames, calm dark slate-teal)
+    deep = (27, 59, 84, 255)      # #1B3B54
+    mid = (40, 84, 108, 255)      # #28546C
+    hi = (60, 115, 138, 255)      # #3C738A
+    foam = (146, 200, 216, 255)   # #92C8D8
+    w_size = 64
     ripple_seeds = [
-        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(10, 22), rng.random())
-        for _ in range(44)
+        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(5, 11), rng.random())
+        for _ in range(22)
     ]
     glint_seeds = [
-        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(3, 6), rng.random())
-        for _ in range(28)
+        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(2, 4), rng.random())
+        for _ in range(12)
     ]
     for fidx in range(4):
         im = Image.new("RGBA", (w_size, w_size), deep)
         px = im.load()
         phase = fidx / 4.0
-        # Soft diagonal water current bands scrolling gently eastward & southward
         for y in range(w_size):
             for x in range(w_size):
-                u = (x + fidx * 32) % w_size
+                u = (x + fidx * 16) % w_size
                 v = (y + fidx * 16) % w_size
-                w1 = math.sin(u * (2 * math.pi / 64.0) + math.sin(v * (2 * math.pi / 64.0)) * 1.1)
-                w2 = math.cos(v * (2 * math.pi / 32.0) - u * (2 * math.pi / 128.0))
+                w1 = math.sin(v * (2 * math.pi / 32.0) + math.sin(u * (2 * math.pi / 32.0)) * 0.9)
+                w2 = math.cos(u * (2 * math.pi / 64.0) - v * (2 * math.pi / 32.0))
                 val = (w1 * 0.55 + w2 * 0.45 + 1.0) * 0.5
-                if val > 0.62:
-                    px[x, y] = hi if (val > 0.80 and (x + y) % 2 == 0) else mid
+                if val > 0.64:
+                    px[x, y] = hi if (val > 0.84 and (x + y) % 2 == 0) else mid
         dw = ImageDraw.Draw(im)
         for sx, sy, slen, sp in ripple_seeds:
-            rx = (sx + int(phase * w_size)) % w_size
-            ry = (sy + int(math.sin((phase + sp) * math.pi * 2) * 2)) % w_size
-            col = hi if sp > 0.4 else mid
-            for dx in range(slen):
-                dw.point(((rx + dx) % w_size, ry), fill=col)
-                if dx % 5 == 2 and sp > 0.55:
-                    dw.point(((rx + dx) % w_size, (ry + 1) % w_size), fill=mid)
+            rx = (sx + int(math.sin((phase + sp) * math.pi * 2) * 1.5)) % w_size
+            ry = (sy + int(phase * w_size)) % w_size
+            col = hi if sp > 0.45 else mid
+            for dy in range(slen):
+                dw.point((rx, (ry + dy) % w_size), fill=col)
         for gx, gy, glen, gp in glint_seeds:
-            if math.sin((phase + gp) * math.pi * 2) > 0.05:
-                rx = (gx + int(phase * w_size)) % w_size
-                ry = (gy + int(math.cos((phase + gp) * math.pi * 2) * 1.5)) % w_size
-                for dx in range(glen):
-                    dw.point(((rx + dx) % w_size, ry), fill=foam)
-        add("v84_creek_water", im, fidx)
+            if math.sin((phase + gp) * math.pi * 2) > 0.25:
+                rx = (gx + int(math.cos((phase + gp) * math.pi * 2) * 1.2)) % w_size
+                ry = (gy + int(phase * w_size)) % w_size
+                for dy in range(glen):
+                    dw.point((rx, (ry + dy) % w_size), fill=foam)
+        add("v9_brook_water", im, fidx)
 
-    # 2. Exact 16 px/stud village meadow surround tile (128x128)
+    # 2. Modular valley meadow tile (128x128) & cobble tile (128x128)
     with Image.open(ART_W2_DIR / "ground_meadow_tile.png") as mt:
         add("v84_meadow_tile", mt.convert("RGBA"))
+    cobble_path = ART_W2_DIR / "ground_cobble_tile.png"
+    if cobble_path.is_file():
+        with Image.open(cobble_path) as ct:
+            add("v9_cobble_tile", ct.convert("RGBA"))
 
-    # 3. Subtle twilight grounding AO shadow strip (64x32, max alpha 115)
+    # 3. Grounding AO shadow strips
     ao = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     px = ao.load()
     for y in range(32):
@@ -222,93 +253,35 @@ def build_v83_frames() -> list[dict]:
                 px[x, y] = (18, 26, 48, int(q * 115))
     add("v84_soft_ao", ao)
 
-    # 4. Autumn fallen leaves matching amber_tree palette (64x48)
-    lc = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
-    dl = ImageDraw.Draw(lc)
-    leaf_palette = [
-        (142, 68, 34, 235),   # #8E4422 soft rust
-        (200, 104, 36, 245),  # #C86824 burnt amber
-        (226, 155, 52, 245),  # #E29B34 ochre
-        (240, 184, 78, 240),  # soft gold
-    ]
-    for _ in range(72):
-        ang = rng.uniform(0, math.pi * 2)
-        rad = math.sqrt(rng.random())
-        lx = int(32 + math.cos(ang) * rad * 26)
-        ly = int(24 + math.sin(ang) * rad * 18)
-        col = rng.choice(leaf_palette)
-        lw = rng.randint(2, 3)
-        lh = rng.randint(1, 2)
-        dl.rectangle([lx, ly, lx + lw - 1, ly + lh - 1], fill=col)
-    add("v84_leaf_carpet", lc)
+    ao_e = Image.new("RGBA", (32, 64), (0, 0, 0, 0))
+    px = ao_e.load()
+    for x in range(32):
+        xf = 1.0 - (x / 31.0)
+        val = (xf ** 1.35) * 0.90
+        qf = val * 6.0
+        for y in range(64):
+            q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 6.0)
+            if q > 0:
+                px[x, y] = (16, 22, 42, int(q * 138))
+    add("v85_ao_east", ao_e)
 
-    # 5. Muted pastel gold wildflowers matching emberfall.png (48x32)
-    fg = Image.new("RGBA", (48, 32), (0, 0, 0, 0))
-    dg = ImageDraw.Draw(fg)
-    greens = [(44, 78, 66, 235), (58, 100, 78, 240), (78, 122, 92, 235)]
-    for _ in range(16):
-        bx = rng.randint(6, 40)
-        by = rng.randint(10, 26)
-        dg.rectangle([bx - 2, by, bx + 2, by + 2], fill=rng.choice(greens))
-        dg.point((bx, by - 1), fill=greens[2])
-    for _ in range(10):
-        fx = rng.randint(7, 39)
-        fy = rng.randint(6, 24)
-        petal = rng.choice([(236, 202, 110, 255), (242, 224, 156, 255), (222, 168, 92, 255)])
-        dg.point((fx, fy), fill=(252, 246, 224, 255))
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            dg.point((fx + ox, fy + oy), fill=petal)
-    add("v84_flowers_gold", fg)
+    # 4. Directional pixel-dithered contact shadow ellipse (64x32)
+    cs = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    px = cs.load()
+    for y in range(32):
+        for x in range(64):
+            dx = (x - 31.5) / 31.0
+            dy = (y - 15.5) / 15.0
+            d = math.sqrt(dx * dx + dy * dy)
+            if d < 1.0:
+                val = ((1.0 - d) ** 0.75) * 0.92
+                qf = val * 4.0
+                q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 4.0)
+                if q > 0:
+                    px[x, y] = (16, 23, 42, int(q * 155))
+    add("v85_cast_shadow", cs)
 
-    # 6. Muted pastel lilac-lavender & cream wildflowers (48x32, no neon cyan!)
-    fl = Image.new("RGBA", (48, 32), (0, 0, 0, 0))
-    dlv = ImageDraw.Draw(fl)
-    for _ in range(16):
-        bx = rng.randint(6, 40)
-        by = rng.randint(10, 26)
-        dlv.rectangle([bx - 2, by, bx + 2, by + 2], fill=rng.choice(greens))
-        dlv.point((bx, by - 1), fill=(84, 130, 102, 235))
-    for _ in range(10):
-        fx = rng.randint(7, 39)
-        fy = rng.randint(6, 24)
-        petal = rng.choice([(188, 168, 228, 255), (214, 198, 236, 255), (238, 240, 248, 255)])
-        dlv.point((fx, fy), fill=(250, 242, 212, 255))
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            dlv.point((fx + ox, fy + oy), fill=petal)
-    add("v84_flowers_lavender", fl)
-
-    # 7. Ultra-subtle tight warm lantern contact halo (64x64, max alpha 95)
-    add(
-        "v84_soft_glow",
-        _make_radial_glow(
-            64,
-            64,
-            [
-                (0.0, (238, 168, 78, 0)),
-                (0.35, (248, 194, 96, 32)),
-                (0.70, (255, 212, 130, 68)),
-                (1.0, (255, 228, 164, 95)),
-            ],
-            bands=6,
-        ),
-    )
-
-    # 8. Tiny warm 2-pixel firefly speck (12x12)
-    add(
-        "v84_firefly",
-        _make_radial_glow(
-            12,
-            12,
-            [
-                (0.0, (255, 220, 120, 0)),
-                (0.45, (255, 232, 148, 95)),
-                (0.85, (255, 248, 208, 230)),
-            ],
-            bands=4,
-        ),
-    )
-
-    # 9. V8.5 architectural bevelled stone coping curb (vertical 16x64 & horizontal 64x16)
+    # 5. Architectural bevelled stone coping curb (16x64 & 64x16)
     def make_stone_curb(w: int, h: int, vertical: bool) -> Image.Image:
         img = Image.new("RGBA", (w, h), (76, 86, 108, 255))
         px = img.load()
@@ -326,9 +299,9 @@ def build_v83_frames() -> list[dict]:
                     elif y % 16 == 1:
                         px[x, y] = (128, 138, 162, 255)
                     else:
-                        n = ((x * 7 + y * 13) % 5)
+                        n = (x * 7 + y * 13) % 5
                         if n == 0 and 4 <= x <= 10 and (y % 29) < 3:
-                            px[x, y] = (82, 122, 74, 255)  # subtle moss fleck
+                            px[x, y] = (82, 122, 74, 255)
                         elif n == 1:
                             px[x, y] = (92, 102, 126, 255)
                         elif n == 2:
@@ -345,7 +318,7 @@ def build_v83_frames() -> list[dict]:
                     elif x % 16 == 1:
                         px[x, y] = (128, 138, 162, 255)
                     else:
-                        n = ((x * 11 + y * 7) % 5)
+                        n = (x * 11 + y * 7) % 5
                         if n == 0 and 4 <= y <= 10 and (x % 29) < 3:
                             px[x, y] = (82, 122, 74, 255)
                         elif n == 1:
@@ -357,36 +330,66 @@ def build_v83_frames() -> list[dict]:
     add("v85_stone_curb_v", make_stone_curb(16, 64, True))
     add("v85_stone_curb_h", make_stone_curb(64, 16, False))
 
-    # 10. V8.5 eastward elevation shadow cast onto lower grass beside +2/+4 terraces (32x64)
-    ao_e = Image.new("RGBA", (32, 64), (0, 0, 0, 0))
-    px = ao_e.load()
-    for x in range(32):
-        xf = 1.0 - (x / 31.0)
-        val = (xf ** 1.35) * 0.90
-        qf = val * 6.0
-        for y in range(64):
-            q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 6.0)
-            if q > 0:
-                px[x, y] = (16, 22, 42, int(q * 138))
-    add("v85_ao_east", ao_e)
+    # 6. Soft light masks & firefly speck
+    add(
+        "v84_soft_glow",
+        _make_radial_glow(
+            64,
+            64,
+            [
+                (0.0, (238, 168, 78, 0)),
+                (0.35, (248, 194, 96, 32)),
+                (0.70, (255, 212, 130, 68)),
+                (1.0, (255, 228, 164, 95)),
+            ],
+            bands=6,
+        ),
+    )
+    add(
+        "v86_warm_bounce",
+        _make_radial_glow(
+            64,
+            64,
+            [
+                (0.0, (255, 176, 78, 0)),
+                (0.35, (255, 186, 88, 24)),
+                (0.70, (255, 198, 108, 52)),
+                (1.0, (255, 216, 138, 78)),
+            ],
+            bands=6,
+        ),
+    )
+    add(
+        "v84_firefly",
+        _make_radial_glow(
+            12,
+            12,
+            [
+                (0.0, (255, 220, 120, 0)),
+                (0.45, (255, 232, 148, 95)),
+                (0.85, (255, 248, 208, 230)),
+            ],
+            bands=4,
+        ),
+    )
 
-    # 11. V8.5 directional pixel-dithered contact shadow ellipse (64x32)
-    cs = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-    px = cs.load()
-    for y in range(32):
-        for x in range(64):
-            dx = (x - 31.5) / 31.0
-            dy = (y - 15.5) / 15.0
-            d = math.sqrt(dx * dx + dy * dy)
-            if d < 1.0:
-                val = ((1.0 - d) ** 0.75) * 0.92
-                qf = val * 4.0
-                q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 4.0)
-                if q > 0:
-                    px[x, y] = (16, 23, 42, int(q * 155))
-    add("v85_cast_shadow", cs)
+    # 7. Autumn fallen leaves (64x48) & delicate brook rapids foam (64x16)
+    lc = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
+    dl = ImageDraw.Draw(lc)
+    leaf_palette = [
+        (142, 68, 34, 235),
+        (200, 104, 36, 245),
+        (226, 155, 52, 245),
+        (240, 184, 78, 240),
+    ]
+    for _ in range(68):
+        ang = rng.uniform(0, math.pi * 2)
+        rad = math.sqrt(rng.random())
+        lx = int(32 + math.cos(ang) * rad * 26)
+        ly = int(24 + math.sin(ang) * rad * 18)
+        dl.rectangle([lx, ly, lx + rng.randint(1, 2), ly + rng.randint(0, 1)], fill=rng.choice(leaf_palette))
+    add("v84_leaf_carpet", lc)
 
-    # 12. V8.5 delicate non-glowing emberfall.png waterline foam strip (64x16)
     wl = Image.new("RGBA", (64, 16), (0, 0, 0, 0))
     px = wl.load()
     for x in range(64):
@@ -394,37 +397,74 @@ def build_v83_frames() -> list[dict]:
         for y in range(max(0, crest), min(16, crest + 4)):
             d = y - crest
             if d == 0:
-                px[x, y] = (196, 240, 248, 210)
+                px[x, y] = (176, 218, 230, 190)
             elif d == 1:
-                px[x, y] = (108, 200, 224, 155)
+                px[x, y] = (88, 156, 180, 140)
             elif (x + y) % 2 == 0:
-                px[x, y] = (68, 162, 198, 90)
+                px[x, y] = (54, 114, 138, 82)
     add("v85_waterline", wl)
+
+    # 8. Hanging lantern (16x32) & hero foot ring (48x48)
+    lan = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
+    dln = ImageDraw.Draw(lan)
+    dln.line([(8, 0), (8, 10)], fill=(27, 32, 48, 255), width=1)
+    dln.rectangle([5, 10, 11, 12], fill=(42, 46, 62, 255))
+    dln.rectangle([4, 12, 12, 22], fill=(27, 32, 48, 255))
+    dln.rectangle([5, 13, 11, 21], fill=(255, 196, 86, 255))
+    dln.rectangle([6, 14, 10, 20], fill=(255, 238, 168, 255))
+    dln.rectangle([5, 22, 11, 24], fill=(27, 32, 48, 255))
+    dln.point((8, 25), fill=(27, 32, 48, 255))
+    add("v86_hanging_lantern", lan)
+
+    hr = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
+    dh = ImageDraw.Draw(hr)
+    dh.ellipse([3, 3, 44, 44], outline=(255, 255, 255, 190), width=2)
+    dh.ellipse([6, 6, 41, 41], outline=(255, 255, 255, 90), width=1)
+    add("v86_hero_ring", hr)
 
     return frames
 
 
-def build_video_loop_frames(loop_name: str, key: str) -> list[dict]:
+def build_video_loop_frames(loop_name: str, key: str, max_height: int, sample_indices: tuple[int, ...]) -> list[dict]:
     out: list[dict] = []
     sub = ART_DIR / "video_loops" / loop_name
-    if sub.is_dir():
-        for idx, fp in enumerate(sorted(sub.glob("frame_*.png"))):
-            with Image.open(fp) as lf:
-                im = lf.convert("RGBA")
-            out.append({"key": key, "index": idx, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
+    if not sub.is_dir():
+        return out
+    files = sorted(sub.glob("frame_*.png"))
+    for out_idx, src_idx in enumerate(sample_indices):
+        if src_idx >= len(files):
+            continue
+        with Image.open(files[src_idx]) as lf:
+            im = lf.convert("RGBA")
+        if im.height > max_height:
+            new_w = max(1, round(im.width * (max_height / im.height)))
+            im = im.resize((new_w, max_height), Image.Resampling.NEAREST)
+        out.append({"key": key, "index": out_idx, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
     return out
 
 
-def build_v86_frames() -> list[dict]:
-    """Pack V8.7 harmonized living village NPCs, ruins, front-facing cottage, inlays & valley vista.
-    ZERO PIL.ImageDraw props/inlays/vistas — every visible asset comes from harmonized pixel art PNGs!
-    """
+def build_structure_frames() -> list[dict]:
+    """Consolidate A-016 structures, wave 2 buildings, harmonized NPCs & V8.7/V8.8 kits."""
     frames: list[dict] = []
     v86_dir = ART_DIR / "v86"
     v87_dir = ART_DIR / "v87"
+    v88_dir = ART_DIR / "v88"
 
     def add(key: str, im: Image.Image, index: int = 0) -> None:
         frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
+
+    for key, fname in A16_MAP.items():
+        with Image.open(ART_DIR / f"{fname}.png") as im:
+            add(key, im.convert("RGBA"))
+
+    for key, fname in A16_W2_MAP.items():
+        with Image.open(ART_W2_DIR / f"{fname}.png") as im:
+            img = im.convert("RGBA")
+        if key in ("a16_w2_forge_pavilion", "a16_w2_guild_hall", "a16_w2_footbridge", "a16_w2_camp_tent"):
+            img = harmonize_rgba(img, mode="structure", strength=0.22)
+        elif key in ("a16_w2_pine", "a16_w2_cliff_east"):
+            img = harmonize_rgba(img, mode="prop", strength=0.18)
+        add(key, img)
 
     def load_seq(prefix: str, count: int, strength: float = 0.16) -> None:
         for i in range(count):
@@ -438,7 +478,6 @@ def build_v86_frames() -> list[dict]:
         with Image.open(v86_dir / f"{single}.png") as im:
             add(single, harmonize_rgba(im.convert("RGBA"), mode="structure", strength=0.22))
 
-    # Load ALL 8 harmonized Batch 1 PNGs directly from art/v87/ (ZERO ImageDraw placeholders!)
     v87_map = {
         "v86_distant_cottage": "ef_bldg_cottage_distant_v01.png",
         "v86_coal_cart": "ef_prop_coal_cart_v01.png",
@@ -453,67 +492,23 @@ def build_v86_frames() -> list[dict]:
         with Image.open(v87_dir / fname) as im:
             add(key, im.convert("RGBA"))
 
-    # Auto-load harmonized Batch 2 PNGs from art/v88/ (uses spare space inside a16_v86 — ZERO new atlas!)
-    v88_dir = ART_DIR / "v88"
     if v88_dir.is_dir():
         v88_singles = {
             "v86_outfitter_shop": "ef_bldg_outfitter_shop_v01.png",
             "v86_target_dummy": "ef_prop_target_dummy_v01.png",
             "v86_backstop": "ef_prop_backstop_v01.png",
             "v86_fence": "ef_prop_fence_v01.png",
-            "v86_rowboat": "ef_prop_rowboat_v01.png",
-            "v86_ruin_ivy": "ef_prop_ruin_ivy_v01.png",
-            "v86_ruin_blocks": "ef_prop_ruin_blocks_v01.png",
-            "v86_ruin_stele": "ef_prop_ruin_stele_v01.png",
-            "v86_ruin_moss": "ef_prop_ruin_moss_v01.png",
-            "v86_plaza_emblem_dim": "ef_floor_plaza_emblem_v01_dim.png",
-            "v86_plaza_emblem_lit": "ef_floor_plaza_emblem_v01_lit.png",
         }
         for key, fname in v88_singles.items():
             fp = v88_dir / fname
             if fp.is_file():
                 with Image.open(fp) as im:
                     add(key, im.convert("RGBA"))
-        for key, prefix in (("v86_trainee", "ef_npc_trainee_v01"), ("v86_merchant", "ef_npc_merchant_v01")):
-            for i in range(4):
-                fp = v88_dir / f"{prefix}_f{i:02d}.png"
-                if fp.is_file():
-                    with Image.open(fp) as im:
-                        add(key, im.convert("RGBA"), i)
-
-    # Tiny mathematical light masks / particles / UI ring (non-prop primitives allowed by Law 4)
-    add(
-        "v86_warm_bounce",
-        _make_radial_glow(
-            96,
-            96,
-            [
-                (0.0, (255, 176, 78, 0)),
-                (0.35, (255, 186, 88, 24)),
-                (0.70, (255, 198, 108, 52)),
-                (1.0, (255, 216, 138, 78)),
-            ],
-            bands=6,
-        ),
-    )
-
-    # Hanging lantern stays crisp tiny 16x32 fixture
-    lan = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
-    dl = ImageDraw.Draw(lan)
-    dl.line([(8, 0), (8, 10)], fill=(27, 32, 48, 255), width=1)
-    dl.rectangle([5, 10, 11, 12], fill=(42, 46, 62, 255))
-    dl.rectangle([4, 12, 12, 22], fill=(27, 32, 48, 255))
-    dl.rectangle([5, 13, 11, 21], fill=(255, 196, 86, 255))
-    dl.rectangle([6, 14, 10, 20], fill=(255, 238, 168, 255))
-    dl.rectangle([5, 22, 11, 24], fill=(27, 32, 48, 255))
-    dl.point((8, 25), fill=(27, 32, 48, 255))
-    add("v86_hanging_lantern", lan)
-
-    hr = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
-    dh = ImageDraw.Draw(hr)
-    dh.ellipse([3, 3, 44, 44], outline=(255, 255, 255, 190), width=2)
-    dh.ellipse([6, 6, 41, 41], outline=(255, 255, 255, 90), width=1)
-    add("v86_hero_ring", hr)
+        for i in range(4):
+            fp = v88_dir / f"ef_npc_trainee_v01_f{i:02d}.png"
+            if fp.is_file():
+                with Image.open(fp) as im:
+                    add("v86_trainee", im.convert("RGBA"), i)
 
     return frames
 
@@ -546,93 +541,98 @@ def main() -> None:
             {"key": key, "index": 0, "image": h_img, "x": 0, "y": 0, "w": h_img.width, "h": h_img.height}
         )
 
-    world_atlas, world_tiles, world_h = pack_frames(world_frames, 1024)
+    packed_atlases: list[tuple[str, Image.Image, dict, int]] = []
 
-    a16_frames: list[dict] = []
-    for key, fname in A16_MAP.items():
-        with Image.open(ART_DIR / f"{fname}.png") as im:
-            img = im.convert("RGBA")
-        a16_frames.append({"key": key, "index": 0, "image": img, "x": 0, "y": 0, "w": img.width, "h": img.height})
-    a16_atlas, a16_tiles, a16_h = pack_frames(a16_frames, 1024)
+    world_atlas, world_tiles, world_h = pack_frames_tight(world_frames, width=1024, max_h=512)
+    packed_atlases.append(("world", world_atlas, world_tiles, world_h))
 
-    a16_w2_frames: list[dict] = []
-    for key, fname in A16_W2_MAP.items():
-        with Image.open(ART_W2_DIR / f"{fname}.png") as im:
-            img = im.convert("RGBA")
-        # Harmonize KEEP structures & props cleanly into unified Emberfall twilight LUT (#1B2238)
-        if key in ("a16_w2_forge_pavilion", "a16_w2_guild_hall", "a16_w2_footbridge", "a16_w2_dock_bell", "a16_w2_camp_tent"):
-            img = harmonize_rgba(img, mode="structure", strength=0.22)
-        elif key in ("a16_w2_pine", "a16_w2_cliff_east"):
-            img = harmonize_rgba(img, mode="prop", strength=0.18)
-        a16_w2_frames.append({"key": key, "index": 0, "image": img, "x": 0, "y": 0, "w": img.width, "h": img.height})
-    a16_w2_atlas, a16_w2_tiles, a16_w2_h = pack_frames(a16_w2_frames, 1024)
+    struct_frames = build_structure_frames()
+    packed_atlases.extend(pack_frames_split(struct_frames, "v9_structures", width=1024, max_h=1024))
 
-    a16_v83_frames = build_v83_frames()
-    a16_v83_atlas, a16_v83_tiles, a16_v83_h = pack_frames(a16_v83_frames, 512)
+    env_frames = build_v9_env_frames()
+    env_atlas, env_tiles, env_h = pack_frames_tight(env_frames, width=512, max_h=512)
+    packed_atlases.append(("a16_v83", env_atlas, env_tiles, env_h))
 
-    a16_v86_frames = build_v86_frames()
-    a16_v86_atlas, a16_v86_tiles, a16_v86_h = pack_frames(a16_v86_frames, 1024)
-
-    wf_loop = build_video_loop_frames("waterfall", "v85_loop_waterfall")
-    at_loop = build_video_loop_frames("amber_tree", "v85_loop_amber_tree")
-    sg_loop = build_video_loop_frames("sun_gate", "v85_loop_sun_gate")
-    loops_env_frames = wf_loop + at_loop
-    loops_env_atlas, loops_env_tiles, loops_env_h = pack_frames(loops_env_frames, 1024)
-    loops_gate_atlas, loops_gate_tiles, loops_gate_h = pack_frames(sg_loop, 1024)
-
-    with Image.open(ART_W2_DIR / "ground_west.png") as im:
-        gw = im.convert("RGBA")
-    with Image.open(ART_W2_DIR / "ground_east.png") as im:
-        ge = im.convert("RGBA")
-
-    assert gw.width <= 1024 and gw.height <= 1024, "ground_west exceeds EditableImage limit"
-    assert ge.width <= 1024 and ge.height <= 1024, "ground_east exceeds EditableImage limit"
+    # Sample 6 frames evenly from 8-frame Veo loops and shrink atlas dimensions directly
+    wf_loop = build_video_loop_frames("waterfall", "v85_loop_waterfall", max_height=160, sample_indices=(0, 1, 3, 4, 6, 7))
+    at_loop = build_video_loop_frames("amber_tree", "v85_loop_amber_tree", max_height=160, sample_indices=(0, 1, 3, 4, 6, 7))
+    sg_loop = build_video_loop_frames("sun_gate", "v85_loop_sun_gate", max_height=180, sample_indices=(0, 1, 3, 4, 6, 7))
+    loops_env_atlas, loops_env_tiles, loops_env_h = pack_frames_tight(wf_loop + at_loop, width=1024, max_h=512)
+    packed_atlases.append(("a16_loops_env", loops_env_atlas, loops_env_tiles, loops_env_h))
+    loops_gate_atlas, loops_gate_tiles, loops_gate_h = pack_frames_tight(sg_loop, width=1024, max_h=512)
+    packed_atlases.append(("a16_loops_gate", loops_gate_atlas, loops_gate_tiles, loops_gate_h))
 
     decoder = DECODER_SRC.read_text(encoding="utf-8").split('DECODER = """')[1].split('"""')[0]
+    luau_parts = [decoder, ""]
+    all_tiles: dict[str, list] = {}
+    atlas_map: dict[str, str] = {}
+    report_atlases = []
+    total_decoded_bytes = 0
+    total_rle_bytes = 0
+
+    for name, img, tdict, tight_h in packed_atlases:
+        rle = encode_rle(img)
+        dec_bytes = img.width * img.height * 4
+        rle_bytes = len(rle)
+        total_decoded_bytes += dec_bytes
+        total_rle_bytes += rle_bytes
+        luau_parts.append(f'add("{name}",{img.width},{img.height},"{rle}")')
+        for k, v in tdict.items():
+            all_tiles[k] = v
+            atlas_map[k] = name
+        report_atlases.append({
+            "name": name,
+            "width": img.width,
+            "height": img.height,
+            "keys": len(tdict),
+            "rle_mib": round(rle_bytes / 1_048_576, 3),
+            "decoded_rgba_mib": round(dec_bytes / 1_048_576, 3),
+        })
+
+    luau_parts.append("return images\n")
+    textures_luau = "\n".join(luau_parts)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    textures_luau = (
-        decoder
-        + f'\nadd("world",1024,1024,"{encode_rle(world_atlas)}")\n'
-        + f'add("a16",1024,1024,"{encode_rle(a16_atlas)}")\n'
-        + f'add("a16_w2",1024,1024,"{encode_rle(a16_w2_atlas)}")\n'
-        + f'add("a16_v83",512,512,"{encode_rle(a16_v83_atlas)}")\n'
-        + f'add("a16_v86",1024,1024,"{encode_rle(a16_v86_atlas)}")\n'
-        + f'add("a16_loops_env",1024,1024,"{encode_rle(loops_env_atlas)}")\n'
-        + f'add("a16_loops_gate",1024,1024,"{encode_rle(loops_gate_atlas)}")\n'
-        + f'add("ground_w",{gw.width},{gw.height},"{encode_rle(gw)}")\n'
-        + f'add("ground_e",{ge.width},{ge.height},"{encode_rle(ge)}")\n'
-        + "return images\n"
-    )
     (OUT_DIR / "Textures.luau").write_text(textures_luau, encoding="utf-8")
 
-    all_tiles = {
-        **world_tiles,
-        **a16_tiles,
-        **a16_w2_tiles,
-        **a16_v83_tiles,
-        **a16_v86_tiles,
-        **loops_env_tiles,
-        **loops_gate_tiles,
-    }
-    (OUT_DIR / "tiles.json").write_text(json.dumps(all_tiles, separators=(",", ":")), encoding="utf-8")
+    # Pack atlas routing table inside tiles.json as __atlas so World.client routes cleanly
+    payload = dict(all_tiles)
+    payload["__atlas"] = atlas_map
+    (OUT_DIR / "tiles.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
 
     project = json.loads((HERE / "reach8.project.json").read_text(encoding="utf-8"))
+    project["name"] = "EmberfallV9Gate1"
     project["tree"]["StarterPlayer"]["StarterPlayerScripts"]["World"]["Rects"]["$properties"]["Value"] = json.dumps(
-        all_tiles, separators=(",", ":")
+        payload, separators=(",", ":")
     )
     (HERE / "generated.project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
 
+    total_textures_mib = len(textures_luau) / 1_048_576
+    total_decoded_mib = total_decoded_bytes / 1_048_576
+    report = {
+        "version": "V9-Gate1",
+        "atlases": report_atlases,
+        "total_rle_mib": round(total_rle_bytes / 1_048_576, 3),
+        "total_textures_luau_mib": round(total_textures_mib, 3),
+        "total_decoded_rgba_mib": round(total_decoded_mib, 3),
+        "budget_encoded_mib": MAX_ENCODED_MIB,
+        "budget_decoded_rgba_mib": MAX_DECODED_RGBA_MIB,
+        "v88_baseline_encoded_mib": 14.14,
+        "v88_baseline_decoded_rgba_mib": 29.69,
+    }
+    (OUT_DIR / "budget_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    print("Emberfall V9 Gate 1 Atlas Report:")
+    for a in report_atlases:
+        print(
+            f"  {a['name']:16s} {a['width']:4d}x{a['height']:<4d} "
+            f"keys={a['keys']:2d}  RLE={a['rle_mib']:.3f} MiB  RGBA={a['decoded_rgba_mib']:.3f} MiB"
+        )
     print(
-        f"Emberfall V8.8 build OK | world={len(world_frames)}f maxY={world_h} "
-        f"| a16={len(a16_frames)}f maxY={a16_h} "
-        f"| a16_w2={len(a16_w2_frames)}f maxY={a16_w2_h} "
-        f"| a16_v83={len(a16_v83_frames)}f maxY={a16_v83_h} "
-        f"| a16_v86={len(a16_v86_frames)}f maxY={a16_v86_h} "
-        f"| loops_env={len(loops_env_frames)}f maxY={loops_env_h} "
-        f"| loops_gate={len(sg_loop)}f maxY={loops_gate_h} "
-        f"| ground_w={gw.width}x{gw.height} ground_e={ge.width}x{ge.height} "
-        f"| Textures.luau={len(textures_luau) / 1_048_576:.2f} MB"
+        f"TOTAL Textures.luau={total_textures_mib:.3f} MiB (limit {MAX_ENCODED_MIB:.1f} MiB) "
+        f"| Decoded RGBA={total_decoded_mib:.3f} MiB (limit {MAX_DECODED_RGBA_MIB:.1f} MiB)"
     )
+    assert total_textures_mib <= MAX_ENCODED_MIB, f"Encoded budget exceeded: {total_textures_mib:.3f} > {MAX_ENCODED_MIB}"
+    assert total_decoded_mib <= MAX_DECODED_RGBA_MIB, f"Decoded RGBA budget exceeded: {total_decoded_mib:.3f} > {MAX_DECODED_RGBA_MIB}"
 
 
 if __name__ == "__main__":
