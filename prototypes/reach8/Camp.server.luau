@@ -80,15 +80,31 @@ local function rampW(name, xEast, xWest, yBottom, yTop, zCenter, width)
 	return p
 end
 
--- === CONTINUOUS ANCIENT VALLEY GROUND (ZERO island, ZERO surrounding ocean!) ===
+-- Slopes up from West (-X, low) to East (+X, high) via yaw = +pi/2.
+local function rampE(name, xWest, xEast, yBottom, yTop, zCenter, width)
+	local height = math.abs(yTop - yBottom)
+	local depth = math.abs(xEast - xWest)
+	local p = Instance.new("WedgePart")
+	p.Name = name
+	p.Anchored = true
+	p.Transparency = 1
+	p.CanCollide = true
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = Vector3.new(width, height, depth)
+	p.CFrame = CFrame.new(pos((xWest + xEast) / 2, (yBottom + yTop) / 2, zCenter))
+		* CFrame.Angles(0, math.pi / 2, 0)
+	p:SetAttribute("WalkRamp", true)
+	p.Parent = world
+	return p
+end
+
+-- === CONTINUOUS ANCIENT VALLEY GROUND (SINGLE SEAMLESS SLAB — ZERO STRAIGHT CUTOUT LINES!) ===
 local grassCol = Color3.fromRGB(46, 66, 58)
 local ridgeCol = Color3.fromRGB(54, 62, 82)
 local ridgeHighCol = Color3.fromRGB(64, 72, 96)
-local bedCol = Color3.fromRGB(22, 34, 46)
 
--- Continuous solid ancient valley floor (zero ocean, zero trench crack under V9.1 slice ground!)
--- East Brook bank guard rails below still keep players strictly off the water and crossing the bridge.
-deck("ValleyGround", 0, 0, 0, 230.0, 190.0, "valley_grass", true, grassCol)
+deck("ValleyFloor", 0, 0, 0, 230.0, 190.0, "valley_grass", true, grassCol)
 
 -- === ASYMMETRICAL NORTHERN MOUNTAIN RIDGE & SUN GATE TERRACE ===
 -- GateCourt (y = +4, asymmetrical slightly offset east: x in [-12.5, +16.5], z in [-38, -24])
@@ -114,6 +130,15 @@ box("MountainNE_Low", 28.0, 2.0, -34.0, 26.0, 4.0, 18.0, ridgeCol)
 box("MountainNE_Mid", 32.0, 4.2, -45.0, 34.0, 8.4, 18.0, ridgeHighCol)
 box("MountainNE_Peak", 22.0, 5.8, -53.0, 24.0, 11.6, 16.0, ridgeHighCol)
 box("MountainGorgeE", 42.0, 2.8, -33.0, 24.0, 5.6, 17.0, ridgeCol)
+-- Multi-tiered Northern Waterfall Cliffs framing the open central cleft (clear of Guild Hall!)
+deck("WaterfallCliffL", 27.8, 4.4, -21.2, 5.2, 6.2, "valley_grass", true, grassCol)
+box("WaterfallCliffL_Body", 27.8, 1.7, -21.2, 5.2, 3.4, 6.2, ridgeCol)
+deck("WaterfallCliffR", 39.2, 4.4, -21.2, 6.4, 6.2, "valley_grass", true, grassCol)
+box("WaterfallCliffR_Body", 39.2, 1.7, -21.2, 6.4, 3.4, 6.2, ridgeCol)
+deck("WaterfallUpperLedge", 33.2, 4.4, -23.4, 7.6, 4.2, "valley_grass", true, grassCol)
+box("WaterfallUpperLedge_Body", 33.2, 1.7, -23.4, 7.6, 3.4, 4.2, ridgeCol)
+deck("WaterfallPeakBack", 33.2, 8.8, -27.2, 18.0, 6.0, "valley_grass", true, grassCol)
+box("WaterfallPeakBack_Body", 33.2, 3.9, -27.2, 18.0, 7.8, 6.0, ridgeHighCol)
 box("MountainRimFarW", -68.0, 3.8, -42.0, 54.0, 7.6, 26.0, ridgeCol)
 box("MountainRimFarE", 74.0, 3.5, -40.0, 56.0, 7.0, 26.0, ridgeCol)
 
@@ -128,20 +153,23 @@ for i = 1, 4 do
 	deck("ForgeStepE", -16.0 - i, i * 0.5, -12.0, 1.0, 7.0, "camp_step", false)
 end
 rampW("ForgeRampE", -16.0, -20.0, 0, 2, -12.0, 7.0)
--- Rocky backdrop ridge behind Forge for the Abandoned Mine portal
-box("WestMineRidge", -48.0, 2.6, -22.5, 20.0, 5.2, 18.0, ridgeCol)
+-- Rocky backdrop ridge behind Forge for the Abandoned Mine portal (clear of Forge frame)
+box("WestMineRidge", -52.5, 2.6, -26.0, 16.0, 5.2, 14.0, ridgeCol)
 box("WestMineRidgeBack", -58.0, 4.0, -26.0, 22.0, 8.0, 24.0, ridgeHighCol)
 
--- === EAST STONE BRIDGE spanning the widened 7.8-stud brook basin ===
-deck("Footbridge", 30.8, 0.25, 4.5, 13.0, 4.6, "r_bridge", true, Color3.fromRGB(96, 102, 118))
+-- === REAL WALKABLE ARCHED EAST BRIDGE (0 -> +0.75 crown -> 0, zero snagging!) ===
+rampE("BridgeRampW", 24.8, 28.0, 0, 0.75, 4.5, 4.4)
+local bridgeCrown = box("BridgeCrown", 30.8, 0.75 - 0.15, 4.5, 5.6, 0.3, 4.4, nil, true)
+bridgeCrown:SetAttribute("WalkRamp", true)
+rampW("BridgeRampE", 36.8, 33.6, 0, 0.75, 4.5, 4.4)
 
 -- === INVISIBLE PERIMETER PLAY BOUNDS (camera stays deep inside continuous valley!) ===
--- Outer playable box: x in [-43, +47], z in [-36, +26]
+-- Outer playable box: x in [-43, +49], z in [-36, +26]
 guard("Guard_OuterW", -43.5, 0, -5.0, 1.0, 64.0)
-guard("Guard_OuterE", 47.5, 0, -5.0, 1.0, 64.0)
-guard("Guard_OuterS", 2.0, 0, 26.5, 92.0, 1.0)
+guard("Guard_OuterE", 51.0, 0, -5.0, 1.0, 64.0)
+guard("Guard_OuterS", 3.5, 0, 26.5, 95.0, 1.0)
 guard("Guard_OuterN_W", -28.0, 0, -36.5, 32.0, 1.0)
-guard("Guard_OuterN_E", 33.5, 0, -36.5, 30.0, 1.0)
+guard("Guard_OuterN_E", 35.0, 0, -36.5, 33.0, 1.0)
 -- GateCourt terrace rails (open mouth for UpperRamp at x in [-3.5, +6.5])
 guard("Guard_GateN", 2.0, 4, -38.2, 30.0, 0.8)
 guard("Guard_GateW", -12.8, 4, -31.0, 0.8, 14.6)
@@ -158,14 +186,14 @@ guard("Guard_ForgeSL", -36.2, 2, -6.8, 6.4, 0.8)
 guard("Guard_ForgeSR", -22.4, 2, -6.8, 5.2, 0.8)
 guard("Guard_ForgeEN", -19.8, 2, -18.4, 0.8, 5.6)
 guard("Guard_ForgeES", -19.8, 2, -7.6, 0.8, 1.8)
--- East Brook bank rails (leaving East Stone Bridge mouth z in [2.2, 6.8] wide open!)
-guard("Guard_BrookWN", 26.2, 0, -17.0, 0.8, 38.4)
-guard("Guard_BrookWS", 26.2, 0, 16.8, 0.8, 20.0)
-guard("Guard_BrookEN", 36.2, 0, -17.0, 0.8, 38.4)
-guard("Guard_BrookES", 36.2, 0, 16.8, 0.8, 20.0)
--- Bridge parapets
-guard("Guard_BridgeN", 30.8, 0.25, 2.0, 12.6, 0.5)
-guard("Guard_BridgeS", 30.8, 0.25, 7.0, 12.6, 0.5)
+-- East River bank rails aligned cleanly to recessed banks (bridge mouth z in [2.3, 6.7] wide open!)
+guard("Guard_BrookWN", 25.0, 0, -17.0, 0.8, 38.6)
+guard("Guard_BrookWS", 25.0, 0, 17.0, 0.8, 20.6)
+guard("Guard_BrookEN", 36.8, 0, -17.0, 0.8, 38.6)
+guard("Guard_BrookES", 36.8, 0, 17.0, 0.8, 20.6)
+-- Arched bridge parapets seated at crown elevation
+guard("Guard_BridgeN", 30.8, 0.75, 2.0, 12.6, 0.5)
+guard("Guard_BridgeS", 30.8, 0.75, 7.0, 12.6, 0.5)
 
 -- Functional building & prop colliders
 box("AmberTreeTrunk", -15.5, 2, -8.5, 2.6, 4, 2.2, nil, true)

@@ -18,6 +18,7 @@ import math
 from pathlib import Path
 import random
 from PIL import Image, ImageDraw
+import numpy as np
 from harmonize_v87 import harmonize_rgba
 
 HERE = Path(__file__).resolve().parent
@@ -39,7 +40,9 @@ WORLD_ATLAS_KEYS = (
 WORLD_SPRITE_KEYS = (
     "sack wardrobe camp_step sun_mosaic rubble grass ivy moss barrel camp_banner "
     "tool_rack lamp_light fire hearth_base burning_bowl supply_crate books "
-    "training_dummy ready_ring ready_lit shade ember_spark beacon_dark beacon_pulse"
+    "training_dummy ready_ring ready_lit shade ember_spark beacon_dark beacon_pulse "
+    "pine distant_ruin cliff fallen_arch broken_column sun_pillar camp_bench guide_sign "
+    "banner_torn mode_board codex candle_light crack_decal dawn_seam cloud_bank rope ash"
 ).split()
 
 A16_MAP = {
@@ -193,70 +196,91 @@ def quantize_preserve_alpha(img: Image.Image, colors: int = 32) -> Image.Image:
     return q_rgba
 
 
-def make_v91_bench() -> Image.Image:
-    """Hand-pixeled mossy twilight timber & stone village bench (48x28 px = 3.0 x 1.75 studs)."""
-    im = Image.new("RGBA", (48, 28), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    out = (24, 28, 40, 255)
-    wood_d = (66, 44, 32, 255)
-    wood_m = (104, 68, 46, 255)
-    wood_h = (146, 98, 62, 255)
-    stone_d = (54, 60, 74, 255)
-    stone_m = (86, 94, 110, 255)
-    stone_h = (122, 130, 148, 255)
-    moss_m = (64, 102, 66, 255)
-    moss_h = (92, 136, 84, 255)
-    # Stone pillar legs (left & right)
-    for lx in (6, 35):
-        d.rectangle([lx, 12, lx + 6, 25], fill=stone_m, outline=out)
-        d.rectangle([lx + 1, 21, lx + 5, 24], fill=stone_d)
-        d.line([(lx + 1, 13), (lx + 5, 13)], fill=stone_h)
-        d.point((lx + 1, 24), fill=moss_m)
-    # Thick timber seat plank
-    d.rectangle([2, 11, 45, 17], fill=wood_m, outline=out)
-    d.line([(3, 12), (44, 12)], fill=wood_h)
-    d.line([(3, 13), (44, 13)], fill=wood_h)
-    d.line([(3, 16), (44, 16)], fill=wood_d)
-    # Wood plank grain & subtle nail dots
-    for gx in (10, 24, 38):
-        d.line([(gx, 14), (gx + 5, 14)], fill=wood_d)
-    for nx in (8, 37):
-        d.point((nx, 14), fill=(40, 44, 56, 255))
-        d.point((nx + 2, 14), fill=(40, 44, 56, 255))
-    # Subtle warm backrest bar for unmistakable silhouette
-    d.rectangle([5, 5, 42, 9], fill=wood_m, outline=out)
-    d.line([(6, 6), (41, 6)], fill=wood_h)
-    d.rectangle([7, 9, 10, 11], fill=wood_d, outline=out)
-    d.rectangle([37, 9, 40, 11], fill=wood_d, outline=out)
-    # Moss tufts hugging top-left corner
-    d.ellipse([2, 9, 6, 12], fill=moss_m)
-    d.point((4, 10), fill=moss_h)
-    return im
+def make_crooked_pine(src: Image.Image) -> Image.Image:
+    """Create a 3rd distinct pine silhouette by subtly shearing & trimming pine_tree_hero."""
+    rgba = src.convert("RGBA").resize((96, 136), Image.Resampling.NEAREST)
+    arr = np.asarray(rgba, dtype=np.uint8)
+    out = np.zeros_like(arr)
+    h, w = arr.shape[:2]
+    for y in range(h):
+        # Gentle organic trunk lean to the left near the crown
+        t = 1.0 - (y / max(1, h - 1))
+        shift = int(round(math.sin(t * math.pi * 0.85) * -7.0))
+        if 0 <= shift < w:
+            out[y, shift:] = arr[y, : w - shift]
+        elif -w < shift < 0:
+            out[y, : w + shift] = arr[y, -shift:]
+    # Trim excess side transparency cleanly
+    img = Image.fromarray(out, mode="RGBA")
+    bbox = img.getbbox()
+    return img.crop(bbox) if bbox else img
 
 
 def build_v9_env_frames() -> list[dict]:
-    """Generate compact V9.1 twilight valley utilities, water shimmer, mist & plaza bench."""
-    rng = random.Random(9102026)
+    """Generate compact V9.2 tiny VFX masks, water flow flipbooks, spray, smoke, leaf & bird."""
+    rng = random.Random(9202026)
     frames: list[dict] = []
 
     def add(key: str, im: Image.Image, index: int = 0) -> None:
         frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
 
-    # 1. Animated transparent mountain brook shimmer & foam dashes (4 frames x 32x16)
+    # 1. Directional N->S mountain river ripple & foam shimmer (4 frames x 32x16, #A8D9D4 / #488F99)
     for fidx in range(4):
         im = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
         off = fidx * 3
-        col_hi = (210, 240, 250, 195)
-        col_mid = (128, 196, 214, 145)
+        col_hi = (168, 217, 212, 200)   # #A8D9D4
+        col_mid = (72, 143, 153, 155)   # #488F99
         d.line([(4, (2 + off) % 14), (11, (2 + off) % 14)], fill=col_mid)
         d.line([(6, (2 + off) % 14), (8, (2 + off) % 14)], fill=col_hi)
-        d.line([(16, (8 + off) % 14), (26, (8 + off) % 14)], fill=col_mid)
-        d.line([(19, (8 + off) % 14), (23, (8 + off) % 14)], fill=col_hi)
+        d.line([(16, (8 + off) % 14), (25, (8 + off) % 14)], fill=col_mid)
+        d.line([(18, (8 + off) % 14), (22, (8 + off) % 14)], fill=col_hi)
         d.point(((12 + fidx * 2) % 30, (12 + off) % 15), fill=col_hi)
-        add("v91_water_shimmer", im, fidx)
+        add("v92_water_flow", im, fidx)
 
-    # 2. Atmospheric indigo-blue dusk valley mist strip (96x48)
+    # 2. Waterfall plunge-pool mist & spray burst (4 frames x 32x20)
+    for fidx in range(4):
+        im = Image.new("RGBA", (32, 20), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        ph = fidx * 0.25 * math.pi * 2
+        for k in range(6):
+            cx = int(6 + k * 4 + math.sin(ph + k) * 2)
+            cy = int(12 - abs(math.cos(ph + k * 0.8)) * 7)
+            r = 2 + (k + fidx) % 2
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(168, 217, 212, 145))
+            d.point((cx, cy - 1), fill=(224, 244, 242, 215))
+        add("v92_waterfall_spray", im, fidx)
+
+    # 3. Soft pixel chimney smoke puff (3 frames x 16x16)
+    for fidx in range(3):
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        r = 3 + fidx * 2
+        a = max(40, 145 - fidx * 42)
+        d.ellipse([8 - r, 8 - r, 8 + r, 8 + r], fill=(154, 168, 194, a))
+        d.ellipse([7 - r + 2, 7 - r + 1, 8 + r - 2, 8 + r - 2], fill=(198, 210, 230, min(255, a + 24)))
+        add("v92_smoke_puff", im, fidx)
+
+    # 4. Falling amber autumn leaf speck (8x8)
+    lf = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    dlf = ImageDraw.Draw(lf)
+    dlf.rectangle([2, 2, 5, 4], fill=(218, 146, 48, 245))
+    dlf.point((3, 1), fill=(242, 194, 86, 255))
+    dlf.point((5, 5), fill=(168, 82, 34, 240))
+    add("v92_leaf_fall", lf)
+
+    # 5. Distant gliding twilight bird silhouette (2 frames x 14x8)
+    for fidx in range(2):
+        bd = Image.new("RGBA", (14, 8), (0, 0, 0, 0))
+        dbd = ImageDraw.Draw(bd)
+        c = (38, 48, 76, 215)
+        if fidx == 0:
+            dbd.line([(1, 2), (5, 4), (7, 5), (9, 4), (12, 2)], fill=c, width=1)
+        else:
+            dbd.line([(1, 5), (5, 3), (7, 3), (9, 3), (12, 5)], fill=c, width=1)
+        add("v92_bird", bd, fidx)
+
+    # 6. Atmospheric indigo-blue dusk valley mist strip (96x48)
     add(
         "v91_valley_mist",
         _make_radial_glow(
@@ -272,10 +296,7 @@ def build_v9_env_frames() -> list[dict]:
         ),
     )
 
-    # 3. Hand-pixeled mossy gathering bench for Central Plaza
-    add("v91_bench", make_v91_bench())
-
-    # 4. Grounding AO shadow strips
+    # 7. Grounding AO shadow strips
     ao = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     px = ao.load()
     for y in range(32):
@@ -500,6 +521,8 @@ def build_structure_frames() -> list[dict]:
         elif key in ("a16_w2_pine", "a16_w2_cliff_east"):
             img = harmonize_rgba(img, mode="prop", strength=0.18)
         add(key, img)
+        if key == "a16_w2_pine":
+            add("v92_pine_crooked", harmonize_rgba(make_crooked_pine(img), mode="prop", strength=0.12))
 
     def load_seq(prefix: str, count: int, strength: float = 0.16) -> None:
         for i in range(count):
@@ -565,8 +588,13 @@ def main() -> None:
     sprite_rects = json.loads((REACH_DIR / "tiles.json").read_text(encoding="utf-8"))
     for key in WORLD_SPRITE_KEYS:
         for idx, (rx, ry, rw, rh) in enumerate(sprite_rects[key]):
+            crop_s = sprites_img.crop((rx, ry, rx + rw, ry + rh))
+            # Harmonize & quantize reused sprites cleanly into Twilight LUT (zero PIL.ImageDraw!)
+            if key in ("pine", "distant_ruin", "cliff", "fallen_arch", "broken_column", "sun_pillar", "camp_bench", "guide_sign", "banner_torn", "mode_board", "codex"):
+                crop_s = harmonize_rgba(crop_s, mode="prop", strength=0.22)
+            crop_s = quantize_preserve_alpha(crop_s, colors=28)
             world_frames.append(
-                {"key": key, "index": idx, "image": sprites_img, "x": rx, "y": ry, "w": rw, "h": rh}
+                {"key": key, "index": idx, "image": crop_s, "x": 0, "y": 0, "w": rw, "h": rh}
             )
 
     for key in ("front", "back", "front_hat", "back_hat"):
@@ -578,12 +606,12 @@ def main() -> None:
 
     packed_atlases: list[tuple[str, Image.Image, dict, int]] = []
 
-    world_atlas, world_tiles, world_h = pack_frames_tight(world_frames, width=1024, max_h=512)
+    world_atlas, world_tiles, world_h = pack_frames_tight(world_frames, width=1024, max_h=768)
     packed_atlases.append(("world", world_atlas, world_tiles, world_h))
 
     struct_frames = build_structure_frames()
     for item in struct_frames:
-        item["image"] = quantize_preserve_alpha(item["image"], colors=40)
+        item["image"] = quantize_preserve_alpha(item["image"], colors=36)
     packed_atlases.extend(pack_frames_split(struct_frames, "v9_structures", width=1024, max_h=1024))
 
     env_frames = build_v9_env_frames()
@@ -601,18 +629,21 @@ def main() -> None:
     loops_gate_atlas, loops_gate_tiles, loops_gate_h = pack_frames_tight(sg_loop, width=1024, max_h=512)
     packed_atlases.append(("a16_loops_gate", loops_gate_atlas, loops_gate_tiles, loops_gate_h))
 
-    # Standalone V9.1 seamless 16 px/stud vertical slice ground (1024x608) & valley meadow tile (128x128)
-    with Image.open(ART_DIR / "v91" / "slice_ground.png") as sg_im:
-        slice_ground_img = sg_im.convert("RGBA")
+    # V9.2 scalable sparse alpha-masked overlays + modular tiled meadow (128x128 quantized 20 colors!)
+    v92_dir = ART_DIR / "v92"
+    with Image.open(v92_dir / "plaza_overlay.png") as im_p:
+        plaza_ov = im_p.convert("RGBA")
+    with Image.open(v92_dir / "river_water.png") as im_r:
+        river_ov = im_r.convert("RGBA")
+    with Image.open(v92_dir / "east_yard_overlay.png") as im_y:
+        yard_ov = im_y.convert("RGBA")
     with Image.open(ART_W2_DIR / "ground_meadow_tile.png") as mt_im:
-        meadow_tile_img = mt_im.convert("RGBA")
+        meadow_tile_img = quantize_preserve_alpha(mt_im.convert("RGBA"), colors=20)
 
-    packed_atlases.append(
-        ("v91_slice_ground", slice_ground_img, {"v91_slice_ground": [[0, 0, slice_ground_img.width, slice_ground_img.height]]}, slice_ground_img.height)
-    )
-    packed_atlases.append(
-        ("meadow_tile", meadow_tile_img, {"meadow_tile": [[0, 0, meadow_tile_img.width, meadow_tile_img.height]]}, meadow_tile_img.height)
-    )
+    packed_atlases.append(("v92_plaza_overlay", plaza_ov, {"v92_plaza_overlay": [[0, 0, plaza_ov.width, plaza_ov.height]]}, plaza_ov.height))
+    packed_atlases.append(("v92_river_sheet", river_ov, {"v92_river_sheet": [[0, 0, river_ov.width, river_ov.height]]}, river_ov.height))
+    packed_atlases.append(("v92_east_yard_overlay", yard_ov, {"v92_east_yard_overlay": [[0, 0, yard_ov.width, yard_ov.height]]}, yard_ov.height))
+    packed_atlases.append(("meadow_tile", meadow_tile_img, {"meadow_tile": [[0, 0, meadow_tile_img.width, meadow_tile_img.height]]}, meadow_tile_img.height))
 
     decoder = DECODER_SRC.read_text(encoding="utf-8").split('DECODER = """')[1].split('"""')[0]
     luau_parts = [decoder, ""]
@@ -642,6 +673,17 @@ def main() -> None:
         })
 
     luau_parts.append("return images\n")
+    # Zero-byte sub-rect roof-only occlusion splits (reuse exact packed atlas pixels!)
+    for split_key in ("v86_outfitter_shop", "v86_distant_cottage", "a16_w2_guild_hall"):
+        if split_key in all_tiles and split_key in atlas_map:
+            rx, ry, rw, rh = all_tiles[split_key][0]
+            roof_h = int(round(rh * 0.52))
+            base_h = rh - roof_h
+            all_tiles[f"{split_key}_roof"] = [[rx, ry, rw, roof_h]]
+            all_tiles[f"{split_key}_base"] = [[rx, ry + roof_h, rw, base_h]]
+            atlas_map[f"{split_key}_roof"] = atlas_map[split_key]
+            atlas_map[f"{split_key}_base"] = atlas_map[split_key]
+
     textures_luau = "\n".join(luau_parts)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "Textures.luau").write_text(textures_luau, encoding="utf-8")
