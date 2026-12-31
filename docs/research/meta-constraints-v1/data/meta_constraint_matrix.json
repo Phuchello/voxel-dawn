@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "PROPOSED (requires Mentor + Package B sign-off before v0.2 coding)",
+  "inspiredBy": [
+    "Warm Snow (4-slot relic binding -> adapted to 3-slot Eclipse Seal binding)",
+    "Gunfire Reborn (co-op Mark + Detonate resonance)",
+    "Mindustry (powering turrets inside Beacon light radii)",
+    "Brotato (sharp +/- trade-offs per class)"
+  ],
+  "arenaConstraints": {
+    "currentSizeStuds": 96,
+    "proposedBaseShape": "Octagonal Solar Sanctum",
+    "proposedBaseSizeStuds": 64,
+    "bloodMoonShrinkSizeStuds": 52,
+    "beaconPositionsStuds": [
+      [-18, -18],
+      [18, -18],
+      [-18, 18],
+      [18, 18]
+    ],
+    "beaconSeparationStuds": 36,
+    "beaconRadiusStuds": 14,
+    "beaconAdjacentGapStuds": 8,
+    "beaconCenterDistanceStuds": 25.46,
+    "beaconZoneModel": "4 distinct pockets with 8-stud gap (alternative center overlap requires radius > 25.46 or inward beacons)",
+    "playtestOrder": [
+      "arena_96_to_64",
+      "blood_moon_shrink_52",
+      "weapon_range_44_22"
+    ],
+    "weaponRangesStuds": {
+      "VoxelRifle": { "current": 120, "proposed": 44 },
+      "PixelShotgun": { "current": 55, "proposed": 22 }
+    },
+    "coverPieces": [
+      {
+        "type": "TallSunPillar",
+        "count": 2,
+        "blocksPilgrimOrbs": true,
+        "breaksBossCharge": true,
+        "shootThroughByPlayer": false,
+        "interactionMatrix": {
+          "playerMove": "blocked",
+          "wolfMove": "blocked",
+          "playerBullets": "blocked",
+          "pilgrimOrbs": "blocked",
+          "sentryRay": "blocked",
+          "bossCharge": "stops_and_staggers",
+          "chargeTelegraphMustMatchServerStop": true
+        }
+      },
+      {
+        "type": "LowReliquaryBarricade",
+        "count": 2,
+        "blocksPilgrimOrbs": false,
+        "slowsWolves": true,
+        "shootThroughByPlayer": true,
+        "interactionMatrix": {
+          "playerMove": "blocked",
+          "wolfMove": "slowed_or_detour",
+          "playerBullets": "pass_through",
+          "pilgrimOrbs": "pass_through",
+          "sentryRay": "pass_through_verify",
+          "bossCharge": "pass_or_push_tbd",
+          "verifyWolfNoStuckAndSentryRayClear": true
+        }
+      }
+    ]
+  },
+  "classTradeOffs": {
+    "status": "PROPOSED_AB_TEST_NOT_DEFAULT",
+    "abTestProtocol": {
+      "separateChanges": ["Marksman MaxTurrets: 1 -> 0", "Engineer weaponDamageMultiplier: 1.0 -> 0.82"],
+      "modes": ["solo", "coop"],
+      "metrics": ["waveClearTimeSec", "gunVsTurretDamageShare", "downCount"]
+    },
+    "Marksman": {
+      "coreIdentity": "High-precision single-target executioner",
+      "strength": "Highest crit multiplier, pierces 1 enemy on Active Reload perfect timing",
+      "hardConstraint": "MaxTurrets = 0 (cannot drop automated DPS; relies on positioning & cover)"
+    },
+    "Engineer": {
+      "coreIdentity": "Sanctuary architect & zone controller",
+      "strength": "MaxTurrets = 3; turrets inside lit Dawn Beacon radius gain +40% FireRate & shield",
+      "hardConstraint": "Personal weapon damage x0.82; turrets placed outside lit Beacon decay slowly or shoot at 60% speed"
+    },
+    "MechGunner": {
+      "coreIdentity": "Mobile hybrid synergy enabler",
+      "strength": "Dashing/moving refreshes Solar Brand mark on hit targets (+35% team & turret damage)",
+      "hardConstraint": "Lower peak single-shot burst than Marksman and fewer turrets (MaxTurrets = 2) than Engineer"
+    }
+  },
+  "eclipseSeal3SlotBinding": {
+    "targetMilestone": "v0.2 (after class select & replay persistence)",
+    "concept": "Every existing Fatebound behaves differently depending on which of the 3 Seal Slots it is socketed into (4 Fatebounds x 3 Slots = 12 distinct playstyle mutations).",
+    "slots": ["WeaponSlot", "DashSlot", "BeaconTurretSlot"],
+    "bindings": {
+      "Split": {
+        "WeaponSlot": "Bullets split into 2 angled shards on first hit (no recursive split; 45% / 75% dmg)",
+        "DashSlot": "Dash leaves behind 2 crossing moon-shard needles piercing pursuing Wolves",
+        "BeaconTurretSlot": "Turrets inside lit Beacons fire twin forked bolts covering wider chokepoints"
+      },
+      "Blast": {
+        "WeaponSlot": "Kills & crits detonate a crimson ember blast (6-8 studs radius, scales w/ tier)",
+        "DashSlot": "End of Dash triggers a small shockwave pushing Wolves off the player",
+        "BeaconTurretSlot": "Lit Beacons pulse an AoE knockback wave every 6s clearing melee pressure"
+      },
+      "Twinfire": {
+        "WeaponSlot": "25% / 50% chance to fire an instant echo shot at zero ammo cost",
+        "DashSlot": "Dashing instantly refills 35% magazine and grants 0.8s rapid-fire echo",
+        "BeaconTurretSlot": "Turrets sync-fire an echo round whenever the player hits a marked target"
+      },
+      "Vampiric": {
+        "WeaponSlot": "4% / 8% lifesteal on weapon hits (excess converts to temporary shield)",
+        "DashSlot": "Perfect-dodge through telegraph restores +6 HP & triggers brief solar mist",
+        "BeaconTurretSlot": "Standing inside a lit Beacon slowly regenerates shield using turret kill siphon"
+      }
+    }
+  },
+  "enemyCounterTriangle": [
+    {
+      "enemy": "EclipsePilgrim",
+      "role": "Ranged area-denial caster",
+      "pressure": "Fires slow readable crimson orbs from behind Wolves",
+      "counter": "Use Tall Sun-Pillars to break LoS or flank with Shotgun/Dash"
+    },
+    {
+      "enemy": "EclipseWolf",
+      "role": "High-speed flanker & anti-camper",
+      "pressure": "Telegraphed 3.8-stud pounce punishes standing still in Beacon light",
+      "counter": "Low Reliquary Barricades slow pathing; Dash-Blast knocks back mid-pounce"
+    },
+    {
+      "enemy": "CrimsonWarden",
+      "role": "Boss space-enforcer",
+      "pressure": "Contracts perimeter during Blood Moon (64x64 -> 52x52); Slam/Charge/Rain punish dead-corner kiting",
+      "counter": "Bait Charge into Tall Sun-Pillar for brief stagger window; chain Solar Brand + Detonate"
+    }
+  ],
+  "coopResonance": {
+    "markAndDetonate": "MechGunner/Marksman apply Solar Brand -> Engineer turrets & Shotgun crits detonate for bonus shockwave + Diamonds.",
+    "lightVsGreedDilemma": "Spending Diamonds early to light Dawn Beacons stabilizes the team & buffs Engineer turrets, while skipping/saving for weapon upgrades yields higher DPS but leaves the arena dark & compressed during Blood Moon."
+  }
+}
