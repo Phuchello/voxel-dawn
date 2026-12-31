@@ -300,7 +300,7 @@ def main() -> None:
         default=ROOT / "build/VD-2D-Overhaul-PR19.rbxlx",
     )
     args = parser.parse_args()
-    out: Path = args.out
+    out: Path = args.out.resolve()  # Rojo runs inside the temporary project.
     out.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as temp:
