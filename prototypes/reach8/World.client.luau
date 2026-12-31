@@ -44,13 +44,13 @@ me:GetAttributeChangedSignal("VDGraphicsTier"):Connect(function()
 	activeProfile = currentTierProfile()
 end)
 
--- V9 moody twilight lighting: warm sanctuary in the endless night (NO Bloom)
+-- V9.1 atmospheric twilight lighting: warm living village sanctuary (zero pitch-black outer void!)
 Lighting.ClockTime = 0
-Lighting.FogColor = Color3.fromRGB(28, 38, 66)
-Lighting.FogStart = 115
-Lighting.FogEnd = 340
-Lighting.Ambient = Color3.fromRGB(68, 78, 114)
-Lighting.OutdoorAmbient = Color3.fromRGB(58, 70, 104)
+Lighting.FogColor = Color3.fromRGB(36, 48, 82)
+Lighting.FogStart = 95
+Lighting.FogEnd = 270
+Lighting.Ambient = Color3.fromRGB(84, 96, 136)
+Lighting.OutdoorAmbient = Color3.fromRGB(76, 90, 130)
 Lighting.Brightness = 1
 
 for _, oldFx in Lighting:GetChildren() do
@@ -241,9 +241,34 @@ local function dress(p)
 	end
 	local k = p:GetAttribute("Floor")
 	if k == "valley_grass" then
-		-- Lean Gate 1 greybox meadow surface (zero giant 200-tile ImageLabel bloat!)
-		p.Material = Enum.Material.Grass
-		p.Color = Color3.fromRGB(48, 70, 58)
+		-- Seamless 1-instance tiled 16 px/stud meadow across the ENTIRE 230x190 valley!
+		p.Color = Color3.fromRGB(36, 56, 50)
+		p.Material = Enum.Material.SmoothPlastic
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Top
+		gui.ZOffset = -20
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(190 * 8, 230 * 8)
+		gui.LightInfluence = 0
+		gui.Parent = p
+		local canvas = Instance.new("Frame")
+		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
+		canvas.Position = UDim2.fromScale(0.5, 0.5)
+		canvas.Size = UDim2.fromScale(p.Size.X / p.Size.Z, p.Size.Z / p.Size.X)
+		canvas.BackgroundTransparency = 1
+		canvas.Rotation = 90
+		canvas.Parent = gui
+		local tileImg = Instance.new("ImageLabel")
+		tileImg.BackgroundTransparency = 1
+		tileImg.ResampleMode = Enum.ResamplerMode.Pixelated
+		tileImg.ImageContent = atlasContents.meadow_tile
+		tileImg.ScaleType = Enum.ScaleType.Tile
+		tileImg.TileSize = UDim2.fromOffset(64, 64)
+		tileImg.ImageColor3 = Color3.fromRGB(205, 214, 228)
+		-- Offset tile phase so (0, 0) world aligns with slice_ground.png edge feather
+		tileImg.Position = UDim2.fromOffset(-24, -56)
+		tileImg.Size = UDim2.new(1, 128, 1, 128)
+		tileImg.Parent = canvas
 		return
 	end
 	if k == "r_slate" then
@@ -456,271 +481,101 @@ local function softGlow(x, y, z, w, alpha)
 	return im
 end
 
-local function flatDisc(name, x, y, z, diameter, color, material)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Shape = Enum.PartType.Cylinder
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Size = Vector3.new(0.05, diameter, diameter)
-	p.CFrame = CFrame.new(pos(x, y, z)) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.Parent = world
-	return p
-end
+-- === 1. V9.1 VERTICAL SLICE PIXEL GROUND (1024x608 = 64x38 studs, 1 single Part + SurfaceGui!) ===
+-- Covers X in [-24, +40], Z in [-18, +20]: Central Plaza -> Outfitter -> Natural Brook -> Stone Bridge
+local slicePart = Instance.new("Part")
+slicePart.Name = "V91SliceGround"
+slicePart.Anchored = true
+slicePart.CanCollide = false
+slicePart.CanQuery = false
+slicePart.CanTouch = false
+slicePart.CastShadow = false
+slicePart.Transparency = 1
+slicePart.Size = Vector3.new(64, 0.02, 38)
+slicePart.Position = pos(8.0, 0.02, 1.0)
+slicePart.Parent = world
+local sliceGui = Instance.new("SurfaceGui")
+sliceGui.Face = Enum.NormalId.Top
+sliceGui.ZOffset = -10
+sliceGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+sliceGui.CanvasSize = Vector2.new(608, 1024)
+sliceGui.LightInfluence = 0
+sliceGui.Parent = slicePart
+local sliceCanvas = Instance.new("Frame")
+sliceCanvas.AnchorPoint = Vector2.new(0.5, 0.5)
+sliceCanvas.Position = UDim2.fromScale(0.5, 0.5)
+sliceCanvas.Size = UDim2.fromScale(64 / 38, 38 / 64)
+sliceCanvas.BackgroundTransparency = 1
+sliceCanvas.Rotation = 90
+sliceCanvas.Parent = sliceGui
+local sliceImg = image(sliceCanvas, "v91_slice_ground")
+sliceImg.ImageColor3 = Color3.new(1, 1, 1)
 
--- Smooth organic rounded path builder connecting waypoints with tangent ribbons + cylinder joints.
-local function smoothPath(name, pts, width, y, color, material)
-	for i, pt in ipairs(pts) do
-		flatDisc(name .. "_J" .. i, pt[1], y, pt[2], width, color, material)
-		if i < #pts then
-			local nx, nz = pts[i + 1][1], pts[i + 1][2]
-			local dx, dz = nx - pt[1], nz - pt[2]
-			local len = math.sqrt(dx * dx + dz * dz)
-			if len > 0.05 then
-				local yaw = math.atan2(dx, dz)
-				local seg = Instance.new("Part")
-				seg.Name = name .. "_S" .. i
-				seg.Anchored = true
-				seg.CanCollide = false
-				seg.CanQuery = false
-				seg.CanTouch = false
-				seg.CastShadow = false
-				seg.Size = Vector3.new(width, 0.05, len)
-				seg.CFrame = CFrame.new(pos((pt[1] + nx) / 2, y, (pt[2] + nz) / 2))
-					* CFrame.Angles(0, yaw, 0)
-				seg.Color = color
-				seg.Material = material or Enum.Material.SmoothPlastic
-				seg.Parent = world
-			end
-		end
+-- === 2. LIVE ANIMATED MOUNTAIN BROOK SHIMMER & LANTERN WATER REFLECTIONS ===
+-- Exact brook centerline matching generate_v91_slice_ground.py BROOK_PTS
+local function brookCenterX(z)
+	if z < -12 then
+		return 33.2 + (z + 18) * ((31.3 - 33.2) / 6.0)
+	elseif z < -5 then
+		return 31.3 + (z + 12) * ((29.2 - 31.3) / 7.0)
+	elseif z < 4.5 then
+		return 29.2 + (z + 5) * ((30.8 - 29.2) / 9.5)
+	elseif z < 13.5 then
+		return 30.8 + (z - 4.5) * ((32.0 - 30.8) / 9.0)
+	else
+		return 32.0 + (z - 13.5) * ((30.2 - 32.0) / 6.5)
 	end
 end
 
--- === 1. TONAL VALLEY CONTOURS & ORGANIC MEADOW VARIATION (ZERO exposed map edges!) ===
-local meadowToneA = Color3.fromRGB(40, 62, 54)
-local meadowToneB = Color3.fromRGB(56, 80, 66)
-local earthCol = Color3.fromRGB(98, 84, 68)
-local cobbleCol = Color3.fromRGB(108, 106, 104)
-local kerbCol = Color3.fromRGB(78, 84, 98)
-
-for _, mp in
-	{
-		{ -28, 28, 38, meadowToneA },
-		{ 62, 20, 44, meadowToneB },
-		{ 68, -14, 38, meadowToneA },
-		{ -62, 12, 42, meadowToneA },
-		{ -2, 54, 44, meadowToneB },
-		{ 14, -22, 18, meadowToneB },
-		{ -14, -20, 16, meadowToneA },
-	}
-do
-	flatDisc("MeadowPatch", mp[1], 0.005, mp[2], mp[3], mp[4], Enum.Material.Grass)
+local brookShimmers = {}
+for i = 1, 10 do
+	local sz = -16.5 + (i - 1) * 3.6
+	local sim, sp = floorFx("v91_water_shimmer", brookCenterX(sz), 0.04, sz, 2.2, 1.1, -6, 0.25)
+	table.insert(brookShimmers, { im = sim, part = sp, phase = (i - 1) / 10.0 })
 end
 
--- === 2. ASYMMETRICAL ORGANIC PLAZA & SMOOTH CURVING ROADS (NO boxy protruding corners!) ===
--- Organic overlapping stone-yard discs around Hearth (-10.5,-4.5) & Spawn (-2.5,5.5)
-for _, pl in
-	{
-		{ -10.5, -4.5, 14.0, cobbleCol },
-		{ -3.5, 2.5, 13.5, cobbleCol },
-		{ -1.5, -6.5, 10.5, cobbleCol },
-		{ 4.5, 3.5, 9.5, earthCol },
-		{ -13.0, 1.0, 9.5, earthCol },
-	}
-do
-	flatDisc("PlazaLobe", pl[1], 0.025, pl[2], pl[3], pl[4], Enum.Material.SmoothPlastic)
+-- Subtle golden pulsing reflection glints directly beneath both East Bridge lanterns
+local waterLanternGlows = {}
+for _, gl in { { 26.8, 5.2 }, { 34.8, 5.2 } } do
+	local gim = floorFx("v86_warm_bounce", gl[1], 0.045, gl[2], 3.2, 2.2, -5, 0.62)
+	table.insert(waterLanternGlows, { im = gim, x = gl[1], z = gl[2], phase = gl[1] * 0.4 })
 end
 
--- Old South Village Road winding smoothly south into outer forest (z = +5 -> +74 off-screen!)
-smoothPath(
-	"SouthRoad",
-	{ { -2.5, 5.5 }, { -3.8, 15.0 }, { -3.5, 25.0 }, { -0.8, 38.0 }, { 4.2, 54.0 }, { 10.5, 72.0 } },
-	6.0,
-	0.035,
-	earthCol,
-	Enum.Material.SmoothPlastic
-)
--- Subtle warm curb stones & lantern marking the South Road entry
-for _, kb in { { -6.8, 16.5, 1.3 }, { 0.3, 17.5, 1.2 }, { -7.0, 26.5, 1.4 }, { 1.4, 29.0, 1.2 } } do
-	partRibbon("RoadStone", kb[1], 0.14, kb[2], kb[3], 0.28, kb[3] * 0.8, kb[1] * 7, kerbCol)
-end
-prop("lamp_light", 1.2, 0, 14.5, 1.8, 0.65)
-softGlow(1.2, 2.0, 14.5, 4.0, 0.56)
-addLight(1.2, 2.4, 14.5, Color3.fromRGB(255, 202, 126), 0.72, 13, "lamp", 3)
-
--- East Bridge & Meadow Road split cleanly around the brook bridge basin!
-smoothPath(
-	"EastRoadW",
-	{ { 1.5, 4.5 }, { 11.5, 6.2 }, { 22.0, 4.8 }, { 24.6, 4.5 } },
-	4.8,
-	0.035,
-	earthCol,
-	Enum.Material.SmoothPlastic
-)
-smoothPath(
-	"EastRoadE",
-	{ { 37.0, 4.5 }, { 45.0, 4.8 }, { 56.0, 7.5 }, { 73.0, 11.5 }, { 94.0, 16.0 } },
-	4.8,
-	0.035,
-	earthCol,
-	Enum.Material.SmoothPlastic
-)
-
--- West Haul Path linking Forge south ramp -> Training Yard -> Spawn/Hearth + Forge East approach
-smoothPath(
-	"WestPath",
-	{ { -29.0, -3.5 }, { -29.5, 3.0 }, { -23.0, 5.8 }, { -12.0, 4.2 }, { -3.5, 5.0 } },
-	4.8,
-	0.035,
-	earthCol,
-	Enum.Material.SmoothPlastic
-)
-smoothPath(
-	"ForgeEastPath",
-	{ { -17.0, -12.0 }, { -13.0, -10.0 }, { -10.5, -5.5 } },
-	4.4,
-	0.035,
-	earthCol,
-	Enum.Material.SmoothPlastic
-)
-
--- Guild curved northeast trail
-smoothPath(
-	"GuildTrail",
-	{ { -0.5, -6.5 }, { 7.5, -5.0 }, { 14.5, -8.5 }, { 18.0, -11.5 } },
-	4.4,
-	0.035,
-	earthCol,
-	Enum.Material.SmoothPlastic
-)
-
--- === 3. WINDING VARIABLE-WIDTH EAST BROOK (3.4 -> 7.8 studs, VISIBLE 3-layer depth + rapids!) ===
--- No blocking BrookShoulder parts! Brook cuts visibly between ValleyWest (x=26.2) & ValleyEast (x=36.5).
-local bankMossCol = Color3.fromRGB(54, 78, 62)
-local shallowCol = Color3.fromRGB(48, 102, 122)
-local deepCol = Color3.fromRGB(26, 62, 86)
-local rapidCol = Color3.fromRGB(162, 214, 228)
-
-local brookSegments = {
-	-- { x, z, length, width, yawDeg, hasRapids }
-	{ 33.0, -20.5, 11.5, 3.4, -14, true }, -- Upper gorge chute (narrow!)
-	{ 31.2, -12.5, 11.5, 6.6, -16, false }, -- Upper bend calm pool
-	{ 29.0, -4.5, 11.5, 4.2, 8, true }, -- Mid-stream rocky rapids pinch
-	{ 30.2, 4.5, 12.5, 7.8, 7, false }, -- East Stone Bridge widened basin!
-	{ 31.4, 14.5, 13.0, 5.0, -10, false }, -- South bend past SE cottages
-	{ 29.8, 26.5, 15.0, 3.8, 12, true }, -- Lower narrows riffle
-	{ 33.8, 48.0, 38.0, 6.5, 14, false }, -- Continues SE off-screen!
-}
-for i, seg in ipairs(brookSegments) do
-	local sx, sz, slen, sw, syaw, rapids = seg[1], seg[2], seg[3], seg[4], seg[5], seg[6]
-	-- Stack strictly bottom-to-top so NO opaque Part sits above water at any camera angle!
-	-- Layer 1: mossy outer transitional bank (top y = -0.10)
-	partRibbon(
-		"BrookBank_" .. i,
-		sx,
-		-0.14,
-		sz,
-		sw + 3.4,
-		0.08,
-		slen + 1.4,
-		syaw,
-		bankMossCol,
-		Enum.Material.Grass
+-- Subtle atmospheric indigo dusk mist ribbons creating layered mountain & pine depth
+local mistRibbons = {}
+for i, mp in ipairs({
+	{ -24, 3.0, -34, 28, 12, 0.68 },
+	{ 26, 2.8, -32, 30, 12, 0.68 },
+	{ 48, 2.2, -16, 24, 10, 0.72 },
+	{ 46, 1.8, 22, 26, 10, 0.74 },
+	{ -32, 2.0, 26, 26, 10, 0.74 },
+}) do
+	local mim, ma = sprite("v91_valley_mist", mp[1], mp[2], mp[3], mp[4], false, mp[6], mp[5])
+	table.insert(
+		mistRibbons,
+		{ im = mim, a = ma, bx = mp[1], by = mp[2], bz = mp[3], phase = i * 1.4 }
 	)
-	-- Layer 2: clearly readable shallow shelf (top y = -0.06)
-	partRibbon("BrookShallow_" .. i, sx, -0.09, sz, sw + 1.5, 0.06, slen + 1.0, syaw, shallowCol)
-	-- Layer 3: deep animated twilight core channel (top y = -0.01, ZOffset = 0!)
-	local core = partRibbon("BrookDeep_" .. i, sx, -0.04, sz, sw, 0.06, slen + 0.8, syaw, deepCol)
-	local wim = floorArt(core, "v9_brook_water", true, 5, -2, Color3.fromRGB(235, 245, 255))
-	table.insert(brookWaterImgs, { im = wim, x = sx, z = sz })
-	-- Rounded water & bank transition discs at segment centers eliminate sharp sawtooth corners!
-	if i < #brookSegments then
-		local nx, nz, nw = brookSegments[i + 1][1], brookSegments[i + 1][2], brookSegments[i + 1][4]
-		local mx, mz, mw = (sx + nx) / 2, (sz + nz) / 2, math.min(sw, nw)
-		flatDisc("BrookBendBank_" .. i, mx, -0.10, mz, mw + 3.0, bankMossCol, Enum.Material.Grass)
-		flatDisc("BrookBendShal_" .. i, mx, -0.06, mz, mw + 1.4, shallowCol)
-		flatDisc("BrookBendDeep_" .. i, mx, -0.015, mz, mw, deepCol)
-	end
-	-- Mossy boulders & whitewater foam bars on narrow rapid chutes
-	if rapids then
-		partRibbon(
-			"BrookBoulderL_" .. i,
-			sx - sw * 0.48,
-			0.22,
-			sz - 1.6,
-			1.5,
-			0.65,
-			1.3,
-			syaw + 20,
-			Color3.fromRGB(74, 86, 96)
-		)
-		partRibbon(
-			"BrookBoulderR_" .. i,
-			sx + sw * 0.46,
-			0.20,
-			sz + 1.5,
-			1.2,
-			0.60,
-			1.2,
-			syaw - 18,
-			Color3.fromRGB(78, 90, 100)
-		)
-		partRibbon("BrookRapid_" .. i, sx, 0.01, sz, sw * 0.72, 0.03, 0.48, syaw, rapidCol)
-		partRibbon(
-			"BrookRapidB_" .. i,
-			sx + 0.15,
-			0.01,
-			sz + 2.2,
-			sw * 0.54,
-			0.03,
-			0.38,
-			syaw,
-			rapidCol
-		)
-	end
 end
--- Bridge stone abutments anchoring East Stone Bridge cleanly into both brook banks
-partRibbon("BridgeAbutW", 24.9, 0.05, 4.5, 2.0, 0.9, 5.2, 0, Color3.fromRGB(82, 90, 104))
-partRibbon("BridgeAbutE", 36.7, 0.05, 4.5, 2.0, 0.9, 5.2, 0, Color3.fromRGB(82, 90, 104))
 
--- === 4. GROUPED RESIDENTIAL COTTAGE CLUSTERS (storytelling only, ZERO extra stations!) ===
--- SW Residential Cluster (shared dirt courtyard + 3 0-deg front-facing cottages + fence + woodpile)
-flatDisc("SWClusterYardA", -19.5, 0.02, 20.5, 16.5, earthCol, Enum.Material.SmoothPlastic)
-flatDisc("SWClusterYardB", -14.5, 0.02, 24.0, 12.5, earthCol, Enum.Material.SmoothPlastic)
-for _, c in
-	{
-		{ -17.5, 0, 17.5, 8.6, 7.2 },
-		{ -25.8, 0, 20.2, 8.2, 6.8 },
-		{ -13.8, 0, 25.8, 8.0, 6.6 },
-	}
-do
-	floorFx("v85_cast_shadow", c[1] + 0.5, 0.05, c[3] + 0.7, c[4] + 0.4, 2.6, -8, 0.24)
-	sprite("v86_distant_cottage", c[1], c[2] - 0.15, c[3], c[4], false, 0, c[5])
-	softGlow(c[1] + 1.0, c[2] + 1.8, c[3] + 1.2, 3.0, 0.56)
-end
-prop("v86_fence", -22.5, 0, 25.4, 3.8)
-prop("v86_firewood", -21.0, 0, 16.5, 2.6)
-prop("barrel", -14.2, 0, 18.8, 1.7)
+-- === 3. PROPERLY SCALED INHABITED COTTAGES (12.4 x 10.6 studs vs 5.0-stud Hero!) ===
+-- Replaces all 5 tiny toy-sized cottages with 2 grounded homesteads framing the vertical slice.
+-- 1) East Brookside Cottage across the arched stone bridge
+floorFx("v85_cast_shadow", 45.2, 0.05, 10.6, 13.0, 3.8, -8, 0.24)
+sprite("v86_distant_cottage", 44.5, -0.2, 9.5, 12.4, false, 0, 10.6)
+softGlow(46.2, 2.8, 11.4, 4.2, 0.50)
+addLight(46.2, 3.0, 11.4, Color3.fromRGB(255, 202, 126), 0.70, 14, "lamp", 3)
+prop("v86_fence", 40.0, 0, 12.6, 4.0)
+prop("v86_fence", 44.0, 0, 13.0, 4.0)
+prop("v86_firewood", 40.8, 0, 10.6, 2.8)
+prop("barrel", 49.4, 0, 10.8, 2.0)
 
--- SE Brookside Cluster (2 cottages framing South Road & East Brook)
-flatDisc("SEClusterYardA", 14.5, 0.02, 21.0, 13.5, earthCol, Enum.Material.SmoothPlastic)
-for _, c in { { 11.8, 0, 19.6, 8.2, 6.8 }, { 19.8, 0, 23.0, 8.0, 6.6 } } do
-	floorFx("v85_cast_shadow", c[1] + 0.5, 0.05, c[3] + 0.7, c[4] + 0.4, 2.6, -8, 0.24)
-	sprite("v86_distant_cottage", c[1], c[2] - 0.15, c[3], c[4], false, 0, c[5])
-	softGlow(c[1] + 1.0, c[2] + 1.8, c[3] + 1.2, 3.0, 0.56)
-end
-prop("v86_fence", 15.6, 0, 25.2, 3.6)
-
--- Distant East Meadow farmstead pair peeking through trees (sense of wider living world!)
-floorFx("v85_cast_shadow", 50.0, 0.04, 17.2, 8.4, 2.4, -8, 0.24)
-sprite("v86_distant_cottage", 49.5, -0.15, 16.5, 8.0, false, 0, 6.6)
-floorFx("v85_cast_shadow", 52.5, 0.04, -3.3, 8.4, 2.4, -8, 0.24)
-sprite("v86_distant_cottage", 52.0, -0.15, -4.0, 8.0, false, 0, 6.6)
+-- 2) SW Village Homestead framing Old South Village Road
+floorFx("v85_cast_shadow", -17.8, 0.05, 24.0, 13.0, 3.8, -8, 0.24)
+sprite("v86_distant_cottage", -18.5, -0.2, 23.0, 12.4, false, 0, 10.6)
+softGlow(-16.8, 2.8, 24.8, 4.2, 0.50)
+prop("v86_fence", -13.2, 0, 26.2, 4.0)
+prop("v86_firewood", -23.2, 0, 24.0, 2.8)
+prop("barrel", -13.8, 0, 24.4, 2.0)
 
 -- Abandoned Mine NW Backdrop (pure lore & visual link to Forge foothill — ZERO interactive station!)
 partRibbon("MineFrameL", -41.5, 3.6, -21.0, 0.9, 3.6, 0.9, 12, Color3.fromRGB(64, 46, 36))
@@ -729,17 +584,17 @@ partRibbon("MineBeam", -39.65, 5.4, -21.5, 4.9, 0.85, 1.1, 12, Color3.fromRGB(58
 partRibbon("MineMouth", -39.65, 3.5, -22.1, 3.0, 3.2, 0.8, 12, Color3.fromRGB(16, 18, 28))
 partRibbon("MineTrack", -37.4, 2.06, -18.0, 1.2, 0.08, 7.6, 26, Color3.fromRGB(72, 76, 86))
 
--- === 5. FAR TWILIGHT HORIZON & SUN GATE CANYON VISTA ===
+-- === 4. FAR TWILIGHT HORIZON & SUN GATE CANYON VISTA ===
 for i = -6, 6 do
 	local rd = sprite("r_ridge", i * 24, -1, -66, 28)
-	rd.ImageColor3 = Color3.fromRGB(94, 106, 152)
+	rd.ImageColor3 = Color3.fromRGB(108, 122, 168)
 	local sk = sprite("r_skyline", i * 22, 0, -56, 24)
-	sk.ImageColor3 = Color3.fromRGB(112, 124, 168)
+	sk.ImageColor3 = Color3.fromRGB(126, 140, 182)
 end
-local gateVista = sprite("v86_valley_vista", 1.5, -1.0, -49.5, 34, false, 0.08, 14)
-gateVista.ImageColor3 = Color3.fromRGB(218, 226, 246)
+local gateVista = sprite("v86_valley_vista", 1.5, -1.0, -49.5, 34, false, 0.06, 14)
+gateVista.ImageColor3 = Color3.fromRGB(224, 232, 250)
 
--- === 6. ARCHITECTURAL CURBS, CLIFFS & GROUNDING ===
+-- === 5. ARCHITECTURAL CURBS, CLIFFS & GROUNDING ===
 stoneCurbV(-38.7, 2.0, -14.0, 13.2)
 stoneCurbV(-20.2, 2.0, -18.2, 5.2)
 stoneCurbH(-29.5, 2.0, -20.7, 18.4)
@@ -821,9 +676,8 @@ for i, pt in ipairs({
 		local onSouthRoad = (math.abs(x - 1) < 9 and z > 20)
 		local onEastRoad = (z > -2 and z < 14 and x > 36 and x < 95)
 		local onVista = (x > -6 and x < 9 and z < -30)
-		local nearCottage = (math.abs(x - 19.8) < 6 and math.abs(z - 23.0) < 7)
-			or (math.abs(x - 52.0) < 6 and math.abs(z + 4.0) < 7)
-			or (math.abs(x + 17.5) < 7 and math.abs(z - 20.5) < 7)
+		local nearCottage = (math.abs(x - 44.5) < 9 and math.abs(z - 9.5) < 8)
+			or (math.abs(x + 18.5) < 9 and math.abs(z - 23.0) < 8)
 		return onSouthRoad or onEastRoad or onVista or nearCottage
 	end)
 end
@@ -935,7 +789,14 @@ for _, hl in { { -18.0, 2.8, -7.7 }, { -12.7, 2.6, -7.8 } } do
 end
 floorFx("v85_cast_shadow", -12.8, 0.05, -5.2, 5.4, 2.2, -8, 0.24)
 addLoopSprite("v86_traveler", -13.1, -0.05, -5.5, 6.0, 4.5, 2.2, true, 0, 0.50)
-floorFx("v84_leaf_carpet", -15.5, 0.07, -8.3, 8.8, 6.0, -6, 0.10)
+-- Living Central Plaza gathering benches & wayfinding lantern toward Outfitter / Bridge
+prop("v91_bench", -6.8, 0, -6.0, 3.2, 0.55)
+prop("v91_bench", -7.2, 0, -1.5, 3.2, 0.55)
+prop("v86_firewood", -14.8, 0, -3.2, 2.4, 0.55)
+prop("lamp_light", 1.2, 0, -2.2, 1.8, 0.65)
+softGlow(1.2, 2.0, -2.2, 4.0, 0.54)
+addLight(1.2, 2.4, -2.2, Color3.fromRGB(255, 204, 130), 0.72, 13, "lamp", 3)
+floorFx("v84_leaf_carpet", -15.5, 0.07, -8.3, 8.8, 6.0, -6, 0.12)
 prop("barrel", -17.8, 0, -6.4, 2)
 
 -- === 10. FORGE (West Foothill Shelf +2) & TRAINING YARD ===
@@ -1023,17 +884,37 @@ prop("lamp_light", 9.6, 0, 7.0, 1.8, 0.65)
 addLight(9.6, 2.5, 7.0, Color3.fromRGB(255, 206, 138), 0.85, 14, "lamp", 3)
 prop("books", 11.8, 0, 6.8, 2)
 
--- East Stone Bridge over the widened 7.8-stud brook basin (anchor above water y=-0.01 so arch never clips!)
-floorFx("v85_cast_shadow", 31.1, 0.01, 5.1, 12.2, 5.2, -1, 0.22)
-local _bridgeIm, _bridgeAnchor, bridgeGui =
-	sprite("a16_w2_footbridge", 30.8, 0.25, 4.4, 13.8, false, 0, 7.8)
-bridgeGui.SizeOffset = Vector2.new(0, 0.26)
-softGlow(25.9, 2.2, 4.2, 3.4, 0.58)
-softGlow(35.7, 2.2, 4.2, 3.4, 0.58)
-addLight(25.9, 2.6, 4.2, Color3.fromRGB(255, 206, 138), 0.72, 12, "lamp", 3)
+-- Outfitter cobblestone apron grounding seam-breakers
+prop("moss", 10.2, 0, 7.8, 1.6)
+prop("grass", 16.8, 0, 7.8, 1.5)
+prop("barrel", 17.4, 0, 6.4, 1.8)
 
--- NE Mountain Waterfall cascading cleanly down south cliff face into UpperGorgeChute
-addLoopSprite("v85_loop_waterfall", 33.2, -0.5, -19.8, 7.8, 13.5, 10, false, 0)
+-- East Stone Bridge anchored over hand-pixeled masonry abutments & brook shadow
+local _bridgeIm, _bridgeAnchor, bridgeGui =
+	sprite("a16_w2_footbridge", 30.8, 0.22, 4.4, 13.8, false, 0, 7.8)
+bridgeGui.SizeOffset = Vector2.new(0, 0.28)
+softGlow(25.9, 2.2, 4.2, 3.6, 0.56)
+softGlow(35.7, 2.2, 4.2, 3.6, 0.56)
+addLight(25.9, 2.6, 4.2, Color3.fromRGB(255, 206, 138), 0.78, 13, "lamp", 3)
+addLight(35.7, 2.6, 4.2, Color3.fromRGB(255, 206, 138), 0.72, 12, "lamp", 3)
+-- Moss & grass seam-breakers framing both brook bridge heads naturally
+for _, bg in
+	{
+		{ 24.4, 2.1, 1.7 },
+		{ 24.8, 7.4, 1.8 },
+		{ 37.2, 2.0, 1.7 },
+		{ 36.8, 7.3, 1.8 },
+		{ 27.6, -2.2, 1.6 },
+		{ 34.6, 10.8, 1.7 },
+	}
+do
+	prop(if bg[1] < 30 then "moss" else "grass", bg[1], 0, bg[2], bg[3])
+end
+
+-- NE Mountain Waterfall cascading cleanly down south cliff face into the foaming splash pool
+addLoopSprite("v85_loop_waterfall", 33.2, -0.4, -17.8, 7.8, 13.5, 10, false, 0)
+prop("a16_w2_pine", 29.2, 0, -18.5, 8.6, 0.55)
+prop("a16_w2_pine", 37.8, 0, -18.0, 9.2, 0.55)
 
 -- Subtle warm fireflies (smooth dt motion, culled by tier & distance)
 local fireflies = {}
@@ -1367,6 +1248,30 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 
 	-- === CONTINUOUS SMOOTH dt MOTION (60 FPS — ZERO 4/6/8 Hz stutter!) ===
 	if not arena then
+		-- Live mountain brook shimmer sprites flowing smoothly downstream along Catmull-Rom centerline
+		for _, bs in ipairs(brookShimmers) do
+			local u = (t * 0.095 + bs.phase) % 1
+			local sz = -16.8 + u * 35.8
+			local sx = brookCenterX(sz) + math.sin(u * 14.0 + bs.phase * 6.0) * 0.75
+			if isNearAndVisible(cam, v.X, v.Z, sx, 0.1, sz, profile.cullDist + 10) then
+				bs.part.Position = pos(sx, 0.04, sz)
+				local fadeEdge = math.min(u / 0.12, (1 - u) / 0.12, 1)
+				bs.im.ImageTransparency = 1 - fadeEdge * 0.78
+			else
+				bs.im.ImageTransparency = 1
+			end
+		end
+		-- Golden water reflection shimmer beneath bridge lanterns
+		for _, wg in ipairs(waterLanternGlows) do
+			if isNearAndVisible(cam, v.X, v.Z, wg.x, 0.1, wg.z, profile.cullDist + 8) then
+				wg.im.ImageTransparency = 0.58 + math.sin(t * 3.1 + wg.phase) * 0.14
+			end
+		end
+		-- Subtle drifting dusk mist ribbons for layered atmospheric depth
+		for _, ms in ipairs(mistRibbons) do
+			ms.a.Position = Vector3.new(ms.bx + math.sin(t * 0.18 + ms.phase) * 2.5, ms.by, ms.bz)
+		end
+
 		for _, sw in ipairs(breezeSway) do
 			if isNearAndVisible(cam, v.X, v.Z, sw.x, sw.y, sw.z, profile.cullDist) then
 				sw.im.Rotation = math.sin(t * sw.freq + sw.phase) * sw.amp
@@ -1602,6 +1507,12 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 		for _, gm in ipairs(gateMotes) do
 			gm.im.ImageTransparency = 1
+		end
+		for _, bs in ipairs(brookShimmers) do
+			bs.im.ImageTransparency = 1
+		end
+		for _, wg in ipairs(waterLanternGlows) do
+			wg.im.ImageTransparency = 1
 		end
 	else
 		local candidates = {}

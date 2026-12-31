@@ -86,14 +86,9 @@ local ridgeCol = Color3.fromRGB(54, 62, 82)
 local ridgeHighCol = Color3.fromRGB(64, 72, 96)
 local bedCol = Color3.fromRGB(22, 34, 46)
 
--- Main West+Central continuous valley slab extending far beyond camera bounds
-deck("ValleyWest", -44.4, 0, 29.5, 141.2, 131.0, "valley_grass", true, grassCol)
--- Far North continuous mountain valley base
-deck("ValleyNorth", 0, 0, -65.5, 230.0, 59.0, "valley_grass", true, grassCol)
--- East Meadow continuous slab across the winding East Brook
-deck("ValleyEast", 75.75, 0, 29.5, 78.5, 131.0, "valley_grass", true, grassCol)
--- Solid recessed dark stream bed underneath the East Brook channel (zero void!)
-deck("BrookBed", 31.35, -1.35, 29.5, 13.5, 131.0, nil, false, bedCol)
+-- Continuous solid ancient valley floor (zero ocean, zero trench crack under V9.1 slice ground!)
+-- East Brook bank guard rails below still keep players strictly off the water and crossing the bridge.
+deck("ValleyGround", 0, 0, 0, 230.0, 190.0, "valley_grass", true, grassCol)
 
 -- === ASYMMETRICAL NORTHERN MOUNTAIN RIDGE & SUN GATE TERRACE ===
 -- GateCourt (y = +4, asymmetrical slightly offset east: x in [-12.5, +16.5], z in [-38, -24])
@@ -118,7 +113,7 @@ box("MountainN_GapFloor", 1.5, 1.0, -54.0, 19.0, 2.0, 26.0, Color3.fromRGB(40, 4
 box("MountainNE_Low", 28.0, 2.0, -34.0, 26.0, 4.0, 18.0, ridgeCol)
 box("MountainNE_Mid", 32.0, 4.2, -45.0, 34.0, 8.4, 18.0, ridgeHighCol)
 box("MountainNE_Peak", 22.0, 5.8, -53.0, 24.0, 11.6, 16.0, ridgeHighCol)
-box("MountainGorgeE", 42.0, 2.8, -28.5, 24.0, 5.6, 17.0, ridgeCol)
+box("MountainGorgeE", 42.0, 2.8, -33.0, 24.0, 5.6, 17.0, ridgeCol)
 box("MountainRimFarW", -68.0, 3.8, -42.0, 54.0, 7.6, 26.0, ridgeCol)
 box("MountainRimFarE", 74.0, 3.5, -40.0, 56.0, 7.0, 26.0, ridgeCol)
 

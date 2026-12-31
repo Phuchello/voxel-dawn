@@ -182,65 +182,100 @@ def _make_radial_glow(
     return img
 
 
+def quantize_preserve_alpha(img: Image.Image, colors: int = 32) -> Image.Image:
+    """Adaptive palette quantization preserving exact alpha transparency."""
+    rgba = img.convert("RGBA")
+    rgb = rgba.convert("RGB")
+    alpha = rgba.getchannel("A")
+    q_rgb = rgb.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    q_rgba = q_rgb.convert("RGBA")
+    q_rgba.putalpha(alpha)
+    return q_rgba
+
+
+def make_v91_bench() -> Image.Image:
+    """Hand-pixeled mossy twilight timber & stone village bench (48x28 px = 3.0 x 1.75 studs)."""
+    im = Image.new("RGBA", (48, 28), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    out = (24, 28, 40, 255)
+    wood_d = (66, 44, 32, 255)
+    wood_m = (104, 68, 46, 255)
+    wood_h = (146, 98, 62, 255)
+    stone_d = (54, 60, 74, 255)
+    stone_m = (86, 94, 110, 255)
+    stone_h = (122, 130, 148, 255)
+    moss_m = (64, 102, 66, 255)
+    moss_h = (92, 136, 84, 255)
+    # Stone pillar legs (left & right)
+    for lx in (6, 35):
+        d.rectangle([lx, 12, lx + 6, 25], fill=stone_m, outline=out)
+        d.rectangle([lx + 1, 21, lx + 5, 24], fill=stone_d)
+        d.line([(lx + 1, 13), (lx + 5, 13)], fill=stone_h)
+        d.point((lx + 1, 24), fill=moss_m)
+    # Thick timber seat plank
+    d.rectangle([2, 11, 45, 17], fill=wood_m, outline=out)
+    d.line([(3, 12), (44, 12)], fill=wood_h)
+    d.line([(3, 13), (44, 13)], fill=wood_h)
+    d.line([(3, 16), (44, 16)], fill=wood_d)
+    # Wood plank grain & subtle nail dots
+    for gx in (10, 24, 38):
+        d.line([(gx, 14), (gx + 5, 14)], fill=wood_d)
+    for nx in (8, 37):
+        d.point((nx, 14), fill=(40, 44, 56, 255))
+        d.point((nx + 2, 14), fill=(40, 44, 56, 255))
+    # Subtle warm backrest bar for unmistakable silhouette
+    d.rectangle([5, 5, 42, 9], fill=wood_m, outline=out)
+    d.line([(6, 6), (41, 6)], fill=wood_h)
+    d.rectangle([7, 9, 10, 11], fill=wood_d, outline=out)
+    d.rectangle([37, 9, 40, 11], fill=wood_d, outline=out)
+    # Moss tufts hugging top-left corner
+    d.ellipse([2, 9, 6, 12], fill=moss_m)
+    d.point((4, 10), fill=moss_h)
+    return im
+
+
 def build_v9_env_frames() -> list[dict]:
-    """Generate compact V9 twilight valley tiles & grounding utilities."""
-    rng = random.Random(9002026)
+    """Generate compact V9.1 twilight valley utilities, water shimmer, mist & plaza bench."""
+    rng = random.Random(9102026)
     frames: list[dict] = []
 
     def add(key: str, im: Image.Image, index: int = 0) -> None:
         frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
 
-    # 1. Deep-twilight mountain brook water (4 seamless 64x64 frames, calm dark slate-teal)
-    deep = (27, 59, 84, 255)      # #1B3B54
-    mid = (40, 84, 108, 255)      # #28546C
-    hi = (60, 115, 138, 255)      # #3C738A
-    foam = (146, 200, 216, 255)   # #92C8D8
-    w_size = 64
-    ripple_seeds = [
-        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(5, 11), rng.random())
-        for _ in range(22)
-    ]
-    glint_seeds = [
-        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(2, 4), rng.random())
-        for _ in range(12)
-    ]
+    # 1. Animated transparent mountain brook shimmer & foam dashes (4 frames x 32x16)
     for fidx in range(4):
-        im = Image.new("RGBA", (w_size, w_size), deep)
-        px = im.load()
-        phase = fidx / 4.0
-        for y in range(w_size):
-            for x in range(w_size):
-                u = (x + fidx * 16) % w_size
-                v = (y + fidx * 16) % w_size
-                w1 = math.sin(v * (2 * math.pi / 32.0) + math.sin(u * (2 * math.pi / 32.0)) * 0.9)
-                w2 = math.cos(u * (2 * math.pi / 64.0) - v * (2 * math.pi / 32.0))
-                val = (w1 * 0.55 + w2 * 0.45 + 1.0) * 0.5
-                if val > 0.64:
-                    px[x, y] = hi if (val > 0.84 and (x + y) % 2 == 0) else mid
-        dw = ImageDraw.Draw(im)
-        for sx, sy, slen, sp in ripple_seeds:
-            rx = (sx + int(math.sin((phase + sp) * math.pi * 2) * 1.5)) % w_size
-            ry = (sy + int(phase * w_size)) % w_size
-            col = hi if sp > 0.45 else mid
-            for dy in range(slen):
-                dw.point((rx, (ry + dy) % w_size), fill=col)
-        for gx, gy, glen, gp in glint_seeds:
-            if math.sin((phase + gp) * math.pi * 2) > 0.25:
-                rx = (gx + int(math.cos((phase + gp) * math.pi * 2) * 1.2)) % w_size
-                ry = (gy + int(phase * w_size)) % w_size
-                for dy in range(glen):
-                    dw.point((rx, (ry + dy) % w_size), fill=foam)
-        add("v9_brook_water", im, fidx)
+        im = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        off = fidx * 3
+        col_hi = (210, 240, 250, 195)
+        col_mid = (128, 196, 214, 145)
+        d.line([(4, (2 + off) % 14), (11, (2 + off) % 14)], fill=col_mid)
+        d.line([(6, (2 + off) % 14), (8, (2 + off) % 14)], fill=col_hi)
+        d.line([(16, (8 + off) % 14), (26, (8 + off) % 14)], fill=col_mid)
+        d.line([(19, (8 + off) % 14), (23, (8 + off) % 14)], fill=col_hi)
+        d.point(((12 + fidx * 2) % 30, (12 + off) % 15), fill=col_hi)
+        add("v91_water_shimmer", im, fidx)
 
-    # 2. Modular valley meadow tile (128x128) & cobble tile (128x128)
-    with Image.open(ART_W2_DIR / "ground_meadow_tile.png") as mt:
-        add("v84_meadow_tile", mt.convert("RGBA"))
-    cobble_path = ART_W2_DIR / "ground_cobble_tile.png"
-    if cobble_path.is_file():
-        with Image.open(cobble_path) as ct:
-            add("v9_cobble_tile", ct.convert("RGBA"))
+    # 2. Atmospheric indigo-blue dusk valley mist strip (96x48)
+    add(
+        "v91_valley_mist",
+        _make_radial_glow(
+            96,
+            48,
+            [
+                (0.0, (56, 72, 118, 0)),
+                (0.40, (66, 84, 134, 42)),
+                (0.75, (82, 102, 152, 74)),
+                (1.0, (98, 120, 168, 92)),
+            ],
+            bands=6,
+        ),
+    )
 
-    # 3. Grounding AO shadow strips
+    # 3. Hand-pixeled mossy gathering bench for Central Plaza
+    add("v91_bench", make_v91_bench())
+
+    # 4. Grounding AO shadow strips
     ao = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     px = ao.load()
     for y in range(32):
@@ -547,20 +582,37 @@ def main() -> None:
     packed_atlases.append(("world", world_atlas, world_tiles, world_h))
 
     struct_frames = build_structure_frames()
+    for item in struct_frames:
+        item["image"] = quantize_preserve_alpha(item["image"], colors=40)
     packed_atlases.extend(pack_frames_split(struct_frames, "v9_structures", width=1024, max_h=1024))
 
     env_frames = build_v9_env_frames()
     env_atlas, env_tiles, env_h = pack_frames_tight(env_frames, width=512, max_h=512)
     packed_atlases.append(("a16_v83", env_atlas, env_tiles, env_h))
 
-    # Sample 6 frames evenly from 8-frame Veo loops and shrink atlas dimensions directly
+    # Sample 6 frames evenly from 8-frame Veo loops, quantize 32 colors cleanly & shrink atlas height
     wf_loop = build_video_loop_frames("waterfall", "v85_loop_waterfall", max_height=160, sample_indices=(0, 1, 3, 4, 6, 7))
     at_loop = build_video_loop_frames("amber_tree", "v85_loop_amber_tree", max_height=160, sample_indices=(0, 1, 3, 4, 6, 7))
     sg_loop = build_video_loop_frames("sun_gate", "v85_loop_sun_gate", max_height=180, sample_indices=(0, 1, 3, 4, 6, 7))
+    for item in wf_loop + at_loop + sg_loop:
+        item["image"] = quantize_preserve_alpha(item["image"], colors=32)
     loops_env_atlas, loops_env_tiles, loops_env_h = pack_frames_tight(wf_loop + at_loop, width=1024, max_h=512)
     packed_atlases.append(("a16_loops_env", loops_env_atlas, loops_env_tiles, loops_env_h))
     loops_gate_atlas, loops_gate_tiles, loops_gate_h = pack_frames_tight(sg_loop, width=1024, max_h=512)
     packed_atlases.append(("a16_loops_gate", loops_gate_atlas, loops_gate_tiles, loops_gate_h))
+
+    # Standalone V9.1 seamless 16 px/stud vertical slice ground (1024x608) & valley meadow tile (128x128)
+    with Image.open(ART_DIR / "v91" / "slice_ground.png") as sg_im:
+        slice_ground_img = sg_im.convert("RGBA")
+    with Image.open(ART_W2_DIR / "ground_meadow_tile.png") as mt_im:
+        meadow_tile_img = mt_im.convert("RGBA")
+
+    packed_atlases.append(
+        ("v91_slice_ground", slice_ground_img, {"v91_slice_ground": [[0, 0, slice_ground_img.width, slice_ground_img.height]]}, slice_ground_img.height)
+    )
+    packed_atlases.append(
+        ("meadow_tile", meadow_tile_img, {"meadow_tile": [[0, 0, meadow_tile_img.width, meadow_tile_img.height]]}, meadow_tile_img.height)
+    )
 
     decoder = DECODER_SRC.read_text(encoding="utf-8").split('DECODER = """')[1].split('"""')[0]
     luau_parts = [decoder, ""]
