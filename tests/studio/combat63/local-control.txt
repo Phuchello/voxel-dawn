@@ -1,0 +1,10 @@
+Control 1094x550
+High fps=60.0 p95=18.39 shots=34 hits=34 labels=34 sparks=34 lightFrames=102 tracerFrames=169
+Low fps=60.0 p95=18.51 shots=42 hits=42 labels=42 sparks=0 lightFrames=123 tracerFrames=207
+Medium fps=60.0 p95=19.18 shots=42 hits=42 labels=42 sparks=42 lightFrames=125 tracerFrames=210
+High fps=59.8 p95=18.46 shots=33 hits=33 labels=33 sparks=33 lightFrames=100 tracerFrames=167
+crit=54 blast=54 labels=182 unique=182 critToNormal=0 bad=0 bursts=139 emitters=139 reducedMax=0.45
+Slam high=1 lowReduced=1 residual=0
+Charge high=1 lowReduced=1 residual=0
+Rain high=2 lowReduced=2 residual=0
+DONE

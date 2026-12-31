@@ -1,0 +1,10 @@
+Candidate 1094x550
+High fps=60.0 p95=18.37 shots=34 hits=34 labels=34 sparks=33 lightFrames=100 tracerFrames=168
+Low fps=60.0 p95=19.55 shots=42 hits=42 labels=42 sparks=0 lightFrames=0 tracerFrames=212
+Medium fps=60.0 p95=18.36 shots=42 hits=42 labels=42 sparks=42 lightFrames=126 tracerFrames=208
+High fps=60.0 p95=18.81 shots=34 hits=34 labels=34 sparks=34 lightFrames=101 tracerFrames=167
+crit=61 blast=61 labels=183 unique=6 critToNormal=40 bad=0 bursts=140 emitters=14 reducedMax=0.45
+Slam high=1 lowReduced=1 residual=0
+Charge high=1 lowReduced=1 residual=0
+Rain high=2 lowReduced=2 residual=0
+DONE
