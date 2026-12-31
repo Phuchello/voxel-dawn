@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 
+local Detail = require(script.Parent.CombatDetail)
 local CombatVFX = {}
 
 type ActiveTracer = {
@@ -61,18 +62,12 @@ local function createPooledPart(name: string, size: Vector3, material: Enum.Mate
 	return part
 end
 
+-- Keep primary shots visible under burst load without growing the pool.
 local function borrowTracer(): Part
 	if #tracerPool > 0 then
 		return table.remove(tracerPool) :: Part
 	end
-	return createPooledPart("Tracer", Vector3.new(0.18, 0.18, 1), Enum.Material.Neon)
-end
-
-local function borrowDebris(): Part
-	if #debrisPool > 0 then
-		return table.remove(debrisPool) :: Part
-	end
-	return createPooledPart("Debris", Vector3.new(0.25, 0.25, 0.25), Enum.Material.SmoothPlastic)
+	return (table.remove(activeTracers, 1) :: ActiveTracer).Part
 end
 
 local function spawnTracer(startPos: Vector3, endPos: Vector3, color: Color3, thickness: number)
@@ -102,12 +97,18 @@ local function spawnMuzzleFlash(origin: Vector3)
 	muzzlePart.CFrame = CFrame.new(origin)
 	muzzlePart.Size = Vector3.new(1.1, 1.1, 1.1)
 	muzzlePart.Transparency = 0.05
-	muzzleLight.Enabled = true
+	muzzleLight.Enabled = Detail.current().name ~= "Low"
 	muzzleRemaining = 0.045
 end
 
 local function spawnShellCasing(origin: Vector3, rightVec: Vector3)
-	local part = borrowDebris()
+	if Detail.current().name == "Low" then
+		return
+	end
+	local part = table.remove(debrisPool)
+	if not part then
+		return
+	end
 	part.Size = Vector3.new(0.16, 0.1, 0.26)
 	part.Color = Color3.fromRGB(240, 198, 72)
 	part.Material = Enum.Material.Metal
@@ -131,8 +132,11 @@ local function spawnShellCasing(origin: Vector3, rightVec: Vector3)
 end
 
 local function spawnVoxelShatter(center: Vector3, baseColor: Color3)
-	for _ = 1, 12 do
-		local part = borrowDebris()
+	for _ = 1, math.round(12 * Detail.current().particles) do
+		local part = table.remove(debrisPool)
+		if not part then
+			return
+		end
 		local cubeSize = rng:NextNumber(0.35, 0.72)
 		part.Size = Vector3.new(cubeSize, cubeSize, cubeSize)
 		part.Color = baseColor
@@ -206,59 +210,90 @@ local function flashEnemyWhite(model: Model)
 	end)
 end
 
-local function spawnDamageNumber(worldPos: Vector3, damage: number, isCrit: boolean)
-	local folder = vfxFolder
-	if not folder then
-		return
-	end
+type DamageLabel = {
+	anchor: Part,
+	gui: BillboardGui,
+	label: TextLabel,
+	start: Vector3,
+	elapsed: number,
+	duration: number,
+}
 
-	local anchor = Instance.new("Part")
-	anchor.Name = "DmgAnchor"
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.Transparency = 1
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	local startPos = worldPos
-		+ Vector3.new(rng:NextNumber(-0.9, 0.9), 1.4, rng:NextNumber(-0.9, 0.9))
-	anchor.Position = startPos
-	anchor.Parent = folder
+local idleLabels: { DamageLabel } = {}
+local activeLabels: { DamageLabel } = {}
 
-	local bb = Instance.new("BillboardGui")
-	bb.Size = if isCrit then UDim2.new(4.4, 0, 1.35, 0) else UDim2.new(2.2, 0, 0.95, 0)
-	bb.AlwaysOnTop = true
-	bb.Adornee = anchor
-	bb.Parent = anchor
-
+local function createLabel(): DamageLabel
+	local anchor =
+		createPooledPart("DmgAnchor", Vector3.new(0.2, 0.2, 0.2), Enum.Material.SmoothPlastic)
+	local gui = Instance.new("BillboardGui")
+	gui.AlwaysOnTop = true
+	gui.Adornee = anchor
+	gui.Parent = anchor
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Text = if isCrit then `CRIT {damage}` else tostring(damage)
-	label.TextColor3 = if isCrit then Color3.fromRGB(255, 224, 64) else Color3.fromRGB(255, 118, 72)
 	label.TextStrokeColor3 = Color3.fromRGB(16, 12, 18)
-	label.TextStrokeTransparency = 0
 	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
-	label.Parent = bb
+	label.Parent = gui
+	return {
+		anchor = anchor,
+		gui = gui,
+		label = label,
+		start = Vector3.zero,
+		elapsed = 0,
+		duration = 0,
+	}
+end
 
-	local startTime = os.clock()
-	local duration = if isCrit then 0.65 else 0.5
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - startTime) / duration
+local function spawnDamageNumber(worldPos: Vector3, damage: number, isCrit: boolean)
+	if not vfxFolder then
+		return
+	end
+	local item = table.remove(idleLabels) or createLabel()
+	item.start = worldPos + Vector3.new(rng:NextNumber(-0.9, 0.9), 1.4, rng:NextNumber(-0.9, 0.9))
+	item.elapsed = 0
+	item.duration = if isCrit then 0.65 else 0.5
+	item.anchor.Position = item.start
+	item.gui.Size = if isCrit then UDim2.new(4.4, 0, 1.35, 0) else UDim2.new(2.2, 0, 0.95, 0)
+	item.label.Text = if isCrit then `CRIT {damage}` else tostring(damage)
+	item.label.TextColor3 = if isCrit
+		then Color3.fromRGB(255, 224, 64)
+		else Color3.fromRGB(255, 118, 72)
+	item.label.TextTransparency = 0
+	item.label.TextStrokeTransparency = 0
+	item.gui.Enabled = true
+	table.insert(activeLabels, item)
+end
+
+local function stepLabels(dt: number)
+	for i = #activeLabels, 1, -1 do
+		local item = activeLabels[i]
+		item.elapsed += dt
+		local t = item.elapsed / item.duration
 		if t >= 1 then
-			conn:Disconnect()
-			anchor:Destroy()
-			return
+			activeLabels[i] = activeLabels[#activeLabels]
+			table.remove(activeLabels)
+			-- Keep every hit visible but don't retain a peak wave's allocations.
+			if #idleLabels < 32 then
+				item.gui.Enabled = false
+				table.insert(idleLabels, item)
+			else
+				item.anchor:Destroy()
+			end
+		else
+			local rise = 3.2 * (1 - (1 - t) ^ 2)
+			item.anchor.Position = item.start + Vector3.new(0, rise, 0)
+			item.label.TextTransparency = math.clamp((t - 0.55) / 0.45, 0, 1)
+			item.label.TextStrokeTransparency = item.label.TextTransparency
 		end
-		local rise = 3.2 * (1 - (1 - t) * (1 - t))
-		anchor.Position = startPos + Vector3.new(0, rise, 0)
-		label.TextTransparency = math.clamp((t - 0.55) / 0.45, 0, 1)
-		label.TextStrokeTransparency = label.TextTransparency
-	end)
+	end
 end
 
 function CombatVFX.Init()
+	if vfxFolder then
+		return
+	end
 	local existing = Workspace:FindFirstChild("VoxelDawnVFX")
 	if existing then
 		existing:Destroy()
@@ -294,6 +329,7 @@ function CombatVFX.Init()
 	muzzleLight = light
 
 	RunService.RenderStepped:Connect(function(dt: number)
+		stepLabels(dt)
 		-- Muzzle flash decay
 		if muzzleRemaining > 0 then
 			muzzleRemaining -= dt
@@ -378,16 +414,22 @@ function CombatVFX.PlayShotEffect(payload: any): (boolean, boolean, boolean)
 		if shot.Effect == "Blast" then
 			-- Brief segmented perimeter, leaving the boss warning area readable.
 			local center = Vector3.new(shot.EndPos.X, FLOOR_Y, shot.EndPos.Z)
-			for i = 0, 15 do
-				local angle = i * math.pi / 8
-				local a = Vector3.new(math.cos(angle), 0, math.sin(angle))
-				local b = Vector3.new(math.cos(angle + 0.30), 0, math.sin(angle + 0.30))
-				spawnTracer(
-					center + a * shot.Radius,
-					center + b * shot.Radius,
-					Color3.fromRGB(255, 194, 85),
-					0.15
-				)
+			-- Reserve room for pellets. Never draw a partial ring.
+			local segments = math.max(4, math.round(16 * Detail.current().particles))
+			if #tracerPool >= segments + 8 then
+				local step = 2 * math.pi / segments
+				for i = 0, segments - 1 do
+					local angle = i * step
+					local a = Vector3.new(math.cos(angle), 0, math.sin(angle))
+					local b =
+						Vector3.new(math.cos(angle + step * 0.76), 0, math.sin(angle + step * 0.76))
+					spawnTracer(
+						center + a * shot.Radius,
+						center + b * shot.Radius,
+						Color3.fromRGB(255, 194, 85),
+						0.15
+					)
+				end
 			end
 		elseif shot.Effect == "Split" then
 			spawnTracer(shot.Origin, shot.EndPos, Color3.fromRGB(106, 206, 255), 0.14)

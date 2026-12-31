@@ -1,4 +1,5 @@
 --!strict
+local CombatDetail = require(script.Parent.CombatDetail)
 local Quality = require(script.Parent.AdaptiveQuality)
 
 local Players = game:GetService("Players")
@@ -109,7 +110,6 @@ local ghosts: { GhostVFX } = {}
 local activeOrbs: { [number]: ClientOrb } = {}
 local activePounceLines: { PounceTelegraph } = {}
 local vfxAnchorFolder: Folder? = nil
-local lastMobSparkAt = 0
 
 local KIND_TO_ENTITY: { [string]: string } = {
 	Walker = "mob_walker",
@@ -2045,46 +2045,15 @@ local function stepSprites(dt: number)
 			if hp < entry.LastHP then
 				entry.HitUntil = now + 0.18
 				entry.HitFlashUntil = now + 0.08
-				-- Throttled lightweight hit sparks so 50+ mobs stay silky smooth
-				if not hideSecondaryVfx and vfxAnchorFolder and (now - lastMobSparkAt) >= 0.05 then
-					lastMobSparkAt = now
-					local spAnchor = Instance.new("Part")
-					spAnchor.Size = Vector3.new(0.2, 0.2, 0.2)
-					spAnchor.Position = Vector3.new(pos.X, 2.3, pos.Z)
-					spAnchor.Transparency = 1
-					spAnchor.Anchored = true
-					spAnchor.CanCollide = false
-					spAnchor.CanQuery = false
-					spAnchor.CanTouch = false
-					spAnchor.CastShadow = false
-					spAnchor.Parent = vfxAnchorFolder
-					local sem = Instance.new("ParticleEmitter")
-					sem.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-					sem.Color = if entry.EntityId == "mob_runner"
-						then ColorSequence.new(
-							Color3.fromRGB(255, 240, 224),
-							Color3.fromRGB(232, 58, 82)
-						)
-						else ColorSequence.new(
-							Color3.fromRGB(255, 232, 162),
-							Color3.fromRGB(232, 152, 58)
-						)
-					sem.Size = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 0.36),
-						NumberSequenceKeypoint.new(1, 0),
-					})
-					sem.Lifetime = NumberRange.new(0.16, 0.30)
-					sem.Speed = NumberRange.new(3.5, 7.0)
-					sem.SpreadAngle = Vector2.new(180, 180)
-					sem.LightEmission = if reduceFlashes then 0.45 else 0.80
-					sem.Rate = 0
-					sem.Parent = spAnchor
-					sem:Emit(4)
-					task.delay(0.36, function()
-						if spAnchor.Parent then
-							spAnchor:Destroy()
-						end
-					end)
+				if not hideSecondaryVfx and vfxAnchorFolder then
+					CombatDetail.spark(
+						vfxAnchorFolder,
+						now,
+						pos,
+						entry.EntityId == "mob_runner",
+						false,
+						reduceFlashes
+					)
 				end
 			end
 			entry.LastHP = hp
@@ -2418,52 +2387,15 @@ function PixelSpriteRenderer.Init()
 				nil,
 				nil
 			)
-			-- Lightweight throttled death dissolve spark burst
-			local dNow = Workspace:GetServerTimeNow()
-			if
-				vfxAnchorFolder
-				and Workspace:GetAttribute("HideSecondaryVFX") ~= true
-				and (dNow - lastMobSparkAt) >= 0.05
-			then
-				lastMobSparkAt = dNow
-				local dAnchor = Instance.new("Part")
-				dAnchor.Size = Vector3.new(0.2, 0.2, 0.2)
-				dAnchor.Position = Vector3.new(position.X, 2.0, position.Z)
-				dAnchor.Transparency = 1
-				dAnchor.Anchored = true
-				dAnchor.CanCollide = false
-				dAnchor.CanQuery = false
-				dAnchor.CanTouch = false
-				dAnchor.CastShadow = false
-				dAnchor.Parent = vfxAnchorFolder
-				local dem = Instance.new("ParticleEmitter")
-				dem.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-				dem.Color = if kind == "Runner"
-					then ColorSequence.new(
-						Color3.fromRGB(224, 232, 248),
-						Color3.fromRGB(232, 46, 72)
-					)
-					else ColorSequence.new(
-						Color3.fromRGB(255, 224, 122),
-						Color3.fromRGB(214, 148, 56)
-					)
-				dem.Size = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.42),
-					NumberSequenceKeypoint.new(1, 0),
-				})
-				dem.Lifetime = NumberRange.new(0.28, 0.55)
-				dem.Speed = NumberRange.new(2.2, 5.2)
-				dem.SpreadAngle = Vector2.new(85, 85)
-				dem.Acceleration = Vector3.new(0, 4.0, 0)
-				dem.LightEmission = 0.72
-				dem.Rate = 0
-				dem.Parent = dAnchor
-				dem:Emit(7)
-				task.delay(0.65, function()
-					if dAnchor.Parent then
-						dAnchor:Destroy()
-					end
-				end)
+			if vfxAnchorFolder and Workspace:GetAttribute("HideSecondaryVFX") ~= true then
+				CombatDetail.spark(
+					vfxAnchorFolder,
+					Workspace:GetServerTimeNow(),
+					position,
+					kind == "Runner",
+					true,
+					localPlayer:GetAttribute("ReduceFlashes") ~= false
+				)
 			end
 		end
 	end)
