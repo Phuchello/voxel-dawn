@@ -27,3 +27,5 @@ Mở [review.html](review.html) từ thư mục đã tải về, giữ nguyên a
 3. Gửi chung một clip 1× ở Camp và Arena. Chạy qua đường gạch, dừng, đổi hướng, thay áo và giày giữa bước, cầm súng rồi bỏ súng. Kiểm tra cả góc nhìn client thứ hai. Đạt khi không mất giày, không reset bước, chân trụ không trượt rõ, báng không rời tay, tia đạn đúng nòng. Thử ngang ổn rồi mới nhân sang Front/Back, Dash và Hit.
 
 Nguồn do Phúc cung cấp từ Hero Custom QA, gồm PNG đã xử lý từ Nano Banana và Veo, ảnh Studio và GIF so sánh. 31 PNG trong art/ gồm 3 base, 15 lớp đồ, 1 blink và 12 frame chạy. Bàn giao nội bộ để thử nghiệm, chưa xác nhận quyền phát hành lại ngoài dự án. Không kèm video thô, place hoặc thay đổi runtime.
+
+[Bộ prompt Gemini và cách so 8, 16, 24 tư thế](GEMINI_MOTION.md)
