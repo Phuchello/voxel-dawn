@@ -12,6 +12,7 @@ export type EnemyDef = {
 	BodyColor: Color3,
 	AccentColor: Color3,
 	EyeColor: Color3,
+	Behavior: string?,
 }
 
 local Enemies: { [string]: EnemyDef } = {
@@ -27,6 +28,7 @@ local Enemies: { [string]: EnemyDef } = {
 		BodyColor = Color3.fromRGB(92, 128, 86),
 		AccentColor = Color3.fromRGB(64, 72, 84),
 		EyeColor = Color3.fromRGB(255, 64, 64),
+		Behavior = "RangedCaster",
 	}),
 	Runner = table.freeze({
 		Id = "Runner",
@@ -40,6 +42,7 @@ local Enemies: { [string]: EnemyDef } = {
 		BodyColor = Color3.fromRGB(130, 82, 92),
 		AccentColor = Color3.fromRGB(58, 48, 60),
 		EyeColor = Color3.fromRGB(255, 196, 60),
+		Behavior = "PouncePredator",
 	}),
 	Brute = table.freeze({
 		Id = "Brute",
@@ -53,6 +56,7 @@ local Enemies: { [string]: EnemyDef } = {
 		BodyColor = Color3.fromRGB(72, 90, 74),
 		AccentColor = Color3.fromRGB(45, 50, 58),
 		EyeColor = Color3.fromRGB(255, 70, 50),
+		Behavior = "Melee",
 	}),
 	CrimsonWarden = table.freeze({
 		Id = "CrimsonWarden",
@@ -66,6 +70,7 @@ local Enemies: { [string]: EnemyDef } = {
 		BodyColor = Color3.fromRGB(128, 28, 42),
 		AccentColor = Color3.fromRGB(36, 20, 28),
 		EyeColor = Color3.fromRGB(255, 225, 110),
+		Behavior = "Boss",
 	}),
 }
 

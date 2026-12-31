@@ -38,6 +38,7 @@ type WaveDef = {
 type EnemyServiceApi = {
 	SpawnEnemy: (string, SpawnOptions?) -> number?,
 	ClearAll: () -> (),
+	ClearProjectiles: (() -> ())?,
 	GetAliveCount: () -> number,
 	SetOnEnemyKilled: ((string, number) -> ()) -> (),
 	SetMutatorModifiers: (number, number) -> (),
@@ -272,6 +273,9 @@ local function triggerGameOver()
 		bossApi.ClearBoss()
 	end
 	if enemyApi then
+		if enemyApi.ClearProjectiles then
+			enemyApi.ClearProjectiles()
+		end
 		enemyApi.ClearAll()
 	end
 	broadcastWaveState()
@@ -335,6 +339,9 @@ local function beginIntermission(seconds: number)
 	phase = "Intermission"
 	intermissionLeft = seconds
 	skipRequested = false
+	if enemyApi and enemyApi.ClearProjectiles then
+		enemyApi.ClearProjectiles()
+	end
 	spawnQueue, plannedDirections = buildSpawnPlan(currentWave)
 	broadcastWaveState()
 end
@@ -345,6 +352,9 @@ local finaleToken = 0
 local function handleWaveCleared()
 	if phase ~= "Active" then
 		return
+	end
+	if enemyApi and enemyApi.ClearProjectiles then
+		enemyApi.ClearProjectiles()
 	end
 	resetMutator()
 	if currentWave >= #WAVES then
@@ -386,7 +396,7 @@ local function runMatchLoop()
 
 	while true do
 		local dt = task.wait(0.1)
-		if #Players:GetPlayers() == 0 then
+		if not matchStarted or #Players:GetPlayers() == 0 then
 			continue
 		end
 

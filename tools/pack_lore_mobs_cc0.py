@@ -17,6 +17,7 @@ require zero breaking changes.
 from __future__ import annotations
 
 import json
+import os
 import plistlib
 import re
 from pathlib import Path
@@ -30,7 +31,7 @@ MANIFEST_PATH = ATLAS_DIR / "atlas_manifest.json"
 PREVIEW_PATH = ROOT / "docs/assets/preview_clean_mobs.png"
 
 DEFAULT_CANDIDATES = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\scratch\duelyst_mob_candidates"
+    os.environ.get("VOXEL_DAWN_MOB_CANDIDATES", str(ROOT / "build" / "duelyst_mob_candidates"))
 )
 
 OUTLINE = (10, 8, 18, 255)   # #0A0812 crisp dark rim
