@@ -5,6 +5,7 @@ local function check(model, before, count)
 	local root = assert(model.PrimaryPart)
 	local positions = {}
 	local worst = 0
+	local legs = { [-1] = 0, [1] = 0 }
 	for _, part in model:GetChildren() do
 		if not part:IsA("BasePart") then
 			continue
@@ -19,9 +20,16 @@ local function check(model, before, count)
 		)] =
 			true
 		if part ~= root then
-			local weld = assert(part:FindFirstChildOfClass("Weld"), part.Name)
+			local weld = assert(
+				part:FindFirstChildOfClass("Weld") or part:FindFirstChildOfClass("Motor6D"),
+				part.Name
+			)
 			assert(weld.Part0 == root and weld.Part1 == part)
-			local expected = if before then before[part] else weld.C0 * weld.C1:Inverse()
+			if weld:IsA("Motor6D") and weld:GetAttribute("MotionGroup") == "Leg" then
+				legs[weld:GetAttribute("MotionSide")] += 1
+			end
+			local pose = if weld:IsA("Motor6D") then weld.Transform else CFrame.identity
+			local expected = if before then before[part] else weld.C0 * pose * weld.C1:Inverse()
 			worst = math.max(worst, (expected.Position - v).Magnitude)
 			assert(
 				actual.LookVector:Dot(expected.LookVector) > 0.99999
@@ -29,6 +37,10 @@ local function check(model, before, count)
 				part.Name
 			)
 		end
+	end
+	if not before and model.Name == "VoxelDawnHeroRig" then
+		print("Live leg joints", legs[-1], legs[1])
+		assert(legs[-1] == 5 and legs[1] == 5, "Missing leg motors")
 	end
 	local n = 0
 	for _ in positions do

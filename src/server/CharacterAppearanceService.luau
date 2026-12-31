@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local VoxelAssetRegistry = require(ReplicatedStorage.Shared.Assets.VoxelAssetRegistry)
 
+local HeroMotionRig = require(script.Parent.HeroMotionRig)
+
 local CharacterAppearanceService = {}
 
 local HERO_RIG_NAME = "VoxelDawnHeroRig"
@@ -76,6 +78,7 @@ local function applyHeroRig(character: Model, classId: string)
 		end
 	end
 
+	HeroMotionRig.Configure(rig)
 	rig:PivotTo(hrp.CFrame * CFrame.new(0, 0.2, 0))
 	rig.Parent = character
 
