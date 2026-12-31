@@ -16,8 +16,22 @@ local CombatHUD = {}
 local localPlayer = Players.LocalPlayer
 
 local screenGui: ScreenGui
-local crosshairRoot: Frame
 local crosshairTicks: { Frame } = {}
+local autoMode = false
+local tracked: BasePart? = nil
+
+function CombatHUD.SetAutoTarget(enabled: boolean, target: BasePart?)
+	if autoMode ~= enabled then
+		local color = if enabled then Color3.fromRGB(83, 239, 255) else Color3.new(1, 1, 1)
+		for _, tick in crosshairTicks do
+			tick.BackgroundColor3 = color
+		end
+	end
+	autoMode = enabled
+	tracked = target
+end
+
+local crosshairRoot: Frame
 local hitmarkerLines: { Frame } = {}
 local hitmarkerRemaining = 0
 local bloomAmount = 0
@@ -80,7 +94,7 @@ local onAutoFireToggle: (() -> ())? = nil
 local onWeaponSelect: ((string) -> ())? = nil
 local onSkipWave: (() -> ())? = nil
 local onRestart: (() -> ())? = nil
-local getDashAlphaFn: (() -> number)? = nil
+local getDashAlphaFn: (() -> number?)? = nil
 
 local reloadActive = false
 local reloadStartTime = 0
@@ -471,12 +485,13 @@ end
 function CombatHUD.Init(
 	autoFireToggleCb: () -> (),
 	weaponSelectCb: (string) -> (),
-	dashAlphaGetter: () -> number,
+	dashAlphaGetter: () -> number?,
 	skipWaveCb: () -> (),
 	restartCb: () -> (),
 	buyCb: (string) -> (),
 	classCb: (string) -> (),
-	fateCb: (string, number) -> ()
+	fateCb: (string, number) -> (),
+	dashCb: () -> ()
 )
 	onAutoFireToggle = autoFireToggleCb
 	onWeaponSelect = weaponSelectCb
@@ -789,11 +804,22 @@ function CombatHUD.Init(
 	dashLabel = Instance.new("TextLabel")
 	dashLabel.Size = UDim2.fromScale(1, 1)
 	dashLabel.BackgroundTransparency = 1
-	dashLabel.Text = "[Shift] DASH READY"
+	local dashHint = if UserInputService.TouchEnabled then "" else "[Shift] "
+	dashLabel.Text = dashHint .. "DASH READY"
 	dashLabel.TextColor3 = Color3.new(1, 1, 1)
 	dashLabel.Font = Enum.Font.GothamBlack
 	dashLabel.TextSize = 12
 	dashLabel.Parent = dashBg
+	if UserInputService.TouchEnabled then
+		local tap = Instance.new("TextButton")
+		tap.Name = "DashTouch"
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.Text = ""
+		tap.BackgroundTransparency = 1
+		tap.Active = true
+		tap.Parent = dashBg
+		tap.Activated:Connect(dashCb)
+	end
 
 	autoFireBtn = Instance.new("TextButton")
 	autoFireBtn.Name = "AutoFireBtn"
@@ -801,7 +827,7 @@ function CombatHUD.Init(
 	autoFireBtn.Position = UDim2.new(1, -18, 1, -18)
 	autoFireBtn.AnchorPoint = Vector2.new(1, 1)
 	autoFireBtn.BackgroundColor3 = Color3.fromRGB(68, 42, 48)
-	autoFireBtn.Text = "[X] AUTO FIRE: OFF"
+	autoFireBtn.Text = "[X] MANUAL"
 	autoFireBtn.TextColor3 = Color3.fromRGB(255, 220, 220)
 	autoFireBtn.Font = Enum.Font.GothamBlack
 	autoFireBtn.TextSize = 13
@@ -862,7 +888,7 @@ function CombatHUD.Init(
 		dashBg.Position = UDim2.new(1, -margin, 1, -bounds.DashBottom)
 		autoFireBtn.Size = UDim2.fromOffset(side, 42)
 		autoFireBtn.Position = UDim2.new(1, -margin, 1, -bounds.AutoBottom)
-		autoFireBtn.TextSize = if side < 140 then 11 else 13
+		autoFireBtn.TextSize = if side < 140 then 10 else 13
 		dashLabel.TextSize = if side < 140 then 10 else 12
 	end
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutBottom)
@@ -875,11 +901,18 @@ function CombatHUD.Init(
 		crosshairRoot.Position = UDim2.fromOffset(mousePos.X, mousePos.Y)
 
 		local modalOpen = currentPhase == "GameOver" or currentPhase == "Victory"
-		crosshairRoot.Visible = not modalOpen
-		UserInputService.MouseIconEnabled = modalOpen
+		crosshairRoot.Visible = not modalOpen and not autoMode
+		UserInputService.MouseIconEnabled = modalOpen or autoMode
+		local target = tracked
+		local camera = workspace.CurrentCamera
+		if autoMode and target and target.Parent and camera and not modalOpen then
+			local screen, visible = camera:WorldToViewportPoint(target.Position)
+			crosshairRoot.Position = UDim2.fromOffset(screen.X, screen.Y)
+			crosshairRoot.Visible = visible
+		end
 
 		bloomAmount = math.max(0, bloomAmount - dt * 28)
-		local spread = 9 + bloomAmount
+		local spread = (if autoMode then 6 else 9) + bloomAmount
 		crosshairTicks[1].Position = UDim2.new(0.5, 0, 0.5, -spread)
 		crosshairTicks[2].Position = UDim2.new(0.5, 0, 0.5, spread)
 		crosshairTicks[3].Position = UDim2.new(0.5, -spread, 0.5, 0)
@@ -908,8 +941,11 @@ function CombatHUD.Init(
 
 		if getDashAlphaFn then
 			local alpha = getDashAlphaFn()
-			dashFill.Size = UDim2.fromScale(alpha, 1)
-			dashLabel.Text = if alpha >= 1 then "[Shift] DASH READY" else "[Shift] DASHING..."
+			dashFill.Size = UDim2.fromScale(alpha or 0, 1)
+			dashLabel.Text = if alpha == nil
+				then "DASH LOCKED"
+				elseif alpha >= 1 then dashHint .. "DASH READY"
+				else dashHint .. "DASH COOLDOWN"
 		end
 
 		local character = localPlayer.Character
@@ -962,13 +998,13 @@ function CombatHUD.TriggerHitmarker(isCrit: boolean, isKill: boolean)
 	end
 end
 
-function CombatHUD.SetAutoFire(enabled: boolean)
-	if enabled then
-		autoFireBtn.Text = "[X] AUTO FIRE: ON"
+function CombatHUD.SetAutoFire(mode: string)
+	if mode ~= "MANUAL" then
+		autoFireBtn.Text = "[X] " .. mode
 		autoFireBtn.BackgroundColor3 = Color3.fromRGB(36, 118, 72)
 		autoFireBtn.TextColor3 = Color3.fromRGB(224, 255, 232)
 	else
-		autoFireBtn.Text = "[X] AUTO FIRE: OFF"
+		autoFireBtn.Text = "[X] MANUAL"
 		autoFireBtn.BackgroundColor3 = Color3.fromRGB(68, 42, 48)
 		autoFireBtn.TextColor3 = Color3.fromRGB(255, 220, 220)
 	end

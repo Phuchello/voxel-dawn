@@ -53,9 +53,14 @@ end
 local layout = require("../src/shared/HudLayout")
 local config = {
 	Upgrades = require("../src/shared/Config/Upgrades"),
-	Weapons = { VoxelRifle = { MagazineSize = 30, FireRate = 8, DisplayName = "Rifle" } },
+	Weapons = {
+		PixelShotgun = { MagazineSize = 6, FireRate = 1.6, DisplayName = "Shotgun" },
+		VoxelRifle = { MagazineSize = 30, FireRate = 8, DisplayName = "Rifle" },
+	},
 }
 local player = {
+	CharacterRemoving = signal(),
+	GetAttribute = function() end,
 	WaitForChild = function()
 		return {
 			FindFirstChild = function()
@@ -64,12 +69,26 @@ local player = {
 		}
 	end,
 	Character = {
+		GetAttribute = function() end,
+		FindFirstChild = function()
+			return {
+				IsA = function()
+					return true
+				end,
+			}
+		end,
 		FindFirstChildOfClass = function()
 			return { Health = 100 }
 		end,
 	},
 }
-local input = { InputBegan = signal(), InputEnded = signal() }
+local dashCount = 0
+local input = {
+	TouchEnabled = true,
+	WindowFocusReleased = signal(),
+	InputBegan = signal(),
+	InputEnded = signal(),
+}
 local run = { RenderStepped = signal(), Heartbeat = signal() }
 local services = {
 	Players = { LocalPlayer = player },
@@ -88,12 +107,31 @@ local modules = {
 	},
 	CombatVFX = {},
 	TopDownCamera = {
+		SetAutoTarget = function() end,
+		GetDashCooldownAlpha = function()
+			return 1
+		end,
+		TryDash = function()
+			dashCount += 1
+		end,
 		GetAimPosition = function()
 			return rbx.Vector3.zero
 		end,
 	},
 }
+local now = 10
+local enemy = { Position = rbx.Vector3.new(0, 3, -8) }
+local selected = enemy
+modules.AutoAim = function()
+	return selected
+end
 local env = {
+	workspace = {
+		CurrentCamera = {},
+		FindFirstChild = function()
+			return {}
+		end,
+	},
 	game = {
 		GetService = function(_, key)
 			return services[key]
@@ -110,7 +148,7 @@ local env = {
 	Instance = { new = create },
 	os = {
 		clock = function()
-			return 10
+			return now
 		end,
 	},
 }
@@ -122,8 +160,57 @@ local function loadClient(name)
 end
 modules.PlayerAudio = loadClient("PlayerAudio")
 modules.PlayerIcons = loadClient("PlayerIcons")
-modules.CombatHUD = loadClient("CombatHUD")
+-- Exercise the controller's active-wave inputs independently of the HUD's
+-- initial grant-before-first-wave scenario below. Restore delivery before grants.
+modules.CombatHUD = table.clone(loadClient("CombatHUD"))
+local updateWave = modules.CombatHUD.UpdateWaveState
+modules.CombatHUD.UpdateWaveState = function() end
 loadClient("WeaponController").Init()
+event("WaveStateChanged").OnClientEvent.fire({ Phase = "Active", Wave = 1, EnemiesRemaining = 2 })
+local dashButton = find("DashTouch")
+dashButton.Activated.fire()
+assert(dashCount == 1)
+local modeButton = find("AutoFireBtn")
+assert(modeButton.Text == "[X] AUTO AIM + FIRE")
+local function step()
+	now += 0.15
+	run.Heartbeat.fire()
+end
+step()
+step()
+assert(#calls == 1 and calls[1][3] == enemy.Position)
+run.Heartbeat.fire()
+assert(#calls == 1)
+placing = true
+dashButton.Activated.fire()
+assert(dashCount == 1)
+step()
+placing = false
+event("BossStateChanged").OnClientEvent.fire({ IntroActive = true })
+dashButton.Activated.fire()
+assert(dashCount == 1)
+step()
+step()
+assert(#calls == 1)
+event("BossStateChanged").OnClientEvent.fire({ IntroActive = false })
+step()
+step()
+assert(#calls == 2)
+selected = nil
+step()
+step()
+assert(#calls == 2)
+modeButton.Activated.fire()
+assert(modeButton.Text == "[X] AIM + AUTO FIRE")
+step()
+assert(#calls == 3)
+input.InputBegan.fire({ KeyCode = rbx.Enum.KeyCode.X }, false)
+assert(modeButton.Text == "[X] MANUAL")
+step()
+assert(#calls == 3)
+table.clear(calls)
+print("PASS: three aim modes, empty room, cooldown, sentry and boss intro")
+
 local shop, gui, boost = find("Buy"), find("ScreenGui"), find("Boost")
 for _, size in
 	{
@@ -287,6 +374,28 @@ input.InputBegan.fire(
 )
 run.Heartbeat.fire()
 assert(calls[4][1] == "FireWeapon")
+modules.CombatHUD.UpdateWaveState = updateWave
+local function switchHeld(weapon, rate, ammo)
+	event("PlayerStateUpdate").OnClientEvent.fire({
+		WeaponId = weapon,
+		Ammo = ammo,
+		MaxAmmo = ammo,
+		FireRate = rate,
+		Diamonds = 100,
+		Levels = { HP = 0, Damage = 0, Boost = 0 },
+	})
+end
+switchHeld("PixelShotgun", 1.6, 6)
+now += 1
+step()
+assert(#calls == 5 and calls[5][1] == "FireWeapon" and calls[5][2] == "PixelShotgun")
+input.InputEnded.fire({ UserInputType = types.MouseButton1 })
+now += 1
+step()
+assert(#calls == 5)
+table.remove(calls)
+switchHeld("VoxelRifle", 8, 30)
+print("PASS: held manual fire survives rifle to shotgun until release")
 print("PASS: bottom HUD resize, Boost disabled/enabled, mouse, touch, Z and arena fire")
 
 local wave = event("WaveStateChanged").OnClientEvent.fire
@@ -460,3 +569,14 @@ assert(waitingLabel)
 wave({ Phase = "Intermission", Wave = 1, CanSkip = true, IntermissionLeft = 5 })
 assert(find("SkipWaveBtn").Visible and waitingLabel.Text == "Starting in 5s...")
 print("PASS: initial wait and skip visibility")
+
+wave({ Phase = "GameOver", Wave = 1 })
+dashButton.Activated.fire()
+assert(dashCount == 1)
+wave({ Phase = "Intermission", Wave = 1 })
+dashButton.Activated.fire()
+assert(dashCount == 1)
+wave({ Phase = "Active", Wave = 1 })
+dashButton.Activated.fire()
+assert(dashCount == 2)
+print("PASS: touch Dash is blocked during placement, intro, results and intermission")
