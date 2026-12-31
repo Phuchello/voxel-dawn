@@ -9,6 +9,8 @@ Also writes a dark-backed visual QA contact sheet:
 """
 from __future__ import annotations
 
+import argparse
+import os
 from pathlib import Path
 import cv2
 import numpy as np
@@ -17,12 +19,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 ART_DIR = HERE / "art"
 OUT_LOOPS = ART_DIR / "video_loops"
-RAW_DIR = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\scratch\v85-veo-raw"
-)
-PREVIEW_PATH = Path(
-    r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2\preview_v85_veo_loops.png"
-)
+RAW_DIR = Path(".")
 
 
 def read_video_frames(mp4_path: Path, start: int = 24, end: int = 192, step: int = 3) -> list[np.ndarray]:
@@ -355,7 +352,7 @@ def extract_amber_tree() -> list[Image.Image]:
 
 
 def build_contact_sheet(
-    wf: list[Image.Image], sg: list[Image.Image], at: list[Image.Image]
+    wf: list[Image.Image], sg: list[Image.Image], at: list[Image.Image], preview_path: Path
 ) -> None:
     stone = Image.open(ART_DIR / "sun_gate_stone.png").convert("RGBA")
     gold = Image.open(ART_DIR / "sun_gate_gold.png").convert("RGBA")
@@ -390,15 +387,24 @@ def build_contact_sheet(
         )
         draw.text((cx + 8, 24 + cell_h * 2), f"AmberTree F{fi}", fill=(255, 196, 110, 255))
 
-    sheet.convert("RGB").save(PREVIEW_PATH, "PNG")
-    print(f"WROTE contact sheet: {PREVIEW_PATH}")
+    sheet.convert("RGB").save(preview_path, "PNG")
+    print(f"WROTE contact sheet: {preview_path}")
 
 
 def main() -> None:
+    global RAW_DIR
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--raw-dir", type=str, default=os.environ.get("VD_RAW_VIDEO_DIR", ""))
+    ap.add_argument("--preview", type=str, default="")
+    args = ap.parse_args()
+    if not args.raw_dir:
+        raise SystemExit("ERROR: pass --raw-dir <folder> or set VD_RAW_VIDEO_DIR.")
+    RAW_DIR = Path(args.raw_dir)
     wf = extract_waterfall()
     sg = extract_sun_gate()
     at = extract_amber_tree()
-    build_contact_sheet(wf, sg, at)
+    if args.preview:
+        build_contact_sheet(wf, sg, at, Path(args.preview))
 
 
 if __name__ == "__main__":

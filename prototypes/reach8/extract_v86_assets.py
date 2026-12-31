@@ -9,16 +9,18 @@ into prototypes/reach8/art/v86/ plus an inspection contact sheet.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
 
 ART_DIR = Path(__file__).resolve().parent / "art/v86"
-BRAIN_DIR = Path(r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2")
 
-RAW_TRAVELER = BRAIN_DIR / "raw_traveler_sheet_v2_1798699921616.jpg"
-RAW_BLACKSMITH = BRAIN_DIR / "raw_blacksmith_sheet_1798699907759.jpg"
-RAW_GUARD = BRAIN_DIR / "raw_gate_guard_sheet_1798699900033.jpg"
-RAW_RUINS = BRAIN_DIR / "raw_ruins_cottage_1798699899849.jpg"
+
+def _find_latest(raw_dir: Path, prefix: str) -> Path:
+    hits = sorted(list(raw_dir.glob(f"{prefix}*.jpg")) + list(raw_dir.glob(f"{prefix}*.png")))
+    if not hits:
+        raise SystemExit(f"ERROR: missing raw asset matching '{prefix}*' in {raw_dir}")
+    return hits[-1]
 
 
 def key_magenta(img: Image.Image) -> Image.Image:
@@ -182,8 +184,16 @@ def crisp_quantize(img: Image.Image, max_colors: int = 40) -> Image.Image:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--raw-dir", type=str, default=os.environ.get("VD_RAW_ASSET_DIR", ""))
     ap.add_argument("--preview", type=str, default="")
     args = ap.parse_args()
+    if not args.raw_dir:
+        raise SystemExit("ERROR: pass --raw-dir <folder> or set VD_RAW_ASSET_DIR.")
+    raw_dir = Path(args.raw_dir)
+    raw_traveler = _find_latest(raw_dir, "raw_traveler_sheet")
+    raw_blacksmith = _find_latest(raw_dir, "raw_blacksmith_sheet")
+    raw_guard = _find_latest(raw_dir, "raw_gate_guard_sheet")
+    raw_ruins = _find_latest(raw_dir, "raw_ruins_cottage")
 
     ART_DIR.mkdir(parents=True, exist_ok=True)
     saved: list[tuple[str, Image.Image]] = []
@@ -205,14 +215,14 @@ def main() -> None:
             saved.append((f"{prefix}_r.png", mir))
 
     # 1. Hearth Traveler (4 frames: 96x72 -> 6.0x4.5 studs)
-    process_sheet(RAW_TRAVELER, 4, "v86_traveler", 96, 72, max_colors=42)
+    process_sheet(raw_traveler, 4, "v86_traveler", 96, 72, max_colors=42)
     # 2. Forge Blacksmith (4 frames: 96x80 -> 6.0x5.0 studs)
-    process_sheet(RAW_BLACKSMITH, 4, "v86_blacksmith", 96, 80, max_colors=42)
+    process_sheet(raw_blacksmith, 4, "v86_blacksmith", 96, 80, max_colors=42)
     # 3. Sun Gate Sentinel (2 frames: 56x72 -> 3.5x4.5 studs)
-    process_sheet(RAW_GUARD, 2, "v86_gate_guard", 56, 72, max_colors=36)
+    process_sheet(raw_guard, 2, "v86_gate_guard", 56, 72, max_colors=36)
 
     # 4. Ruin Arch & Distant Cottage (2 distinct objects with custom sizes!)
-    with Image.open(RAW_RUINS) as im:
+    with Image.open(raw_ruins) as im:
         keyed_rc = key_magenta(im)
     rc_boxes = split_horizontal_objects(keyed_rc, 2)
     arch = crisp_quantize(fit_bottom_center(keyed_rc, [rc_boxes[0]], 96, 112, pad_bottom=2)[0], max_colors=38)

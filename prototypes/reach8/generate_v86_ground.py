@@ -173,14 +173,21 @@ def path_field(x: float, z: float) -> tuple[float, float]:
     edge_n = (_fbm(x + 12.3, z - 4.7, 101) - 0.5) * 2.1 + (_vnoise(x, z, 1.1, 202) - 0.5) * 0.9
     cobble_wobbly = cobble + edge_n
 
-    # Dirt margins & worn aprons (Training circle + Guild/Outfitter aprons + path shoulders)
+    # Dirt margins & worn aprons (Training circle + Forge-to-Training haul track + Guild/Outfitter/Dock aprons)
     train_yard = 1.0 - math.hypot((x + 34.4) / 7.2, (z - 6.2) / 5.4)
     dirt_train = train_yard * 6.0 + (_fbm(x, z, 303) - 0.5) * 1.4
+    # Worn haul track with subtle dual cart ruts linking Forge steps (-33,-4) -> Training Yard (-34,6)
+    haul_track = _dist_polyline(
+        x, z,
+        [(-33.0, -4.4, 2.5), (-32.4, -0.5, 2.1), (-33.2, 3.0, 2.3), (-34.2, 5.8, 3.0)],
+    )
     guild_apron = 3.6 - math.hypot((x - 25.8) / 1.45, (z + 11.4) / 0.85)
-    outfitter_apron = 3.2 - math.hypot((x - 19.6) / 1.35, (z - 7.8) / 0.80)
-    dirt = max(cobble_wobbly + 1.05, dirt_train, guild_apron, outfitter_apron)
-    # Don't turn Training Yard into cobbles; keep it authentic packed earth!
-    if dirt_train > 1.2 and x < -27.5 and z > 1.2:
+    outfitter_apron = 3.8 - math.hypot((x - 19.6) / 1.55, (z - 7.8) / 0.90)
+    dock_apron = 3.6 - math.hypot((x + 3.0) / 1.55, (z - 17.8) / 0.85)
+    forge_collar = _dist_polyline(x, z, [(-42.5, -7.8, 1.4), (-23.5, -7.8, 1.4)])
+    dirt = max(cobble_wobbly + 1.05, dirt_train, haul_track, guild_apron, outfitter_apron, dock_apron, forge_collar)
+    # Keep Training Yard and Forge-to-Training haul track authentic packed earth!
+    if (dirt_train > 1.2 and x < -27.5 and z > 1.2) or (haul_track > 0.35 and x < -30.5 and z > -3.5 and z < 4.5):
         cobble_wobbly = min(cobble_wobbly, -0.5)
 
     return cobble_wobbly, dirt

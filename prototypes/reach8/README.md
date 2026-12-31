@@ -1,30 +1,56 @@
-# Emberfall Village · V8.7 (Gate 0–2 Harmonized Batch 1 & Calm Value-Budget Ground)
+# Emberfall Village · V8.8 (Batch 2 Part 1, Living Training/Shop & Adaptive Graphics `#62`)
 
-Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`). Keeps commits `0b0b88d` (V8.5) and `9deb587` (V8.6) intact in history for A/B comparison.
+Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`). Keeps commits `0b0b88d` (V8.5), `9deb587` (V8.6), and `a82fdd0` (V8.7) intact in history.
 
-## Reproducible Build (Zero Sibling Worktree Paths)
+## Reproducible Build (Zero Hardcoded Personal Paths)
 
-Requires Python 3 + Pillow (`pip install pillow`) and `rojo` (via `rokit`). Run from the repo root:
+All Python scripts now use `--raw-dir` / env `VD_RAW_ASSET_DIR` (zero `C:\Users\...` paths). Building from committed PNGs requires only Python 3 + Pillow (`pip install pillow`) and `rojo`:
 
 ```powershell
 python prototypes/reach8/generate_v86_ground.py
-python prototypes/reach8/process_v87_batch1.py
 python prototypes/reach8/build.py
-rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V87-QA.rbxl
+rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V88-QA.rbxl
 ```
 
-`build.py` reads strictly relative repository inputs and eliminates all `PIL.ImageDraw` props, inlays, and vistas:
-- `prototypes/reach/{atlas.png,sprites.png,rects.json,tiles.json}`
-- `prototypes/reach8/art/*.png` (16 Wave 1 A-016 PNGs)
-- `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites harmonized on pack + V8.7 calm flagstone `ground_west.png` / `ground_east.png`)
-- `prototypes/reach8/art/video_loops/{waterfall,sun_gate,amber_tree}/frame_00..07.png` (3x8-frame Gemini Veo pixel flipbooks)
-- `prototypes/reach8/art/v86/*.png` (NPCs + mossy ruin arches harmonized on pack)
-- `prototypes/reach8/art/v87/*.png` (8 harmonized Batch 1 PNGs tracked in `prototypes/reach8/art/manifest.json`)
-- `assets/sprites/hero_marksman_female/chuan_80px/marksman_{front,back,front_hat,back_hat}.png`
-- `tools/build_sprite_preview.py` (RLE `EditableImage` decoder)
-- Packed V8.7 atlases: `a16_v83` (`16f`, `maxY=293`), `a16_v86` (`23f`, `maxY=293`), `a16_loops_env` (`16f`, `maxY=549`), and `a16_loops_gate` (`8f`, `maxY=483`). `Textures.luau` totals `13.91 MB`.
+To ingest the remaining 4 quota-blocked Batch 2 raw sheets with zero code changes:
 
-Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) and raw `.jpg`/`.mp4`/`.webm` sources are excluded from git.
+```powershell
+python prototypes/reach8/process_v88_batch2.py --raw-dir <folder_with_raw_images>
+python prototypes/reach8/build.py
+```
+
+Packed V8.8 atlases: `world` (`106f`, `maxY=819`), `a16` (`16f`, `maxY=461`), `a16_w2` (`8f`, `maxY=355`), `a16_v83` (`16f`, `maxY=293`), `a16_v86` (`31f`, `maxY=317` — zero new atlas added!), `loops_env` (`16f`, `maxY=549`), and `loops_gate` (`8f`, `maxY=483`). `Textures.luau` totals **`14.15 MB`** (under the `15.5 MB` cap).
+
+## V8.8 Living Village Upgrades & Adaptive Graphics `#62` (`M-001`)
+
+- **Shipped & harmonized Batch 2 assets (`art/v88/`, `glare = 0.00%`):**
+  - `ef_bldg_outfitter_shop_v01.png` (`176x144`, strict `0-deg` front-facing tailor shop with back room, cloaks, fabric bolts & warm amber window)
+  - `ef_prop_training_kit_v01` → `ef_prop_target_dummy_v01.png` (`48x56`), `ef_prop_backstop_v01.png` (`64x48`), `ef_prop_fence_v01.png` (`56x36`)
+  - `ef_npc_trainee_v01_f00..03.png` (`64x72 x 4f`, practices bow left and cleanly steps back when Hero enters `Range`)
+- **Zero-code drop-in hooks ready for quota-blocked Batch 2 items (NO `PIL.ImageDraw` placeholders):** `ef_npc_merchant_v01`, `ef_prop_rowboat_v01`, `ef_prop_gate_ruins_kit_v01`, `ef_floor_plaza_emblem_v01`.
+- **Architecture, terrain & forest polish:**
+  - Packed-earth haul track linking Forge stairs `(-33,-4)` into Training Yard `(-34,6)` with barrel, coal sack & seam-breaker moss.
+  - Asymmetric `GateCourt` (left ivy/rubble, right collapsed rubble + ceremonial lantern beside right Dawn Sentinel).
+  - Organic **3-size pine forest clusters** (*Giant `11.5-13.0` · Mid `8.0-9.5` · Sapling `4.8-6.0`*) opening clean sightlines to Sun Gate and both `0-deg` distant cottages.
+  - Staggered shoreline moss flanking South Dock pier.
+- **Adaptive Graphics `#62` (`M-001` read-only contract):**
+  - Reads `LocalPlayer:GetAttribute("VDGraphicsTier") or "Medium"` and listens to changes locally (never writes tier, never sends to server, zero parallel FPS monitors).
+  - `LocationZone = "Arena"` pause verified live: **`Lights=0, Motes=0`** (including `forgeImpactLight` & `gateMotes`).
+
+## V8.7 Baseline vs V8.8 Benchmark (`4s` warmup + `12s` sample, `1350x588`)
+
+| Build | Spot | Tier | FPS | Mean ms | P95 ms | Studio MB | Lights | Motes |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| V8.7 (`a82fdd0`) | Spawn | Default | 60.0 | 16.67 | 17.71 | 1197 | 14 | 38 |
+| V8.7 (`a82fdd0`) | GateCourt | Default | 59.9 | 16.69 | 17.94 | 999 | 14 | 39 |
+| V8.8 | Spawn | High | 60.0 | 16.67 | 17.70 | 1903 | 15 | 40 |
+| V8.8 | Spawn | Medium | 60.0 | 16.67 | 17.73 | 1843 | 15 | 26 |
+| V8.8 | Spawn | Low | 60.0 | 16.67 | 18.01 | 1698 | 14 | 11 |
+| V8.8 | GateCourt | High | 60.0 | 16.67 | 17.94 | 722 | 15 | 38 |
+| V8.8 | GateCourt | Medium | 59.8 | 16.71 | 17.92 | 681 | 14 | 25 |
+| V8.8 | GateCourt | Low | 60.0 | 16.67 | 17.85 | 664 | 13 | 12 |
+
+*(Studio Play verified `0` Luau errors, `0` new sound errors — only unrelated default Roblox `203785492`.)*
 
 ## V8.7 Gate 0–2 Harmonized Batch 1 (Verified in Studio)
 

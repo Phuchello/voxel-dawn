@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 from pathlib import Path
 from PIL import Image
 
@@ -21,14 +23,13 @@ from harmonize_v87 import (
 
 HERE = Path(__file__).resolve().parent
 OUT_DIR = HERE / "art/v87"
-BRAIN = Path(r"C:\Users\lyle3\.gemini\antigravity\brain\c3dc1d38-f7d8-4fc4-8bc9-3f4d4bfeb1b2")
 
-RAW_COTTAGE = BRAIN / "ef_bldg_cottage_distant_v01_1798704704305.jpg"
-RAW_COAL_CART = BRAIN / "ef_prop_coal_cart_v01_1798704703241.jpg"
-RAW_FIREWOOD = BRAIN / "ef_prop_firewood_stack_v01_v2_1798704731096.jpg"
-RAW_SUN_INLAY = BRAIN / "ef_floor_cracked_sun_inlay_v01_1798704740893.jpg"
-RAW_STAIR_GLYPH = BRAIN / "ef_floor_stair_glyph_v01_1798704705086.jpg"
-RAW_VISTA = BRAIN / "ef_bg_valley_vista_v01_1798704705146.jpg"
+
+def _find_latest(raw_dir: Path, prefix: str) -> Path:
+    hits = sorted(list(raw_dir.glob(f"{prefix}*.jpg")) + list(raw_dir.glob(f"{prefix}*.png")))
+    if not hits:
+        raise SystemExit(f"ERROR: missing raw asset matching '{prefix}*' in {raw_dir}")
+    return hits[-1]
 
 
 def split_two_vertical(rgba: Image.Image) -> tuple[Image.Image, Image.Image]:
@@ -77,8 +78,18 @@ def fit_stretch_inlay(crop: Image.Image, tw: int, th: int) -> Image.Image:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--raw-dir", type=str, default=os.environ.get("VD_RAW_ASSET_DIR", ""))
     ap.add_argument("--qa-sheet", type=str, default="")
     args = ap.parse_args()
+    if not args.raw_dir:
+        raise SystemExit("ERROR: pass --raw-dir <folder> or set VD_RAW_ASSET_DIR.")
+    raw_dir = Path(args.raw_dir)
+    raw_cottage = _find_latest(raw_dir, "ef_bldg_cottage_distant_v01")
+    raw_coal_cart = _find_latest(raw_dir, "ef_prop_coal_cart_v01")
+    raw_firewood = _find_latest(raw_dir, "ef_prop_firewood_stack_v01")
+    raw_sun_inlay = _find_latest(raw_dir, "ef_floor_cracked_sun_inlay_v01")
+    raw_stair_glyph = _find_latest(raw_dir, "ef_floor_stair_glyph_v01")
+    raw_vista = _find_latest(raw_dir, "ef_bg_valley_vista_v01")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     qa_entries: list[tuple[str, Image.Image, Image.Image, str]] = []
@@ -100,7 +111,7 @@ def main() -> None:
         })
 
     # 1. Front-facing 0° Distant Cottage (112x96)
-    with Image.open(RAW_COTTAGE) as im:
+    with Image.open(raw_cottage) as im:
         raw_c = crisp_quantize(resize_locked(key_magenta(im), 112, 96, pad_bottom=1), 40)
     harm_c = harmonize_rgba(raw_c, mode="structure", strength=0.32)
     harm_c.save(OUT_DIR / "ef_bldg_cottage_distant_v01.png", "PNG")
@@ -108,7 +119,7 @@ def main() -> None:
     record("ef_bldg_cottage_distant_v01", "ef_bldg_cottage_distant_v01.png", "structure", 0.32, "3/4-front-0deg", "image-generator", harm_c)
 
     # 2. Coal Cart (64x48)
-    with Image.open(RAW_COAL_CART) as im:
+    with Image.open(raw_coal_cart) as im:
         raw_cc = crisp_quantize(resize_locked(key_magenta(im), 64, 48, pad_bottom=1), 38)
     harm_cc = harmonize_rgba(raw_cc, mode="prop", strength=0.32)
     harm_cc.save(OUT_DIR / "ef_prop_coal_cart_v01.png", "PNG")
@@ -116,7 +127,7 @@ def main() -> None:
     record("ef_prop_coal_cart_v01", "ef_prop_coal_cart_v01.png", "prop", 0.32, "3/4-front-0deg", "image-generator", harm_cc)
 
     # 3. Firewood Stack (48x32)
-    with Image.open(RAW_FIREWOOD) as im:
+    with Image.open(raw_firewood) as im:
         raw_fw = crisp_quantize(resize_locked(key_magenta(im), 48, 32, pad_bottom=1), 32)
     harm_fw = harmonize_rgba(raw_fw, mode="prop", strength=0.32)
     harm_fw.save(OUT_DIR / "ef_prop_firewood_stack_v01.png", "PNG")
@@ -124,7 +135,7 @@ def main() -> None:
     record("ef_prop_firewood_stack_v01", "ef_prop_firewood_stack_v01.png", "prop", 0.32, "3/4-front-0deg", "image-generator", harm_fw)
 
     # 4. Cracked-Sun Medallion (160x80 dim & lit) — exact 2:1 foreshortened landing ellipse
-    with Image.open(RAW_SUN_INLAY) as im:
+    with Image.open(raw_sun_inlay) as im:
         kd_sun = key_magenta(im)
     sun_dim_c, sun_lit_c = split_two_vertical(kd_sun)
     raw_sd = crisp_quantize(fit_stretch_inlay(sun_dim_c, 160, 80), 36)
@@ -139,7 +150,7 @@ def main() -> None:
     record("ef_floor_cracked_sun_inlay_v01_lit", "ef_floor_cracked_sun_inlay_v01_lit.png", "prop", 0.14, "top-down-2to1", "image-generator", harm_sl)
 
     # 5. Stair Threshold Glyph (112x32 dim & lit)
-    with Image.open(RAW_STAIR_GLYPH) as im:
+    with Image.open(raw_stair_glyph) as im:
         kd_gl = key_magenta(im)
     gl_dim_c, gl_lit_c = split_two_vertical(kd_gl)
     raw_gd = crisp_quantize(fit_stretch_inlay(gl_dim_c, 112, 32), 32)
@@ -153,7 +164,7 @@ def main() -> None:
     record("ef_floor_stair_glyph_v01_lit", "ef_floor_stair_glyph_v01_lit.png", "prop", 0.14, "top-down-strip", "image-generator", harm_gl)
 
     # 6. Twilight Valley Vista (320x160) with soft feathered top/left/right edges (ZERO hard box!)
-    with Image.open(RAW_VISTA) as im:
+    with Image.open(raw_vista) as im:
         vw, vh = 320, 160
         raw_v = im.convert("RGB").resize((vw, vh), Image.Resampling.BOX)
         raw_v = raw_v.quantize(colors=42, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGBA")

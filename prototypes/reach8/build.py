@@ -453,6 +453,34 @@ def build_v86_frames() -> list[dict]:
         with Image.open(v87_dir / fname) as im:
             add(key, im.convert("RGBA"))
 
+    # Auto-load harmonized Batch 2 PNGs from art/v88/ (uses spare space inside a16_v86 — ZERO new atlas!)
+    v88_dir = ART_DIR / "v88"
+    if v88_dir.is_dir():
+        v88_singles = {
+            "v86_outfitter_shop": "ef_bldg_outfitter_shop_v01.png",
+            "v86_target_dummy": "ef_prop_target_dummy_v01.png",
+            "v86_backstop": "ef_prop_backstop_v01.png",
+            "v86_fence": "ef_prop_fence_v01.png",
+            "v86_rowboat": "ef_prop_rowboat_v01.png",
+            "v86_ruin_ivy": "ef_prop_ruin_ivy_v01.png",
+            "v86_ruin_blocks": "ef_prop_ruin_blocks_v01.png",
+            "v86_ruin_stele": "ef_prop_ruin_stele_v01.png",
+            "v86_ruin_moss": "ef_prop_ruin_moss_v01.png",
+            "v86_plaza_emblem_dim": "ef_floor_plaza_emblem_v01_dim.png",
+            "v86_plaza_emblem_lit": "ef_floor_plaza_emblem_v01_lit.png",
+        }
+        for key, fname in v88_singles.items():
+            fp = v88_dir / fname
+            if fp.is_file():
+                with Image.open(fp) as im:
+                    add(key, im.convert("RGBA"))
+        for key, prefix in (("v86_trainee", "ef_npc_trainee_v01"), ("v86_merchant", "ef_npc_merchant_v01")):
+            for i in range(4):
+                fp = v88_dir / f"{prefix}_f{i:02d}.png"
+                if fp.is_file():
+                    with Image.open(fp) as im:
+                        add(key, im.convert("RGBA"), i)
+
     # Tiny mathematical light masks / particles / UI ring (non-prop primitives allowed by Law 4)
     add(
         "v86_warm_bounce",
@@ -595,7 +623,7 @@ def main() -> None:
     (HERE / "generated.project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
 
     print(
-        f"Emberfall V8.7 build OK | world={len(world_frames)}f maxY={world_h} "
+        f"Emberfall V8.8 build OK | world={len(world_frames)}f maxY={world_h} "
         f"| a16={len(a16_frames)}f maxY={a16_h} "
         f"| a16_w2={len(a16_w2_frames)}f maxY={a16_w2_h} "
         f"| a16_v83={len(a16_v83_frames)}f maxY={a16_v83_h} "

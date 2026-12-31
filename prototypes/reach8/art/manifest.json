@@ -176,5 +176,167 @@
       "strength": 0.16,
       "mode": "character"
     }
-  }
+  },
+  "batch2_assets": [
+    {
+      "id": "ef_bldg_outfitter_shop_v01",
+      "path": "art/v88/ef_bldg_outfitter_shop_v01.png",
+      "size": [
+        176,
+        144
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "structure",
+      "harmonizer_strength": 0.28,
+      "stats": {
+        "mean_pct": 36.43,
+        "p90_pct": 55.64,
+        "glare_pct": 0.0,
+        "opaque": 19976
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_prop_target_dummy_v01",
+      "path": "art/v88/ef_prop_target_dummy_v01.png",
+      "size": [
+        48,
+        56
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.28,
+      "stats": {
+        "mean_pct": 49.76,
+        "p90_pct": 75.36,
+        "glare_pct": 0.0,
+        "opaque": 1413
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_prop_backstop_v01",
+      "path": "art/v88/ef_prop_backstop_v01.png",
+      "size": [
+        64,
+        48
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.28,
+      "stats": {
+        "mean_pct": 36.68,
+        "p90_pct": 61.34,
+        "glare_pct": 0.0,
+        "opaque": 2514
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_prop_fence_v01",
+      "path": "art/v88/ef_prop_fence_v01.png",
+      "size": [
+        56,
+        36
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.28,
+      "stats": {
+        "mean_pct": 32.45,
+        "p90_pct": 46.14,
+        "glare_pct": 0.0,
+        "opaque": 824
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_npc_trainee_v01_f00",
+      "path": "art/v88/ef_npc_trainee_v01_f00.png",
+      "size": [
+        64,
+        72
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "character",
+      "harmonizer_strength": 0.16,
+      "stats": {
+        "mean_pct": 32.85,
+        "p90_pct": 70.87,
+        "glare_pct": 0.0,
+        "opaque": 1700
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_npc_trainee_v01_f01",
+      "path": "art/v88/ef_npc_trainee_v01_f01.png",
+      "size": [
+        64,
+        72
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "character",
+      "harmonizer_strength": 0.16,
+      "stats": {
+        "mean_pct": 33.31,
+        "p90_pct": 66.98,
+        "glare_pct": 0.0,
+        "opaque": 1859
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_npc_trainee_v01_f02",
+      "path": "art/v88/ef_npc_trainee_v01_f02.png",
+      "size": [
+        64,
+        72
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "character",
+      "harmonizer_strength": 0.16,
+      "stats": {
+        "mean_pct": 33.47,
+        "p90_pct": 73.31,
+        "glare_pct": 0.0,
+        "opaque": 1849
+      },
+      "status": "harmonized"
+    },
+    {
+      "id": "ef_npc_trainee_v01_f03",
+      "path": "art/v88/ef_npc_trainee_v01_f03.png",
+      "size": [
+        64,
+        72
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "character",
+      "harmonizer_strength": 0.16,
+      "stats": {
+        "mean_pct": 32.93,
+        "p90_pct": 70.03,
+        "glare_pct": 0.0,
+        "opaque": 1710
+      },
+      "status": "harmonized"
+    }
+  ]
 }
