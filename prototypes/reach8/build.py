@@ -13,6 +13,7 @@ import math
 from pathlib import Path
 import random
 from PIL import Image, ImageDraw
+from harmonize_v87 import harmonize_rgba
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -415,79 +416,44 @@ def build_video_loop_frames(loop_name: str, key: str) -> list[dict]:
 
 
 def build_v86_frames() -> list[dict]:
-    """Pack V8.6 living village NPCs, ruins, cottages, cracked-sun inlays & valley vista."""
+    """Pack V8.7 harmonized living village NPCs, ruins, front-facing cottage, inlays & valley vista.
+    ZERO PIL.ImageDraw props/inlays/vistas — every visible asset comes from harmonized pixel art PNGs!
+    """
     frames: list[dict] = []
     v86_dir = ART_DIR / "v86"
+    v87_dir = ART_DIR / "v87"
 
     def add(key: str, im: Image.Image, index: int = 0) -> None:
         frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
 
-    def load_seq(prefix: str, count: int) -> None:
+    def load_seq(prefix: str, count: int, strength: float = 0.16) -> None:
         for i in range(count):
             with Image.open(v86_dir / f"{prefix}_{i}.png") as im:
-                add(prefix, im.convert("RGBA"), i)
+                add(prefix, harmonize_rgba(im.convert("RGBA"), mode="character", strength=strength), i)
 
-    load_seq("v86_traveler", 4)
-    load_seq("v86_blacksmith", 4)
-    load_seq("v86_gate_guard", 2)
-    for single in ("v86_ruin_arch_l", "v86_ruin_arch_r", "v86_distant_cottage"):
+    load_seq("v86_traveler", 4, 0.16)
+    load_seq("v86_blacksmith", 4, 0.16)
+    load_seq("v86_gate_guard", 2, 0.16)
+    for single in ("v86_ruin_arch_l", "v86_ruin_arch_r"):
         with Image.open(v86_dir / f"{single}.png") as im:
-            add(single, im.convert("RGBA"))
+            add(single, harmonize_rgba(im.convert("RGBA"), mode="structure", strength=0.22))
 
-    # 1. Cracked-Sun Medallion inlay (160x80) for Landing (0, 2.05, -16.5) — dormant & lit states
-    def make_cracked_sun(lit: bool) -> Image.Image:
-        w, h = 160, 80
-        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        dw = ImageDraw.Draw(im)
-        cx, cy = w // 2, h // 2
-        # Weathered sandstone base disc
-        dw.ellipse([cx - 68, cy - 33, cx + 68, cy + 33], fill=(56, 62, 78, 225), outline=(28, 32, 46, 255), width=2)
-        dw.ellipse([cx - 60, cy - 28, cx + 60, cy + 28], fill=(92, 96, 112, 235), outline=(44, 48, 62, 255), width=2)
-        # Carved sun ring & rays (antique bronze when dim, radiant dawn gold when lit)
-        ring_col = (255, 226, 128, 255) if lit else (156, 134, 92, 210)
-        ray_col = (255, 204, 96, 245) if lit else (132, 116, 86, 195)
-        core_col = (255, 244, 192, 255) if lit else (72, 76, 94, 240)
-        if lit:
-            # Soft warm glow rim
-            dw.ellipse([cx - 56, cy - 26, cx + 56, cy + 26], outline=(255, 196, 84, 150), width=4)
-        for i in range(12):
-            ang = i * (math.pi * 2 / 12)
-            # Split the sun visually with slight fracture gap at top!
-            ox = -2 if math.cos(ang) < 0 else 2
-            r0 = 20
-            r1 = 54 if i % 2 == 0 else 44
-            p0 = (cx + ox + math.cos(ang) * r0, cy + math.sin(ang) * (r0 * 0.48))
-            p1 = (cx + ox + math.cos(ang) * r1, cy + math.sin(ang) * (r1 * 0.48))
-            dw.line([p0, p1], fill=ray_col, width=4 if lit else 3)
-        dw.ellipse([cx - 22, cy - 11, cx + 22, cy + 11], fill=core_col, outline=ring_col, width=3)
-        dw.ellipse([cx - 42, cy - 21, cx + 42, cy + 21], outline=ring_col, width=2)
-        # Central cracked fracture seam splitting the sun motif
-        crack = [(cx - 3, cy - 30), (cx + 2, cy - 18), (cx - 4, cy - 6), (cx + 3, cy + 5), (cx - 2, cy + 19), (cx + 1, cy + 31)]
-        dw.line(crack, fill=(255, 248, 212, 255) if lit else (26, 30, 44, 255), width=3 if lit else 2)
-        return im
+    # Load ALL 8 harmonized Batch 1 PNGs directly from art/v87/ (ZERO ImageDraw placeholders!)
+    v87_map = {
+        "v86_distant_cottage": "ef_bldg_cottage_distant_v01.png",
+        "v86_coal_cart": "ef_prop_coal_cart_v01.png",
+        "v86_firewood": "ef_prop_firewood_stack_v01.png",
+        "v86_cracked_sun_inlay": "ef_floor_cracked_sun_inlay_v01_dim.png",
+        "v86_cracked_sun_lit": "ef_floor_cracked_sun_inlay_v01_lit.png",
+        "v86_stair_glyph_dim": "ef_floor_stair_glyph_v01_dim.png",
+        "v86_stair_glyph_lit": "ef_floor_stair_glyph_v01_lit.png",
+        "v86_valley_vista": "ef_bg_valley_vista_v01.png",
+    }
+    for key, fname in v87_map.items():
+        with Image.open(v87_dir / fname) as im:
+            add(key, im.convert("RGBA"))
 
-    add("v86_cracked_sun_inlay", make_cracked_sun(False))
-    add("v86_cracked_sun_lit", make_cracked_sun(True))
-
-    # 2. Narrow stair threshold cracked-sun glyph (112x32)
-    def make_stair_glyph(lit: bool) -> Image.Image:
-        w, h = 112, 32
-        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        dw = ImageDraw.Draw(im)
-        cx, cy = w // 2, h // 2
-        col = (255, 224, 128, 255) if lit else (138, 124, 94, 175)
-        dim = (255, 192, 86, 165) if lit else (72, 76, 94, 160)
-        dw.rectangle([6, cy - 2, w - 6, cy + 2], fill=dim)
-        dw.polygon([(cx - 16, cy), (cx, cy - 12), (cx + 16, cy), (cx, cy + 12)], fill=col, outline=(32, 34, 48, 240))
-        dw.line([(cx, cy - 13), (cx, cy + 13)], fill=(255, 248, 216, 255) if lit else (28, 30, 44, 255), width=2)
-        for sx in (24, w - 24):
-            dw.ellipse([sx - 5, cy - 5, sx + 5, cy + 5], fill=col)
-        return im
-
-    add("v86_stair_glyph_dim", make_stair_glyph(False))
-    add("v86_stair_glyph_lit", make_stair_glyph(True))
-
-    # 3. Gentle Bayer-dithered motivated warm amber bounce wash (96x96, max alpha 84 — ZERO neon!)
+    # Tiny mathematical light masks / particles / UI ring (non-prop primitives allowed by Law 4)
     add(
         "v86_warm_bounce",
         _make_radial_glow(
@@ -495,119 +461,26 @@ def build_v86_frames() -> list[dict]:
             96,
             [
                 (0.0, (255, 176, 78, 0)),
-                (0.35, (255, 186, 88, 26)),
-                (0.70, (255, 198, 108, 56)),
-                (1.0, (255, 216, 138, 84)),
+                (0.35, (255, 186, 88, 24)),
+                (0.70, (255, 198, 108, 52)),
+                (1.0, (255, 216, 138, 78)),
             ],
             bands=6,
         ),
     )
 
-    # 4. Tiny warm hanging lantern for Amber Tree boughs (16x32)
+    # Hanging lantern stays crisp tiny 16x32 fixture
     lan = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
     dl = ImageDraw.Draw(lan)
-    dl.line([(8, 0), (8, 10)], fill=(38, 34, 46, 255), width=1)
+    dl.line([(8, 0), (8, 10)], fill=(27, 32, 48, 255), width=1)
     dl.rectangle([5, 10, 11, 12], fill=(42, 46, 62, 255))
-    dl.rectangle([4, 12, 12, 22], fill=(42, 46, 62, 255))
+    dl.rectangle([4, 12, 12, 22], fill=(27, 32, 48, 255))
     dl.rectangle([5, 13, 11, 21], fill=(255, 196, 86, 255))
     dl.rectangle([6, 14, 10, 20], fill=(255, 238, 168, 255))
-    dl.rectangle([5, 22, 11, 24], fill=(42, 46, 62, 255))
-    dl.point((8, 25), fill=(42, 46, 62, 255))
+    dl.rectangle([5, 22, 11, 24], fill=(27, 32, 48, 255))
+    dl.point((8, 25), fill=(27, 32, 48, 255))
     add("v86_hanging_lantern", lan)
 
-    # 5. Forge west supply lane: coal cart (64x48) & stacked firewood (48x32)
-    cart = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
-    dc = ImageDraw.Draw(cart)
-    # Mound of dark blue-slate coal chunks
-    dc.ellipse([10, 8, 54, 28], fill=(32, 38, 54, 255), outline=(18, 22, 32, 255), width=2)
-    for cx, cy in ((20, 16), (30, 12), (42, 16), (26, 20), (36, 19), (16, 21), (46, 20)):
-        dc.rectangle([cx - 3, cy - 2, cx + 3, cy + 2], fill=(56, 66, 90, 255))
-        dc.point((cx - 1, cy - 1), fill=(96, 112, 144, 255))
-    # Wooden cart bed & iron bands
-    dc.rectangle([8, 20, 56, 36], fill=(104, 68, 42, 255), outline=(28, 24, 34, 255), width=2)
-    dc.line([(10, 26), (54, 26)], fill=(66, 42, 28, 255), width=1)
-    dc.rectangle([16, 20, 19, 36], fill=(64, 72, 90, 255))
-    dc.rectangle([45, 20, 48, 36], fill=(64, 72, 90, 255))
-    # Handle & spoke wheels
-    dc.line([(56, 28), (62, 24)], fill=(78, 50, 32, 255), width=3)
-    for wx in (18, 46):
-        dc.ellipse([wx - 6, 32, wx + 6, 44], fill=(52, 38, 30, 255), outline=(22, 22, 32, 255), width=2)
-        dc.ellipse([wx - 2, 36, wx + 2, 40], fill=(128, 134, 152, 255))
-    add("v86_coal_cart", cart)
-
-    wood = Image.new("RGBA", (48, 32), (0, 0, 0, 0))
-    df = ImageDraw.Draw(wood)
-    for row_idx, (y, cnt) in enumerate([(20, 4), (13, 3), (7, 2)]):
-        start_x = 6 + row_idx * 5
-        for j in range(cnt):
-            lx = start_x + j * 9
-            df.rectangle([lx, y, lx + 8, y + 7], fill=(102, 64, 38, 255), outline=(28, 22, 32, 255))
-            df.ellipse([lx + 1, y + 1, lx + 7, y + 6], fill=(172, 126, 78, 255))
-            df.point((lx + 4, y + 3), fill=(116, 76, 46, 255))
-    add("v86_firewood", wood)
-
-    # 6. Atmospheric twilight misty valley vista visible THROUGH the Sun Gate arch (320x160)
-    vw, vh = 320, 160
-    vista = Image.new("RGBA", (vw, vh), (0, 0, 0, 0))
-    vp = vista.load()
-    rng = random.Random(8655)
-    # Soft gradient twilight sky -> misty horizon glow behind the arch
-    for y in range(vh):
-        t = y / (vh - 1)
-        r = int(28 + t * 58)
-        g = int(38 + t * 68)
-        b = int(72 + t * 76)
-        a = int(min(255, 220 + t * 35))
-        for x in range(vw):
-            # Subtle pale eclipse-dawn halo peeking straight down the center valley
-            dx = (x - vw * 0.5) / (vw * 0.36)
-            dy = (y - vh * 0.62) / (vh * 0.45)
-            halo = max(0.0, 1.0 - (dx * dx + dy * dy)) ** 1.8
-            rr = min(255, int(r + halo * 52))
-            gg = min(255, int(g + halo * 58))
-            bb = min(255, int(b + halo * 66))
-            vp[x, y] = (rr, gg, bb, a)
-    dv = ImageDraw.Draw(vista)
-    # Subtle distant stars above the jagged mountains
-    for _ in range(28):
-        sx = rng.randint(12, vw - 12)
-        sy = rng.randint(6, 56)
-        dv.point((sx, sy), fill=(214, 226, 255, 185))
-    # Far jagged peaks (deep misty periwinkle)
-    far_pts = [(0, vh)]
-    for x in range(0, vw + 1, 16):
-        center_dip = math.exp(-((x - vw * 0.5) / 48.0) ** 2) * 32.0
-        peak_y = 66 + center_dip + math.sin(x * 0.045) * 18 + rng.randint(-5, 5)
-        far_pts.append((x, int(peak_y)))
-    far_pts.append((vw, vh))
-    dv.polygon(far_pts, fill=(44, 56, 94, 240))
-    # Mid misty ridge with valley notch framing the distant unknown world
-    mid_pts = [(0, vh)]
-    for x in range(0, vw + 1, 12):
-        center_dip = math.exp(-((x - vw * 0.5) / 42.0) ** 2) * 36.0
-        peak_y = 84 + center_dip + math.cos(x * 0.06) * 14 + rng.randint(-3, 3)
-        mid_pts.append((x, int(peak_y)))
-    mid_pts.append((vw, vh))
-    dv.polygon(mid_pts, fill=(32, 42, 74, 250))
-    # Soft pale valley fog ribbon drifting through the central pass
-    for y in range(106, vh):
-        f = (y - 106) / max(1, vh - 106)
-        for x in range(vw):
-            if _bayer(x, y) < f * 0.65:
-                r, g, b, a = vp[x, y]
-                vp[x, y] = (min(255, r + 42), min(255, g + 50), min(255, b + 58), a)
-    # Feather top, left, and right edges cleanly to alpha=0 so zero rectangular border appears
-    for y in range(vh):
-        fy = min(1.0, y / 44.0)
-        for x in range(vw):
-            fx = min(1.0, x / 56.0, (vw - 1 - x) / 56.0)
-            fade = fx * fy
-            if fade < 1.0:
-                r, g, b, a = vp[x, y]
-                vp[x, y] = (r, g, b, int(a * fade))
-    add("v86_valley_vista", vista)
-
-    # 7. Crisp subtle circular Hero foot-readability ring (48x48)
     hr = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
     dh = ImageDraw.Draw(hr)
     dh.ellipse([3, 3, 44, 44], outline=(255, 255, 255, 190), width=2)
@@ -658,6 +531,11 @@ def main() -> None:
     for key, fname in A16_W2_MAP.items():
         with Image.open(ART_W2_DIR / f"{fname}.png") as im:
             img = im.convert("RGBA")
+        # Harmonize KEEP structures & props cleanly into unified Emberfall twilight LUT (#1B2238)
+        if key in ("a16_w2_forge_pavilion", "a16_w2_guild_hall", "a16_w2_footbridge", "a16_w2_dock_bell", "a16_w2_camp_tent"):
+            img = harmonize_rgba(img, mode="structure", strength=0.22)
+        elif key in ("a16_w2_pine", "a16_w2_cliff_east"):
+            img = harmonize_rgba(img, mode="prop", strength=0.18)
         a16_w2_frames.append({"key": key, "index": 0, "image": img, "x": 0, "y": 0, "w": img.width, "h": img.height})
     a16_w2_atlas, a16_w2_tiles, a16_w2_h = pack_frames(a16_w2_frames, 1024)
 
@@ -717,7 +595,7 @@ def main() -> None:
     (HERE / "generated.project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
 
     print(
-        f"Emberfall V8.6 build OK | world={len(world_frames)}f maxY={world_h} "
+        f"Emberfall V8.7 build OK | world={len(world_frames)}f maxY={world_h} "
         f"| a16={len(a16_frames)}f maxY={a16_h} "
         f"| a16_w2={len(a16_w2_frames)}f maxY={a16_w2_h} "
         f"| a16_v83={len(a16_v83_frames)}f maxY={a16_v83_h} "

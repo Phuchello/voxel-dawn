@@ -1,6 +1,6 @@
-# Emberfall Village · V8.6 (Hero Vertical Slice Redesign)
+# Emberfall Village · V8.7 (Gate 0–2 Harmonized Batch 1 & Calm Value-Budget Ground)
 
-Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`). Keeps commit `0b0b88d` (V8.5) intact in history for A/B comparison.
+Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`). Keeps commits `0b0b88d` (V8.5) and `9deb587` (V8.6) intact in history for A/B comparison.
 
 ## Reproducible Build (Zero Sibling Worktree Paths)
 
@@ -8,22 +8,37 @@ Requires Python 3 + Pillow (`pip install pillow`) and `rojo` (via `rokit`). Run 
 
 ```powershell
 python prototypes/reach8/generate_v86_ground.py
-python prototypes/reach8/extract_v86_assets.py
+python prototypes/reach8/process_v87_batch1.py
 python prototypes/reach8/build.py
-rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V86-QA.rbxl
+rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V87-QA.rbxl
 ```
 
-`build.py` reads strictly relative repository inputs:
+`build.py` reads strictly relative repository inputs and eliminates all `PIL.ImageDraw` props, inlays, and vistas:
 - `prototypes/reach/{atlas.png,sprites.png,rects.json,tiles.json}`
 - `prototypes/reach8/art/*.png` (16 Wave 1 A-016 PNGs)
-- `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites + regenerated organic `ground_west.png` + `ground_east.png`)
-- `prototypes/reach8/art/video_loops/{waterfall,sun_gate,amber_tree}/frame_00..07.png` (3x8-frame Gemini Veo pixel flipbooks extracted by `prototypes/reach8/extract_veo_loops.py`)
-- `prototypes/reach8/art/v86/*.png` (13 V8.6 sprites: `v86_traveler_0..3`, `v86_blacksmith_0..3`, `v86_gate_guard_0..1`, `v86_ruin_arch_l/r`, `v86_distant_cottage`)
+- `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites harmonized on pack + V8.7 calm flagstone `ground_west.png` / `ground_east.png`)
+- `prototypes/reach8/art/video_loops/{waterfall,sun_gate,amber_tree}/frame_00..07.png` (3x8-frame Gemini Veo pixel flipbooks)
+- `prototypes/reach8/art/v86/*.png` (NPCs + mossy ruin arches harmonized on pack)
+- `prototypes/reach8/art/v87/*.png` (8 harmonized Batch 1 PNGs tracked in `prototypes/reach8/art/manifest.json`)
 - `assets/sprites/hero_marksman_female/chuan_80px/marksman_{front,back,front_hat,back_hat}.png`
 - `tools/build_sprite_preview.py` (RLE `EditableImage` decoder)
-- Packed V8.6 atlases: `a16_v83` (`16f`, `maxY=293`), `a16_v86` (`23f`, `maxY=293`), `a16_loops_env` (`16f`, `maxY=549`), and `a16_loops_gate` (`8f`, `maxY=483`). `Textures.luau` totals `13.82 MB`.
+- Packed V8.7 atlases: `a16_v83` (`16f`, `maxY=293`), `a16_v86` (`23f`, `maxY=293`), `a16_loops_env` (`16f`, `maxY=549`), and `a16_loops_gate` (`8f`, `maxY=483`). `Textures.luau` totals `13.91 MB`.
 
-Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) and raw `.mp4`/`.webm` sources are excluded from git.
+Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) and raw `.jpg`/`.mp4`/`.webm` sources are excluded from git.
+
+## V8.7 Gate 0–2 Harmonized Batch 1 (Verified in Studio)
+
+Strictly implements `docs/DESIGN_CONSTITUTION_25D.md` (`4bf1e96`) and the approved Emberfall Gate 0 Blueprint:
+
+- **Zero `PIL.ImageDraw` placeholders:** Replaced all 6 temporary primitives with harmonized pixel art in `art/v87/` (`manifest.json`, `glare = 0.00%` across all 8 PNGs):
+  - `ef_bldg_cottage_distant_v01.png` (`112x96`, strict `0-deg` front-facing roof & facade — zero isometric 45-deg twist!)
+  - `ef_prop_coal_cart_v01.png` (`64x48`) & `ef_prop_firewood_stack_v01.png` (`48x32`)
+  - `ef_floor_cracked_sun_inlay_v01_{dim,lit}.png` (`160x80`) & `ef_floor_stair_glyph_v01_{dim,lit}.png` (`112x32`)
+  - `ef_bg_valley_vista_v01.png` (`320x160`, feathered top/left/right alpha — zero hard rectangular border!)
+- **Twilight LUT Harmonization (`harmonize_v87.py`):** Pulls shadows toward `#1B2238`, normalizes near-black outlines to `#1B2030`, protects warm fire/gold emissives, and runs across `a16_w2` structures (`0.22`), `v86` ruins (`0.22`), and `v86` NPCs (`0.16`).
+- **Quiet Value-Budget Ground (`V 26-44%`):** Larger calmer flagstones (`cell=13`), soft mauve-slate mortar `(96, 89, 102)`, gentle bevels (`+9/-10`) so Hero, NPCs, and Hearth fire separate cleanly in the Grayscale Squint Test.
+- **3-Part Grounding Kit:** Added moss/grass seam-breakers around `distant_cottage`, `ruin_arch_l/r`, `guild_hall`, and `v86_traveler`.
+- Verified live in Studio Play (`Emberfall-V87-QA.rbxl`): `stylua --check` exit `0`, `0` Luau errors, `0` new sound errors (only unrelated default Roblox `203785492`), 5 crisp `1350x588` screenshots + V8.6 vs V8.7 Color & Grayscale Squint A/B proof.
 
 ## V8.6 Hero Vertical Slice Redesign (Verified in Studio)
 

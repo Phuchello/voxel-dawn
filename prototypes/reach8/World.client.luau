@@ -579,13 +579,17 @@ for row = 0, 2 do
 		end
 	end
 end
--- Layer 4: Distant inhabited village cottages with warm glowing windows on NW/NE hillsides
-floorFx("v85_cast_shadow", -25.0, 2.04, -30.8, 8.6, 2.6, -8, 0.22)
+-- Layer 4: Distant inhabited village cottages (STRICT 0-deg front-facing!) + Grounding Kit seam-breakers
+floorFx("v85_cast_shadow", -25.0, 2.04, -30.8, 8.6, 2.6, -8, 0.24)
 sprite("v86_distant_cottage", -25.5, 1.85, -31.5, 8.2, false, 0, 7.0)
-softGlow(-25.1, 3.6, -30.2, 3.2, 0.52)
-floorFx("v85_cast_shadow", 32.0, 0.04, -27.3, 8.6, 2.6, -8, 0.22)
+softGlow(-24.4, 3.6, -30.2, 3.2, 0.54)
+prop("moss", -28.0, 2.0, -30.6, 1.7)
+prop("grass", -22.6, 2.0, -30.6, 1.5)
+floorFx("v85_cast_shadow", 32.0, 0.04, -27.3, 8.6, 2.6, -8, 0.24)
 sprite("v86_distant_cottage", 31.5, -0.15, -28.0, 8.2, false, 0, 7.0)
-softGlow(31.9, 1.6, -26.7, 3.2, 0.52)
+softGlow(32.6, 1.6, -26.7, 3.2, 0.54)
+prop("moss", 29.0, 0.0, -27.0, 1.7)
+prop("grass", 34.4, 0.0, -27.0, 1.5)
 -- Ancient stone pillars flanking North Hillside (ties Sun Gate lore into forest ridge)
 for _, rx in { -21.5, 21.5 } do
 	sprite("r_post", rx, 0, -29.0, 3.0)
@@ -774,11 +778,13 @@ for _, side in { -1, 1 } do
 	end
 end
 
--- Ancient ruined arches & mossy buttresses anchoring GateCourt into a true temple complex
+-- Ancient ruined arches & mossy buttresses anchoring GateCourt + seam-breaker moss skirts
 floorFx("v85_cast_shadow", -14.2, 4.05, -29.8, 6.6, 2.4, -8, 0.24)
 sprite("v86_ruin_arch_l", -14.8, 3.8, -30.5, 6.4, false, 0, 7.4)
+prop("moss", -13.0, 4.0, -29.6, 1.7)
 floorFx("v85_cast_shadow", 15.4, 4.05, -29.8, 6.6, 2.4, -8, 0.24)
 sprite("v86_ruin_arch_r", 14.8, 3.8, -30.5, 6.4, false, 0, 7.4)
+prop("moss", 13.0, 4.0, -29.6, 1.7)
 
 -- Standing Dawn Sentinels guarding the top of the Sun Gate stairs
 for _, side in { -1, 1 } do
@@ -879,6 +885,7 @@ end
 -- Animated hooded village traveler warming hands on mossy log bench beside Hearth (clear of trunk)
 floorFx("v85_cast_shadow", -13.3, 0.05, -4.7, 5.4, 2.2, -8, 0.24)
 addLoopSprite("v86_traveler", -13.6, -0.05, -5.0, 6.0, 4.5, 2.2, true, 0, 0.50)
+prop("moss", -15.5, 0.0, -4.8, 1.4)
 -- Relocated camp tent cleanly into west forest meadow pocket (zero clash with Forge stairs/wall)
 floorFx("v85_cast_shadow", -40.8, 0.05, -2.0, 6.8, 2.4, -8, 0.24)
 sprite("a16_w2_camp_tent", -41.4, -0.15, -2.4, 6.8, true, 0, 5.8, 0.58)
@@ -1003,9 +1010,11 @@ for i = 1, 3 do
 	dummySparks[i] = { im = im, a = a, idx = i }
 end
 
--- Wave 2 Guild Hall (consistent directional SE cast shadow)
+-- Wave 2 Guild Hall (consistent directional SE cast shadow + seam-breaker foundation tufts)
 floorFx("v85_cast_shadow", 26.8, 0.05, -14.4, 18.8, 5.2, -8, 0.24)
 sprite("a16_w2_guild_hall", 26, -0.2, -15.5, 19, true, 0, 15, 0.58)
+prop("moss", 19.2, 0.0, -14.2, 1.6)
+prop("grass", 33.4, 0.0, -14.2, 1.5)
 softGlow(23.5, 3.2, -14.2, 3.8, 0.58)
 softGlow(28.5, 3.2, -14.2, 3.8, 0.58)
 addLight(26, 3.2, -13.6, Color3.fromRGB(255, 206, 138), 0.85, 15, "lamp")

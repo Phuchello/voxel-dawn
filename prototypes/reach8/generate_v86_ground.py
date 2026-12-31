@@ -39,20 +39,22 @@ DIRT_DARK = (68, 58, 56)
 DIRT_MID = (92, 78, 70)
 DIRT_WARM = (116, 98, 82)
 
-MORTAR = (66, 60, 74)
-OUTLINE = (34, 34, 48)
+# V8.7 Quiet Value Budget (60-30-10): restful ground V 26%-44%, soft low-contrast mortar
+# so Hero (V 55%-90%), NPCs, and Hearth fire pop effortlessly in Grayscale Squint Test!
+MORTAR = (96, 89, 102)
+OUTLINE = (54, 52, 66)
 STONE_PALETTE = [
-    (168, 152, 138),  # warm buff sandstone
-    (152, 138, 132),  # muted taupe
-    (138, 128, 136),  # cool twilight slate-warm
-    (184, 166, 146),  # sunlit buff
-    (124, 118, 132),  # deeper slate
+    (124, 114, 112),  # muted taupe-buff
+    (116, 108, 110),  # soft twilight mauve-grey
+    (108, 102, 112),  # cool slate
+    (132, 122, 116),  # gentle warm buff
+    (100, 96, 108),   # deeper slate
 ]
 STONE_WARM_HEARTH = [
-    (208, 184, 148),
-    (194, 170, 138),
-    (180, 156, 132),
-    (218, 194, 156),
+    (154, 136, 114),
+    (144, 128, 110),
+    (134, 118, 106),
+    (162, 144, 120),
 ]
 ROOT_DARK = (64, 42, 30)
 ROOT_MID = (98, 64, 42)
@@ -185,9 +187,9 @@ def path_field(x: float, z: float) -> tuple[float, float]:
 
 
 def generate_voronoi_stones(seed: int = 8601):
-    """Build organic rounded sandstone cobble stones across world space via jittered cell grid."""
+    """Build calm larger rounded flagstones (V8.7 low high-frequency noise)."""
     rng = random.Random(seed)
-    cell = 10  # ~0.625 studs average cobble diameter
+    cell = 13  # ~0.81 studs calmer flagstone scale (less noisy than V8.6 cell=10)
     cols = W_FULL // cell + 3
     rows = H_FULL // cell + 3
     pts: list[list[tuple[float, float, int, int]]] = []
@@ -370,30 +372,30 @@ def main() -> None:
                 warm_noise = _hash2(gc, gr, 91) * 0.55 + _fbm(wx, wz, 131) * 0.45
                 near_hearth = warm_t > warm_noise
 
-                if edge < 1.35:
-                    # Mortar seam (slightly mossy right near cobble-to-grass border!)
-                    if cobble_m < 0.75 and _hash2(pxx, py, 7) > 0.38:
+                if edge < 1.15:
+                    # Soft low-contrast mortar seam (no harsh dark grid competing with Hero!)
+                    if cobble_m < 0.75 and _hash2(pxx, py, 7) > 0.42:
                         px[pxx, py] = MOSS_DARK
                     else:
                         px[pxx, py] = MORTAR
                 else:
                     base = STONE_WARM_HEARTH[warm_tone] if near_hearth else STONE_PALETTE[tone]
                     r, g, b = base
-                    # Subtle top-left bevel highlight & bottom-right bevel shadow per stone
-                    if best_dy < -1.8 or (edge < 2.25 and best_dx < 0 and best_dy < 0):
-                        r = min(255, r + 18)
-                        g = min(255, g + 16)
-                        b = min(255, b + 12)
-                    elif edge < 2.15 and (best_dy > 0.5 or best_dx > 0.8):
-                        r = max(0, r - 22)
-                        g = max(0, g - 20)
-                        b = max(0, b - 18)
-                    # Subtle grain speckle
+                    # Gentle subtle bevel highlight & shadow (calmed from +18/-22 -> +9/-10)
+                    if best_dy < -2.2 or (edge < 2.15 and best_dx < 0 and best_dy < 0):
+                        r = min(255, r + 9)
+                        g = min(255, g + 8)
+                        b = min(255, b + 6)
+                    elif edge < 2.05 and (best_dy > 0.6 or best_dx > 0.9):
+                        r = max(0, r - 10)
+                        g = max(0, g - 9)
+                        b = max(0, b - 8)
+                    # Subtle micro-grain
                     sp = _hash2(pxx, py, 19)
-                    if sp > 0.90:
-                        r, g, b = min(255, r + 8), min(255, g + 7), min(255, b + 5)
+                    if sp > 0.92:
+                        r, g, b = min(255, r + 5), min(255, g + 4), min(255, b + 3)
                     elif sp < 0.08:
-                        r, g, b = max(0, r - 10), max(0, g - 10), max(0, b - 8)
+                        r, g, b = max(0, r - 6), max(0, g - 6), max(0, b - 5)
                     # Soft moss encroachment right at outer stone rim
                     if cobble_m < 0.45 and _fbm(wx, wz, 55) > 0.54:
                         px[pxx, py] = MOSS_MID if sp > 0.4 else MOSS_DARK

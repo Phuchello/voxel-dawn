@@ -1,348 +1,180 @@
 {
-  "topic": "A-016 · Emberfall Village (Wave 1 + Wave 2 Art Slice)",
-  "pixelsPerStud": 16,
-  "sizePrecedence": "studSize",
-  "conceptRef": "prototypes/reach8/emberfall.png",
-  "heroScaleRef": "assets/sprites/hero_marksman_female/chuan_80px/marksman_front.png (80x80 raw; 4.65 studs in World.client.luau)",
-  "notes": "Wave 1 (16 layered PNGs) + Wave 2 (12 unified village buildings, shoreline, foliage, and ground PNGs). 24/28 PNGs are exact 16 px/stud (pixelSize / 16 == studSize); 4 Wave 2 layout-fitted entries (dock_bell_hoist, footbridge_east, east_waterfall, camp_tent) intentionally override studSize to match V8.1b map spans. Loader prioritizes explicit studSize. Does NOT modify Layout.luau, World.client.luau, Camp.server.luau, src/, or Package B files.",
-  "assets": [
+  "schema": "emberfall-art-manifest-v1",
+  "constitution_ref": "docs/DESIGN_CONSTITUTION_25D.md@4bf1e96",
+  "texel_density_px_per_stud": 16,
+  "projection": "3/4-front-facing-oblique-0deg",
+  "shadow_lut": "#1B2238",
+  "outline_hex": "#1B2030",
+  "batch1_assets": [
     {
-      "file": "amber_tree_trunk.png",
-      "group": "amber_tree",
-      "layer": "trunk",
-      "pixelSize": [192, 176],
-      "studSize": [12.0, 11.0],
-      "pivotPx": [96, 172],
-      "pivotNorm": [0.5, 0.9773],
-      "worldAnchor": [-16, 0, -8],
-      "drawOrder": 1,
-      "fadeBehindHero": false,
-      "provenance": "Derived from Nano Banana 01_amber_tree.png (style ref emberfall.png), chroma-keyed #00FF00, defringed, watermark removed, split trunk/canopy at 16 px/stud with subtle under-canopy branch stubs."
+      "id": "ef_bldg_cottage_distant_v01",
+      "path": "art/v87/ef_bldg_cottage_distant_v01.png",
+      "size": [
+        112,
+        96
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "structure",
+      "harmonizer_strength": 0.32,
+      "stats": {
+        "mean_pct": 35.24,
+        "p90_pct": 69.09,
+        "glare_pct": 0.0,
+        "opaque": 7657
+      },
+      "status": "harmonized"
     },
     {
-      "file": "amber_tree_canopy.png",
-      "group": "amber_tree",
-      "layer": "canopy",
-      "pixelSize": [192, 176],
-      "studSize": [12.0, 11.0],
-      "pivotPx": [96, 172],
-      "pivotNorm": [0.5, 0.9773],
-      "worldAnchor": [-16, 0, -8],
-      "drawOrder": 2,
-      "fadeBehindHero": true,
-      "fadeAlpha": 0.45,
-      "visibleBoundsX": [0, 160],
-      "visibleWidthStuds": 10.06,
-      "provenance": "Derived from Nano Banana 01_amber_tree.png (same canvas & shared pivot as trunk so canopy fades cleanly when Hero walks behind)."
+      "id": "ef_prop_coal_cart_v01",
+      "path": "art/v87/ef_prop_coal_cart_v01.png",
+      "size": [
+        64,
+        48
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.32,
+      "stats": {
+        "mean_pct": 23.26,
+        "p90_pct": 30.9,
+        "glare_pct": 0.0,
+        "opaque": 1920
+      },
+      "status": "harmonized"
     },
     {
-      "file": "sun_gate_glow.png",
-      "group": "sun_gate",
-      "layer": "glow",
-      "pixelSize": [224, 240],
-      "studSize": [14.0, 15.0],
-      "pivotPx": [112, 236],
-      "pivotNorm": [0.5, 0.9833],
-      "worldAnchor": [0, 4, -30],
-      "drawOrder": 1,
-      "fadeBehindHero": false,
-      "provenance": "Soft dawn portal veil and breach radiance paired to intact sun_gate_stone and sun_gate_gold."
+      "id": "ef_prop_firewood_stack_v01",
+      "path": "art/v87/ef_prop_firewood_stack_v01.png",
+      "size": [
+        48,
+        32
+      ],
+      "projection": "3/4-front-0deg",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.32,
+      "stats": {
+        "mean_pct": 36.65,
+        "p90_pct": 57.96,
+        "glare_pct": 0.0,
+        "opaque": 850
+      },
+      "status": "harmonized"
     },
     {
-      "file": "sun_gate_stone.png",
-      "group": "sun_gate",
-      "layer": "stone",
-      "pixelSize": [224, 240],
-      "studSize": [14.0, 15.0],
-      "pivotPx": [112, 236],
-      "pivotNorm": [0.5, 0.9833],
-      "worldAnchor": [0, 4, -30],
-      "drawOrder": 2,
-      "fadeBehindHero": false,
-      "clearWalkwayGapPx": [63, 160],
-      "clearWalkwayGapStuds": 6.12,
-      "provenance": "Derived from Nano Banana 02_sun_gate.png (style ref emberfall.png), chroma-keyed #00FF00, INTACT (no vertical split/cut!), blue-hour shadow harmonized to match reach/atlas.png."
+      "id": "ef_floor_cracked_sun_inlay_v01_dim",
+      "path": "art/v87/ef_floor_cracked_sun_inlay_v01_dim.png",
+      "size": [
+        160,
+        80
+      ],
+      "projection": "top-down-2to1",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.22,
+      "stats": {
+        "mean_pct": 40.49,
+        "p90_pct": 49.88,
+        "glare_pct": 0.0,
+        "opaque": 9764
+      },
+      "status": "harmonized"
     },
     {
-      "file": "sun_gate_gold.png",
-      "group": "sun_gate",
-      "layer": "gold",
-      "pixelSize": [224, 240],
-      "studSize": [14.0, 15.0],
-      "pivotPx": [112, 236],
-      "pivotNorm": [0.5, 0.9833],
-      "worldAnchor": [0, 4, -30],
-      "drawOrder": 3,
-      "fadeBehindHero": false,
-      "topMarginPx": 4,
-      "provenance": "Derived from Nano Banana 02_sun_gate.png, INTACT broken golden solar disk and all rays sharing exact canvas & pivot with stone (min_y = 4 px)."
+      "id": "ef_floor_cracked_sun_inlay_v01_lit",
+      "path": "art/v87/ef_floor_cracked_sun_inlay_v01_lit.png",
+      "size": [
+        160,
+        80
+      ],
+      "projection": "top-down-2to1",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.14,
+      "stats": {
+        "mean_pct": 47.13,
+        "p90_pct": 64.54,
+        "glare_pct": 0.0,
+        "opaque": 9765
+      },
+      "status": "harmonized"
     },
     {
-      "file": "cliff_stair_corner_l.png",
-      "group": "cliff_stair",
-      "layer": "corner_l",
-      "pixelSize": [64, 72],
-      "studSize": [4.0, 4.5],
-      "pivotPx": [32, 72],
-      "pivotNorm": [0.5, 1.0],
-      "tileableX": false,
-      "provenance": "Cropped left corner pilaster from Nano Banana 03a_cliff_stair.png, chroma-keyed #FF00FF, 16 px/stud."
+      "id": "ef_floor_stair_glyph_v01_dim",
+      "path": "art/v87/ef_floor_stair_glyph_v01_dim.png",
+      "size": [
+        112,
+        32
+      ],
+      "projection": "top-down-strip",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.22,
+      "stats": {
+        "mean_pct": 32.11,
+        "p90_pct": 41.19,
+        "glare_pct": 0.0,
+        "opaque": 3296
+      },
+      "status": "harmonized"
     },
     {
-      "file": "cliff_stair_straight.png",
-      "group": "cliff_stair",
-      "layer": "straight",
-      "pixelSize": [64, 72],
-      "studSize": [4.0, 4.5],
-      "pivotPx": [32, 72],
-      "pivotNorm": [0.5, 1.0],
-      "tileableX": true,
-      "edgeDiffRgb": 0.0,
-      "provenance": "Middle strip from Nano Banana 03a_cliff_stair.png, seam-matched horizontally (edge diff 0.0)."
+      "id": "ef_floor_stair_glyph_v01_lit",
+      "path": "art/v87/ef_floor_stair_glyph_v01_lit.png",
+      "size": [
+        112,
+        32
+      ],
+      "projection": "top-down-strip",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "prop",
+      "harmonizer_strength": 0.14,
+      "stats": {
+        "mean_pct": 39.33,
+        "p90_pct": 57.13,
+        "glare_pct": 0.0,
+        "opaque": 3298
+      },
+      "status": "harmonized"
     },
     {
-      "file": "cliff_stair_corner_r.png",
-      "group": "cliff_stair",
-      "layer": "corner_r",
-      "pixelSize": [64, 72],
-      "studSize": [4.0, 4.5],
-      "pivotPx": [32, 72],
-      "pivotNorm": [0.5, 1.0],
-      "tileableX": false,
-      "provenance": "Cropped right corner pilaster from Nano Banana 03a_cliff_stair.png, chroma-keyed #FF00FF, 16 px/stud."
-    },
-    {
-      "file": "cliff_forge_corner_l.png",
-      "group": "cliff_forge",
-      "layer": "corner_l",
-      "pixelSize": [48, 40],
-      "studSize": [3.0, 2.5],
-      "pivotPx": [24, 40],
-      "pivotNorm": [0.5, 1.0],
-      "tileableX": false,
-      "provenance": "Cropped left corner from Nano Banana 03b_cliff_forge.png (+2 stud terrace height), chroma-keyed #FF00FF."
-    },
-    {
-      "file": "cliff_forge_straight.png",
-      "group": "cliff_forge",
-      "layer": "straight",
-      "pixelSize": [64, 40],
-      "studSize": [4.0, 2.5],
-      "pivotPx": [32, 40],
-      "pivotNorm": [0.5, 1.0],
-      "tileableX": true,
-      "edgeDiffRgb": 0.0,
-      "provenance": "Middle strip from Nano Banana 03b_cliff_forge.png, seam-matched horizontally (edge diff 0.0)."
-    },
-    {
-      "file": "cliff_forge_corner_r.png",
-      "group": "cliff_forge",
-      "layer": "corner_r",
-      "pixelSize": [48, 40],
-      "studSize": [3.0, 2.5],
-      "pivotPx": [24, 40],
-      "pivotNorm": [0.5, 1.0],
-      "tileableX": false,
-      "provenance": "Cropped right corner from Nano Banana 03b_cliff_forge.png (+2 stud terrace height), chroma-keyed #FF00FF."
-    },
-    {
-      "file": "cliff_creek_corner_l.png",
-      "group": "cliff_creek",
-      "layer": "corner_l",
-      "pixelSize": [64, 64],
-      "studSize": [4.0, 4.0],
-      "pivotPx": [32, 60],
-      "pivotNorm": [0.5, 0.9375],
-      "tileableX": false,
-      "provenance": "Cropped left bank end from Nano Banana 03c_cliff_creek.png (~3.4 stud creek bank + waterline), chroma-keyed #FF00FF."
-    },
-    {
-      "file": "cliff_creek_straight.png",
-      "group": "cliff_creek",
-      "layer": "straight",
-      "pixelSize": [96, 64],
-      "studSize": [6.0, 4.0],
-      "pivotPx": [48, 60],
-      "pivotNorm": [0.5, 0.9375],
-      "tileableX": true,
-      "edgeDiffRgb": 0.0,
-      "provenance": "Middle strip from Nano Banana 03c_cliff_creek.png, seam-matched horizontally across rock, moss and foam waterline (edge diff 0.0)."
-    },
-    {
-      "file": "cliff_creek_corner_r.png",
-      "group": "cliff_creek",
-      "layer": "corner_r",
-      "pixelSize": [64, 64],
-      "studSize": [4.0, 4.0],
-      "pivotPx": [32, 60],
-      "pivotNorm": [0.5, 0.9375],
-      "tileableX": false,
-      "provenance": "Cropped right bank end from Nano Banana 03c_cliff_creek.png (~3.4 stud creek bank + waterline), chroma-keyed #FF00FF."
-    },
-    {
-      "file": "outfitter_counter_posts.png",
-      "group": "outfitter",
-      "layer": "counter_posts",
-      "pixelSize": [176, 144],
-      "studSize": [11.0, 9.0],
-      "pivotPx": [88, 140],
-      "pivotNorm": [0.5, 0.9722],
-      "worldAnchor": [20, 0, 6],
-      "drawOrder": 1,
-      "fadeBehindHero": false,
-      "provenance": "Derived from Nano Banana 04_outfitter_stall.png (chroma-keyed #FF00FF), grounded stone curb, 4 timber posts extended slightly behind awning line, left-center tailor counter, open right bay reserved for wardrobe at (23,0,6.2)."
-    },
-    {
-      "file": "outfitter_awning_canopy.png",
-      "group": "outfitter",
-      "layer": "awning_canopy",
-      "pixelSize": [176, 144],
-      "studSize": [11.0, 9.0],
-      "pivotPx": [88, 140],
-      "pivotNorm": [0.5, 0.9722],
-      "worldAnchor": [20, 0, 6],
-      "drawOrder": 2,
-      "fadeBehindHero": false,
-      "provenance": "Derived from Nano Banana 04_outfitter_stall.png, striped teal-and-ivory awning with scalloped valance sharing exact canvas & pivot with counter_posts."
-    },
-    {
-      "file": "wave2/forge_pavilion.png",
-      "group": "forge_pavilion",
-      "layer": "wave2_building",
-      "pixelSize": [272, 224],
-      "studSize": [17.0, 14.0],
-      "pivotPx": [136, 220],
-      "pivotNorm": [0.5, 0.9821],
-      "worldAnchor": [-33, 1.85, -15.2],
-      "fadeBehindHero": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud pixel-art forge pavilion aligned to emberfall.png palette (teal shingles, timber beams, glowing stone hearth)."
-    },
-    {
-      "file": "wave2/guild_hall.png",
-      "group": "guild_hall",
-      "layer": "wave2_building",
-      "pixelSize": [304, 240],
-      "studSize": [19.0, 15.0],
-      "pivotPx": [152, 236],
-      "pivotNorm": [0.5, 0.9833],
-      "worldAnchor": [26, -0.2, -15.5],
-      "fadeBehindHero": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud timber-framed guild hall with slate roof, sun banner, and warm lantern windows."
-    },
-    {
-      "file": "wave2/dock_bell_hoist.png",
-      "group": "dock_bell",
-      "layer": "wave2_prop",
-      "pixelSize": [96, 112],
-      "nativeStudSizeAt16Px": [6.0, 7.0],
-      "studSize": [5.2, 6.1],
-      "effectivePxPerStud": [18.46, 18.36],
-      "scaleNote": "Layout-fitted to south dock pier footprint (tested in studio_w2_4_dock_outfitter.jpg); loader prioritizes studSize.",
-      "pivotPx": [48, 108],
-      "pivotNorm": [0.5, 0.9643],
-      "worldAnchor": [-3, -2.1, 24.0],
-      "fadeBehindHero": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud stone-and-timber dock bell post replacing legacy V7 stone arch."
-    },
-    {
-      "file": "wave2/footbridge_east.png",
-      "group": "footbridge_east",
-      "layer": "wave2_prop",
-      "pixelSize": [192, 112],
-      "nativeStudSizeAt16Px": [12.0, 7.0],
-      "studSize": [13.8, 8.0],
-      "effectivePxPerStud": [13.91, 14.0],
-      "scaleNote": "Layout-fitted to span the east water gap (tested in studio_w2_3_guild_bridge.jpg); loader prioritizes studSize.",
-      "pivotPx": [96, 108],
-      "pivotNorm": [0.5, 0.9643],
-      "worldAnchor": [40, -1.65, 7.4],
-      "fadeBehindHero": false,
-      "provenance": "Wave 2 Emberfall 16 px/stud arched timber footbridge with stone abutments and warm bridge lanterns (east vista)."
-    },
-    {
-      "file": "wave2/east_waterfall.png",
-      "group": "east_waterfall",
-      "layer": "wave2_env",
-      "pixelSize": [112, 192],
-      "nativeStudSizeAt16Px": [7.0, 12.0],
-      "studSize": [8.8, 15.0],
-      "effectivePxPerStud": [12.73, 12.8],
-      "scaleNote": "Layout-fitted to cover full east cliff-to-water drop (tested in studio_w2_3_guild_bridge.jpg); loader prioritizes studSize. Candidate for native 144x240 re-render if strict 16 px/stud is required in Wave 3.",
-      "pivotPx": [56, 188],
-      "pivotNorm": [0.5, 0.9792],
-      "worldAnchor": [46.2, -3.4, -10.8],
-      "fadeBehindHero": false,
-      "provenance": "Wave 2 Emberfall 16 px/stud two-tier mossy cliff waterfall with bright turquoise foam pools."
-    },
-    {
-      "file": "wave2/camp_tent.png",
-      "group": "camp_tent",
-      "layer": "wave2_prop",
-      "pixelSize": [112, 96],
-      "nativeStudSizeAt16Px": [7.0, 6.0],
-      "studSize": [6.8, 5.8],
-      "effectivePxPerStud": [16.47, 16.55],
-      "scaleNote": "Minor 3% layout fit clear of Amber Tree roots and Forge stairs (tested in studio_w2_2_forge.jpg); loader prioritizes studSize.",
-      "pivotPx": [56, 92],
-      "pivotNorm": [0.5, 0.9583],
-      "worldAnchor": [-24.2, -0.15, -2.5],
-      "fadeBehindHero": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud teal canvas expedition tent with timber ridge poles, positioned clear of Amber Tree roots."
-    },
-    {
-      "file": "wave2/pine_tree_hero.png",
-      "group": "pine_tree_hero",
-      "layer": "wave2_foliage",
-      "pixelSize": [112, 160],
-      "studSize": [7.0, 10.0],
-      "pivotPx": [56, 156],
-      "pivotNorm": [0.5, 0.975],
-      "fadeBehindHero": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud blue-spruce pine replacing legacy V7 pine sprites around village perimeter."
-    },
-    {
-      "file": "wave2/cliff_side_east.png",
-      "group": "cliff_side_east",
-      "layer": "wave2_cliff",
-      "pixelSize": [48, 64],
-      "studSize": [3.0, 4.0],
-      "pivotPx": [24, 64],
-      "pivotNorm": [0.5, 1.0],
-      "provenance": "Wave 2 Emberfall 16 px/stud east-facing mossy stone cliff trim for SurfaceGui side faces."
-    },
-    {
-      "file": "wave2/ground_meadow_tile.png",
-      "group": "ground_tiles",
-      "layer": "meadow_tile",
-      "pixelSize": [128, 128],
-      "studSize": [8.0, 8.0],
-      "tileableXY": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud seamless blue-hour grass meadow base tile (RGB)."
-    },
-    {
-      "file": "wave2/ground_cobble_tile.png",
-      "group": "ground_tiles",
-      "layer": "cobble_tile",
-      "pixelSize": [128, 128],
-      "studSize": [8.0, 8.0],
-      "tileableXY": true,
-      "provenance": "Wave 2 Emberfall 16 px/stud seamless warm-slate village cobblestone path tile (RGB)."
-    },
-    {
-      "file": "wave2/ground_west.png",
-      "group": "ground_composite",
-      "layer": "west_half",
-      "pixelSize": [800, 768],
-      "studSize": [50.0, 48.0],
-      "provenance": "Wave 2 Emberfall 16 px/stud western half of village ground composite (800x768, under 1024x1024 EditableImage cap)."
-    },
-    {
-      "file": "wave2/ground_east.png",
-      "group": "ground_composite",
-      "layer": "east_half",
-      "pixelSize": [800, 768],
-      "studSize": [50.0, 48.0],
-      "provenance": "Wave 2 Emberfall 16 px/stud eastern half of village ground composite (800x768, under 1024x1024 EditableImage cap)."
+      "id": "ef_bg_valley_vista_v01",
+      "path": "art/v87/ef_bg_valley_vista_v01.png",
+      "size": [
+        320,
+        160
+      ],
+      "projection": "far-horizon-elevation",
+      "texel_density": 16,
+      "source": "image-generator",
+      "harmonizer_mode": "structure",
+      "harmonizer_strength": 0.2,
+      "stats": {
+        "mean_pct": 24.48,
+        "p90_pct": 35.82,
+        "glare_pct": 0.0,
+        "opaque": 36602
+      },
+      "status": "harmonized"
     }
-  ]
+  ],
+  "keep_harmonized_on_pack": {
+    "a16_w2_structures": {
+      "strength": 0.22,
+      "mode": "structure"
+    },
+    "v86_ruins_and_npcs": {
+      "strength": 0.16,
+      "mode": "character"
+    }
+  }
 }
