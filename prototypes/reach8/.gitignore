@@ -1,0 +1,6 @@
+node_modules/
+out/
+generated.project.json
+*.rbxl
+*.rbxl.lock
+*.zip

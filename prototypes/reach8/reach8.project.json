@@ -1,0 +1,10 @@
+{
+ "name":"Emberfall81",
+ "tree":{
+  "$className":"DataModel",
+  "Workspace":{"$className":"Workspace","$properties":{"StreamingEnabled":false}},
+  "ReplicatedStorage":{"$className":"ReplicatedStorage","Layout":{"$path":"Layout.luau"},"Weapons":{"$path":"../../src/shared/Config/Weapons.luau"}},
+  "ServerScriptService":{"$className":"ServerScriptService","Camp":{"$path":"Camp.server.luau"}},
+  "StarterPlayer":{"$className":"StarterPlayer","StarterPlayerScripts":{"$className":"StarterPlayerScripts","World":{"$path":"World.client.luau","Atlas":{"$path":"out/Textures.luau"},"Rects":{"$className":"StringValue","$properties":{"Value":""}}}}}
+ }
+}
