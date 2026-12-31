@@ -78,3 +78,19 @@ If Gemini cannot preserve the same identity in a sheet, generate one corrected 6
 ## Remaining gate
 
 Need the approved native pixel PNGs from the user or A before fitting this rig to the new head and outfit. No new art or video authored here. Need a Studio 1x inspection of ground contact, flight, stop and direction change, outfit/footwear swap during a run, grip/muzzle and second-client behavior. The reference's asset rights are internal only pending confirmation. #67 stays draft, #68 stays a reference, no merge or production switch.
+
+## PNG intake (B, before art fitting)
+
+A newly supplied side RUN sheet can now be checked without opening Studio or generating art. Use Python 3 and Pillow (`python -m pip install Pillow` if not already installed). From `prototypes/base-v2`:
+
+```sh
+python sprite_import.py /path/to/run.png --frames 8
+python sprite_import.py /path/to/run.png --frames 8 --out imported-run
+python -m unittest -v test_sprite_import.py
+```
+
+- The first command is report-only. The second is optional and writes only the original native logical pixels, full 64×64 registered cells and a JSON manifest to a new directory. An existing output directory is refused; no source files are overwritten.
+- For 8/16/24 frames, expected native dimensions are 512×64 / 1024×64 / 1536×64. Exact integer enlarged sheets are accepted only if every logical block is uniform. No blur, stretch, automatic centering, background removal or interpolation. Invisible RGB values are normalized to zero.
+- Phase order follows the prompt (far contact first). Contact keys end on row 61, flight keys must clear the ground, and no frame may extend below that line. Empty cells, opaque backgrounds and partial alpha fail. Duplicate pixels and possible clipping are warnings. Do not use a different phase convention without editing the contract.
+- A structural PASS is not art approval: the script cannot infer whether both legs remain anatomically complete, identify feet versus another opaque region, check sensitive silhouettes or verify the original design's face. Those are still manual checks. Nor does it prove foot drift, outfit fit, or in-game playback.
+- Local result: 12/12 unittest cases passed with structural fixtures; existing motion-study also passed. No new art asset yet; no Studio run. No generated PNGs are committed.

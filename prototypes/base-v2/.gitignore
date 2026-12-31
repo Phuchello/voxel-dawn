@@ -4,3 +4,5 @@ Rig.luau
 export/
 preview.luau
 camp.project.json
+__pycache__/
+imported-run/
