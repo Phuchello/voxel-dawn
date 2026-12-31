@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local pickTarget = require(script.Parent:WaitForChild("AutoAim"))
+local enemyKinds = require(ReplicatedStorage.Shared.Config.Enemies)
 local WeaponsConfig = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -23,7 +25,28 @@ local equippedWeaponId = "VoxelRifle"
 local ammo = WeaponsConfig.VoxelRifle.MagazineSize
 local isReloading = false
 local isHoldingFire = false
-local autoFireEnabled = false
+local modes = { "AUTO AIM + FIRE", "AIM + AUTO FIRE", "MANUAL" }
+local mode = 1
+local active = false
+local intro = false
+local target: BasePart? = nil
+local nextScan = 0
+local autoTracking = false
+local function track(auto: boolean, part: BasePart?)
+	if autoTracking == auto and target == part then
+		return
+	end
+	autoTracking = auto
+	target = part
+	TopDownCamera.SetAutoTarget(auto, part)
+	CombatHUD.SetAutoTarget(auto, part)
+end
+
+local function reset()
+	isHoldingFire = false
+	nextScan = 0
+	track(false, nil)
+end
 local lastLocalFireTime = 0
 local rateMultiplier = 1
 
@@ -34,8 +57,9 @@ local skipWaveEvent: RemoteEvent
 local restartEvent: RemoteEvent
 
 local function toggleAutoFire()
-	autoFireEnabled = not autoFireEnabled
-	CombatHUD.SetAutoFire(autoFireEnabled)
+	reset()
+	mode = mode % #modes + 1
+	CombatHUD.SetAutoFire(modes[mode])
 end
 
 local function selectWeapon(weaponId: string)
@@ -95,7 +119,15 @@ function WeaponController.Init()
 		choose,
 		chooseFate
 	)
-	CombatHUD.SetAutoFire(false)
+	CombatHUD.SetAutoFire(modes[mode])
+	UserInputService.WindowFocusReleased:Connect(reset)
+	localPlayer.CharacterRemoving:Connect(reset)
+	Remotes.GetEvent("BossStateChanged").OnClientEvent:Connect(function(state: any)
+		intro = state.IntroActive == true
+		if intro then
+			reset()
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 		if gameProcessed then
@@ -159,6 +191,9 @@ function WeaponController.Init()
 	end)
 
 	stateEvent.OnClientEvent:Connect(function(state: any)
+		if equippedWeaponId ~= state.WeaponId then
+			reset()
+		end
 		equippedWeaponId = state.WeaponId
 		rateMultiplier = state.FireRate / WeaponsConfig[state.WeaponId].FireRate
 		ammo = state.Ammo
@@ -167,6 +202,11 @@ function WeaponController.Init()
 	end)
 
 	waveEvent.OnClientEvent:Connect(function(waveState: any)
+		active = waveState.Phase == "Active"
+		if not active then
+			intro = false
+			reset()
+		end
 		CombatHUD.UpdateWaveState(waveState)
 	end)
 
@@ -176,28 +216,68 @@ function WeaponController.Init()
 	end)
 
 	RunService.Heartbeat:Connect(function()
-		if not isHoldingFire and not autoFireEnabled then
-			return
-		end
-		if isReloading or ammo <= 0 then
-			return
-		end
 		local character = localPlayer.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 then
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if
+			not active
+			or intro
+			or not character
+			or not humanoid
+			or humanoid.Health <= 0
+			or not root
+			or not root:IsA("BasePart")
+			or localPlayer:GetAttribute("LocationZone") == "Camp"
+			or character:GetAttribute("LocationZone") == "Camp"
+			or SentryController.IsPlacing()
+		then
+			reset()
 			return
 		end
-
 		local def = WeaponsConfig[equippedWeaponId]
-		if not def then
-			return
-		end
 		local now = os.clock()
-		if now - lastLocalFireTime < 1 / (def.FireRate * rateMultiplier) then
-			return
+		local ready = not isReloading
+			and ammo > 0
+			and now - lastLocalFireTime >= 1 / (def.FireRate * rateMultiplier)
+		local aim: Vector3
+		if mode == 1 and not isHoldingFire then
+			if now < nextScan and not (ready and target) then
+				return
+			end
+			local folder = workspace:FindFirstChild("VoxelDawnEnemies")
+			local camera = workspace.CurrentCamera
+			local selected = if folder and camera
+				then pickTarget(
+					folder,
+					camera,
+					character,
+					root,
+					def.Range,
+					target,
+					enemyKinds,
+					workspace
+				)
+				else nil
+			local changed = target ~= selected
+			track(true, selected)
+			-- Give the camera a render step to turn the hero, then verify the muzzle again.
+			nextScan = if changed and selected then now else now + 0.08
+			if not selected or changed or not ready then
+				return
+			end
+			aim = selected.Position
+		else
+			local wasTracking = autoTracking
+			track(false, nil)
+			nextScan = 0
+			if wasTracking or not ready or (mode == 3 and not isHoldingFire) then
+				return
+			end
+			aim = TopDownCamera.GetAimPosition()
 		end
 		lastLocalFireTime = now
-		fireEvent:FireServer(equippedWeaponId, TopDownCamera.GetAimPosition())
+		nextScan = now + 0.08
+		fireEvent:FireServer(equippedWeaponId, aim)
 	end)
 end
 

@@ -16,6 +16,8 @@ local rng = Random.new()
 local shakeIntensity = 0
 local currentCamPos = Vector3.new(0, GameConfig.CAMERA_HEIGHT, GameConfig.CAMERA_BACK_OFFSET)
 local currentLookPos = Vector3.zero
+local autoMode = false
+local tracked: BasePart? = nil
 local currentAimWorldPos = Vector3.zero
 local lastDashTime = -10
 local isDashing = false
@@ -54,6 +56,11 @@ end
 
 function TopDownCamera.AddShake(amount: number)
 	shakeIntensity = math.min(shakeIntensity + amount, 1.8)
+end
+
+function TopDownCamera.SetAutoTarget(enabled: boolean, target: BasePart?)
+	autoMode = enabled
+	tracked = target
 end
 
 function TopDownCamera.GetAimPosition(): Vector3
@@ -146,7 +153,11 @@ function TopDownCamera.Init()
 		end
 
 		-- Aim ray intersection on character plane
-		currentAimWorldPos = computeAimPoint(hrp)
+		local target = tracked
+		currentAimWorldPos = if not autoMode
+			then computeAimPoint(hrp)
+			elseif target and target.Parent then target.Position
+			else hrp.Position + humanoid.MoveDirection * 10
 		local toAim = Vector3.new(
 			currentAimWorldPos.X - hrp.Position.X,
 			0,
@@ -160,7 +171,7 @@ function TopDownCamera.Init()
 
 		-- Subtle look-ahead toward cursor for crisp tactical visibility
 		local lookAheadOffset = Vector3.zero
-		if toAim.Magnitude > 0.1 then
+		if not autoMode and toAim.Magnitude > 0.1 then
 			local clampedMag = math.min(toAim.Magnitude * 0.18, GameConfig.CAMERA_LOOK_AHEAD)
 			lookAheadOffset = toAim.Unit * clampedMag
 		end

@@ -56,6 +56,8 @@ local config = {
 	Weapons = { VoxelRifle = { MagazineSize = 30, FireRate = 8, DisplayName = "Rifle" } },
 }
 local player = {
+	CharacterRemoving = signal(),
+	GetAttribute = function() end,
 	WaitForChild = function()
 		return {
 			FindFirstChild = function()
@@ -64,12 +66,20 @@ local player = {
 		}
 	end,
 	Character = {
+		GetAttribute = function() end,
+		FindFirstChild = function()
+			return {
+				IsA = function()
+					return true
+				end,
+			}
+		end,
 		FindFirstChildOfClass = function()
 			return { Health = 100 }
 		end,
 	},
 }
-local input = { InputBegan = signal(), InputEnded = signal() }
+local input = { WindowFocusReleased = signal(), InputBegan = signal(), InputEnded = signal() }
 local run = { RenderStepped = signal(), Heartbeat = signal() }
 local services = {
 	Players = { LocalPlayer = player },
@@ -88,12 +98,25 @@ local modules = {
 	},
 	CombatVFX = {},
 	TopDownCamera = {
+		SetAutoTarget = function() end,
 		GetAimPosition = function()
 			return rbx.Vector3.zero
 		end,
 	},
 }
+local now = 10
+local enemy = { Position = rbx.Vector3.new(0, 3, -8) }
+local selected = enemy
+modules.AutoAim = function()
+	return selected
+end
 local env = {
+	workspace = {
+		CurrentCamera = {},
+		FindFirstChild = function()
+			return {}
+		end,
+	},
 	game = {
 		GetService = function(_, key)
 			return services[key]
@@ -110,7 +133,7 @@ local env = {
 	Instance = { new = create },
 	os = {
 		clock = function()
-			return 10
+			return now
 		end,
 	},
 }
@@ -122,8 +145,50 @@ local function loadClient(name)
 end
 modules.PlayerAudio = loadClient("PlayerAudio")
 modules.PlayerIcons = loadClient("PlayerIcons")
-modules.CombatHUD = loadClient("CombatHUD")
+-- Exercise the controller's active-wave inputs independently of the HUD's
+-- initial grant-before-first-wave scenario below. Restore delivery before grants.
+modules.CombatHUD = table.clone(loadClient("CombatHUD"))
+local updateWave = modules.CombatHUD.UpdateWaveState
+modules.CombatHUD.UpdateWaveState = function() end
 loadClient("WeaponController").Init()
+event("WaveStateChanged").OnClientEvent.fire({ Phase = "Active", Wave = 1, EnemiesRemaining = 2 })
+local modeButton = find("AutoFireBtn")
+assert(modeButton.Text == "[X] AUTO AIM + FIRE")
+local function step()
+	now += 0.15
+	run.Heartbeat.fire()
+end
+step()
+step()
+assert(#calls == 1 and calls[1][3] == enemy.Position)
+run.Heartbeat.fire()
+assert(#calls == 1)
+placing = true
+step()
+placing = false
+event("BossStateChanged").OnClientEvent.fire({ IntroActive = true })
+step()
+step()
+assert(#calls == 1)
+event("BossStateChanged").OnClientEvent.fire({ IntroActive = false })
+step()
+step()
+assert(#calls == 2)
+selected = nil
+step()
+step()
+assert(#calls == 2)
+modeButton.Activated.fire()
+assert(modeButton.Text == "[X] AIM + AUTO FIRE")
+step()
+assert(#calls == 3)
+input.InputBegan.fire({ KeyCode = rbx.Enum.KeyCode.X }, false)
+assert(modeButton.Text == "[X] MANUAL")
+step()
+assert(#calls == 3)
+table.clear(calls)
+print("PASS: three aim modes, empty room, cooldown, sentry and boss intro")
+
 local shop, gui, boost = find("Buy"), find("ScreenGui"), find("Boost")
 for _, size in
 	{
@@ -287,6 +352,7 @@ input.InputBegan.fire(
 )
 run.Heartbeat.fire()
 assert(calls[4][1] == "FireWeapon")
+modules.CombatHUD.UpdateWaveState = updateWave
 print("PASS: bottom HUD resize, Boost disabled/enabled, mouse, touch, Z and arena fire")
 
 balance(100, true)
