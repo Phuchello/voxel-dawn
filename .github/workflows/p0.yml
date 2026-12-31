@@ -15,6 +15,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned project tools
+        env:
+          INSTALL_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP"
           curl -fsSL --retry 3 https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-linux-x86_64.zip -o rokit.zip
@@ -22,6 +24,10 @@ jobs:
           unzip -q rokit.zip
           chmod +x rokit
           cd "$GITHUB_WORKSPACE"
+          # Avoid shared anonymous release lookup limits on hosted runners.
+          "$RUNNER_TEMP/rokit" authenticate github --token "$INSTALL_TOKEN" --skip-parse --skip-verify
+          trap '"$RUNNER_TEMP/rokit" authenticate github --remove' EXIT
+          unset INSTALL_TOKEN
           "$RUNNER_TEMP/rokit" install --no-trust-check
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
       - name: Check, build and test
