@@ -29,10 +29,18 @@ function assets.load()
 		task.spawn(function()
 			local probe = Instance.new("ImageLabel")
 			probe.Image = id
+			local fetched = false
 			local ok = pcall(function()
-				ContentProvider:PreloadAsync({ probe })
+				ContentProvider:PreloadAsync(
+					{ probe },
+					function(_cid: string, status: Enum.AssetFetchStatus)
+						if status == Enum.AssetFetchStatus.Success then
+							fetched = true
+						end
+					end
+				)
 			end)
-			loaded[name] = ok and probe.IsLoaded
+			loaded[name] = ok and fetched
 			if not loaded[name] then
 				warn("[PixelSprite] Could not load", name)
 			end
