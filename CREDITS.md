@@ -28,4 +28,12 @@ Tất cả tài nguyên bên ngoài được **nhập thực tế vào game** (�
 
 > **Lưu ý giấy phép:** Phần ghi công **CC0-1.0 (OpenDuelyst)** ở bảng trên **chỉ áp dụng cho các asset legacy** (`glow_pool`, `atlas_vfx_package_a.png`, `atlas_ui_package_a.png`, `atlas_dawn_beacon_obelysk.png`, và bộ SFX/BGM trong `assets/audio/`), **không** cấp giấy phép CC0 cho hai bộ asset Gemini do dự án tự cung cấp.
 
+## Emberfall V9.3 — Environment Asset Kit (Tách rõ CC0 vs Project-Owned Nano Banana)
+
+| Atlas / Nhóm asset | Tác giả / Nguồn | Giấy phép / Tình trạng | Xử lý kỹ thuật | Phạm vi |
+| :--- | :--- | :--- | :--- | :---: |
+| *Emberfall V9.3 Bespoke Kit A–J* (`v93_waterfall_cliff`, `v93_waterfall_curtain`, `v93_plunge_pool`, `v93_riverbank_segment`, `v93_mossy_rocks`, `v93_river_reeds`, `v93_pine_cluster`, `v93_cottage_garden`, `v93_terrain_ledge`, `v93_valley_backdrop`) | Bộ ảnh Nano Banana (`image-generator`) tạo theo V9.3 Master Style Prompt | **Project-Owned (non-CC0, AI-assisted)** | Xóa nền, chuẩn hóa pixel grid nearest-neighbor, Twilight LUT, alpha sạch & đóng gói atlas bằng `prototypes/reach8/harmonize_v93_kit.py` + `build.py` (không dùng `PIL.ImageDraw` vẽ artwork) | Gói A (`V9.3`) |
+
+*(Các pack không cho phép phân phối lại hoặc trả phí như Cainos Village `$39.99`, Mana Seed `$19.98–$29.99` cấm GenAI, Pixel Frog Tiny Swords và Game Endeavor Mystic Woods **không** được commit vào repo; xem phân tích chi tiết tại [`docs/art/EMBERFALL_V93_ASSET_RESEARCH.md`](docs/art/EMBERFALL_V93_ASSET_RESEARCH.md).)*
+
 *(Khi bạn thả pack sprite vẽ tay từ itch.io vào `assets/raw/` và đóng gói bằng `tools/pack_pixel_sprites.py`, thêm 1 dòng tương ứng vào bảng trên kèm đường dẫn pack và giấy phép đọc trực tiếp trên trang tải.)*

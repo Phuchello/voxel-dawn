@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Emberfall V9.3 — Asset Prompt Library</title>
+<style>
+  :root {
+    --bg: #0f1524; --card: #172036; --border: #2a3756;
+    --text: #e6ecf8; --muted: #9aaac9; --accent: #eab85c;
+    --ok: #3dbb82; --warn: #e8a33a; --need: #7f91b5; --rev: #4ab8d4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, Segoe UI, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 20px; color: var(--accent); }
+  .sub { font-size: 13px; color: var(--muted); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 28px; border-bottom: 1px solid var(--border); background: #121a2e; }
+  input, select, button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 11px; font-size: 13px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: #2d3c5f; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  main { padding: 20px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .title { font-weight: 700; font-size: 15px; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .p0 { background: #4c2329; color: #ff8c9a; border: 1px solid #8a3a44; }
+  .p1 { background: #44341e; color: #ffcf72; border: 1px solid #7d5d2d; }
+  .p2 { background: #1e3148; color: #92c8ff; border: 1px solid #355a84; }
+  .preview { height: 110px; background: repeating-conic-gradient(#1f2940 0% 25%, #161d30 0% 50%) 50% / 16px 16px; border: 1px dashed var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 12px; color: var(--muted); }
+  .preview img { max-height: 100%; max-width: 100%; image-rendering: pixelated; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  pre { margin: 0; font-size: 11px; background: #0d1320; border: 1px solid var(--border); border-radius: 6px; padding: 8px; max-height: 92px; overflow: auto; white-space: pre-wrap; color: #c7d4ee; }
+  .toast { position: fixed; bottom: 18px; right: 20px; background: #1e2d4d; border: 1px solid var(--accent); color: var(--accent); padding: 9px 14px; border-radius: 8px; font-size: 13px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Emberfall V9.3 — Nano Banana Prompt Library</h1>
+    <div class="sub">PNG only (animations built later in sprite atlas). State persisted in <code>localStorage</code>.</div>
+  </div>
+  <div id="stats" class="sub"></div>
+</header>
+<div class="controls">
+  <input id="search" type="search" placeholder="Search asset, filename, category..." style="min-width:240px;" />
+  <select id="catFilter">
+    <option value="">All Categories</option>
+    <option>River &amp; Waterfall</option>
+    <option>Mountain &amp; Terrain</option>
+    <option>Forest &amp; Vegetation</option>
+    <option>Village Life</option>
+    <option>Backdrop</option>
+  </select>
+  <select id="statusFilter">
+    <option value="">All Statuses</option>
+    <option>Needed</option>
+    <option>Generated</option>
+    <option>Reviewed</option>
+    <option>Integrated</option>
+  </select>
+  <button onclick="resetFilters()">Reset Filters</button>
+</div>
+<main id="grid"></main>
+<div class="toast" id="toast"></div>
+<script>
+const MASTER = `Create ONE original, production-ready, isolated pixel-art environment asset for a fantasy survival action RPG called Voxel Dawn, set in the ancient mountain village of Emberfall. ART DIRECTION: Premium handcrafted 2.5D top-down pixel art. Classic JRPG environment readability with modern atmospheric lighting, rich material definition and deliberate pixel clusters. CAMERA: Orthographic-style elevated top-down gameplay view. Front-facing architecture and terrain. Visible upper surfaces and vertical front faces. Match the supplied Emberfall reference images exactly in camera direction and apparent elevation. PIXEL ART RULES: Consistent visible square pixel grid. Crisp hard-edged pixel clusters. Controlled limited palette. Selective dark outlines. Intentional highlights and shadows. No anti-aliasing. No blurry edges. No smooth digital painting. No vector illustration. No excessive micro-details. No photorealism. No 3D render. No voxel cubes. No isometric diamond projection. COLOR DIRECTION: Moonlit fantasy valley at twilight. Deep navy shadows, muted teal vegetation, desaturated blue-gray stone and subtle warm amber highlights. Preserve natural material separation. Keep environmental contrast below the playable character. OUTPUT: One isolated asset only. Centered composition. Complete silhouette with generous transparent padding. Transparent background where supported, otherwise a perfectly uniform contrasting background suitable for removal. No surrounding environment. No scene composition. No characters. No UI. No typography. No labels. No watermark. No presentation sheet. No multiple variations in the same image. The asset must remain readable after pixel-grid cleanup and nearest-neighbor scaling to its intended gameplay size.`;
+
+const ITEMS = [
+  { id: "A", title: "Waterfall Mountain Cliff", file: "v93_waterfall_cliff.png", cat: "River & Waterfall", size: "256x160", prio: "P0", defaultStatus: "Integrated", spec: "A wide irregular natural mountain cliff formation designed to support a waterfall in a fantasy alpine valley. Layered blue-gray rock shelves, broken stone silhouettes, subtle moss growth, exposed roots, dark recessed cracks, small overhangs and irregular erosion. Include a central natural cleft where water can flow through. Visible top ledge and deep vertical front face. Avoid rectangular pillars, straight cut walls, repeated rock patterns and perfectly symmetrical formations. Target logical pixel canvas: 256x160." },
+  { id: "B", title: "Cascading Waterfall Curtain", file: "v93_waterfall_curtain.png", cat: "River & Waterfall", size: "96x144", prio: "P0", defaultStatus: "Integrated", spec: "An isolated cascading mountain waterfall flowing vertically from a narrow rocky opening into a wider lower curtain. Natural variations in water volume, subtle turquoise depth, bright ivory foam, scattered droplets and small dark gaps between streams. The waterfall should have an irregular organic silhouette and a clear downward flow direction. Designed for seamless integration between upper and lower rock formations. No standalone rectangular water texture. Target logical pixel canvas: 96x144." },
+  { id: "C", title: "Natural Plunge Pool", file: "v93_plunge_pool.png", cat: "River & Waterfall", size: "192x144", prio: "P0", defaultStatus: "Integrated", spec: "An irregular natural plunge pool viewed from an elevated top-down RPG camera. Deep blue-green center, shallow turquoise edges, broken white foam near the northern waterfall impact point, submerged stones, subtle ripples and natural muddy shoreline. An opening at the southern edge connects to a narrow river. Avoid geometric circles, concentric rings, artificial ponds, flat-colored shapes and perfectly uniform outlines. Target logical pixel canvas: 192x144." },
+  { id: "D", title: "Irregular Riverbank Segment", file: "v93_riverbank_segment.png", cat: "River & Waterfall", size: "64x96", prio: "P0", defaultStatus: "Integrated", spec: "A modular irregular riverbank segment for a top-down fantasy pixel-art environment. One side contains dark damp soil, small mossy rocks, scattered grass tufts, exposed roots and uneven ground. The other side transitions into shallow turquoise water with subtle broken reflections and a few submerged pebbles. Natural erosion, irregular shoreline, seamless connection points along the north and south edges. Target logical pixel canvas: 64x96." },
+  { id: "E", title: "Mossy Rock Cluster", file: "v93_mossy_rocks.png", cat: "Mountain & Terrain", size: "48x40", prio: "P0", defaultStatus: "Integrated", spec: "One irregular cluster of three weathered mountain rocks with different sizes and asymmetric silhouettes. Muted slate blue stone, fractured edges, selective cool highlights, moss gathered in shaded crevices and tiny plants growing between stones. Clearly grounded, chunky readable pixel clusters. Target logical pixel canvas: 48x40." },
+  { id: "F", title: "Riverbank Vegetation & Reeds", file: "v93_river_reeds.png", cat: "Forest & Vegetation", size: "48x48", prio: "P0", defaultStatus: "Integrated", spec: "An asymmetric cluster of wild riverbank vegetation, including reeds, broad leaves, small ferns and thin blades of grass growing naturally together. Muted blue-green foliage with selected lighter tips, dark base and restrained color contrast. Designed as a foreground overlay beside a mountain stream. Target logical pixel canvas: 48x48." },
+  { id: "G", title: "Alpine Evergreen Forest Cluster", file: "v93_pine_cluster.png", cat: "Forest & Vegetation", size: "192x192", prio: "P0", defaultStatus: "Integrated", spec: "A dense natural cluster of alpine evergreen trees forming a forest boundary in a moonlit fantasy valley. Different tree heights, irregular overlapping branches, deep shadow pockets, distant muted foliage and small undergrowth near the base. Avoid evenly spaced identical trees. Keep a cohesive organic forest silhouette. Target logical pixel canvas: 192x192." },
+  { id: "H", title: "Cottage Vegetable Garden", file: "v93_cottage_garden.png", cat: "Village Life", size: "96x64", prio: "P0", defaultStatus: "Integrated", spec: "A compact rustic cottage garden decoration asset for a fantasy mountain village. A small raised wooden vegetable bed, uneven timber boards, rich dark soil, several distinct leafy vegetables, a weathered watering can and a few scattered stones. Handcrafted, lived-in and naturally imperfect. No building, no characters, no complete environment. Target logical pixel canvas: 96x64." },
+  { id: "I", title: "Low Grass-Lip Terrain Ledge", file: "v93_terrain_ledge.png", cat: "Mountain & Terrain", size: "128x64", prio: "P0", defaultStatus: "Integrated", spec: "A modular low terrain ledge with an organic grassy upper lip, exposed dark soil, layered fractured stone underneath, small roots and moss growing along the edge. Visible upper surface and vertical front face. Irregular silhouette suitable for connecting raised terrain to a lower village path. Target logical pixel canvas: 128x64." },
+  { id: "J", title: "Distant Twilight Valley Backdrop", file: "v93_valley_backdrop.png", cat: "Backdrop", size: "512x192", prio: "P0", defaultStatus: "Integrated", spec: "A distant atmospheric mountain valley background layer for a top-down fantasy pixel-art RPG. Multiple overlapping mountain silhouettes, pine forests descending into a deep valley, distant ancient ruins, soft pixel-cluster mist and a faint cold twilight glow. Desaturated blue and violet palette, low contrast, clear atmospheric perspective. No foreground objects, no characters, no UI. Designed as a wide distant parallax background layer. Target logical pixel canvas: 512x192." },
+  { id: "K", title: "Hanging Clothesline Prop", file: "v93_clothesline.png", cat: "Village Life", size: "64x48", prio: "P2", defaultStatus: "Needed", spec: "A rustic wooden clothesline strung between two weathered posts holding muted linen shirts and a patched wool cloak swaying slightly in a gentle breeze. Grounded shadow at post bases. Target logical pixel canvas: 64x48." },
+  { id: "L", title: "Wooden Wheelbarrow & Produce", file: "v93_wheelbarrow.png", cat: "Village Life", size: "48x40", prio: "P2", defaultStatus: "Needed", spec: "A weathered wooden wheelbarrow filled with a burlap sack, cabbages and firewood beside a village cottage. Compact readable pixel clusters. Target logical pixel canvas: 48x40." },
+  { id: "M", title: "Aquatic Lily & Stream Plants", file: "v93_aquatic_plants.png", cat: "River & Waterfall", size: "48x32", prio: "P2", defaultStatus: "Needed", spec: "A small asymmetric cluster of dark-teal water lily pads and river moss floating on transparent shallow water. Low contrast, twilight palette. Target logical pixel canvas: 48x32." },
+  { id: "N", title: "Fallen Mossy Log", file: "v93_fallen_log.png", cat: "Forest & Vegetation", size: "64x36", prio: "P2", defaultStatus: "Needed", spec: "One weathered fallen evergreen log covered with patches of dark teal moss, tiny mushrooms and broken bark along a forest path. Target logical pixel canvas: 64x36." },
+  { id: "O", title: "Wooden Bridge Deck & Rails Kit", file: "v93_bridge_back_rail.png", cat: "Village Life", size: "192x48", prio: "P1", defaultStatus: "Needed", spec: "An isolated rear wooden arched bridge parapet rail with mossy stone end posts and hanging amber iron lanterns, facing front-on in 3/4 RPG perspective, separate from bridge deck floor. Target logical pixel canvas: 192x48." }
+];
+
+const KEY = "emberfall_v93_prompt_state_v1";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const previews = {};
+function getStatus(item) { return state[item.id] || item.defaultStatus; }
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); updateStats(); }
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = "none", 1800); }
+function updateStats() {
+  const c = { Needed: 0, Generated: 0, Reviewed: 0, Integrated: 0 };
+  ITEMS.forEach(i => c[getStatus(i)] = (c[getStatus(i)] || 0) + 1);
+  document.getElementById("stats").textContent = `Total ${ITEMS.length} | Integrated ${c.Integrated} | Reviewed ${c.Reviewed} | Generated ${c.Generated} | Needed ${c.Needed}`;
+}
+function resetFilters() { document.getElementById("search").value = ""; document.getElementById("catFilter").value = ""; document.getElementById("statusFilter").value = ""; render(); }
+function render() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const cat = document.getElementById("catFilter").value;
+  const st = document.getElementById("statusFilter").value;
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  ITEMS.filter(i => (!cat || i.cat === cat) && (!st || getStatus(i) === st) && (!q || (i.title + i.file + i.cat + i.spec).toLowerCase().includes(q)))
+    .forEach(i => {
+      const full = MASTER + "\n\n" + i.spec;
+      const cur = getStatus(i);
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `
+        <div class="card-top">
+          <div><div class="title">[${i.id}] ${i.title}</div><div class="meta"><span>${i.cat}</span><span>•</span><span>${i.size} px</span><span>•</span><code>${i.file}</code></div></div>
+          <span class="badge ${i.prio.toLowerCase()}">${i.prio}</span>
+        </div>
+        <div class="preview" id="prev_${i.id}">${previews[i.id] ? `<img src="${previews[i.id]}" />` : "Drop/choose local PNG to preview"}</div>
+        <pre>${full.replace(/</g, "&lt;")}</pre>
+        <div class="actions">
+          <button class="primary" onclick="copyText('${i.id}', 'prompt')">Copy Full Prompt</button>
+          <button onclick="copyText('${i.id}', 'file')">Copy Filename</button>
+          <select onchange="setStatus('${i.id}', this.value)">
+            ${["Needed","Generated","Reviewed","Integrated"].map(s => `<option ${s===cur?"selected":""}>${s}</option>`).join("")}
+          </select>
+          <label style="font-size:12px;color:var(--muted);cursor:pointer;">Preview<input type="file" accept="image/*" style="display:none" onchange="loadPreview('${i.id}', this.files[0])" /></label>
+        </div>`;
+      grid.appendChild(card);
+    });
+  updateStats();
+}
+function setStatus(id, val) { state[id] = val; save(); }
+function copyText(id, kind) {
+  const item = ITEMS.find(x => x.id === id);
+  const txt = kind === "file" ? item.file : (MASTER + "\n\n" + item.spec);
+  navigator.clipboard.writeText(txt).then(() => toast(kind === "file" ? `Copied ${item.file}` : `Copied prompt [${id}]`));
+}
+function loadPreview(id, file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => { previews[id] = r.result; render(); };
+  r.readAsDataURL(file);
+}
+["search", "catFilter", "statusFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>
