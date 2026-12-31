@@ -10,7 +10,9 @@ type Actor = {
 	Rig: Model,
 	Root: BasePart,
 	Humanoid: Humanoid,
-	Joints: { Joint },
+	Joints: { [Motor6D]: Joint },
+	Pending: { [Motor6D]: boolean },
+	Removing: RBXScriptConnection?,
 	Added: RBXScriptConnection?,
 	Phase: number,
 	Gait: number,
@@ -33,7 +35,10 @@ local function detach(player: Player)
 	if actor.Added then
 		actor.Added:Disconnect()
 	end
-	for _, joint in ipairs(actor.Joints) do
+	if actor.Removing then
+		actor.Removing:Disconnect()
+	end
+	for _, joint in actor.Joints do
 		if joint.Motor.Parent then
 			joint.Motor.Transform = CFrame.identity
 		end
@@ -41,18 +46,28 @@ local function detach(player: Player)
 	actors[player] = nil
 end
 
-local function attach(player: Player, character: Model, rig: Model)
-	detach(player)
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not root or not root:IsA("BasePart") or not humanoid then
+-- Metadata may replicate later than the motor. Retry only unresolved motors.
+local function resolve(actor: Actor, motor: Motor6D)
+	local group = motor:GetAttribute("MotionGroup")
+	local side = motor:GetAttribute("MotionSide")
+	if group == nil or (group == "Leg" and side ~= -1 and side ~= 1) then
+		actor.Pending[motor] = true
 		return
 	end
+	actor.Pending[motor] = nil
+	if group == "Leg" or group == "Cloth" or group == "Head" then
+		actor.Joints[motor] = { Motor = motor, Group = group, Side = if side == -1 then -1 else 1 }
+	end
+end
+
+local function attach(player: Player, rig: Model, root: BasePart, humanoid: Humanoid)
 	local actor: Actor = {
 		Rig = rig,
 		Root = root,
 		Humanoid = humanoid,
 		Joints = {},
+		Pending = {},
+		Removing = nil,
 		Added = nil,
 		Phase = (player.UserId % 31) / 31 * math.pi * 2,
 		Gait = 0,
@@ -62,17 +77,19 @@ local function attach(player: Player, character: Model, rig: Model)
 		ShotAt = -math.huge,
 	}
 	local function track(inst: Instance)
-		if inst:IsA("Motor6D") then
-			local group = inst:GetAttribute("MotionGroup")
-			if typeof(group) == "string" then
-				table.insert(actor.Joints, {
-					Motor = inst,
-					Group = group,
-					Side = if inst:GetAttribute("MotionSide") == -1 then -1 else 1,
-				})
-			end
+		if inst:IsA("Motor6D") and not actor.Joints[inst] then
+			resolve(actor, inst)
 		end
 	end
+	actor.Removing = rig.DescendantRemoving:Connect(function(inst)
+		if inst:IsA("Motor6D") then
+			actor.Pending[inst] = nil
+			if actor.Joints[inst] then
+				actor.Joints[inst] = nil
+				inst.Transform = CFrame.identity
+			end
+		end
+	end)
 	for _, inst in ipairs(rig:GetDescendants()) do
 		track(inst)
 	end
@@ -96,19 +113,25 @@ local function watch(player: Player)
 		clearCharacter()
 		local function refresh()
 			local rig = character:FindFirstChild("VoxelDawnHeroRig")
-			if rig and rig:IsA("Model") and (not actors[player] or actors[player].Rig ~= rig) then
-				attach(player, character, rig)
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			local active = actors[player]
+			if
+				active
+				and active.Rig == rig
+				and active.Root == root
+				and active.Humanoid == humanoid
+			then
+				return
+			end
+			detach(player)
+			if rig and rig:IsA("Model") and root and root:IsA("BasePart") and humanoid then
+				attach(player, rig, root, humanoid)
 			end
 		end
+		-- An add can still resolve to the old same-name rig. Re-query on removal too.
 		table.insert(characterConnections, character.ChildAdded:Connect(refresh))
-		table.insert(
-			characterConnections,
-			character.ChildRemoved:Connect(function(child)
-				if actors[player] and actors[player].Rig == child then
-					detach(player)
-				end
-			end)
-		)
+		table.insert(characterConnections, character.ChildRemoved:Connect(refresh))
 		refresh()
 	end
 	table.insert(connections, player.CharacterAdded:Connect(characterAdded))
@@ -125,6 +148,9 @@ local function step(dt: number)
 			detach(player)
 			continue
 		end
+		for motor in actor.Pending do
+			resolve(actor, motor)
+		end
 		local velocity = actor.Root.CFrame:VectorToObjectSpace(actor.Root.AssemblyLinearVelocity)
 		local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 		local alive = actor.Humanoid.Health > 0
@@ -139,7 +165,7 @@ local function step(dt: number)
 		local kick = if alive then Motion.Pulse(now - actor.ShotAt, 0.22) else 0
 		local breath = if alive then math.sin(now * 2.6 + player.UserId % 17) else 0
 		local dash = if alive and grounded then math.clamp((speed - 23) / 20, 0, 1) else 0
-		for _, joint in ipairs(actor.Joints) do
+		for _, joint in actor.Joints do
 			if not joint.Motor.Parent then
 				continue
 			end

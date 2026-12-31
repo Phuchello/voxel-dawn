@@ -41,12 +41,13 @@ local function makeActor(id)
 	local motors = {}
 	for _, group in { "Leg", "Head", "Cloth" } do
 		local motor = r.Instance.new("Motor6D")
+		motor.Transform = r.CFrame.identity
 		motor:SetAttribute("MotionGroup", group)
 		motor:SetAttribute("MotionSide", 1)
 		motor.Parent = folder
 		motors[group] = motor
 	end
-	local rig = { Parent = true, DescendantAdded = signal() }
+	local rig = { Parent = true, DescendantAdded = signal(), DescendantRemoving = signal() }
 	function rig:IsA(name)
 		return name == "Model"
 	end
@@ -58,16 +59,22 @@ local function makeActor(id)
 	function root:IsA(name)
 		return name == "BasePart"
 	end
-	local humanoid = { Health = 100, FloorMaterial = r.Enum.Material.Concrete }
-	local character = { ChildAdded = signal(), ChildRemoved = signal() }
+	local humanoid = { Parent = true, Health = 100, FloorMaterial = r.Enum.Material.Concrete }
+	local character = {
+		Root = root,
+		Rig = rig,
+		Humanoid = humanoid,
+		ChildAdded = signal(),
+		ChildRemoved = signal(),
+	}
 	function character:FindFirstChild(name)
 		return if name == "VoxelDawnHeroRig"
-			then rig
-			elseif name == "HumanoidRootPart" then root
+			then self.Rig
+			elseif name == "HumanoidRootPart" then self.Root
 			else nil
 	end
 	function character:FindFirstChildOfClass()
-		return humanoid
+		return self.Humanoid
 	end
 	local player = {
 		UserId = id,
@@ -155,11 +162,13 @@ humanoid.FloorMaterial = r.Enum.Material.Air
 root.AssemblyLinearVelocity = r.Vector3.new(0, 0, -14)
 tick(80)
 assert(math.abs(select(1, motors.Leg.Transform:ToEulerAnglesXYZ())) < 1e-5)
+character.Rig = nil
 character.ChildRemoved:Fire(rig)
 assert(rig.DescendantAdded:Count() == 0)
 for _, motor in motors do
 	assert(motor.Transform == r.CFrame.identity)
 end
+character.Rig = rig
 character.ChildAdded:Fire(rig)
 assert(rig.DescendantAdded:Count() == 1)
 players.PlayerRemoving:Fire(a)
@@ -169,4 +178,115 @@ a.CharacterRemoving:Fire()
 players.PlayerRemoving:Fire(b)
 print(
 	"PASS: local/remote run, strafe, dash, stop, shot, death, air, rig swap and disconnect; physics root untouched"
+)
+
+local failures = {}
+local function verify(ok, label)
+	if not ok then
+		table.insert(failures, label)
+	end
+end
+local function moving(motor)
+	return math.abs(select(1, motor.Transform:ToEulerAnglesXYZ())) > 1e-4
+end
+local function spawn(id)
+	local player, part, h, m, model, char = makeActor(id)
+	part.AssemblyLinearVelocity = r.Vector3.new(0, 0, -14)
+	players.PlayerAdded:Fire(player)
+	return player, part, h, m, model, char
+end
+local p, oldRoot, h, m, model, char = spawn(21)
+local _, newRoot, newH = makeActor(22)
+newRoot.AssemblyLinearVelocity = oldRoot.AssemblyLinearVelocity
+oldRoot.Parent = nil
+char.Root = nil
+char.ChildRemoved:Fire(oldRoot)
+char.Root = newRoot
+char.ChildAdded:Fire(newRoot)
+tick(20)
+verify(moving(m.Leg) and model.DescendantAdded:Count() == 1, "same-tick root replacement")
+h.Health = 0
+char.Humanoid = newH
+char.ChildRemoved:Fire(h)
+char.ChildAdded:Fire(newH)
+tick(20)
+verify(moving(m.Leg) and model.DescendantAdded:Count() == 1, "Humanoid replacement")
+players.PlayerRemoving:Fire(p)
+
+local owner, _, _, current, prev, c = spawn(23)
+for n = 1, 5 do
+	local _, _, _, other, nextRig = makeActor(30 + n)
+	-- Two same-name models coexist. Lookup still returns the older one on add.
+	c.ChildAdded:Fire(nextRig)
+	c.Rig = nextRig
+	prev.Parent = nil
+	c.ChildRemoved:Fire(prev)
+	tick(20)
+	verify(
+		moving(other.Leg)
+			and nextRig.DescendantAdded:Count() == 1
+			and prev.DescendantAdded:Count() == 0
+			and current.Leg.Transform == r.CFrame.identity,
+		"overlapping class swap " .. n
+	)
+	prev, current = nextRig, other
+end
+owner.CharacterRemoving:Fire(c)
+verify(
+	prev.DescendantAdded:Count() == 0 and c.ChildAdded:Count() == 0 and c.ChildRemoved:Count() == 0,
+	"character cleanup"
+)
+players.PlayerRemoving:Fire(owner)
+
+local late, _, _, control, lateRig = spawn(42)
+local motor = r.Instance.new("Motor6D")
+motor.Transform = r.CFrame.identity
+motor.Parent = folder
+lateRig.DescendantAdded:Fire(motor)
+lateRig.DescendantAdded:Fire(motor)
+tick(3)
+motor:SetAttribute("MotionGroup", "Leg")
+tick(2)
+verify(motor.Transform == r.CFrame.identity, "missing side")
+motor:SetAttribute("MotionSide", -1)
+tick(20)
+local function pitch(part)
+	return select(1, part.Transform:ToEulerAnglesXYZ())
+end
+verify(
+	moving(control.Leg) and moving(motor) and math.abs(pitch(control.Leg) + pitch(motor)) < 1e-5,
+	"late attributes"
+)
+lateRig.DescendantRemoving:Fire(motor)
+tick(2)
+verify(motor.Transform == r.CFrame.identity, "removed motor")
+players.PlayerRemoving:Fire(late)
+verify(
+	lateRig.DescendantAdded:Count() == 0 and lateRig.DescendantRemoving:Count() == 0,
+	"rig cleanup"
+)
+local delayed, delayedRoot, _, delayedMotors, delayedRig, delayedChar = makeActor(57)
+delayedChar.Root = nil
+players.PlayerAdded:Fire(delayed)
+verify(delayedRig.DescendantAdded:Count() == 0, "no root yet")
+delayedRoot.AssemblyLinearVelocity = r.Vector3.new(0, 0, -14)
+delayedChar.Root = delayedRoot
+delayedChar.ChildAdded:Fire(delayedRoot)
+tick(20)
+verify(moving(delayedMotors.Leg) and delayedRig.DescendantAdded:Count() == 1, "late root")
+delayed.CharacterRemoving:Fire(delayedChar)
+local _, respawnRoot, _, respawnMotors, respawnRig, respawnChar = makeActor(57)
+respawnRoot.AssemblyLinearVelocity = delayedRoot.AssemblyLinearVelocity
+delayed.Character = respawnChar
+delayed.CharacterAdded:Fire(respawnChar)
+tick(20)
+verify(moving(respawnMotors.Leg) and delayedRig.DescendantRemoving:Count() == 0, "respawn")
+players.PlayerRemoving:Fire(delayed)
+verify(
+	respawnRig.DescendantAdded:Count() == 0 and respawnRig.DescendantRemoving:Count() == 0,
+	"respawn cleanup"
+)
+assert(#failures == 0, table.concat(failures, ", "))
+print(
+	"PASS: same-tick root, Humanoid, five overlapping rigs, delayed metadata, removal and cleanup"
 )
