@@ -1,0 +1,9 @@
+Dùng riêng RUN-front.png cho hướng trước, RUN-back.png cho hướng sau. Mỗi lần tải một ảnh. Chỉ thử một chu kỳ trước. Không gửi kèm ảnh áo, tóc, súng hoặc clip cũ. Sao chép đoạn tiếng Anh sau.
+
+Animate only the single plain base character from the supplied reference in a seamless in-place running loop. Preserve the exact source view throughout. If the input shows the back, keep the back of the head visible and never reveal the face. If the input shows the face, keep the same slight three-quarter front view. Do not turn around.
+
+Use exactly eight distinct evenly spaced key poses per cycle. Start at left foot contact, compress, pass, rise, then mirror for right foot contact, compress, pass, rise. Return naturally to the initial pose without an extra held frame. Alternate bent knees and opposing arms, with both empty hands visible. Keep the planted sole fixed during each support interval. Use a subtle one-pixel torso bounce. Preserve the entire legs and both shoes, without extra limbs or detached pixels.
+
+Keep the head bare and smooth, sleeves long and fitted, trousers full length, shoes plain. Do not add hair, headwear, equipment, weapons, outerwear, scarves, fabric tails, effects, shadows, scenery, text or motion blur. Use the same crisp pixel clusters, head-to-body proportions, lighting and palette throughout.
+
+Locked camera. Fixed subject scale and fixed horizontal center. Keep the original square framing and all original margins. Maintain one consistent ground line. Use a perfectly uniform solid magenta #FF00FF background. No camera movement, zoom, per-frame reframing or automatic cropping. Repeat the same eight poses if extra duration is required.

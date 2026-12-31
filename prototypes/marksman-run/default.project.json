@@ -1,0 +1,6 @@
+{
+ "name":"RunTest",
+ "tree":{"$className":"DataModel","StarterPlayer":{"StarterPlayerScripts":{
+ "Test":{"$path":"Test.client.luau","Motion":{"$path":"Motion.luau"},"Sprites":{"$path":"Packed"}}
+ }}}
+}
