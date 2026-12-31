@@ -6,12 +6,33 @@ local Lighting = game:GetService("Lighting")
 local me = P.LocalPlayer
 
 Lighting.ClockTime = 0
-Lighting.FogColor = Color3.fromRGB(14, 22, 40)
-Lighting.FogStart = 115
-Lighting.FogEnd = 420
+Lighting.FogColor = Color3.fromRGB(16, 24, 48)
+Lighting.FogStart = 95
+Lighting.FogEnd = 340
 Lighting.Ambient = Color3.fromRGB(58, 70, 98)
 Lighting.OutdoorAmbient = Color3.fromRGB(48, 60, 86)
 Lighting.Brightness = 1
+
+-- V8.3 vibrant jewel-toned color grading & gentle soft bloom
+for _, oldFx in Lighting:GetChildren() do
+	if oldFx.Name == "EmberfallCC" or oldFx.Name == "EmberfallBloom" then
+		oldFx:Destroy()
+	end
+end
+local cc = Instance.new("ColorCorrectionEffect")
+cc.Name = "EmberfallCC"
+cc.Contrast = 0.14
+cc.Saturation = 0.26
+cc.Brightness = 0.03
+cc.TintColor = Color3.fromRGB(255, 248, 240)
+cc.Parent = Lighting
+
+local bloom = Instance.new("BloomEffect")
+bloom.Name = "EmberfallBloom"
+bloom.Intensity = 0.28
+bloom.Size = 22
+bloom.Threshold = 0.92
+bloom.Parent = Lighting
 
 local world = workspace:WaitForChild("EmberReach")
 local event = R:WaitForChild("CampAction")
@@ -23,6 +44,7 @@ local atlas = textures.world
 local texture = Content.fromObject(atlas)
 local a16Texture = Content.fromObject(textures.a16)
 local a16w2Texture = Content.fromObject(textures.a16_w2)
+local a16v83Texture = Content.fromObject(textures.a16_v83)
 local groundW = Content.fromObject(textures.ground_w)
 local groundE = Content.fromObject(textures.ground_e)
 
@@ -43,6 +65,7 @@ local function image(parent, key)
 	im.ResampleMode = Enum.ResamplerMode.Pixelated
 	im.ImageContent = if string.sub(key, 1, 7) == "a16_w2_"
 		then a16w2Texture
+		elseif string.sub(key, 1, 4) == "v83_" then a16v83Texture
 		elseif string.sub(key, 1, 4) == "a16_" then a16Texture
 		else texture
 	frame(im, key)
@@ -56,7 +79,7 @@ local function floorArt(p, key, repeatTile)
 	gui.ZOffset = if key == "r_water" then -60 elseif p:GetAttribute("Floor") then -12 else -9
 	if key == "r_water" then
 		p.Transparency = 0
-		p.Color = Color3.fromRGB(14, 24, 42)
+		p.Color = Color3.fromRGB(12, 26, 48)
 	end
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(p.Size.Z * 16, p.Size.X * 16)
@@ -79,7 +102,8 @@ local function floorArt(p, key, repeatTile)
 			im.BackgroundTransparency = 1
 			im.ResampleMode = Enum.ResamplerMode.Pixelated
 			im.ImageContent = tex
-			im.ImageColor3 = Color3.fromRGB(232, 236, 246)
+			-- Moody nocturnal slate-emerald base makes warm light pools pop strongly
+			im.ImageColor3 = Color3.fromRGB(168, 184, 214)
 			local u0 = math.round((sx0 - originX) * 16)
 			local u1 = math.round((sx1 - originX) * 16)
 			local v0 = math.round((z0 + 28) * 16)
@@ -100,13 +124,20 @@ local function floorArt(p, key, repeatTile)
 			return addGroundSlice(groundE, x0, x1, 0)
 		end
 	end
+	local floorTint = if key == "r_water"
+		then Color3.fromRGB(170, 205, 238)
+		elseif p.Name == "GateCourt" then Color3.fromRGB(232, 224, 214)
+		elseif p.Name == "Forge" then Color3.fromRGB(228, 198, 174)
+		else Color3.new(1, 1, 1)
 	local im = image(canvas, key)
+	im.ImageColor3 = floorTint
 	if repeatTile then
 		local step = key == "r_water" and 13 or key == "camp_step" and 2.5 or 5
 		local cols, rows = math.ceil(p.Size.X / step), math.ceil(p.Size.Z / step)
 		for i = 0, cols - 1 do
 			for j = 0, rows - 1 do
 				local part = if i + j == 0 then im else image(canvas, key)
+				part.ImageColor3 = floorTint
 				part.Size = UDim2.new(1 / cols, 1, 1 / rows, 1)
 				part.Position = UDim2.fromScale(i / cols, j / rows)
 			end
@@ -126,6 +157,42 @@ local function flat(k, x, y, z, w, d)
 	p.CanTouch = false
 	p.Parent = world
 	return floorArt(p, k, k == "r_water"), p
+end
+
+-- V8.3 layered floor FX helper (AO shadows, glowing ground pools, water reflections, leaf beds, wildflowers)
+local function floorFx(k, x, y, z, w, d, zOff, brightness, alpha, tint)
+	local p = Instance.new("Part")
+	p.Name = "Fx_" .. k
+	p.Anchored = true
+	p.Size = Vector3.new(w, 0.02, d)
+	p.Transparency = 1
+	p.Position = pos(x, y, z)
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = world
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.ZOffset = zOff
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(math.max(16, math.round(d * 16)), math.max(16, math.round(w * 16)))
+	gui.LightInfluence = 0
+	gui.Brightness = brightness or 1
+	gui.Parent = p
+	local canvas = Instance.new("Frame")
+	canvas.AnchorPoint = Vector2.new(0.5, 0.5)
+	canvas.Position = UDim2.fromScale(0.5, 0.5)
+	canvas.Size = UDim2.fromScale(w / d, d / w)
+	canvas.BackgroundTransparency = 1
+	canvas.Rotation = 90
+	canvas.Parent = gui
+	local im = image(canvas, k)
+	im.ImageTransparency = alpha or 0
+	if tint then
+		im.ImageColor3 = tint
+	end
+	return im, p
 end
 
 local function dress(p)
@@ -288,11 +355,195 @@ local function glow(x, y, z, w)
 	return im
 end
 
--- Distant mountain & treeline backdrop
+-- Distant mountain & treeline backdrop with cool twilight atmospheric perspective
 for i = -6, 6 do
-	sprite("r_ridge", i * 24, -2, -54, 27)
-	sprite("r_skyline", i * 22, -1, -46, 24)
-	sprite("r_pine", i * 16, 0, -37.2, 19)
+	local rd = sprite("r_ridge", i * 24, -2, -54, 27)
+	rd.ImageColor3 = Color3.fromRGB(92, 108, 164)
+	local sk = sprite("r_skyline", i * 22, -1, -46, 24)
+	sk.ImageColor3 = Color3.fromRGB(115, 134, 188)
+	local pn = sprite("r_pine", i * 16, 0, -37.2, 19)
+	pn.ImageColor3 = Color3.fromRGB(145, 162, 208)
+end
+
+-- V8.3 drifting twilight valley mist ribbons separating village island from mountain ridge & south water
+local mistRibbons = {}
+for idx, mr in
+	{
+		{ -34, -0.5, -36.5, 28, 8.5, 0.36, 0.45 },
+		{ -10, -0.2, -39.0, 32, 9.5, 0.32, 0.32 },
+		{ 14, -0.2, -38.5, 30, 9.0, 0.34, 0.40 },
+		{ 38, -0.6, -34.5, 26, 8.0, 0.38, 0.35 },
+		{ -28, -2.9, 25.0, 26, 6.2, 0.56, 0.28 },
+		{ 22, -2.9, 26.5, 28, 6.8, 0.54, 0.32 },
+		{ 52, -2.8, 0.5, 24, 6.5, 0.52, 0.36 },
+	}
+do
+	local mim, ma = sprite("v83_mist_band", mr[1], mr[2], mr[3], mr[4], false, mr[6], mr[5])
+	table.insert(mistRibbons, {
+		im = mim,
+		a = ma,
+		baseX = mr[1],
+		y = mr[2],
+		z = mr[3],
+		baseAlpha = mr[6],
+		speed = mr[7],
+		phase = idx * 1.15,
+	})
+end
+
+-- V8.3 ambient occlusion drop-shadow strips beneath elevated terraces & island water drop
+for _, a in
+	{
+		-- South bases of GateCourt (+4) & Landing (+2)
+		{ -11.2, 0.04, -21.8, 9.0, 2.8, -10, 0.16 },
+		{ 11.2, 0.04, -21.8, 9.0, 2.8, -10, 0.16 },
+		{ 0.0, 0.04, -13.0, 14.2, 2.6, -10, 0.22 },
+		-- South & east bases of Forge (+2)
+		{ -40.2, 0.04, -6.9, 5.4, 2.4, -10, 0.18 },
+		{ -25.8, 0.04, -6.9, 5.4, 2.4, -10, 0.18 },
+		-- Water-edge AO drop beneath south Meadow cliffs & Dock pier
+		{ -17.5, -3.36, 19.3, 21.0, 3.0, -55, 0.12 },
+		{ 9.5, -3.36, 19.3, 16.0, 3.0, -55, 0.12 },
+		{ -32.5, -3.36, 17.3, 10.0, 2.8, -55, 0.14 },
+		{ 22.5, -3.36, 17.3, 11.5, 2.8, -55, 0.14 },
+		{ -40.0, -3.36, 14.3, 6.5, 2.6, -55, 0.16 },
+		{ 31.0, -3.36, 14.3, 6.5, 2.6, -55, 0.16 },
+		{ -3.0, -3.36, 31.0, 14.2, 2.8, -55, 0.10 },
+	}
+do
+	floorFx("v83_ao_strip", a[1], a[2], a[3], a[4], a[5], a[6], 1.0, a[7])
+end
+
+-- V8.3 shoreline turquoise-white foam strips hugging south creek rocks & east waterfall base
+for _, sf in
+	{
+		{ -21.0, -3.33, 18.4, 10.0, 1.8 },
+		{ -12.0, -3.33, 18.4, 9.0, 1.8 },
+		{ 6.0, -3.33, 18.4, 9.0, 1.8 },
+		{ 14.0, -3.33, 18.4, 8.0, 1.8 },
+		{ -32.5, -3.33, 16.4, 9.0, 1.7 },
+		{ 22.5, -3.33, 16.4, 10.0, 1.7 },
+		{ -40.0, -3.33, 13.4, 6.0, 1.6 },
+		{ 31.0, -3.33, 13.4, 6.0, 1.6 },
+		{ 45.6, -3.32, -8.5, 10.5, 2.4 },
+	}
+do
+	floorFx("v83_shore_foam", sf[1], sf[2], sf[3], sf[4], sf[5], -48, 1.4, 0.18)
+end
+
+-- V8.3 shimmering golden lantern reflections on the dark water
+local waterReflects = {}
+for idx, wr in
+	{
+		{ 35.1, -3.33, 11.4, 7.5, 5.2, 0.24 },
+		{ 44.9, -3.33, 11.4, 7.5, 5.2, 0.24 },
+		{ 40.0, -3.33, 10.6, 11.0, 4.6, 0.36 },
+		{ -3.0, -3.33, 32.0, 10.5, 5.8, 0.34 },
+		{ 37.8, -3.33, -11.8, 8.2, 4.8, 0.38 },
+		{ -36.0, -3.33, 19.6, 9.0, 5.0, 0.42 },
+	}
+do
+	local rim, rp =
+		floorFx("v83_water_reflect", wr[1], wr[2], wr[3], wr[4], wr[5], -52, 1.75, wr[6])
+	table.insert(waterReflects, {
+		im = rim,
+		part = rp,
+		baseW = wr[4],
+		baseD = wr[5],
+		baseAlpha = wr[6],
+		phase = idx * 1.37,
+	})
+end
+
+-- V8.3 warm golden, dawn & turquoise ground light pools (make the world genuinely glow!)
+local hearthGroundPool = floorFx("v83_light_warm", -11, 0.05, -4, 21, 19, -7, 1.75, 0.26)
+local hearthCorePool = floorFx("v83_light_warm", -11, 0.06, -4, 10.5, 9.5, -7, 2.05, 0.20)
+local forgeGroundPool = floorFx("v83_light_warm", -33, 2.05, -12.6, 17, 14, -7, 1.85, 0.24)
+local gateGroundPool = floorFx("v83_light_dawn", 0, 4.04, -27.2, 19, 16, -7, 1.75, 0.32)
+local stairPools = {}
+for _, sp in
+	{
+		{ -6, 0.05, -10, 12.5, 11.5, 1.65, 0.30 },
+		{ 6, 0.05, -10, 12.5, 11.5, 1.65, 0.30 },
+		{ -6, 2.05, -17, 9.5, 8.5, 1.6, 0.34 },
+		{ 6, 2.05, -17, 9.5, 8.5, 1.6, 0.34 },
+		{ 18.5, 0.05, 6.4, 14, 12, 1.7, 0.32 },
+		{ 26, 0.05, -12.2, 16, 12.5, 1.65, 0.34 },
+		{ -34, 0.05, 6.0, 11, 10, 1.45, 0.50 },
+		{ 34.4, 0.05, 7.8, 5.2, 4.8, 1.55, 0.42 },
+		{ 44.9, 0.05, 7.8, 4.2, 3.8, 1.45, 0.56 },
+	}
+do
+	local pim = floorFx("v83_light_warm", sp[1], sp[2], sp[3], sp[4], sp[5], -7, sp[6], sp[7])
+	table.insert(stairPools, { im = pim, baseAlpha = sp[7], phase = sp[1] * 0.4 + sp[3] * 0.2 })
+end
+local waterfallPool = floorFx("v83_light_cyan", 45.5, -3.33, -10.0, 17, 14, -50, 1.85, 0.22)
+
+-- V8.3 vibrant autumn leaf carpets around Amber Tree, benches, tent & hearth plaza
+for _, lc in
+	{
+		{ -16.0, 0.07, -7.8, 9.5, 6.8, 0.06 },
+		{ -19.8, 0.07, -5.0, 6.4, 4.8, 0.14 },
+		{ -13.2, 0.07, -6.2, 5.8, 4.4, 0.18 },
+		{ -23.6, 0.07, -1.6, 6.2, 4.6, 0.18 },
+		{ -17.5, 0.07, -9.8, 5.2, 3.8, 0.20 },
+		{ -9.0, 0.07, -8.8, 4.8, 3.5, 0.26 },
+	}
+do
+	floorFx("v83_leaf_carpet", lc[1], lc[2], lc[3], lc[4], lc[5], -6, 1.15, lc[6])
+end
+
+-- V8.3 colorful wildflower clusters eliminating bare grass patches (main cobble path stays clear!)
+for _, fl in
+	{
+		{ "v83_flowers_gold", -19.5, 0.07, 12.2, 4.2, 2.8 },
+		{ "v83_flowers_cyan", -12.5, 0.07, 14.0, 4.0, 2.6 },
+		{ "v83_flowers_gold", -26.5, 0.07, 12.5, 4.4, 2.9 },
+		{ "v83_flowers_cyan", 10.5, 0.07, 12.0, 4.2, 2.7 },
+		{ "v83_flowers_gold", 15.8, 0.07, 13.6, 4.0, 2.6 },
+		{ "v83_flowers_cyan", 24.5, 0.07, 11.4, 4.4, 2.8 },
+		{ "v83_flowers_gold", 31.2, 0.07, -2.5, 4.0, 2.6 },
+		{ "v83_flowers_cyan", 35.8, 0.07, -7.8, 4.2, 2.8 },
+		{ "v83_flowers_gold", 14.5, 0.07, -6.5, 3.8, 2.5 },
+		{ "v83_flowers_cyan", 18.2, 0.07, -3.0, 3.8, 2.5 },
+		{ "v83_flowers_gold", -25.2, 0.07, 2.6, 4.0, 2.6 },
+		{ "v83_flowers_cyan", -10.8, 0.07, 10.2, 3.6, 2.4 },
+		{ "v83_flowers_gold", 29.0, 0.07, 6.2, 3.8, 2.5 },
+		{ "v83_flowers_cyan", -42.0, 0.07, 1.5, 3.8, 2.5 },
+	}
+do
+	floorFx(fl[1], fl[2], fl[3], fl[4], fl[5], fl[6], -6, 1.25, 0.04)
+end
+
+-- V8.3 drifting glowing dusk fireflies around Amber Tree, meadow wildflowers, creek & waterfall
+local fireflies = {}
+for i = 1, 18 do
+	local anchorPts = {
+		{ -16, 1.8, -7 },
+		{ -12, 1.4, 12 },
+		{ 12, 1.5, 11 },
+		{ 25, 1.5, 10 },
+		{ 34, 1.7, -4 },
+		{ 44, 1.4, -10 },
+		{ -24, 1.5, 2 },
+		{ -8, 1.6, -2 },
+		{ 16, 1.5, -5 },
+	}
+	local pt = anchorPts[((i - 1) % #anchorPts) + 1]
+	local fim, fa, fgui = sprite("v83_firefly", pt[1], pt[2], pt[3], 0.62, false, 0.25)
+	fgui.Brightness = 2.0
+	fim.ImageColor3 = if i % 3 == 0
+		then Color3.fromRGB(132, 245, 255)
+		else Color3.fromRGB(255, 228, 112)
+	table.insert(fireflies, {
+		im = fim,
+		a = fa,
+		bx = pt[1],
+		by = pt[2],
+		bz = pt[3],
+		phase = i * 1.91,
+		rad = 1.6 + (i % 4) * 0.55,
+	})
 end
 
 -- Meadow shoreline drops and perimeter pines (keep east Footbridge + Waterfall vista open)
@@ -413,6 +664,11 @@ sprite("a16_gate_stone", 0, 3.75, -30.0, 14, false, 0, 15)
 local ring = sprite("a16_gate_gold", 0, 3.75, -29.95, 14, false, 0, 15)
 local gateWash = glow(0, 7, -29, 13)
 local gatePointLight = addLight(0, 7.6, -28.8, Color3.fromRGB(255, 214, 112), 1.8, 26)
+-- V8.3 diagonal volumetric dawn god-rays streaming out of the Sun Gate archway
+local godrayA, _, grGuiA = sprite("v83_godray", -0.8, 3.6, -28.6, 10.5, false, 0.36, 15.0)
+grGuiA.Brightness = 1.75
+local godrayB, _, grGuiB = sprite("v83_godray", 1.2, 4.0, -28.1, 8.5, false, 0.48, 12.5)
+grGuiB.Brightness = 1.55
 
 -- 4-Rune Ready Circle on GateCourt directly before the Sun Gate (pure visual read of Count/Total/Deadline)
 local readyCircle = flat("ready_ring", 0, 4.05, -26.8, 9.4, 9.4)
@@ -761,7 +1017,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	local v = root.Position - L.Origin
 	local arena = me:GetAttribute("LocationZone") == "Arena"
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = arena and 26 or 22
+	cam.FieldOfView = arena and 26 or 24
 	local gateShift = v.Z < -18 and -3.5 or 0
 	local focus = arena and pos(0, 0, -110)
 		or pos(
@@ -774,7 +1030,8 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	end
 	camAt = camAt:Lerp(focus, 1 - math.exp(-dt * 8))
 	local zoom = math.max(1, 1.26 * cam.ViewportSize.Y / cam.ViewportSize.X)
-	cam.CFrame = CFrame.lookAt(camAt + Vector3.new(0, 75, 58) * zoom, camAt)
+	-- V8.3 lower 42.3-degree camera reveals real vertical cliff/terrace depth & towering Sun Gate
+	cam.CFrame = CFrame.lookAt(camAt + Vector3.new(0, 60, 66) * zoom, camAt)
 
 	-- Hero sprite & ramp-clamped contact shadow update every frame
 	for _, p in P:GetPlayers() do
@@ -857,14 +1114,50 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		gateGlow.ImageTransparency = math.clamp(0.02 + math.abs(gatePulse), 0, 0.25)
 		gateWash.ImageTransparency = 0.22 + gatePulse
 		gatePointLight.Brightness = 3.2 + math.sin(t * 8) * 0.6
+		gateGroundPool.ImageTransparency = 0.08 + math.abs(gatePulse) * 0.5
+		godrayA.ImageTransparency = 0.14 + math.abs(gatePulse) * 0.4
+		godrayB.ImageTransparency = 0.24 + math.abs(gatePulse) * 0.4
 	elseif n > 0 then
 		gateGlow.ImageTransparency = math.clamp(0.09 + gateIdle * 0.5, 0, 0.3)
 		gateWash.ImageTransparency = 0.34 + gateIdle * 0.5
 		gatePointLight.Brightness = 2.5 + math.sin(t * 3.5) * 0.35
+		gateGroundPool.ImageTransparency = 0.18 + gateIdle * 0.4
+		godrayA.ImageTransparency = 0.24 + gateIdle * 0.4
+		godrayB.ImageTransparency = 0.36 + gateIdle * 0.4
 	else
 		gateGlow.ImageTransparency = 0.28 + gateIdle
 		gateWash.ImageTransparency = 0.52 + gateIdle * 0.6
 		gatePointLight.Brightness = 1.65 + math.sin(t * 2.0) * 0.2
+		gateGroundPool.ImageTransparency = 0.32 + gateIdle * 0.4
+		godrayA.ImageTransparency = 0.38 + gateIdle * 0.5
+		godrayB.ImageTransparency = 0.50 + gateIdle * 0.5
+	end
+
+	-- V8.3 living light pools, valley mist drift, shimmering water reflections & dusk fireflies
+	hearthGroundPool.ImageTransparency = (heated and 0.12 or 0.26) + math.sin(t * 6.5) * 0.04
+	hearthCorePool.ImageTransparency = (heated and 0.06 or 0.20) + math.sin(t * 8.0) * 0.05
+	forgeGroundPool.ImageTransparency = (forged and 0.08 or 0.24) + math.sin(t * 5.2) * 0.04
+	waterfallPool.ImageTransparency = 0.22 + math.sin(t * 2.4) * 0.06
+	for _, sp in ipairs(stairPools) do
+		sp.im.ImageTransparency = sp.baseAlpha + math.sin(t * 4.2 + sp.phase) * 0.04
+	end
+	for _, mr in ipairs(mistRibbons) do
+		mr.a.Position =
+			Vector3.new(mr.baseX + math.sin(t * mr.speed * 0.35 + mr.phase) * 4.5, mr.y, mr.z)
+		mr.im.ImageTransparency = mr.baseAlpha + math.sin(t * 0.5 + mr.phase) * 0.06
+	end
+	for _, wr in ipairs(waterReflects) do
+		local wScale = 1.0 + math.sin(t * 2.3 + wr.phase) * 0.08
+		wr.part.Size = Vector3.new(wr.baseW * wScale, 0.02, wr.baseD)
+		wr.im.ImageTransparency = wr.baseAlpha + math.sin(t * 2.8 + wr.phase) * 0.08
+	end
+	for _, ff in ipairs(fireflies) do
+		ff.a.Position = Vector3.new(
+			ff.bx + math.sin(t * 0.72 + ff.phase) * ff.rad,
+			ff.by + math.sin(t * 1.35 + ff.phase * 1.4) * 0.55,
+			ff.bz + math.cos(t * 0.64 + ff.phase) * (ff.rad * 0.7)
+		)
+		ff.im.ImageTransparency = 0.20 + math.abs(math.sin(t * 2.1 + ff.phase)) * 0.55
 	end
 
 	-- 4-Rune Ready Circle floor indicators

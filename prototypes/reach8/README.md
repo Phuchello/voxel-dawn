@@ -1,4 +1,4 @@
-# Emberfall Village · V8.2 (World & Experience Polish)
+# Emberfall Village · V8.3 (Spatial Depth, Lighting & Color Polish)
 
 Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`).
 
@@ -8,7 +8,7 @@ Requires Python 3 + Pillow (`pip install pillow`) and `rojo` (via `rokit`). Run 
 
 ```powershell
 python prototypes/reach8/build.py
-rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V82-QA.rbxl
+rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V83-QA.rbxl
 ```
 
 `build.py` reads strictly relative repository inputs:
@@ -17,10 +17,19 @@ rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emb
 - `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites + `ground_west.png` + `ground_east.png`)
 - `assets/sprites/hero_marksman_female/chuan_80px/marksman_{front,back,front_hat,back_hat}.png`
 - `tools/build_sprite_preview.py` (RLE `EditableImage` decoder)
+- Procedurally generated `a16_v83` (`512x512`, 12 Bayer-dithered lighting, AO, reflection, mist & botanical textures built deterministically by `build.py`)
 
 Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) are gitignored.
 
-## V8.2 Changes & Studio Verification Summary
+## V8.3 Depth, Lighting & Color Upgrades (Verified in Studio)
+
+- **Vibrant color grading & perspective:** `ColorCorrectionEffect` (`Contrast=0.14`, `Saturation=0.26`, `Brightness=0.03`), `BloomEffect` (`Intensity=0.28`, `Size=22`, `Threshold=0.92`), lower `42.3°` camera `(0, 60, 66)` revealing vertical cliff relief, deeper nocturnal emerald-slate ground (`168, 184, 214`), warmer `GateCourt` slate / `Forge` mahogany terraces, and midnight-teal river.
+- **Layered atmospheric depth:** Cool progressive backdrop tints (`r_pine` → `r_skyline` → `r_ridge`), 7 drifting twilight valley mist ribbons (`v83_mist_band`), and dark indigo AO elevation drop-shadows (`v83_ao_strip`) beneath `GateCourt`, `Landing`, `Forge`, south cliffs, and `Dock`.
+- **Dramatic ground light pools & god-rays:** Bayer-dithered warm/dawn/turquoise `SurfaceGui` light pools (`hearth`, `forge`, `stairs`, `Sun Gate`, `Outfitter`, `Guild`, `Training`, `East Waterfall`, tightened `Footbridge` abutments) + 2 diagonal volumetric dawn god-rays (`v83_godray`) streaming through the Sun Gate arch (intensifying dynamically on `Count`/`Deadline`).
+- **Living water & botanical richness:** Shimmering golden lantern water reflections (`v83_water_reflect`), turquoise-white shoreline foam (`v83_shore_foam`), 6 autumn leaf carpets (`v83_leaf_carpet`), 14 gold & cyan wildflower clusters (`v83_flowers_gold`/`v83_flowers_cyan`), and 18 drifting dusk fireflies (`v83_firefly`).
+- Verified `0` Luau errors in Studio Play console output (only unrelated Roblox default sound `203785492`).
+
+## V8.2 Base Changes & Studio Verification Summary
 
 - **Terrain, stairs & collision (`Camp.server.luau`):**
   - Kept visual stepped pixel risers (`CanCollide = false`) and added 4 seamless invisible `WedgePart` ramps (`LowerRamp`, `UpperRamp`, `ForgeRamp`, `DockRamp`).
