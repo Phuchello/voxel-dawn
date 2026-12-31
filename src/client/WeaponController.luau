@@ -56,6 +56,10 @@ local reloadEvent: RemoteEvent
 local skipWaveEvent: RemoteEvent
 local restartEvent: RemoteEvent
 
+local function canTapDash(): boolean
+	return active and not intro and not SentryController.IsPlacing()
+end
+
 local function toggleAutoFire()
 	reset()
 	mode = mode % #modes + 1
@@ -114,14 +118,24 @@ function WeaponController.Init()
 	CombatHUD.Init(
 		toggleAutoFire,
 		selectWeapon,
-		TopDownCamera.GetDashCooldownAlpha,
+		function()
+			if UserInputService.TouchEnabled and not canTapDash() then
+				return nil
+			end
+			return TopDownCamera.GetDashCooldownAlpha()
+		end,
 		requestSkipWave,
 		requestRestart,
 		function(id: string)
 			buyEvent:FireServer(id)
 		end,
 		choose,
-		chooseFate
+		chooseFate,
+		function()
+			if canTapDash() then
+				TopDownCamera.TryDash()
+			end
+		end
 	)
 	CombatHUD.SetAutoFire(modes[mode])
 	UserInputService.WindowFocusReleased:Connect(reset)

@@ -72,7 +72,7 @@ function TopDownCamera.GetDashCooldownAlpha(): number
 	return math.clamp(elapsed / GameConfig.DASH_COOLDOWN, 0, 1)
 end
 
-local function tryDash()
+function TopDownCamera.TryDash()
 	local now = os.clock()
 	if now - lastDashTime < GameConfig.DASH_COOLDOWN then
 		return
@@ -110,7 +110,7 @@ function TopDownCamera.Init()
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.LeftShift then
-			tryDash()
+			TopDownCamera.TryDash()
 		end
 	end)
 
