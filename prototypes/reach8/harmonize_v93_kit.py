@@ -119,32 +119,103 @@ def _extract_water_mask(rgba: Image.Image) -> np.ndarray:
     arr = np.asarray(rgba.convert("RGBA"), dtype=np.float32)
     r, g, b, a = arr[..., 0], arr[..., 1], arr[..., 2], arr[..., 3]
     lum = 0.299 * r + 0.587 * g + 0.114 * b
-    # Cascading water & white foam have cyan/blue dominance + higher brightness than dark wet granite
+    # Strictly match bright cyan/turquoise streams & ivory foam — NEVER dark slate rock ledges!
     is_opaque = a > 128
-    is_cyan_water = (b > r + 14.0) & (g > r + 6.0) & (lum > 76.0)
-    is_white_foam = (lum > 148.0) & (b >= r - 4.0)
+    is_cyan_water = (b > r + 24.0) & (g > r + 14.0) & (lum > 105.0)
+    is_white_foam = (lum > 158.0) & (b >= r - 2.0)
     return is_opaque & (is_cyan_water | is_white_foam)
 
 
 def build_waterfall_anim(wf_img: Image.Image, n_frames: int = 6) -> list[Image.Image]:
-    """Scroll ONLY real cascading water-curtain pixels downward while keeping rock ledges stationary."""
+    """Scroll ONLY real cascading water-curtain pixels downward while keeping rock ledges stationary.
+    Also breaks the bottom 18 px into irregular whitewater tongues so zero straight horizontal cut appears.
+    """
     base = np.asarray(wf_img.convert("RGBA"), dtype=np.uint8)
     water_mask = _extract_water_mask(wf_img)
     h, w = base.shape[:2]
-    # Precompute vertical tile-wrapped water color per column from its real water pixels
+    # Deterministic broken whitewater fade profile along the bottom 18 px
+    xs = np.arange(w, dtype=np.float32)
+    tongue_depth = (
+        8.0
+        + np.sin(xs * 0.42) * 4.5
+        + np.cos(xs * 0.91 + 1.2) * 3.0
+        + np.sin(xs * 1.65) * 2.0
+    )
     frames: list[Image.Image] = []
     for fidx in range(n_frames):
-        shift = fidx * 6  # downward N->S motion step in logical pixels
+        shift = fidx * 5  # downward N->S motion step in logical pixels
         out = base.copy()
         for x in range(w):
-            ys = np.where(water_mask[:, x])[0]
-            if len(ys) < 6:
-                continue
-            col_pixels = base[ys, x, :].copy()
-            rolled = np.roll(col_pixels, shift % len(ys), axis=0)
-            out[ys, x, :] = rolled
+            # Scroll each contiguous vertical water run independently so boulders stay untouched!
+            col_mask = water_mask[:, x]
+            y = 0
+            while y < h:
+                if not col_mask[y]:
+                    y += 1
+                    continue
+                y0 = y
+                while y < h and col_mask[y]:
+                    y += 1
+                run_len = y - y0
+                if run_len >= 8:
+                    seg = base[y0:y, x, :].copy()
+                    out[y0:y, x, :] = np.roll(seg, shift % run_len, axis=0)
+        # Break bottom horizontal edge into organic falling whitewater tongues (zero diagonal stripes!)
+        for y in range(h - 18, h):
+            dist_bot = float((h - 1) - y)
+            for x in range(w):
+                if out[y, x, 3] == 0:
+                    continue
+                cut = tongue_depth[x]
+                if dist_bot < cut * 0.42:
+                    out[y, x] = (0, 0, 0, 0)
+                elif dist_bot < cut:
+                    hval = (((x // 2) * 37 + (y // 2) * 53 + fidx * 19) ^ (x * 13)) & 15
+                    keep_thresh = 4 + int((dist_bot - cut * 0.42) / max(1.0, cut * 0.58) * 10)
+                    if hval > keep_thresh:
+                        out[y, x] = (0, 0, 0, 0)
+                    else:
+                        out[y, x, 0] = min(255, int(out[y, x, 0]) + 16)
+                        out[y, x, 1] = min(255, int(out[y, x, 1]) + 20)
+                        out[y, x, 2] = min(255, int(out[y, x, 2]) + 18)
         frames.append(_quantize_alpha(Image.fromarray(out, mode="RGBA"), colors=32))
     return frames
+
+
+def clean_plunge_pool_interior(pool_img: Image.Image) -> Image.Image:
+    """Replace squiggly warm brown mud pixels INSIDE the pool basin with luminance-matched
+    real turquoise/deep water colors while preserving outer banks, stones & whitewater foam.
+    """
+    arr = np.asarray(pool_img.convert("RGBA"), dtype=np.float32).copy()
+    h, w = arr.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # Elliptical basin interior mask (stays inside outer mossy shoreline while cleaning inner mud rings)
+    cx, cy = w * 0.50, h * 0.50
+    rx, ry = w * 0.36, h * 0.34
+    d = np.hypot((xx - cx) / rx, (yy - cy) / ry)
+    interior = (d < 1.0) & (arr[..., 3] > 128)
+
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    # Detect warm brown/tan/olive streaks inside water (not bright white foam)
+    is_brown = interior & (r >= b - 14.0) & (lum < 156.0) & ((r - g) > -14.0)
+    # Catch residual desaturated grey-olive edges of those rings inside the pool center
+    is_inner_mud = (d < 0.86) & interior & (b - r < 24.0) & (lum < 138.0)
+    mask = is_brown | is_inner_mud
+
+    # Luminance-matched Mentor palette water colors (#102A40 -> #16465A -> #237080 -> #488F99)
+    l_m = lum[mask]
+    nr = np.where(l_m < 54, 16, np.where(l_m < 82, 22, np.where(l_m < 112, 35, 72)))
+    ng = np.where(l_m < 54, 42, np.where(l_m < 82, 70, np.where(l_m < 112, 112, 143)))
+    nb = np.where(l_m < 54, 64, np.where(l_m < 82, 90, np.where(l_m < 112, 128, 153)))
+    arr[mask, 0] = nr
+    arr[mask, 1] = ng
+    arr[mask, 2] = nb
+
+    # Softly remove outer sharp corner fringe on top/bottom edges of plunge pool asset
+    fade_edge = np.clip((1.0 - np.hypot((xx - cx) / (w * 0.48), (yy - cy) / (h * 0.48))) / 0.18, 0.0, 1.0)
+    arr[..., 3] = np.where(arr[..., 3] * fade_edge > 100, 255, 0)
+    return _quantize_alpha(Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA"), colors=30)
 
 
 def build_splash_anim(wf_img: Image.Image, n_frames: int = 4) -> list[Image.Image]:
@@ -416,7 +487,7 @@ def build_river_overlay(
     alpha = np.zeros((H, W), dtype=np.uint8)
 
     # Layer 2: Continuous per-row scanline warp tracking EXACT Catmull-Rom west/east shores!
-    # Smoothly alpha-fade the inner shallow water into the deep water interior (ZERO center seam!)
+    # Runs all the way north to z=-18.5 (ZERO horizontal cutoff at z=-12.8!)
     bank_f = np.zeros((H, W, 4), dtype=np.float32)
     for r in range(H):
         z_cur = float(zs[r])
@@ -428,28 +499,37 @@ def build_river_overlay(
         xr = min(W, xe_px)
         if xr > xl:
             alpha[r, xl:xr] = 255
-        if z_cur < -12.8:
+        if z_cur < -18.5:
             continue
         sy = r % bh
         sc = int(shore_col[sy])
         src_row = bank_seam_u8[sy]
-        # Blend width from shoreline into center (leaves deep core clearly visible!)
         blend_w = max(8.0, min(20.0, (xe_px - xw_px) * 0.34))
-        # WEST bank
+        # WEST bank: full soil near shore, fading outward into mossy grass tufts!
         dst_start = xw_px - sc
         for sx in range(bw):
             if src_row[sx, 3] == 0:
                 continue
             dx_p = dst_start + sx
             if 0 <= dx_p < mid_px + 2:
-                # Full opacity on soil/shore; fade smoothly inward over blend_w px
                 in_water_d = float(dx_p - xw_px)
+                out_soil_d = float(xw_px - dx_p)
                 if in_water_d <= 0.0:
-                    w_a = 1.0
+                    # Soften outer brown bank rim into mossy dark-green meadow tufts!
+                    if out_soil_d > 14.0:
+                        w_a = max(0.0, 1.0 - (out_soil_d - 14.0) / 14.0)
+                        if ((dx_p * 7 + r * 11) % 5) < 2 and out_soil_d > 18.0:
+                            w_a = 0.0
+                    else:
+                        w_a = 1.0
                 else:
                     w_a = max(0.0, 1.0 - in_water_d / blend_w)
                 if w_a > 0.05:
-                    bank_f[r, dx_p, :3] = src_row[sx, :3]
+                    col = src_row[sx, :3].astype(np.float32)
+                    if out_soil_d > 10.0:
+                        moss_t = min(0.75, (out_soil_d - 10.0) / 14.0)
+                        col = col * (1.0 - moss_t) + np.array([46.0, 74.0, 62.0]) * moss_t
+                    bank_f[r, dx_p, :3] = col
                     bank_f[r, dx_p, 3] = max(bank_f[r, dx_p, 3], w_a * 255.0)
         # EAST bank (mirrored)
         dst_e_end = xe_px + sc
@@ -459,12 +539,22 @@ def build_river_overlay(
             dx_p = dst_e_end - sx
             if mid_px - 2 <= dx_p < W:
                 in_water_d = float(xe_px - dx_p)
+                out_soil_d = float(dx_p - xe_px)
                 if in_water_d <= 0.0:
-                    w_a = 1.0
+                    if out_soil_d > 14.0:
+                        w_a = max(0.0, 1.0 - (out_soil_d - 14.0) / 14.0)
+                        if ((dx_p * 7 + r * 11) % 5) < 2 and out_soil_d > 18.0:
+                            w_a = 0.0
+                    else:
+                        w_a = 1.0
                 else:
                     w_a = max(0.0, 1.0 - in_water_d / blend_w)
                 if w_a > 0.05:
-                    bank_f[r, dx_p, :3] = src_row[sx, :3]
+                    col = src_row[sx, :3].astype(np.float32)
+                    if out_soil_d > 10.0:
+                        moss_t = min(0.75, (out_soil_d - 10.0) / 14.0)
+                        col = col * (1.0 - moss_t) + np.array([46.0, 74.0, 62.0]) * moss_t
+                    bank_f[r, dx_p, :3] = col
                     bank_f[r, dx_p, 3] = max(bank_f[r, dx_p, 3], w_a * 255.0)
 
     # Soft bridge shadow darkening across channel interior under bridge (z = 4.5)
@@ -475,11 +565,19 @@ def build_river_overlay(
     canvas = Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), alpha]), mode="RGBA")
     canvas.alpha_composite(Image.fromarray(np.clip(bank_f, 0, 255).astype(np.uint8), mode="RGBA"))
 
-    # Layer 3: Composite REAL handcrafted v93_plunge_pool.png seamlessly at northern basin
+    # Layer 3: Composite CLEANED plunge pool seamlessly inside northern basin (soft feathered rim!)
     pool_w, pool_h = pool_img.size
     pool_cx = int(round((river_shape["plunge_pool"]["x"] - x0) * 16.0))
     pool_top = int(round((-19.8 - z0) * 16.0))
-    canvas.alpha_composite(pool_img, (pool_cx - pool_w // 2, max(0, pool_top)))
+    p_arr = np.asarray(pool_img.convert("RGBA"), dtype=np.float32).copy()
+    pyy, pxx = np.mgrid[0:pool_h, 0:pool_w].astype(np.float32)
+    pd = np.hypot((pxx - pool_w * 0.5) / (pool_w * 0.44), (pyy - pool_h * 0.46) / (pool_h * 0.42))
+    pfade = np.clip((1.0 - pd) / 0.25, 0.0, 1.0)
+    p_arr[..., 3] = p_arr[..., 3] * pfade
+    canvas.alpha_composite(
+        Image.fromarray(np.clip(p_arr, 0, 255).astype(np.uint8), mode="RGBA"),
+        (pool_cx - pool_w // 2, max(0, pool_top)),
+    )
 
     # Layer 4: Stamp REAL v93_mossy_rocks clusters along rapids & bends
     rock_sm = rocks_img.resize((34, 28), Image.Resampling.BOX)
@@ -600,6 +698,52 @@ def build_east_yard_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> I
     )
 
 
+def build_west_trails_overlay(cobble_tile: np.ndarray, soil_tile: np.ndarray) -> Image.Image:
+    """REAL cobble + soil trails connecting Plaza -> Training Yard -> Forge South & Hearth -> Forge East!
+    Covers X in [-38, -16], Z in [-16, +12] (352x448 px @ 16 px/stud).
+    """
+    x0, z0, W, H = -38.0, -16.0, 352, 448
+    xs = x0 + (np.arange(W, dtype=np.float32) + 0.5) / 16.0
+    zs = z0 + (np.arange(H, dtype=np.float32) + 0.5) / 16.0
+    wx, wz = np.meshgrid(xs, zs)
+
+    # Path 1: Plaza West (-16, 4.5) -> Training Yard worn apron (-30.5, 6.0)
+    to_train = _poly_margin(wx, wz, [(-16.0, 4.2, 2.0), (-21.5, 5.2, 1.9), (-26.8, 6.0, 2.2), (-31.0, 6.0, 2.6)])
+    train_ring = 4.4 - np.hypot((wx + 30.5) / 1.15, (wz - 6.0) / 0.90)
+    # Path 2: Training Yard -> Forge South haul path (-29.0, -3.5)
+    to_forge_s = _poly_margin(wx, wz, [(-29.5, 2.8, 1.9), (-29.2, -0.5, 2.0), (-29.0, -3.6, 2.6)])
+    # Path 3: Hearth / Amber Tree -> Forge East steps (-16.0, -12.0)
+    to_forge_e = _poly_margin(wx, wz, [(-16.2, -7.8, 1.8), (-16.4, -10.5, 1.8), (-16.8, -12.2, 2.2)])
+
+    sdf = _smax(_smax(to_train, train_ring, 1.5), _smax(to_forge_s, to_forge_e, 1.2), 1.3)
+    wiggle = _edge_wiggle(wx, wz)
+    cm = sdf + wiggle * 0.55
+    dirt_sdf = cm + 0.95
+
+    cu = np.floor((wx - x0) * 16.0).astype(np.int64) % 128
+    cv = np.floor((wz - z0) * 16.0).astype(np.int64) % 128
+    su = np.floor((wx - x0) * 16.0).astype(np.int64) % 48
+    sv = np.floor((wz - z0) * 16.0).astype(np.int64) % 48
+
+    rgb = np.zeros((H, W, 3), dtype=np.float32)
+    alpha = np.zeros((H, W), dtype=np.uint8)
+    dirt_m = dirt_sdf > 0.0
+    rgb[dirt_m] = soil_tile[sv, su][dirt_m]
+    alpha[dirt_m] = 255
+    cobble_m = cm > 0.25
+    rgb[cobble_m] = cobble_tile[cv, cu][cobble_m]
+
+    # Softly blend outer dirt edge into muted moss-green meadow tone
+    moss_m = dirt_m & (cm < -0.35)
+    rgb[moss_m] = rgb[moss_m] * 0.55 + np.array([46.0, 74.0, 62.0]) * 0.45
+
+    return _quantize_alpha(
+        Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), alpha]), mode="RGBA"),
+        colors=24,
+        run2=True,
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview-dir", type=str, default="")
@@ -625,6 +769,8 @@ def main() -> None:
     for fname, tw, th, mode, strength, colors, run2 in specs:
         with Image.open(RAW_DIR / fname) as im:
             h_im = _crop_and_resize(im, tw, th, mode=mode, strength=strength, colors=colors, run2=run2)
+        if fname == "v93_plunge_pool.png":
+            h_im = clean_plunge_pool_interior(h_im)
         h_im.save(OUT_DIR / fname, "PNG")
         loaded[fname] = h_im
         print(f"  harmonized {fname:28s} -> {h_im.size}")
@@ -662,26 +808,29 @@ def main() -> None:
     )
     plaza_ov = build_plaza_overlay(cobble, soil)
     yard_ov = build_east_yard_overlay(cobble, soil)
+    west_ov = build_west_trails_overlay(cobble, soil)
     meadow_macro = build_meadow_macro_tile(loaded["v93_river_reeds.png"], loaded["v93_mossy_rocks.png"])
 
     river_ov.save(OUT_DIR / "v93_river_sheet.png", "PNG")
     plaza_ov.save(OUT_DIR / "v93_plaza_overlay.png", "PNG")
     yard_ov.save(OUT_DIR / "v93_east_yard_overlay.png", "PNG")
+    west_ov.save(OUT_DIR / "v93_west_trails_overlay.png", "PNG")
     meadow_macro.save(OUT_DIR / "meadow_tile_v93.png", "PNG")
-    print(f"V9.3 overlays saved: plaza={plaza_ov.size}, river={river_ov.size}, east_yard={yard_ov.size}, meadow={meadow_macro.size}")
+    print(f"V9.3 overlays saved: plaza={plaza_ov.size}, west={west_ov.size}, river={river_ov.size}, east_yard={yard_ov.size}, meadow={meadow_macro.size}")
 
     if args.preview_dir:
         pdir = Path(args.preview_dir)
         pdir.mkdir(parents=True, exist_ok=True)
-        # Composite ground preview spanning X in [-24,+54], Z in [-20,+20] (1248x640)
-        canvas = Image.new("RGBA", (1248, 640), (36, 56, 50, 255))
+        # Composite full valley ground preview spanning X in [-38,+54], Z in [-20,+20] (1472x640)
+        canvas = Image.new("RGBA", (1472, 640), (36, 56, 50, 255))
         for y in range(0, 640, 256):
-            for x in range(0, 1248, 256):
+            for x in range(0, 1472, 256):
                 canvas.paste(meadow_macro, (x, y))
-        canvas.alpha_composite(river_ov, (704, 0))      # X=20 -> (20+24)*16=704
-        canvas.alpha_composite(plaza_ov, (0, 128))      # X=-24 -> 0, Z=-12 -> 128
-        canvas.alpha_composite(yard_ov, (928, 320))     # X=34 -> 58*16=928, Z=0 -> 320
-        canvas.save(pdir / "preview_v93_ground_river.png", "PNG")
+        canvas.alpha_composite(west_ov, (0, 64))         # X=-38 -> 0, Z=-16 -> 64
+        canvas.alpha_composite(river_ov, (928, 0))       # X=20 -> (20+38)*16=928
+        canvas.alpha_composite(plaza_ov, (224, 128))     # X=-24 -> (-24+38)*16=224, Z=-12 -> 128
+        canvas.alpha_composite(yard_ov, (1152, 320))     # X=34 -> (34+38)*16=1152, Z=0 -> 320
+        canvas.save(pdir / "preview_v931_ground_river.png", "PNG")
 
         # Quick harmonized kit contact sheet on dark #243832 meadow backdrop
         sheet = Image.new("RGBA", (1024, 520), (36, 56, 50, 255))

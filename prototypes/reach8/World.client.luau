@@ -604,8 +604,9 @@ local function overlaySurface(name, key, x0, x1, z0, z1, y, zOff, tint)
 	return im, p
 end
 
--- === 1. V9.3 REAL-PIXEL OVERLAYS (SCANLINE-WARPED RIVER, FULL TRAINING & SOUTH ROADS) ===
+-- === 1. V9.3.1 REAL-PIXEL OVERLAYS (SCANLINE-WARPED RIVER, FORGE/TRAINING TRAILS & SOUTH ROADS) ===
 overlaySurface("V92RiverWater", "v92_river_sheet", 20, 44, -20, 20, 0.022, -11)
+overlaySurface("V93WestTrails", "v93_west_trails_overlay", -38, -16, -16, 12, 0.025, -10)
 overlaySurface("V92PlazaOverlay", "v92_plaza_overlay", -24, 26, -12, 18, 0.026, -9)
 overlaySurface("V92EastYardOverlay", "v92_east_yard_overlay", 34, 54, 0, 20, 0.026, -9)
 
@@ -628,12 +629,9 @@ end
 
 local waterfallSpray = {}
 for i = 1, 2 do
-	local sim, sa =
-		sprite("v93_splash", 32.0 + i * 1.1, 0.05, -18.1 + (i % 2) * 0.35, 4.8, false, 0.18, 2.3)
-	table.insert(
-		waterfallSpray,
-		{ im = sim, a = sa, phase = i * 0.45, lastF = -1, lastAlpha = 0.18 }
-	)
+	local sim =
+		floorFx("v93_splash", 31.8 + i * 1.4, 0.046, -17.6 + (i % 2) * 0.45, 5.8, 3.2, -4, 0.24)
+	table.insert(waterfallSpray, { im = sim, phase = i * 0.45, lastF = -1, lastAlpha = 0.24 })
 end
 
 -- Real-pixel riverbank reed clusters swaying at real throttled foliageFps (0 / 6 / 9 Hz!)
@@ -788,12 +786,28 @@ stairCheek(6.7, 2.0, 4.05, -20.5, -24.5)
 -- ZERO rectangular cliff boxes! Single cohesive mossy cliff with central cleft feeding waterfall into plunge pool.
 floorFx("v85_cast_shadow", 33.2, 0.04, -19.2, 22.0, 4.8, -8, 0.26)
 sprite("v93_waterfall_cliff", 33.2, -0.35, -20.8, 24.0, false, 0, 13.5)
--- Continuous cascading 2-tier real-pixel waterfall (lowered slightly forward into plunge pool foam!)
-local wfAnimIm = sprite("v93_waterfall_anim", 33.2, -0.60, -18.4, 8.4, false, 0, 12.2)
-for mIdx = #motion, 1, -1 do
-	if motion[mIdx].im == wfAnimIm then
-		table.remove(motion, mIdx)
-	end
+-- Continuous cascading 2-tier real-pixel waterfall (vertical SurfaceGui ZOffset=5 so it always sorts cleanly ABOVE V92RiverWater ZOffset=-11!)
+local wfAnimIm
+do
+	local wp = Instance.new("Part")
+	wp.Name = "V93WaterfallCascade"
+	wp.Anchored = true
+	wp.CanCollide = false
+	wp.CanQuery = false
+	wp.CanTouch = false
+	wp.CastShadow = false
+	wp.Transparency = 1
+	wp.Size = Vector3.new(8.4, 11.8, 0.06)
+	wp.Position = pos(33.2, 5.96, -18.2)
+	wp.Parent = world
+	local wgui = Instance.new("SurfaceGui")
+	wgui.Face = Enum.NormalId.Back
+	wgui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	wgui.CanvasSize = Vector2.new(96, 144)
+	wgui.LightInfluence = 0
+	wgui.ZOffset = 5
+	wgui.Parent = wp
+	wfAnimIm = image(wgui, "v93_waterfall_anim")
 end
 table.insert(loopMotion, {
 	im = wfAnimIm,
@@ -801,7 +815,7 @@ table.insert(loopMotion, {
 	fps = 8,
 	last = -1,
 	x = 33.2,
-	z = -18.4,
+	z = -18.2,
 	y = 4.0,
 })
 -- Natural grassy-lip terrain ledges flanking stairs (clear of brick Forge floor!)
@@ -817,6 +831,11 @@ prop("v93_mossy_rocks", 24.6, 0, -6.2, 2.8)
 prop("v93_mossy_rocks", 36.8, 0, -1.2, 2.8)
 prop("v93_river_reeds", -24.4, 0, 4.0, 2.4)
 prop("v93_mossy_rocks", -24.0, 0, 8.2, 2.6)
+-- Subtle cohesive V9.3 reeds tufts softening outer rapids-to-meadow transition
+prop("v93_river_reeds", 24.0, 0, -8.4, 2.2)
+prop("v93_river_reeds", 23.6, 0, -1.6, 2.1)
+prop("v93_river_reeds", 37.2, 0, -3.5, 2.2)
+prop("v93_river_reeds", 38.0, 0, 11.2, 2.1)
 
 -- Cliff faces wrapping stairs, GateCourt & Forge foothill cleanly
 for _, cf in
@@ -841,22 +860,21 @@ cliffSideFace("a16_w2_cliff_east", -12.54, -0.05, 4.08, -38.0, -24.0, Enum.Norma
 floorFx("v85_ao_east", -18.8, 0.04, -18.0, 2.2, 6.2, -9, 0.18)
 floorFx("v85_ao_east", 17.8, 0.04, -31.0, 2.8, 14.0, -9, 0.16)
 
--- === 6. BATCHED V9.3 ALPINE PINE CLUSTERS (FEWER INSTANCES, RICHER ORGANIC SILHOUETTES!) ===
+-- === 6. BATCHED V9.3.1 ALPINE PINE CLUSTERS (CRISP 12.5-14.5 STUDS, BRIDGE & COTTAGE CLEAR!) ===
 for _, pc in ipairs({
-	{ -48, -24, 18.0, true },
-	{ -48, 0, 17.5, false },
-	{ -44, 22, 17.0, false },
-	{ -24, 30, 16.5, true },
-	{ 14, 30, 16.5, true },
-	{ 34, 22, 15.5, false },
-	{ 26, -34, 18.0, true },
-	{ 46, -20, 17.0, true },
-	{ 54, -4, 16.5, false },
-	{ 58, 18, 17.5, true },
-	{ 56, 28, 17.0, true },
-	{ -22, -36, 18.0, true },
-	{ 18, -36, 18.0, true },
-	{ -36, -34, 17.0, true },
+	{ -48, -24, 14.5, true },
+	{ -48, 0, 14.0, false },
+	{ -44, 22, 13.5, false },
+	{ -34, 30, 13.5, true },
+	{ 16, 33, 13.0, true },
+	{ 26, -34, 14.5, true },
+	{ 46, -20, 14.0, true },
+	{ 54, -4, 13.5, false },
+	{ 58, 18, 14.0, true },
+	{ 56, 28, 13.5, true },
+	{ -22, -36, 14.5, true },
+	{ 18, -36, 14.5, true },
+	{ -36, -34, 14.0, true },
 }) do
 	local pim = prop("v93_pine_cluster", pc[1], 0, pc[2], pc[3], 0.52)
 	if pc[4] then
@@ -864,8 +882,11 @@ for _, pc in ipairs({
 	end
 end
 -- Framing shoulder pines beside waterfall cliff (clearly behind, zero blocking!)
-prop("v93_pine_cluster", 22.8, 0, -25.5, 13.0, 0.55)
-prop("v93_pine_cluster", 43.2, 0, -25.5, 13.5, 0.55)
+prop("v93_pine_cluster", 22.8, 0, -25.5, 12.5, 0.55)
+prop("v93_pine_cluster", 43.2, 0, -25.5, 13.0, 0.55)
+-- Crisp individual pines framing far clear of Tailor, East Bridge & Eastern Cottage doorway
+prop("a16_w2_pine", 19.2, 0, 26.8, 7.6, 0.45)
+prop("v92_pine_crooked", 53.5, 0, 24.5, 8.2, 0.45)
 
 -- L4 subtle foreground framing boughs at bottom-left & bottom-right corners (clear of Eastern Cottage!)
 prop("pine", -36, 0, 24.5, 9.2, 0.45)
@@ -1640,7 +1661,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 						ws.lastF = wf
 						frame(ws.im, "v93_splash", wf)
 					end
-					local targetA = 0.22 + math.abs(math.sin(t * 2.2 + ws.phase * 5)) * 0.30
+					local targetA = 0.32 + math.abs(math.sin(t * 2.2 + ws.phase * 5)) * 0.22
 					if math.abs(targetA - ws.lastAlpha) > 0.02 then
 						ws.lastAlpha = targetA
 						ws.im.ImageTransparency = targetA

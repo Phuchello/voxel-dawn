@@ -1,7 +1,7 @@
 # Emberfall V9.3 — Environment Art Research & Asset Provenance
 
-**Baseline:** `feat/a-emberfall-v92-living-valley @ 1e0abd0`  
-**Active Branch:** `feat/a-emberfall-v93-environment-rebuild`  
+**Baseline:** `feat/a-emberfall-v92-living-valley @ 1e0abd0`
+**Active Branch:** `feat/a-emberfall-v93-environment-rebuild`
 **Rule:** Zero procedural final artwork (`PIL.ImageDraw` polygons/ellipses/rectangles/noise banned for art). Python is strictly limited to alpha cleanup, palette/LUT harmonization, slicing, atlas packing, tiling/compositing real pixel artwork, and benchmarking.
 
 ---

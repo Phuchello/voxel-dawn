@@ -1,8 +1,8 @@
 # Emberfall V9.3 — QA Verification & Performance Benchmark Report
 
-**Branch:** `feat/a-emberfall-v93-environment-rebuild` (base `1e0abd0`)  
-**Place File:** `prototypes/reach8/out/Emberfall-V93-Rebuild-QA.rbxl`  
-**Static Checks:** `stylua --check` EXIT `0` · `selene` EXIT `0` (`0` errors, `0` warnings, `0` parse errors) · `rojo build` EXIT `0` · `git diff --check` EXIT `0`  
+**Branch:** `feat/a-emberfall-v93-environment-rebuild` (base `1e0abd0`)
+**Place File:** `prototypes/reach8/out/Emberfall-V93-Rebuild-QA.rbxl`
+**Static Checks:** `stylua --check` EXIT `0` · `selene` EXIT `0` (`0` errors, `0` warnings, `0` parse errors) · `rojo build` EXIT `0` · `git diff --check` EXIT `0`
 **Classification Tags:** `REAL_STUDIO_PC` · `SIMULATED_LOW_TIER` · `MOBILE_UNVERIFIED` · `REAL_STUDIO_2P: BLOCKED` (single-client Studio MCP session)
 
 ---
@@ -79,3 +79,33 @@
 - **Video Capture Length:** Studio MCP `video_capture` caps a single recording at `30.024s` (`902` frames, `0` drops, `1728×800`, `warnings: []`). Opens cleanly at `00:00` on V9.3.
 - **High-Altitude Overview (`y=74`):** Vertical `v93_valley_backdrop` horizon planes clip above the ground edge from extreme bird's-eye angle and the far-north `Arena` pad peeks slightly at the very top of `emberfall_v93_13_full_map_overview.jpg`. Normal gameplay camera and all street-level views are completely clean.
 - **Pre-existing Audio:** `3` `rbxassetid://203785492` engine type warnings remain unchanged from V9.1/V9.2.
+
+---
+
+## 5. V9.3.1 Surgical Polish Addendum (Mentor Review `#50#issuecomment-8257162877`)
+
+**Scope:** Tight polish pass addressing all 5 Mentor review items on `4f32c3e` without adding new buildings or new effects (local commit on `feat/a-emberfall-v93-environment-rebuild`, no push/merge/publish/tag).
+
+### Fixes Verified
+1. **Trailing whitespace (`git diff --check 1e0abd0..HEAD`):** Stripped all 5 trailing-space lines across `EMBERFALL_V93_ASSET_RESEARCH.md` (L3–4) and `EMBERFALL_V93_QA_BENCHMARK.md` (L3–5) — EXIT `0`.
+2. **Forge & Training Yard trails:** Added `v93_west_trails_overlay` (`352×448`, `X ∈ [-38, -16], Z ∈ [-16, +12]`) using real cobble + real soil with mossy outer blend connecting Plaza → Training Yard → Forge South stairs and Hearth/Amber Tree → Forge East steps.
+3. **Waterfall base & Plunge Pool:**
+   - Removed abrupt `z=-12.8` horizontal bank cutoff; riverbanks run continuously north around the basin.
+   - Tightened `clean_plunge_pool_interior` to replace squiggly warm brown/olive mud rings inside the pool with luminance-matched deep turquoise water colors (`#102A40` / `#16465A` / `#237080` / `#488F99`) while preserving outer shoreline and foam.
+   - Tightened `_extract_water_mask` and switched `build_waterfall_anim` to contiguous vertical water-run scrolling with organic droplet tongues (keeping boulders stationary and removing diagonal hatch).
+   - Root-caused the remaining straight horizontal cut at the waterfall base: `V92RiverWater` (`SurfaceGui`, origin `Z=0`, `ZOffset=-11`) was origin-distance sorting in front of the `v93_waterfall_anim` / `waterfallSpray` `BillboardGui`s (`Z=-18.2 / -17.8`). Switched `V93WaterfallCascade` to a vertical `SurfaceGui` (`ZOffset=5`) and `waterfallSpray` to horizontal `floorFx` (`SurfaceGui`, `ZOffset=-4`), eliminating the horizontal clip completely.
+4. **Riverbank vegetation blend:** Softened outer brown bank rim into mossy meadow turf and replaced 4 off-style black-outlined `moss`/`grass` bank tufts with cohesive `v93_river_reeds`.
+5. **Foreground pines & sightlines:** Removed blocking `{34, 22, 15.5}` pine cluster, capped `v93_pine_cluster` widths to `12.5–14.5` studs, and shifted `a16_w2_pine` (`19.2, 0, 26.8, 7.6`) and `v92_pine_crooked` (`53.5, 0, 24.5, 8.2`) clear of the Tailor Shop, East Bridge, and Eastern Cottage doorway/garden.
+
+### Updated Metrics (`REAL_STUDIO_PC` · `SIMULATED_LOW_TIER` · `MOBILE_UNVERIFIED` · `REAL_STUDIO_2P: BLOCKED`)
+
+| Metric | V9.3 (`4f32c3e`) | V9.3.1 | Budget Limit |
+|---|---:|---:|---:|
+| Encoded RLE (`Textures.luau`) | `7.381 MiB` | **`7.537 MiB`** | `≤ 8.5 MiB` |
+| Decoded RGBA RAM | `11.262 MiB` | **`11.863 MiB`** | `≤ 16.0 MiB` |
+| Active Camp Instances | `1,668` | **`1,709`** (`-13.9%` vs V9.2 `1,985`) | `~2,000` |
+| Cold-Start Decode | `301.7 ms` | **`329.0 ms`** | No major regression |
+| `V93RenderCpuUs` (idle/probe) | `290–348 µs` | **`254.2 µs`** | Smooth |
+| Live / Dynamic Connections | `15 / 3` | **`15 / 3`** | Zero leak |
+| Static Checks | PASS | `stylua --check` EXIT `0` · `selene` `0/0` · `rojo build` EXIT `0` · `git diff --check` EXIT `0` | PASS |
+| Studio Console | `0` Luau errors | `0` Luau errors (`3` pre-existing `rbxassetid://203785492` warnings) | PASS |
