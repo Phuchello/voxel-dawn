@@ -1,4 +1,4 @@
-# Emberfall Village · V8.3 (Spatial Depth, Lighting & Color Polish)
+# Emberfall Village · V8.4 (Enclosed Valley & Authentic `emberfall.png` Palette)
 
 Self-contained Pixel 2.5D (`16 px/stud`) hub prototype built on top of `origin/main` (`13ae601`), preserving all **7 exact `Layout.luau` sites** (`Gate`, `Fire`, `Wardrobe`, `Range`, `Guild`, `Workshop`, `Dock`) and keeping visual state strictly decoupled from gate logic (the client reads only replicated attributes `Count`, `Total`, `Deadline`, `Start`, `Mask`).
 
@@ -8,7 +8,7 @@ Requires Python 3 + Pillow (`pip install pillow`) and `rojo` (via `rokit`). Run 
 
 ```powershell
 python prototypes/reach8/build.py
-rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V83-QA.rbxl
+rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emberfall-V84-QA.rbxl
 ```
 
 `build.py` reads strictly relative repository inputs:
@@ -17,11 +17,19 @@ rojo build prototypes/reach8/generated.project.json -o prototypes/reach8/out/Emb
 - `prototypes/reach8/art/wave2/*.png` (8 Wave 2 sprites + `ground_west.png` + `ground_east.png`)
 - `assets/sprites/hero_marksman_female/chuan_80px/marksman_{front,back,front_hat,back_hat}.png`
 - `tools/build_sprite_preview.py` (RLE `EditableImage` decoder)
-- Procedurally generated `a16_v83` (`512x512`, 12 Bayer-dithered lighting, AO, reflection, mist & botanical textures built deterministically by `build.py`)
+- Cohesive V8.4 `a16_v83` (`512x512`, `11f`, `maxY=293`): 4-frame seamless animated turquoise creek water (`v84_creek_water`), exact `16 px/stud` surround `v84_meadow_tile`, subtle `v84_soft_ao`, `v84_leaf_carpet`, muted pastel `v84_flowers_gold` / `v84_flowers_lavender`, tight `v84_soft_glow`, tiny `v84_firefly`, plus auto-loader hooks for `art/video_loops/{waterfall,sun_gate,amber_tree}/frame_*.png`.
 
 Generated build outputs (`out/`, `generated.project.json`, `*.rbxl`, `*.rbxl.lock`, `*.zip`) are gitignored.
 
-## V8.3 Depth, Lighting & Color Upgrades (Verified in Studio)
+## V8.4 Enclosed Valley & Authentic Palette Upgrades (Verified in Studio)
+
+- **Restored `emberfall.png` palette:** Removed `EmberfallBloom` and giant V8.3 neon floor puddles; set soft twilight periwinkle fog (`36, 46, 78`), gentle `ColorCorrection` (`Contrast=0.04`, `Saturation=0.06`, `Brightness=0.01`), natural ground tint (`224, 226, 238`), and tight low-alpha `v84_soft_glow` warmth at Hearth, Forge, lanterns, and Sun Gate.
+- **Animated crystalline turquoise creek:** Replaced dark navy `r_water` with a 4-frame scrolling pixel-art creek (`v84_creek_water`, `#2A769E` → `#3EA0C6` → `#6ACAE2` → `#C4F2FA`) running through a narrow channel bordered cleanly by mossy cliffs.
+- **100% enclosed 4 borders (zero exposed voids):** Added tiled `16 px/stud` `meadowBank` surrounds (`NorthHillside`, `WestForestShelf`, `EastBank`, `SouthBank`, `NorthEastGorgeCover`) with dense staggered pine forests, foreground corner pine silhouettes, sealed Meadow east step corners, and Footbridge landing solidly onto the wooded East Bank.
+- **Tightened camera bounds:** `(0, 68, 62)` (`FOV=23`) clamped to `X ∈ [-20, 20]`, `Z ∈ [-26.5, 10]` so no walkable tile reveals any map border.
+- Verified `0` Luau errors in Studio Play console output (only unrelated Roblox default sound `203785492`).
+
+## V8.3 Depth, Lighting & Color Upgrades (Superseded by V8.4)
 
 - **Vibrant color grading & perspective:** `ColorCorrectionEffect` (`Contrast=0.14`, `Saturation=0.26`, `Brightness=0.03`), `BloomEffect` (`Intensity=0.28`, `Size=22`, `Threshold=0.92`), lower `42.3°` camera `(0, 60, 66)` revealing vertical cliff relief, deeper nocturnal emerald-slate ground (`168, 184, 214`), warmer `GateCourt` slate / `Forge` mahogany terraces, and midnight-teal river.
 - **Layered atmospheric depth:** Cool progressive backdrop tints (`r_pine` → `r_skyline` → `r_ridge`), 7 drifting twilight valley mist ribbons (`v83_mist_band`), and dark indigo AO elevation drop-shadows (`v83_ao_strip`) beneath `GateCourt`, `Landing`, `Forge`, south cliffs, and `Dock`.

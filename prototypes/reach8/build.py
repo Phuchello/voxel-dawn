@@ -147,229 +147,178 @@ def _make_radial_glow(
 
 
 def build_v83_frames() -> list[dict]:
-    """Generate 12 deterministic pixel-dithered atmospheric & botanical sprites for V8.3."""
-    rng = random.Random(8302026)
+    """Generate cohesive V8.4 emberfall.png-palette assets (animated turquoise creek,
+    meadow surround tile, soft AO, subtle lantern glow, autumn leaves & muted wildflowers).
+    Also loads optional Gemini Veo flipbooks if present under art/video_loops/.
+    """
+    rng = random.Random(8402026)
     frames: list[dict] = []
 
-    def add(key: str, im: Image.Image) -> None:
-        frames.append({"key": key, "index": 0, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
+    def add(key: str, im: Image.Image, index: int = 0) -> None:
+        frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
 
-    # 1. Warm amber-gold radial light pool (128x128)
-    add(
-        "v83_light_warm",
-        _make_radial_glow(
-            128,
-            128,
-            [
-                (0.0, (195, 86, 20, 0)),
-                (0.18, (220, 108, 30, 58)),
-                (0.48, (255, 168, 62, 128)),
-                (0.78, (255, 214, 118, 178)),
-                (1.0, (255, 240, 182, 220)),
-            ],
-            bands=9,
-        ),
-    )
+    # 1. Four-frame seamless tileable turquoise-cerulean creek water (128x128)
+    # Matches emberfall.png crystalline brook palette (no dark navy sea void!)
+    deep = (42, 118, 158, 255)      # #2A769E
+    mid = (62, 160, 198, 255)       # #3EA0C6
+    hi = (106, 202, 226, 255)       # #6ACAE2
+    foam = (196, 242, 250, 255)     # #C4F2FA
+    w_size = 128
+    # Fixed ripple feature seeds wrapped toroidally so frames scroll seamlessly
+    ripple_seeds = [
+        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(10, 22), rng.random())
+        for _ in range(44)
+    ]
+    glint_seeds = [
+        (rng.randint(0, w_size - 1), rng.randint(0, w_size - 1), rng.randint(3, 6), rng.random())
+        for _ in range(28)
+    ]
+    for fidx in range(4):
+        im = Image.new("RGBA", (w_size, w_size), deep)
+        px = im.load()
+        phase = fidx / 4.0
+        # Soft diagonal water current bands scrolling gently eastward & southward
+        for y in range(w_size):
+            for x in range(w_size):
+                u = (x + fidx * 32) % w_size
+                v = (y + fidx * 16) % w_size
+                w1 = math.sin(u * (2 * math.pi / 64.0) + math.sin(v * (2 * math.pi / 64.0)) * 1.1)
+                w2 = math.cos(v * (2 * math.pi / 32.0) - u * (2 * math.pi / 128.0))
+                val = (w1 * 0.55 + w2 * 0.45 + 1.0) * 0.5
+                if val > 0.62:
+                    px[x, y] = hi if (val > 0.80 and (x + y) % 2 == 0) else mid
+        dw = ImageDraw.Draw(im)
+        for sx, sy, slen, sp in ripple_seeds:
+            rx = (sx + int(phase * w_size)) % w_size
+            ry = (sy + int(math.sin((phase + sp) * math.pi * 2) * 2)) % w_size
+            col = hi if sp > 0.4 else mid
+            for dx in range(slen):
+                dw.point(((rx + dx) % w_size, ry), fill=col)
+                if dx % 5 == 2 and sp > 0.55:
+                    dw.point(((rx + dx) % w_size, (ry + 1) % w_size), fill=mid)
+        for gx, gy, glen, gp in glint_seeds:
+            if math.sin((phase + gp) * math.pi * 2) > 0.05:
+                rx = (gx + int(phase * w_size)) % w_size
+                ry = (gy + int(math.cos((phase + gp) * math.pi * 2) * 1.5)) % w_size
+                for dx in range(glen):
+                    dw.point(((rx + dx) % w_size, ry), fill=foam)
+        add("v84_creek_water", im, fidx)
 
-    # 2. Turquoise-cyan waterfall plunge pool glow (96x96)
-    add(
-        "v83_light_cyan",
-        _make_radial_glow(
-            96,
-            96,
-            [
-                (0.0, (18, 110, 148, 0)),
-                (0.25, (38, 168, 198, 68)),
-                (0.60, (86, 226, 238, 145)),
-                (1.0, (198, 252, 255, 210)),
-            ],
-            bands=8,
-        ),
-    )
+    # 2. Exact 16 px/stud village meadow surround tile (128x128)
+    with Image.open(ART_W2_DIR / "ground_meadow_tile.png") as mt:
+        add("v84_meadow_tile", mt.convert("RGBA"))
 
-    # 3. Radiant dawn gold aura for Sun Gate & Ready Circle (128x128)
-    add(
-        "v83_light_dawn",
-        _make_radial_glow(
-            128,
-            128,
-            [
-                (0.0, (180, 120, 48, 0)),
-                (0.22, (238, 168, 72, 65)),
-                (0.55, (255, 214, 118, 142)),
-                (0.85, (255, 242, 186, 196)),
-                (1.0, (255, 252, 228, 235)),
-            ],
-            bands=9,
-        ),
-    )
-
-    # 4. Angled volumetric dawn god-rays streaming from Sun Gate arch (96x144)
-    gr = Image.new("RGBA", (96, 144), (0, 0, 0, 0))
-    px = gr.load()
-    beams = [(42.0, 11.0, 1.0), (54.0, 14.0, 0.85), (66.0, 8.0, 0.65)]
-    for y in range(144):
-        yf = y / 143.0
-        fade_y = max(0.0, (1.0 - yf) ** 1.15) * (0.45 + 0.55 * min(1.0, yf * 5.0))
-        for x in range(96):
-            best = 0.0
-            for bx, bw, weight in beams:
-                cx = bx - yf * 20.0
-                hw = bw * (0.55 + yf * 0.95)
-                dist = abs(x - cx) / hw
-                if dist < 1.0:
-                    val = (1.0 - dist * dist) * fade_y * weight
-                    if val > best:
-                        best = val
-            if best > 0.04:
-                bf = best * 6.0
-                bq = min(1.0, (int(bf) + (1 if (bf - int(bf)) > _bayer(x, y) else 0)) / 6.0)
-                if bq > 0:
-                    a = int(bq * 145)
-                    r = 255
-                    g = int(206 + 44 * bq)
-                    bl = int(102 + 115 * bq)
-                    px[x, y] = (r, g, bl, a)
-    add("v83_godray", gr)
-
-    # 5. Ambient occlusion elevation drop-shadow strip (64x32, dark twilight indigo top->bottom fade)
+    # 3. Subtle twilight grounding AO shadow strip (64x32, max alpha 115)
     ao = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     px = ao.load()
     for y in range(32):
         yf = 1.0 - (y / 31.0)
-        val = (yf ** 1.4) * 0.9
-        qf = val * 7.0
+        val = (yf ** 1.35) * 0.85
+        qf = val * 6.0
         for x in range(64):
-            q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 7.0)
+            q = min(1.0, (int(qf) + (1 if (qf - int(qf)) > _bayer(x, y) else 0)) / 6.0)
             if q > 0:
-                px[x, y] = (8, 14, 30, int(q * 195))
-    add("v83_ao_strip", ao)
+                px[x, y] = (18, 26, 48, int(q * 115))
+    add("v84_soft_ao", ao)
 
-    # 6. Horizontal pixel-rippled lantern water reflection (96x48)
-    wr = Image.new("RGBA", (96, 48), (0, 0, 0, 0))
-    px = wr.load()
-    for y in range(48):
-        yf = y / 47.0
-        falloff = (1.0 - yf * 0.88) ** 1.2
-        if (y % 4) in (2, 3) and rng.random() < 0.72:
-            continue
-        shift = math.sin(y * 0.65) * 6.0
-        half_w = (28.0 + math.sin(y * 0.9) * 8.0) * (1.0 - yf * 0.45)
-        for x in range(96):
-            dx = abs(x - (48.0 + shift)) / max(1.0, half_w)
-            if dx < 1.0:
-                intensity = (1.0 - dx * dx) * falloff
-                if intensity > _bayer(x, y) * 0.35 + 0.08:
-                    r = 255
-                    g = int(170 + 68 * intensity)
-                    bl = int(72 + 88 * intensity)
-                    px[x, y] = (r, g, bl, int(70 + 135 * intensity))
-    add("v83_water_reflect", wr)
-
-    # 7. Twilight violet-indigo valley mist band (160x48)
-    mb = Image.new("RGBA", (160, 48), (0, 0, 0, 0))
-    px = mb.load()
-    for y in range(48):
-        yn = abs((y - 23.5) / 24.0)
-        for x in range(160):
-            xn = abs((x - 79.5) / 80.0)
-            wave = 0.75 + 0.25 * math.sin(x * 0.09 + 0.5) * math.cos(x * 0.04)
-            v = max(0.0, (1.0 - yn * yn) * (1.0 - xn * xn) * wave)
-            vf = v * 5.0
-            vq = min(1.0, (int(vf) + (1 if (vf - int(vf)) > _bayer(x, y) else 0)) / 5.0)
-            if vq > 0:
-                r = int(58 + 38 * vq)
-                g = int(68 + 46 * vq)
-                bl = int(124 + 54 * vq)
-                px[x, y] = (r, g, bl, int(vq * 130))
-    add("v83_mist_band", mb)
-
-    # 8. Autumn amber / burnt-orange / crimson fallen leaf carpet (64x48)
+    # 4. Autumn fallen leaves matching amber_tree palette (64x48)
     lc = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
     dl = ImageDraw.Draw(lc)
     leaf_palette = [
-        (178, 68, 28, 240),
-        (216, 108, 32, 245),
-        (244, 162, 52, 250),
-        (255, 206, 92, 245),
-        (142, 46, 26, 225),
+        (142, 68, 34, 235),   # #8E4422 soft rust
+        (200, 104, 36, 245),  # #C86824 burnt amber
+        (226, 155, 52, 245),  # #E29B34 ochre
+        (240, 184, 78, 240),  # soft gold
     ]
-    for _ in range(95):
+    for _ in range(72):
         ang = rng.uniform(0, math.pi * 2)
         rad = math.sqrt(rng.random())
-        lx = int(32 + math.cos(ang) * rad * 27)
+        lx = int(32 + math.cos(ang) * rad * 26)
         ly = int(24 + math.sin(ang) * rad * 18)
         col = rng.choice(leaf_palette)
-        lw = rng.randint(2, 4)
+        lw = rng.randint(2, 3)
         lh = rng.randint(1, 2)
         dl.rectangle([lx, ly, lx + lw - 1, ly + lh - 1], fill=col)
-    add("v83_leaf_carpet", lc)
+    add("v84_leaf_carpet", lc)
 
-    # 9. Lush moss tuft with marigold-gold blossoms (48x32)
+    # 5. Muted pastel gold wildflowers matching emberfall.png (48x32)
     fg = Image.new("RGBA", (48, 32), (0, 0, 0, 0))
     dg = ImageDraw.Draw(fg)
-    greens = [(32, 74, 62, 240), (46, 102, 74, 245), (68, 134, 86, 240)]
-    for _ in range(18):
+    greens = [(44, 78, 66, 235), (58, 100, 78, 240), (78, 122, 92, 235)]
+    for _ in range(16):
         bx = rng.randint(6, 40)
         by = rng.randint(10, 26)
         dg.rectangle([bx - 2, by, bx + 2, by + 2], fill=rng.choice(greens))
         dg.point((bx, by - 1), fill=greens[2])
-    for _ in range(12):
+    for _ in range(10):
         fx = rng.randint(7, 39)
         fy = rng.randint(6, 24)
-        petal = rng.choice([(255, 196, 54, 255), (255, 152, 42, 255), (255, 228, 118, 255)])
-        dg.point((fx, fy), fill=(255, 248, 210, 255))
+        petal = rng.choice([(236, 202, 110, 255), (242, 224, 156, 255), (222, 168, 92, 255)])
+        dg.point((fx, fy), fill=(252, 246, 224, 255))
         for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             dg.point((fx + ox, fy + oy), fill=petal)
-    add("v83_flowers_gold", fg)
+    add("v84_flowers_gold", fg)
 
-    # 10. Lush emerald tuft with luminous cyan & lavender lantern-blooms (48x32)
-    fc = Image.new("RGBA", (48, 32), (0, 0, 0, 0))
-    dc = ImageDraw.Draw(fc)
-    for _ in range(18):
+    # 6. Muted pastel lilac-lavender & cream wildflowers (48x32, no neon cyan!)
+    fl = Image.new("RGBA", (48, 32), (0, 0, 0, 0))
+    dlv = ImageDraw.Draw(fl)
+    for _ in range(16):
         bx = rng.randint(6, 40)
         by = rng.randint(10, 26)
-        dc.rectangle([bx - 2, by, bx + 2, by + 2], fill=rng.choice(greens))
-        dc.point((bx, by - 1), fill=(72, 154, 118, 240))
-    for _ in range(11):
+        dlv.rectangle([bx - 2, by, bx + 2, by + 2], fill=rng.choice(greens))
+        dlv.point((bx, by - 1), fill=(84, 130, 102, 235))
+    for _ in range(10):
         fx = rng.randint(7, 39)
         fy = rng.randint(6, 24)
-        petal = rng.choice([(92, 232, 255, 255), (144, 192, 255, 255), (192, 148, 255, 255)])
-        dc.point((fx, fy), fill=(235, 252, 255, 255))
+        petal = rng.choice([(188, 168, 228, 255), (214, 198, 236, 255), (238, 240, 248, 255)])
+        dlv.point((fx, fy), fill=(250, 242, 212, 255))
         for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            dc.point((fx + ox, fy + oy), fill=petal)
-    add("v83_flowers_cyan", fc)
+            dlv.point((fx + ox, fy + oy), fill=petal)
+    add("v84_flowers_lavender", fl)
 
-    # 11. Turquoise-white shoreline foam ripple strip (64x16)
-    sf = Image.new("RGBA", (64, 16), (0, 0, 0, 0))
-    px = sf.load()
-    for x in range(64):
-        crest = int(5 + math.sin(x * 0.28) * 1.8 + math.cos(x * 0.11) * 1.0)
-        for y in range(max(0, crest - 1), min(16, crest + 6)):
-            d = y - crest
-            if d <= 0:
-                px[x, y] = (204, 252, 255, 210)
-            elif d <= 2:
-                px[x, y] = (92, 218, 232, 165)
-            elif (x + y) % 2 == 0:
-                px[x, y] = (46, 156, 188, 95)
-    add("v83_shore_foam", sf)
-
-    # 12. Two-tier pixel firefly core + halo (16x16)
+    # 7. Ultra-subtle tight warm lantern contact halo (64x64, max alpha 95)
     add(
-        "v83_firefly",
+        "v84_soft_glow",
         _make_radial_glow(
-            16,
-            16,
+            64,
+            64,
             [
-                (0.0, (255, 224, 96, 0)),
-                (0.35, (255, 238, 128, 110)),
-                (0.72, (255, 250, 192, 225)),
-                (1.0, (255, 255, 240, 255)),
+                (0.0, (238, 168, 78, 0)),
+                (0.35, (248, 194, 96, 32)),
+                (0.70, (255, 212, 130, 68)),
+                (1.0, (255, 228, 164, 95)),
             ],
-            bands=5,
+            bands=6,
         ),
     )
+
+    # 8. Tiny warm 2-pixel firefly speck (12x12)
+    add(
+        "v84_firefly",
+        _make_radial_glow(
+            12,
+            12,
+            [
+                (0.0, (255, 220, 120, 0)),
+                (0.45, (255, 232, 148, 95)),
+                (0.85, (255, 248, 208, 230)),
+            ],
+            bands=4,
+        ),
+    )
+
+    # Optional future hooks for Gemini Veo video-to-flipbook loops
+    loops_dir = ART_DIR / "video_loops"
+    for loop_name, key in (
+        ("waterfall", "v84_loop_waterfall"),
+        ("sun_gate", "v84_loop_sun_gate"),
+        ("amber_tree", "v84_loop_amber_tree"),
+    ):
+        sub = loops_dir / loop_name
+        if sub.is_dir():
+            for idx, fp in enumerate(sorted(sub.glob("frame_*.png"))):
+                with Image.open(fp) as lf:
+                    add(key, lf.convert("RGBA"), idx)
 
     return frames
 
@@ -453,7 +402,7 @@ def main() -> None:
     (HERE / "generated.project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
 
     print(
-        f"Emberfall V8.3 build OK | world={len(world_frames)}f maxY={world_h} "
+        f"Emberfall V8.4 build OK | world={len(world_frames)}f maxY={world_h} "
         f"| a16={len(a16_frames)}f maxY={a16_h} "
         f"| a16_w2={len(a16_w2_frames)}f maxY={a16_w2_h} "
         f"| a16_v83={len(a16_v83_frames)}f maxY={a16_v83_h} "
