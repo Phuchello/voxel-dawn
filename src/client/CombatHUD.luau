@@ -1021,7 +1021,9 @@ function CombatHUD.UpdateWaveState(waveState: any)
 		bannerTitle.TextColor3 = if isBloodMoon
 			then Color3.fromRGB(255, 110, 110)
 			else Color3.fromRGB(255, 224, 110)
-		aliveLabel.Text = string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
+		aliveLabel.Text = if waveState.WaitingForPlayers
+			then "Waiting for players..."
+			else string.format("Starting in %ds...", waveState.IntermissionLeft or 0)
 	elseif currentPhase == "Active" then
 		bannerStroke.Color = if isBloodMoon
 			then Color3.fromRGB(255, 58, 72)
