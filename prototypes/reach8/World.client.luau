@@ -7,9 +7,44 @@ local HttpService = game:GetService("HttpService")
 local me = P.LocalPlayer
 
 local loadT0 = os.clock()
-local activeConns = 0
+local persistentConns = {}
+local playerConns = {}
+local charConns = {}
+local liveConns = 0
+local dynamicConns = 0
+local cleanedConns = 0
+
 local function trackConn(c)
-	activeConns += 1
+	liveConns += 1
+	table.insert(persistentConns, c)
+	return c
+end
+
+local function disconnectList(list)
+	if not list then
+		return
+	end
+	for i = #list, 1, -1 do
+		local c = list[i]
+		if c then
+			c:Disconnect()
+			cleanedConns += 1
+			dynamicConns = math.max(0, dynamicConns - 1)
+			liveConns = math.max(0, liveConns - 1)
+		end
+		list[i] = nil
+	end
+end
+
+local function trackDynamicConn(bucket, key, c)
+	local list = bucket[key]
+	if not list then
+		list = {}
+		bucket[key] = list
+	end
+	table.insert(list, c)
+	dynamicConns += 1
+	liveConns += 1
 	return c
 end
 
@@ -96,6 +131,7 @@ cc.Parent = Lighting
 local world = workspace:WaitForChild("EmberReach")
 local event = R:WaitForChild("CampAction")
 local L = require(R:WaitForChild("Layout"))
+local RiverShape = require(R:WaitForChild("RiverShape"))
 local pos = L.pos
 
 local rawTiles = HttpService:JSONDecode(script:WaitForChild("Rects").Value)
@@ -140,7 +176,6 @@ local motion, occluders, lamps, pads = {}, {}, {}, {}
 local loopMotion = {}
 local breezeSway = {}
 local managedLights = {}
-local brookWaterImgs = {}
 
 local function partRibbon(name, x, y, z, w, h, d, yawDeg, color, material, zBias)
 	local p = Instance.new("Part")
@@ -294,12 +329,12 @@ local function dress(p)
 		tileImg.ResampleMode = Enum.ResamplerMode.Pixelated
 		tileImg.ImageContent = atlasContents.meadow_tile
 		tileImg.ScaleType = Enum.ScaleType.Tile
-		tileImg.TileSize = UDim2.fromOffset(64, 64)
+		tileImg.TileSize = UDim2.fromOffset(128, 128)
 		tileImg.ImageColor3 = Color3.fromRGB(205, 214, 228)
 		local minX = (p.Position.X - L.Origin.X) - p.Size.X * 0.5
 		local minZ = (p.Position.Z - L.Origin.Z) - p.Size.Z * 0.5
-		tileImg.Position = UDim2.fromOffset(-((minX * 8) % 64), -((minZ * 8) % 64))
-		tileImg.Size = UDim2.new(1, 128, 1, 128)
+		tileImg.Position = UDim2.fromOffset(-((minX * 8) % 128), -((minZ * 8) % 128))
+		tileImg.Size = UDim2.new(1, 256, 1, 256)
 		tileImg.Parent = canvas
 		return
 	end
@@ -585,48 +620,57 @@ local function overlaySurface(name, key, x0, x1, z0, z1, y, zOff, tint)
 	return im, p
 end
 
--- === 1. V9.2 SPARSE ALPHA-MASKED OVERLAYS (FLUSH CURVING RIVER, ZERO STRAIGHT CUTOUT LINES!) ===
+-- === 1. V9.3 REAL-PIXEL OVERLAYS (SCANLINE-WARPED RIVER, FULL TRAINING & SOUTH ROADS) ===
 overlaySurface("V92RiverWater", "v92_river_sheet", 20, 44, -20, 20, 0.022, -11)
-overlaySurface("V92PlazaOverlay", "v92_plaza_overlay", -20, 26, -12, 16, 0.026, -9)
+overlaySurface("V92PlazaOverlay", "v92_plaza_overlay", -24, 26, -12, 18, 0.026, -9)
 overlaySurface("V92EastYardOverlay", "v92_east_yard_overlay", 34, 54, 0, 20, 0.026, -9)
 
--- === 2. LIVE DIRECTIONAL N->S RIVER FLOW, SPRAY, SMOKE, LEAF & BIRD POOLS ===
-local function riverCenterX(z)
-	if z < -14.8 then
-		return 33.2 + (z + 18.5) * ((32.8 - 33.2) / 3.7)
-	elseif z < -7.2 then
-		return 32.8 + (z + 14.8) * ((28.6 - 32.8) / 7.6)
-	elseif z < -3.2 then
-		return 28.6 + (z + 7.2) * ((28.4 - 28.6) / 4.0)
-	elseif z < 4.5 then
-		return 28.4 + (z + 3.2) * ((30.8 - 28.4) / 7.7)
-	elseif z < 13.8 then
-		return 30.8 + (z - 4.5) * ((32.6 - 30.8) / 9.3)
-	else
-		return 32.6 + (z - 13.8) * ((34.2 - 32.6) / 5.7)
-	end
-end
-
+-- === 2. LIVE DIRECTIONAL N->S RIVER FLOW, SPRAY, REEDS, SMOKE, LEAF & BIRD POOLS ===
 local brookShimmers = {}
-for i = 1, 10 do
-	local sz = -15.5 + (i - 1) * 3.4
-	local sim, sp = floorFx("v92_water_flow", riverCenterX(sz), 0.045, sz, 2.2, 1.1, -6, 0.25)
-	table.insert(brookShimmers, { im = sim, part = sp, phase = (i - 1) / 10.0, lastF = -1 })
+for i = 1, 8 do
+	local sz = -13.0 + (i - 1) * 4.0
+	local xc = RiverShape.sampleFast(sz)
+	local sim, sp = floorFx("v93_water_flow", xc, 0.045, sz, 2.2, 2.0, -6, 0.35)
+	table.insert(brookShimmers, {
+		im = sim,
+		part = sp,
+		phase = (i - 1) / 8.0,
+		lastF = -1,
+		lastAlpha = 0.35,
+		lastX = xc,
+		lastZ = sz,
+	})
 end
 
 local waterfallSpray = {}
-for i = 1, 3 do
-	local sim, sa = sprite(
-		"v92_waterfall_spray",
-		31.8 + i * 0.9,
-		0.05,
-		-16.6 + (i % 2) * 0.6,
-		2.8,
-		false,
-		0.35,
-		1.8
+for i = 1, 2 do
+	local sim, sa =
+		sprite("v93_splash", 32.0 + i * 1.1, 0.05, -16.4 + (i % 2) * 0.4, 3.6, false, 0.25, 1.8)
+	table.insert(
+		waterfallSpray,
+		{ im = sim, a = sa, phase = i * 0.45, lastF = -1, lastAlpha = 0.25 }
 	)
-	table.insert(waterfallSpray, { im = sim, a = sa, phase = i * 0.33, lastF = -1 })
+end
+
+-- Real-pixel riverbank reed clusters swaying at real throttled foliageFps (0 / 6 / 9 Hz!)
+local reedsSway = {}
+for i, rd in ipairs({
+	{ 24.4, 2.0, 2.6 },
+	{ 23.6, -4.4, 2.8 },
+	{ 24.2, -10.8, 2.6 },
+	{ 26.8, -16.8, 2.9 },
+	{ 37.8, -14.0, 2.8 },
+	{ 36.6, -7.8, 2.5 },
+	{ 37.2, 7.6, 2.6 },
+	{ 38.2, 13.8, 2.8 },
+}) do
+	local rim, ra = sprite("v93_reeds_sway", rd[1], 0, rd[2], rd[3], false, 0, rd[3])
+	for mIdx = #motion, 1, -1 do
+		if motion[mIdx].im == rim then
+			table.remove(motion, mIdx)
+		end
+	end
+	table.insert(reedsSway, { im = rim, a = ra, x = rd[1], z = rd[2], phase = i * 0.23, lastF = 1 })
 end
 
 -- Chimney smoke rising gently above Eastern Cottage roof
@@ -693,17 +737,18 @@ for i, cp in ipairs({
 end
 
 -- === 3. PROPERLY SCALED INHABITED HOMESTEADS (13.0 x 11.2 studs vs 5.0-stud Hero, ROOF-ONLY OCCLUSION!) ===
--- 1) Eastern Cottage Compound across the arched stone bridge
+-- 1) Eastern Cottage Compound across the arched stone bridge (REAL v93_cottage_garden!)
 floorFx("v85_cast_shadow", 45.2, 0.05, 10.6, 13.6, 4.0, -8, 0.24)
 splitBuilding("v86_distant_cottage", 44.5, -0.2, 9.5, 13.0, 11.2, 0.42)
 softGlow(46.2, 2.8, 11.4, 4.2, 0.50)
 addLight(46.2, 3.0, 11.4, Color3.fromRGB(255, 202, 126), 0.72, 14, "lamp", 3)
+prop("v93_cottage_garden", 48.2, 0, 12.6, 6.2, 0.55)
 prop("v86_fence", 39.2, 0, 13.0, 3.8)
-prop("v86_fence", 49.4, 0, 13.0, 3.8)
+prop("v86_fence", 51.8, 0, 13.0, 3.8)
 prop("v86_firewood", 40.2, 0, 10.4, 2.8)
-prop("barrel", 49.6, 0, 10.6, 2.0)
-prop("supply_crate", 49.2, 0, 12.2, 2.4)
-prop("rope", 41.2, 0, 12.0, 1.8)
+prop("barrel", 49.8, 0, 10.4, 2.0)
+prop("supply_crate", 40.0, 0, 12.2, 2.2)
+prop("rope", 41.6, 0, 11.8, 1.8)
 
 -- 2) SW Village Homestead framing Old South Village Road
 floorFx("v85_cast_shadow", -17.8, 0.05, 24.0, 13.6, 4.0, -8, 0.24)
@@ -720,12 +765,12 @@ partRibbon("MineBeam", -39.65, 5.4, -21.5, 4.9, 0.85, 1.1, 12, Color3.fromRGB(58
 partRibbon("MineMouth", -39.65, 3.5, -22.1, 3.0, 3.2, 0.8, 12, Color3.fromRGB(16, 18, 28))
 partRibbon("MineTrack", -37.4, 2.06, -18.0, 1.2, 0.08, 7.6, 26, Color3.fromRGB(72, 76, 86))
 
--- === 4. L0/L1 FAR TWILIGHT HORIZON, DISTANT RUINS & SUN GATE CANYON VISTA ===
-for i = -6, 6 do
-	local rd = sprite("r_ridge", i * 24, -1, -66, 28)
-	rd.ImageColor3 = Color3.fromRGB(98, 112, 160)
-	local sk = sprite("r_skyline", i * 22, 0, -56, 24)
-	sk.ImageColor3 = Color3.fromRGB(118, 132, 176)
+-- === 4. L0/L1 REAL-PIXEL TWILIGHT VALLEY BACKDROP, DISTANT RUINS & SUN GATE CANYON VISTA ===
+local valleyBgs = {}
+for _, bx in ipairs({ -44, 0, 44 }) do
+	local bgIm, bgA = sprite("v93_valley_backdrop", bx, -1.5, -58, 68, false, 0.04, 21.5)
+	bgIm.ImageColor3 = Color3.fromRGB(196, 206, 232)
+	table.insert(valleyBgs, { im = bgIm, a = bgA, bx = bx, by = -1.5, bz = -58 })
 end
 -- L1 desaturated ancient civilization ruins tucked in hills behind waterfall & valley rim
 local dr1 = sprite("distant_ruin", 42.5, 4.2, -31.0, 14.0, false, 0.14, 9.2)
@@ -761,28 +806,36 @@ stairCheek(3.7, 0.0, 2.05, -10.5, -14.5)
 stairCheek(-3.7, 2.0, 4.05, -20.5, -24.5)
 stairCheek(6.7, 2.0, 4.05, -20.5, -24.5)
 
--- Wrap multi-tier waterfall cliff shoulders ONLY (central cleft wide open for BOTH cascading tiers!)
-cliffFace("cliff", 27.8, 0.0, 4.4, -18.08, 5.2, Enum.NormalId.Back)
-cliffFace("cliff", 39.2, 0.0, 4.4, -18.08, 6.4, Enum.NormalId.Back)
-cliffFace("cliff", 27.8, 4.4, 8.8, -24.18, 5.8, Enum.NormalId.Back)
-cliffFace("cliff", 38.6, 4.4, 8.8, -24.18, 5.8, Enum.NormalId.Back)
--- Grounding shadows & mossy rock skirt softening waterfall cliff bases
-floorFx("v85_cast_shadow", 27.8, 0.04, -17.9, 6.2, 2.2, -8, 0.22)
-floorFx("v85_cast_shadow", 39.2, 0.04, -17.9, 7.4, 2.2, -8, 0.22)
-prop("moss", 26.4, 0, -17.8, 2.2)
-prop("rubble", 29.2, 0, -17.7, 2.0)
-prop("moss", 37.6, 0, -17.8, 2.4)
-prop("rubble", 40.6, 0, -17.7, 2.2)
-for _, iv in
-	{
-		{ 30.2, 1.8, -17.95, 2.0 },
-		{ 36.2, 1.9, -17.95, 2.2 },
-		{ 30.2, 5.8, -24.05, 2.0 },
-		{ 36.2, 5.6, -24.05, 2.0 },
-	}
-do
-	sprite("ivy", iv[1], iv[2], iv[3], iv[4], false, 0, iv[4] * 1.8)
+-- === 5B. V9.3 IRREGULAR WATERFALL CLIFF, CONTINUOUS CASCADE & ORGANIC TERRAIN LEDGES ===
+-- ZERO rectangular cliff boxes! Single cohesive mossy cliff with central cleft feeding waterfall into plunge pool.
+floorFx("v85_cast_shadow", 33.2, 0.04, -19.2, 22.0, 4.8, -8, 0.26)
+sprite("v93_waterfall_cliff", 33.2, -0.35, -20.8, 24.0, false, 0, 13.5)
+-- Continuous cascading 2-tier real-pixel waterfall (upper stream -> rock basin -> lower curtain -> plunge pool!)
+local wfAnimIm = sprite("v93_waterfall_anim", 33.2, -0.25, -19.2, 7.6, false, 0, 11.4)
+for mIdx = #motion, 1, -1 do
+	if motion[mIdx].im == wfAnimIm then
+		table.remove(motion, mIdx)
+	end
 end
+table.insert(loopMotion, {
+	im = wfAnimIm,
+	key = "v93_waterfall_anim",
+	fps = 8,
+	last = -1,
+	x = 33.2,
+	z = -19.2,
+	y = 4.0,
+})
+-- Natural grassy-lip terrain ledges softening stair & Forge foothill transitions
+sprite("v93_terrain_ledge", -29.5, -0.2, -7.2, 11.5, false, 0, 5.2)
+sprite("v93_terrain_ledge", -9.2, -0.1, -24.1, 8.8, false, 0, 4.4)
+sprite("v93_terrain_ledge", 12.2, -0.1, -24.1, 9.6, false, 0, 4.6)
+
+-- Real-pixel mossy rock clusters anchoring rapids & cliff rim
+prop("v93_mossy_rocks", 25.0, 0, -17.6, 3.4)
+prop("v93_mossy_rocks", 39.2, 0, -16.8, 3.6)
+prop("v93_mossy_rocks", 24.6, 0, -6.2, 2.8)
+prop("v93_mossy_rocks", 36.8, 0, -1.2, 2.8)
 
 -- Cliff faces wrapping stairs, GateCourt & Forge foothill cleanly
 for _, cf in
@@ -807,56 +860,30 @@ cliffSideFace("a16_w2_cliff_east", -12.54, -0.05, 4.08, -38.0, -24.0, Enum.Norma
 floorFx("v85_ao_east", -18.8, 0.04, -18.0, 2.2, 6.2, -9, 0.18)
 floorFx("v85_ao_east", 17.8, 0.04, -31.0, 2.8, 14.0, -9, 0.16)
 
--- === 6. ASYMMETRIC 3-SILHOUETTE PINE CLUSTERS (a16_w2_pine, v92_pine_crooked, pine) ===
-local pineKeys = { "a16_w2_pine", "v92_pine_crooked", "pine" }
-local function pineCluster(cx, cz, yBase, seed, skipFn, distant)
-	local offsets = {
-		{ 0.0, 0.0, 11.2 + (seed % 3) * 0.5 },
-		{ 3.8, 1.9, 8.0 + ((seed + 1) % 3) * 0.45 },
-		{ -3.2, 2.4, 5.4 + ((seed + 2) % 3) * 0.35 },
-	}
-	for k, off in ipairs(offsets) do
-		local jx = cx + off[1] + math.sin(seed * 1.7 + k * 2.1) * 0.9
-		local jz = cz + off[2] + math.cos(seed * 1.3 + k * 1.9) * 0.8
-		if not (skipFn and skipFn(jx, jz)) then
-			local pk = pineKeys[((seed + k) % 3) + 1]
-			local pim = prop(pk, jx, yBase, jz, off[3], 0.55)
-			if distant then
-				pim.ImageColor3 = Color3.fromRGB(134, 148, 182)
-			end
-		end
+-- === 6. BATCHED V9.3 ALPINE PINE CLUSTERS (FEWER INSTANCES, RICHER ORGANIC SILHOUETTES!) ===
+for _, pc in ipairs({
+	{ -48, -24, 18.0, true },
+	{ -48, 0, 17.5, false },
+	{ -44, 22, 17.0, false },
+	{ -24, 34, 17.5, true },
+	{ 16, 34, 17.5, true },
+	{ 26, -34, 18.0, true },
+	{ 46, -20, 17.0, true },
+	{ 54, -4, 16.5, false },
+	{ 58, 18, 17.5, true },
+	{ 56, 28, 17.0, true },
+	{ -22, -36, 18.0, true },
+	{ 18, -36, 18.0, true },
+	{ -36, -34, 17.0, true },
+}) do
+	local pim = prop("v93_pine_cluster", pc[1], 0, pc[2], pc[3], 0.52)
+	if pc[4] then
+		pim.ImageColor3 = Color3.fromRGB(154, 168, 198)
 	end
 end
-
--- West, NW & NE valley shoulders (L1 distant trees desaturated!)
-for i, pt in ipairs({
-	{ -50, -26, true },
-	{ -46, -12, false },
-	{ -48, 4, false },
-	{ -46, 18, false },
-	{ -40, 32, true },
-	{ -24, 36, true },
-	{ 16, 36, true },
-	{ 26, -34, true },
-	{ 46, -20, true },
-	{ 48, -6, false },
-	{ 58, 18, true },
-	{ 58, 28, true },
-	{ 64, 2, true },
-	{ -17, -36, true },
-	{ 21, -36, true },
-	{ -32, -38, true },
-}) do
-	pineCluster(pt[1], pt[2], 0, i * 5, function(x, z)
-		local onSouthRoad = (math.abs(x - 1) < 9 and z > 20)
-		local onEastRoad = (z > -2 and z < 14 and x > 36 and x < 95)
-		local onVista = (x > -6 and x < 9 and z < -30)
-		local nearCottage = (math.abs(x - 44.5) < 9 and math.abs(z - 9.5) < 8)
-			or (math.abs(x + 18.5) < 9 and math.abs(z - 23.0) < 8)
-			or (x > 36 and x < 54 and z > 2 and z < 26)
-		return onSouthRoad or onEastRoad or onVista or nearCottage
-	end, pt[3])
-end
+-- Framing shoulder pines beside waterfall cliff (clearly behind, zero blocking!)
+prop("v93_pine_cluster", 22.8, 0, -25.5, 13.0, 0.55)
+prop("v93_pine_cluster", 43.2, 0, -25.5, 13.5, 0.55)
 
 -- L4 subtle foreground framing boughs at bottom-left & bottom-right corners (clear of Eastern Cottage!)
 prop("pine", -36, 0, 24.5, 9.2, 0.45)
@@ -894,7 +921,7 @@ local gateGlow = addLoopSprite("v85_loop_sun_gate", 1.5, 3.75, -31.05, 14, 15, 1
 sprite("a16_gate_stone", 1.5, 3.75, -31.0, 14, false, 0, 15)
 local ring = sprite("a16_gate_gold", 1.5, 3.75, -30.95, 14, false, 0, 15)
 local gateWash = softGlow(1.5, 7.2, -30.2, 9.0, 0.62)
-local gatePointLight = addLight(1.5, 7.6, -29.8, Color3.fromRGB(255, 222, 140), 1.0, 26, "gate", 2)
+addLight(1.5, 7.6, -29.8, Color3.fromRGB(255, 222, 140), 1.0, 26, "gate", 2)
 
 local _lowerGlyphDim = floorFx("v86_stair_glyph_dim", -1.5, 0.05, -9.8, 6.4, 1.8, -7, 0.14)
 local lowerGlyphLit = floorFx("v86_stair_glyph_lit", -1.5, 0.06, -9.8, 6.4, 1.8, -6, 1.0)
@@ -954,7 +981,7 @@ flat("sun_mosaic", -10.5, 0.04, -5.8, 8.6, 8.6)
 prop("hearth_base", -10.5, 0, -4.5, 4)
 local flame = sprite("fire", -10.5, 1.4, -4.35, 3)
 local firelight = softGlow(-10.5, 2.2, -4.5, 8.6, 0.42)
-local hearthLight = addLight(-10.5, 2.3, -4.5, Color3.fromRGB(255, 184, 104), 1.65, 26, "hearth", 1)
+addLight(-10.5, 2.3, -4.5, Color3.fromRGB(255, 184, 104), 1.65, 26, "hearth", 1)
 floorFx("v86_warm_bounce", -10.8, 0.05, -5.0, 10.0, 8.0, -5, 0.34)
 floorFx("v85_cast_shadow", -14.8, 0.05, -8.0, 11.2, 3.6, -8, 0.22)
 sprite("a16_tree_trunk", -15.5, -0.25, -8.5, 12, false, 0, 11)
@@ -976,9 +1003,10 @@ prop("camp_bench", -7.2, 0, -1.5, 3.6, 0.55)
 prop("v86_firewood", -14.8, 0, -3.2, 2.4, 0.55)
 prop("ash", -10.5, 0, -3.9, 3.0, 0.55)
 prop("guide_sign", 4.8, 0, -2.6, 2.8, 0.55)
-prop("lamp_light", 1.2, 0, -2.2, 1.8, 0.65)
-softGlow(1.2, 2.0, -2.2, 4.0, 0.54)
-addLight(1.2, 2.4, -2.2, Color3.fromRGB(255, 204, 130), 0.72, 13, "lamp", 3)
+-- Plaza lamp post shifted cleanly off the central walking lane beside the hearth bench!
+prop("lamp_light", -4.2, 0, -7.6, 1.8, 0.65)
+softGlow(-4.2, 2.0, -7.6, 4.2, 0.52)
+addLight(-4.2, 2.4, -7.6, Color3.fromRGB(255, 204, 130), 0.78, 14, "lamp", 3)
 floorFx("v84_leaf_carpet", -15.5, 0.07, -8.3, 8.8, 6.0, -6, 0.12)
 prop("barrel", -17.8, 0, -6.4, 2)
 
@@ -1075,36 +1103,72 @@ prop("moss", 10.2, 0, 7.8, 1.6)
 prop("grass", 16.8, 0, 7.8, 1.5)
 prop("barrel", 17.4, 0, 6.4, 1.8)
 
--- Arched Bridge as horizontal SurfaceGui at y=0.08 (above river y=0.022 & cobble y=0.026):
--- Hero walking across 0 -> +0.75 -> 0 ramps stands 100% cleanly ON TOP with zero clipping at any angle!
-floorFx("a16_w2_footbridge", 30.8, 0.08, 4.5, 13.8, 9.6, 4, 0)
+-- === 11B. ALIGNED ARCHED BRIDGE (DECK ON RAMPS 0->+0.75->0, SEPARATE BACK & LOW FRONT RAILS!) ===
+do
+	local function deckOverlay(name, x, y, z, w, d, yawRad, pitchRad)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Size = Vector3.new(w, 0.04, d)
+		p.CFrame = CFrame.new(pos(x, y, z)) * CFrame.Angles(0, yawRad or 0, pitchRad or 0)
+		p.Parent = world
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Top
+		gui.ZOffset = -3
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(math.round(d * 16), math.round(w * 16))
+		gui.LightInfluence = 0
+		gui.Parent = p
+		local canvas = Instance.new("Frame")
+		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
+		canvas.Position = UDim2.fromScale(0.5, 0.5)
+		canvas.Size = UDim2.fromScale(w / d, d / w)
+		canvas.BackgroundTransparency = 1
+		canvas.Rotation = 90
+		canvas.Parent = gui
+		local im = image(canvas, "v93_bridge_deck")
+		im.ScaleType = Enum.ScaleType.Tile
+		im.TileSize = UDim2.fromOffset(64, 32)
+	end
+	local slopeAng = math.atan2(0.75, 3.2)
+	deckOverlay("V93BridgeDeckW", 26.4, 0.40, 4.5, 3.35, 4.4, 0, slopeAng)
+	deckOverlay("V93BridgeDeckC", 30.8, 0.77, 4.5, 5.7, 4.4, 0, 0)
+	deckOverlay("V93BridgeDeckE", 35.2, 0.40, 4.5, 3.35, 4.4, 0, -slopeAng)
+end
+-- Back parapet rail (north side, z=2.12 — strictly BEHIND Hero walking across bridge!)
+local _, _, brBackGui = sprite("v93_bridge_rail_back", 30.8, 0.40, 2.12, 12.2, false, 0, 2.8)
+brBackGui.SizeOffset = Vector2.new(0, 0.5)
+-- Low front parapet rail (south side, z=6.88 — strictly IN FRONT of Hero's feet, low so torso/head stay crisp!)
+do
+	local fp = Instance.new("Part")
+	fp.Name = "V93BridgeRailFront"
+	fp.Anchored = true
+	fp.CanCollide = false
+	fp.CanQuery = false
+	fp.CanTouch = false
+	fp.CastShadow = false
+	fp.Transparency = 1
+	fp.Size = Vector3.new(12.2, 1.55, 0.06)
+	fp.Position = pos(30.8, 0.90, 6.88)
+	fp.Parent = world
+	local fgui = Instance.new("SurfaceGui")
+	fgui.Face = Enum.NormalId.Back
+	fgui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	fgui.CanvasSize = Vector2.new(192, 32)
+	fgui.LightInfluence = 0
+	fgui.ZOffset = 4
+	fgui.Parent = fp
+	image(fgui, "v93_bridge_rail_front")
+end
 softGlow(25.9, 2.6, 4.2, 3.6, 0.56)
 softGlow(35.7, 2.6, 4.2, 3.6, 0.56)
 addLight(25.9, 2.8, 4.2, Color3.fromRGB(255, 206, 138), 0.78, 13, "lamp", 3)
 addLight(35.7, 2.8, 4.2, Color3.fromRGB(255, 206, 138), 0.72, 12, "lamp", 3)
--- Asymmetric riverbank plant/rock clusters (resting gaps, zero uniform dots!)
-for _, bg in
-	{
-		{ 24.4, 2.1, 1.8 },
-		{ 24.6, 7.5, 1.9 },
-		{ 23.6, -4.8, 2.0 },
-		{ 24.2, -11.4, 1.7 },
-		{ 37.2, 2.0, 1.7 },
-		{ 37.0, 7.4, 1.9 },
-		{ 38.2, -9.8, 1.8 },
-		{ 38.6, 14.5, 2.1 },
-	}
-do
-	prop(if bg[1] < 30 then "moss" else "grass", bg[1], 0, bg[2], bg[3])
-end
-
--- Two-Tier Cascading Mountain Waterfall nested cleanly in open cliff cleft (BOTH tiers unblocked!)
-addLoopSprite("v85_loop_waterfall", 33.2, 4.15, -22.7, 5.6, 6.2, 10, false, 0) -- Upper tier
-addLoopSprite("v85_loop_waterfall", 33.2, -0.15, -18.6, 6.8, 5.6, 10, false, 0) -- Main plunge into pool!
-prop("a16_w2_pine", 28.0, 8.8, -25.8, 8.4, 0.55)
-prop("v92_pine_crooked", 38.6, 8.8, -25.6, 8.8, 0.55)
-prop("moss", 30.2, 4.4, -20.6, 2.0)
-prop("moss", 36.2, 4.4, -20.6, 2.0)
 
 -- Subtle warm fireflies (smooth dt motion, culled by tier & distance)
 local fireflies = {}
@@ -1195,21 +1259,38 @@ local function clearHero(p)
 		heroes[p] = nil
 	end
 end
-trackConn(P.PlayerRemoving:Connect(clearHero))
+trackConn(P.PlayerRemoving:Connect(function(p)
+	disconnectList(charConns[p])
+	charConns[p] = nil
+	disconnectList(playerConns[p])
+	playerConns[p] = nil
+	clearHero(p)
+end))
 local function hide(b)
 	if b:IsA("BasePart") or b:IsA("Decal") then
 		b.Transparency = 1
 	end
 end
 local function connect(p)
+	disconnectList(charConns[p])
+	disconnectList(playerConns[p])
 	local function onChar(c)
+		disconnectList(charConns[p])
 		clearHero(p)
-		c.DescendantAdded:Connect(hide)
+		trackDynamicConn(charConns, p, c.DescendantAdded:Connect(hide))
 		for _, b in c:GetDescendants() do
 			hide(b)
 		end
 	end
-	p.CharacterAdded:Connect(onChar)
+	trackDynamicConn(playerConns, p, p.CharacterAdded:Connect(onChar))
+	trackDynamicConn(
+		playerConns,
+		p,
+		p.CharacterRemoving:Connect(function()
+			disconnectList(charConns[p])
+			clearHero(p)
+		end)
+	)
 	if p.Character then
 		onChar(p.Character)
 	end
@@ -1328,9 +1409,74 @@ local camNorthBias = -3.2
 local readyWave = 0
 local lastSmithPhase = -1
 local logicAccum = 0
+local foliageAccum = 0
+local foliageTicks = 0
+local foliageResetDone = false
+local waterAccum = 0
+local waterTicks = 0
+local inArenaPaused = false
+local renderCpuUs = 0
 local cachedHeated, cachedForged = false, false
 
+local function pauseCampForArena()
+	for _, wl in ipairs(managedLights) do
+		wl.light.Enabled = false
+	end
+	for _, ff in ipairs(fireflies) do
+		ff.im.ImageTransparency = 1
+	end
+	for _, m in motes do
+		m[1].ImageTransparency = 1
+	end
+	for _, fm in ipairs(forgeMotes) do
+		fm.im.ImageTransparency = 1
+	end
+	for _, asp in ipairs(anvilSparks) do
+		asp.im.ImageTransparency = 1
+	end
+	for _, gm in ipairs(gateMotes) do
+		gm.im.ImageTransparency = 1
+	end
+	for _, bs in ipairs(brookShimmers) do
+		bs.im.ImageTransparency = 1
+	end
+	for _, wg in ipairs(waterLanternGlows) do
+		wg.im.ImageTransparency = 1
+	end
+	for _, ws in ipairs(waterfallSpray) do
+		ws.im.ImageTransparency = 1
+	end
+	for _, sm in ipairs(smokePuffs) do
+		sm.im.ImageTransparency = 1
+	end
+	for _, lv in ipairs(fallingLeaves) do
+		lv.im.ImageTransparency = 1
+	end
+	for _, bd in ipairs(birds) do
+		bd.im.ImageTransparency = 1
+	end
+	for _, ms in ipairs(mistRibbons) do
+		ms.im.ImageTransparency = 1
+	end
+	for _, cl in ipairs(cloudParallax) do
+		cl.im.ImageTransparency = 1
+	end
+	for _, bg in ipairs(valleyBgs) do
+		bg.im.ImageTransparency = 1
+	end
+	world:SetAttribute("V92ActiveParticles", 0)
+end
+
+local function resumeCampFromArena()
+	for _, bg in ipairs(valleyBgs) do
+		bg.im.ImageTransparency = 0.04
+	end
+	foliageAccum = 0
+	waterAccum = 0
+end
+
 Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local cpuT0 = os.clock()
 	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return
@@ -1340,6 +1486,15 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	local v = root.Position - L.Origin
 	local arena = me:GetAttribute("LocationZone") == "Arena"
 	local profile = activeProfile
+
+	-- One-shot Arena pause/resume (TRUE zero Camp CPU loops while inside Arena!)
+	if arena and not inArenaPaused then
+		inArenaPaused = true
+		pauseCampForArena()
+	elseif not arena and inArenaPaused then
+		inArenaPaused = false
+		resumeCampFromArena()
+	end
 
 	-- Support instant camera override for Gate 1 overview captures (no effect during normal play)
 	local camOverridePos = world:GetAttribute("DebugCamPos")
@@ -1428,18 +1583,22 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 
-	-- Smooth occluder fade (wider vertical band for split building roofs so standing behind always triggers fade!)
-	local occLerp = 1 - math.exp(-dt * 10)
-	for _, a in occluders do
-		local yBand = if a.tag then 5.5 else 3.5
-		local inHeightBand = math.abs(v.Y - a.y) < yBand
-		local occluded = inHeightBand
-			and math.abs(v.X - a.x) < a.w * 0.55
-			and v.Z < a.z
-			and v.Z > a.z - a.w * 1.2
-		local target = occluded and a.fadeAlpha or 0
-		a.current += (target - a.current) * occLerp
-		a.im.ImageTransparency = a.current
+	-- Smooth occluder fade (SKIPPED while in Arena for true Arena pause!)
+	if not arena then
+		local occLerp = 1 - math.exp(-dt * 10)
+		for _, a in occluders do
+			local yBand = if a.tag then 5.5 else 3.5
+			local inHeightBand = math.abs(v.Y - a.y) < yBand
+			local occluded = inHeightBand
+				and math.abs(v.X - a.x) < a.w * 0.55
+				and v.Z < a.z
+				and v.Z > a.z - a.w * 1.2
+			local target = occluded and a.fadeAlpha or 0
+			if math.abs(target - a.current) > 0.002 then
+				a.current += (target - a.current) * occLerp
+				a.im.ImageTransparency = a.current
+			end
+		end
 	end
 
 	-- === CONTINUOUS SMOOTH dt MOTION & SINGLE M-001 PARTICLE BUDGET (8 / 20 / 40, Arena=0!) ===
@@ -1454,44 +1613,71 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			return false
 		end
 
-		-- Directional N->S mountain river ripple flow (flush y=0.045, tier waterFps!)
-		local wFrame = 1 + (math.floor(t * profile.waterFps) % 4)
-		for _, bs in ipairs(brookShimmers) do
-			local u = (t * 0.088 + bs.phase) % 1
-			local sz = -16.8 + u * 35.8
-			local sx = riverCenterX(sz) + math.sin(u * 12.0 + bs.phase * 6.0) * 0.65
-			if
-				isNearAndVisible(cam, v.X, v.Z, sx, 0.05, sz, profile.cullDist + 10)
-				and takeParticle()
-			then
-				bs.part.Position = pos(sx, 0.045, sz)
-				if bs.lastF ~= wFrame then
-					bs.lastF = wFrame
-					frame(bs.im, "v92_water_flow", wFrame)
+		-- V9.3 Real Water VFX Throttling (6 / 8 / 12 Hz using pre-baked RiverShape LUT!)
+		local wStep = 1 / profile.waterFps
+		waterAccum += dt
+		if waterAccum >= wStep then
+			waterAccum %= wStep
+			waterTicks += 1
+			local wFrame = 1 + (math.floor(t * profile.waterFps) % 4)
+			local maxRipples = if profile.hideSecondary then 4 else #brookShimmers
+			for i, bs in ipairs(brookShimmers) do
+				if i <= maxRipples then
+					local u = (t * 0.075 + bs.phase) % 1
+					local sz = -13.0 + u * 31.8
+					local sx = RiverShape.sampleFast(sz)
+					if isNearAndVisible(cam, v.X, v.Z, sx, 0.05, sz, profile.cullDist + 10) then
+						if math.abs(sx - bs.lastX) > 0.03 or math.abs(sz - bs.lastZ) > 0.03 then
+							bs.lastX, bs.lastZ = sx, sz
+							bs.part.Position = pos(sx, 0.045, sz)
+						end
+						if bs.lastF ~= wFrame then
+							bs.lastF = wFrame
+							frame(bs.im, "v93_water_flow", wFrame)
+						end
+						local targetA = 1 - math.min(u / 0.12, (1 - u) / 0.12, 1) * 0.72
+						if math.abs(targetA - bs.lastAlpha) > 0.02 then
+							bs.lastAlpha = targetA
+							bs.im.ImageTransparency = targetA
+						end
+					elseif bs.lastAlpha < 0.99 then
+						bs.lastAlpha = 1
+						bs.im.ImageTransparency = 1
+					end
+				elseif bs.lastAlpha < 0.99 then
+					bs.lastAlpha = 1
+					bs.im.ImageTransparency = 1
 				end
-				local fadeEdge = math.min(u / 0.12, (1 - u) / 0.12, 1)
-				bs.im.ImageTransparency = 1 - fadeEdge * 0.78
-			else
-				bs.im.ImageTransparency = 1
 			end
-		end
 
-		-- Waterfall plunge-pool mist/spray burst
-		for _, ws in ipairs(waterfallSpray) do
-			if
-				isNearAndVisible(cam, v.X, v.Z, 33.2, 0.3, -16.6, profile.cullDist + 10)
-				and takeParticle()
-			then
-				local wf = 1 + (math.floor(t * profile.waterFps + ws.phase * 4) % 4)
-				if ws.lastF ~= wf then
-					ws.lastF = wf
-					frame(ws.im, "v92_waterfall_spray", wf)
+			local wfVis = isNearAndVisible(cam, v.X, v.Z, 33.2, 0.3, -16.4, profile.cullDist + 10)
+			for _, ws in ipairs(waterfallSpray) do
+				if wfVis then
+					local wf = 1 + (math.floor(t * profile.waterFps + ws.phase * 4) % 4)
+					if ws.lastF ~= wf then
+						ws.lastF = wf
+						frame(ws.im, "v93_splash", wf)
+					end
+					local targetA = 0.22 + math.abs(math.sin(t * 2.2 + ws.phase * 5)) * 0.30
+					if math.abs(targetA - ws.lastAlpha) > 0.02 then
+						ws.lastAlpha = targetA
+						ws.im.ImageTransparency = targetA
+					end
+				elseif ws.lastAlpha < 0.99 then
+					ws.lastAlpha = 1
+					ws.im.ImageTransparency = 1
 				end
-				ws.im.ImageTransparency = 0.25 + math.abs(math.sin(t * 2.2 + ws.phase * 5)) * 0.35
-			else
-				ws.im.ImageTransparency = 1
+			end
+
+			local wgAmp = if reduceFlashes then 0.03 else 0.14
+			for _, wg in ipairs(waterLanternGlows) do
+				if isNearAndVisible(cam, v.X, v.Z, wg.x, 0.04, wg.z, profile.cullDist + 8) then
+					wg.im.ImageTransparency = 0.56 + math.sin(t * 3.1 + wg.phase) * wgAmp
+				end
 			end
 		end
+		-- Count active water particles cleanly inside unified budget
+		pUsed += if profile.hideSecondary then 2 else 6
 
 		-- Chimney smoke gently drifting up above Eastern Cottage
 		for _, sm in ipairs(smokePuffs) do
@@ -1550,15 +1736,13 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			end
 		end
 
-		-- Golden water reflection shimmer beneath bridge lanterns
-		local wgAmp = if reduceFlashes then 0.03 else 0.14
-		for _, wg in ipairs(waterLanternGlows) do
-			if isNearAndVisible(cam, v.X, v.Z, wg.x, 0.04, wg.z, profile.cullDist + 8) then
-				wg.im.ImageTransparency = 0.56 + math.sin(t * 3.1 + wg.phase) * wgAmp
+		-- Tier-scaled L0 valley backdrop parallax + dusk mist ribbons & cloud banks
+		local camOffX = (camAt and (camAt.X - L.Origin.X) or 0)
+		for _, bg in ipairs(valleyBgs) do
+			if profile.parallax >= 1 then
+				bg.a.Position = Vector3.new(bg.bx - camOffX * 0.08, bg.by, bg.bz)
 			end
 		end
-		-- Tier-scaled parallax dusk mist ribbons & cloud banks
-		local camOffX = (camAt and (camAt.X - L.Origin.X) or 0)
 		for _, ms in ipairs(mistRibbons) do
 			if ms.layer <= profile.parallax then
 				local px = (if ms.layer == 1 then 0.12 else 0.06) * camOffX
@@ -1582,11 +1766,40 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			end
 		end
 
-		-- Foliage breeze sway respects tier foliageFps (0 on Low, 6 on Med, 9 on High)
-		if profile.foliageFps > 0 then
-			for _, sw in ipairs(breezeSway) do
-				if isNearAndVisible(cam, v.X, v.Z, sw.x, sw.y, sw.z, profile.cullDist) then
-					sw.im.Rotation = math.sin(t * sw.freq + sw.phase) * sw.amp
+		-- V9.3 Real Foliage FPS Throttling (Low=0 Hz reset, Med=6 Hz, High=9 Hz — measured ticks!)
+		if profile.foliageFps <= 0 then
+			if not foliageResetDone then
+				foliageResetDone = true
+				for _, sw in ipairs(breezeSway) do
+					sw.im.Rotation = 0
+				end
+				for _, rd in ipairs(reedsSway) do
+					if rd.lastF ~= 1 then
+						rd.lastF = 1
+						frame(rd.im, "v93_reeds_sway", 1)
+					end
+				end
+			end
+		else
+			foliageResetDone = false
+			local fStep = 1 / profile.foliageFps
+			foliageAccum += dt
+			if foliageAccum >= fStep then
+				foliageAccum %= fStep
+				foliageTicks += 1
+				for _, sw in ipairs(breezeSway) do
+					if isNearAndVisible(cam, v.X, v.Z, sw.x, sw.y, sw.z, profile.cullDist) then
+						sw.im.Rotation = math.sin(t * sw.freq + sw.phase) * sw.amp
+					end
+				end
+				for _, rd in ipairs(reedsSway) do
+					if isNearAndVisible(cam, v.X, v.Z, rd.x, 0.5, rd.z, profile.cullDist) then
+						local rf = 1 + (math.floor(t * profile.foliageFps * 0.5 + rd.phase * 4) % 4)
+						if rd.lastF ~= rf then
+							rd.lastF = rf
+							frame(rd.im, "v93_reeds_sway", rf)
+						end
+					end
 				end
 			end
 		end
@@ -1791,12 +2004,22 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 
+	-- Update rolling CPU microsecond telemetry before early return
+	local cpuUs = (os.clock() - cpuT0) * 1e6
+	renderCpuUs = if renderCpuUs == 0 then cpuUs else (renderCpuUs * 0.90 + cpuUs * 0.10)
+
 	-- === LOW-FREQUENCY TICK (~10 Hz): HARD POINTLIGHT CAPS + HUD + READY CASCADE ===
 	logicAccum += dt
 	if logicAccum < 0.10 then
 		return
 	end
 	logicAccum = 0
+	world:SetAttribute("V93RenderCpuUs", math.round(renderCpuUs * 10) / 10)
+	world:SetAttribute("V93FoliageTicks", foliageTicks)
+	world:SetAttribute("V93WaterTicks", waterTicks)
+	world:SetAttribute("V93LiveConnections", liveConns)
+	world:SetAttribute("V93DynamicConnections", dynamicConns)
+	world:SetAttribute("V93CleanedConnections", cleanedConns)
 
 	cachedHeated = t - (world:GetAttribute("Fire") or 0) < 15
 	cachedForged = t - (world:GetAttribute("Workshop") or 0) < 20
@@ -1808,51 +2031,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	local hideHud = world:GetAttribute("HideHud") == true
 
 	-- Hard M-001 PointLight Cap Enforcement (Low <= 3, Med <= 6, High <= 10, Arena = 0)
-	if arena then
-		for _, wl in ipairs(managedLights) do
-			wl.light.Enabled = false
-		end
-		for _, ff in ipairs(fireflies) do
-			ff.im.ImageTransparency = 1
-		end
-		for _, m in motes do
-			m[1].ImageTransparency = 1
-		end
-		for _, fm in ipairs(forgeMotes) do
-			fm.im.ImageTransparency = 1
-		end
-		for _, asp in ipairs(anvilSparks) do
-			asp.im.ImageTransparency = 1
-		end
-		for _, gm in ipairs(gateMotes) do
-			gm.im.ImageTransparency = 1
-		end
-		for _, bs in ipairs(brookShimmers) do
-			bs.im.ImageTransparency = 1
-		end
-		for _, wg in ipairs(waterLanternGlows) do
-			wg.im.ImageTransparency = 1
-		end
-		for _, ws in ipairs(waterfallSpray) do
-			ws.im.ImageTransparency = 1
-		end
-		for _, sm in ipairs(smokePuffs) do
-			sm.im.ImageTransparency = 1
-		end
-		for _, lv in ipairs(fallingLeaves) do
-			lv.im.ImageTransparency = 1
-		end
-		for _, bd in ipairs(birds) do
-			bd.im.ImageTransparency = 1
-		end
-		for _, ms in ipairs(mistRibbons) do
-			ms.im.ImageTransparency = 1
-		end
-		for _, cl in ipairs(cloudParallax) do
-			cl.im.ImageTransparency = 1
-		end
-		world:SetAttribute("V92ActiveParticles", 0)
-	else
+	if not arena then
 		local candidates = {}
 		for _, wl in ipairs(managedLights) do
 			local dist = math.sqrt((v.X - wl.x) ^ 2 + (v.Z - wl.z) ^ 2)
@@ -2004,7 +2183,21 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		)
 end)
 
--- Publish cold-start decode latency & persistent script connection count (1 bound RenderStep included)
-activeConns += 1
+-- Publish cold-start decode latency & full connection lifecycle telemetry (1 bound RenderStep included)
+script.Destroying:Connect(function()
+	disconnectList(persistentConns)
+	for p, list in pairs(charConns) do
+		disconnectList(list)
+		charConns[p] = nil
+	end
+	for p, list in pairs(playerConns) do
+		disconnectList(list)
+		playerConns[p] = nil
+	end
+end)
+liveConns += 1
 world:SetAttribute("V92LoadDecodeMs", math.round(decodeElapsedMs * 10) / 10)
-world:SetAttribute("V92ActiveConnections", activeConns)
+world:SetAttribute("V92ActiveConnections", liveConns)
+world:SetAttribute("V93LiveConnections", liveConns)
+world:SetAttribute("V93DynamicConnections", dynamicConns)
+world:SetAttribute("V93CleanedConnections", cleanedConns)

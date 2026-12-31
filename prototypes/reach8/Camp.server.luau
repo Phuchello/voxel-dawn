@@ -2,6 +2,7 @@ assert(game:GetService("RunService"):IsStudio(), "Studio preview only")
 local R = game:GetService("ReplicatedStorage")
 local P = game:GetService("Players")
 local L = require(R:WaitForChild("Layout"))
+local RiverShape = require(R:WaitForChild("RiverShape"))
 local guns = require(R.Weapons)
 local pos = L.pos
 local world = Instance.new("Folder")
@@ -130,15 +131,10 @@ box("MountainNE_Low", 28.0, 2.0, -34.0, 26.0, 4.0, 18.0, ridgeCol)
 box("MountainNE_Mid", 32.0, 4.2, -45.0, 34.0, 8.4, 18.0, ridgeHighCol)
 box("MountainNE_Peak", 22.0, 5.8, -53.0, 24.0, 11.6, 16.0, ridgeHighCol)
 box("MountainGorgeE", 42.0, 2.8, -33.0, 24.0, 5.6, 17.0, ridgeCol)
--- Multi-tiered Northern Waterfall Cliffs framing the open central cleft (clear of Guild Hall!)
-deck("WaterfallCliffL", 27.8, 4.4, -21.2, 5.2, 6.2, "valley_grass", true, grassCol)
-box("WaterfallCliffL_Body", 27.8, 1.7, -21.2, 5.2, 3.4, 6.2, ridgeCol)
-deck("WaterfallCliffR", 39.2, 4.4, -21.2, 6.4, 6.2, "valley_grass", true, grassCol)
-box("WaterfallCliffR_Body", 39.2, 1.7, -21.2, 6.4, 3.4, 6.2, ridgeCol)
-deck("WaterfallUpperLedge", 33.2, 4.4, -23.4, 7.6, 4.2, "valley_grass", true, grassCol)
-box("WaterfallUpperLedge_Body", 33.2, 1.7, -23.4, 7.6, 3.4, 4.2, ridgeCol)
-deck("WaterfallPeakBack", 33.2, 8.8, -27.2, 18.0, 6.0, "valley_grass", true, grassCol)
-box("WaterfallPeakBack_Body", 33.2, 3.9, -27.2, 18.0, 7.8, 6.0, ridgeHighCol)
+-- Irregular waterfall cliff collision footprint (visuals use real v93_waterfall_cliff sprite — zero rectangular boxes!)
+local wfCap = box("WaterfallCliffCol", 33.2, 3.0, -21.2, 19.6, 6.0, 5.2, nil, true)
+wfCap.CanQuery = false
+wfCap.CanTouch = false
 box("MountainRimFarW", -68.0, 3.8, -42.0, 54.0, 7.6, 26.0, ridgeCol)
 box("MountainRimFarE", 74.0, 3.5, -40.0, 56.0, 7.0, 26.0, ridgeCol)
 
@@ -186,14 +182,51 @@ guard("Guard_ForgeSL", -36.2, 2, -6.8, 6.4, 0.8)
 guard("Guard_ForgeSR", -22.4, 2, -6.8, 5.2, 0.8)
 guard("Guard_ForgeEN", -19.8, 2, -18.4, 0.8, 5.6)
 guard("Guard_ForgeES", -19.8, 2, -7.6, 0.8, 1.8)
--- East River bank rails aligned cleanly to recessed banks (bridge mouth z in [2.3, 6.7] wide open!)
-guard("Guard_BrookWN", 25.0, 0, -17.0, 0.8, 38.6)
-guard("Guard_BrookWS", 25.0, 0, 17.0, 0.8, 20.6)
-guard("Guard_BrookEN", 36.8, 0, -17.0, 0.8, 38.6)
-guard("Guard_BrookES", 36.8, 0, 17.0, 0.8, 20.6)
--- Arched bridge parapets seated at crown elevation
-guard("Guard_BridgeN", 30.8, 0.75, 2.0, 12.6, 0.5)
-guard("Guard_BridgeS", 30.8, 0.75, 7.0, 12.6, 0.5)
+-- === V9.3 CURVED SEGMENTED RIVER SHORELINE COLLISION (derived from shared RiverShape!) ===
+-- Zero straight walls at X=25/36.8! Oriented overlapping segments follow both curved banks tightly.
+do
+	local zMin, zMax, step = -18.5, 20.0, 2.0
+	local function addShoreSeg(name, x1, z1, x2, z2)
+		local mx, mz = (x1 + x2) * 0.5, (z1 + z2) * 0.5
+		local dx, dz = x2 - x1, z2 - z1
+		local segLen = math.sqrt(dx * dx + dz * dz) + 0.55
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = true
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.65, 5.0, segLen)
+		p.CFrame = CFrame.lookAt(pos(mx, 2.5, mz), pos(x2, 2.5, z2))
+		p.Parent = world
+	end
+
+	local z = zMin
+	local segIdx = 0
+	while z < zMax - 0.01 do
+		local zNext = math.min(zMax, z + step)
+		local zMid = (z + zNext) * 0.5
+		local inBridgeMouth = zMid >= RiverShape.BridgeZMin and zMid <= RiverShape.BridgeZMax
+		if not inBridgeMouth then
+			segIdx += 1
+			local _, _, _, xw1, xe1 = RiverShape.sample(z)
+			local _, _, _, xw2, xe2 = RiverShape.sample(zNext)
+			addShoreSeg("BrookW_" .. segIdx, xw1 - 0.25, z, xw2 - 0.25, zNext)
+			addShoreSeg("BrookE_" .. segIdx, xe1 + 0.25, z, xe2 + 0.25, zNext)
+		end
+		z = zNext
+	end
+	-- Close north plunge-pool rim cleanly against cliff base
+	local _, _, _, xwN, xeN = RiverShape.sample(zMin)
+	local poolCap = guard("BrookN_Cap", (xwN + xeN) * 0.5, 0, zMin, (xeN - xwN) + 1.2, 0.8)
+	poolCap.CanQuery = false
+	poolCap.CanTouch = false
+end
+-- Arched bridge parapets seated at crown elevation (aligned to BridgeZMin / BridgeZMax)
+guard("Guard_BridgeN", RiverShape.BridgeCenterX, 0.75, RiverShape.BridgeZMin - 0.12, 12.6, 0.45)
+guard("Guard_BridgeS", RiverShape.BridgeCenterX, 0.75, RiverShape.BridgeZMax + 0.12, 12.6, 0.45)
 
 -- Functional building & prop colliders
 box("AmberTreeTrunk", -15.5, 2, -8.5, 2.6, 4, 2.2, nil, true)
