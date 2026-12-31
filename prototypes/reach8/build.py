@@ -55,9 +55,6 @@ A16_MAP = {
     "a16_cliff_forge_l": "cliff_forge_corner_l",
     "a16_cliff_forge_s": "cliff_forge_straight",
     "a16_cliff_forge_r": "cliff_forge_corner_r",
-    "a16_cliff_creek_l": "cliff_creek_corner_l",
-    "a16_cliff_creek_s": "cliff_creek_straight",
-    "a16_cliff_creek_r": "cliff_creek_corner_r",
 }
 
 A16_W2_MAP = {
@@ -217,41 +214,24 @@ def make_crooked_pine(src: Image.Image) -> Image.Image:
 
 
 def build_v9_env_frames() -> list[dict]:
-    """Generate compact V9.2 tiny VFX masks, water flow flipbooks, spray, smoke, leaf & bird."""
+    """Load V9.3 real-pixel VFX strips (derived from Nano Banana art) + minimal legacy utility glow masks."""
     rng = random.Random(9202026)
     frames: list[dict] = []
+    v93_h = ART_DIR / "v93" / "harmonized"
 
     def add(key: str, im: Image.Image, index: int = 0) -> None:
         frames.append({"key": key, "index": index, "image": im, "x": 0, "y": 0, "w": im.width, "h": im.height})
 
-    # 1. Directional N->S mountain river ripple & foam shimmer (4 frames x 32x16, #A8D9D4 / #488F99)
+    # Real-pixel animation strips derived from V9.3 Nano Banana assets
     for fidx in range(4):
-        im = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        off = fidx * 3
-        col_hi = (168, 217, 212, 200)   # #A8D9D4
-        col_mid = (72, 143, 153, 155)   # #488F99
-        d.line([(4, (2 + off) % 14), (11, (2 + off) % 14)], fill=col_mid)
-        d.line([(6, (2 + off) % 14), (8, (2 + off) % 14)], fill=col_hi)
-        d.line([(16, (8 + off) % 14), (25, (8 + off) % 14)], fill=col_mid)
-        d.line([(18, (8 + off) % 14), (22, (8 + off) % 14)], fill=col_hi)
-        d.point(((12 + fidx * 2) % 30, (12 + off) % 15), fill=col_hi)
-        add("v92_water_flow", im, fidx)
+        with Image.open(v93_h / f"v93_water_flow_f{fidx}.png") as im:
+            add("v93_water_flow", im.convert("RGBA"), fidx)
+        with Image.open(v93_h / f"v93_splash_f{fidx}.png") as im:
+            add("v93_splash", im.convert("RGBA"), fidx)
+        with Image.open(v93_h / f"v93_reeds_sway_f{fidx}.png") as im:
+            add("v93_reeds_sway", im.convert("RGBA"), fidx)
 
-    # 2. Waterfall plunge-pool mist & spray burst (4 frames x 32x20)
-    for fidx in range(4):
-        im = Image.new("RGBA", (32, 20), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        ph = fidx * 0.25 * math.pi * 2
-        for k in range(6):
-            cx = int(6 + k * 4 + math.sin(ph + k) * 2)
-            cy = int(12 - abs(math.cos(ph + k * 0.8)) * 7)
-            r = 2 + (k + fidx) % 2
-            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(168, 217, 212, 145))
-            d.point((cx, cy - 1), fill=(224, 244, 242, 215))
-        add("v92_waterfall_spray", im, fidx)
-
-    # 3. Soft pixel chimney smoke puff (3 frames x 16x16)
+    # Utility soft smoke/leaf/bird specks (minimal VFX accents)
     for fidx in range(3):
         im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
@@ -261,7 +241,6 @@ def build_v9_env_frames() -> list[dict]:
         d.ellipse([7 - r + 2, 7 - r + 1, 8 + r - 2, 8 + r - 2], fill=(198, 210, 230, min(255, a + 24)))
         add("v92_smoke_puff", im, fidx)
 
-    # 4. Falling amber autumn leaf speck (8x8)
     lf = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
     dlf = ImageDraw.Draw(lf)
     dlf.rectangle([2, 2, 5, 4], fill=(218, 146, 48, 245))
@@ -269,7 +248,6 @@ def build_v9_env_frames() -> list[dict]:
     dlf.point((5, 5), fill=(168, 82, 34, 240))
     add("v92_leaf_fall", lf)
 
-    # 5. Distant gliding twilight bird silhouette (2 frames x 14x8)
     for fidx in range(2):
         bd = Image.new("RGBA", (14, 8), (0, 0, 0, 0))
         dbd = ImageDraw.Draw(bd)
@@ -611,35 +589,59 @@ def main() -> None:
 
     struct_frames = build_structure_frames()
     for item in struct_frames:
-        item["image"] = quantize_preserve_alpha(item["image"], colors=36)
+        item["image"] = quantize_preserve_alpha(item["image"], colors=32)
     packed_atlases.extend(pack_frames_split(struct_frames, "v9_structures", width=1024, max_h=1024))
 
     env_frames = build_v9_env_frames()
     env_atlas, env_tiles, env_h = pack_frames_tight(env_frames, width=512, max_h=512)
     packed_atlases.append(("a16_v83", env_atlas, env_tiles, env_h))
 
-    # Sample 6 frames evenly from 8-frame Veo loops, quantize 32 colors cleanly & shrink atlas height
-    wf_loop = build_video_loop_frames("waterfall", "v85_loop_waterfall", max_height=160, sample_indices=(0, 1, 3, 4, 6, 7))
-    at_loop = build_video_loop_frames("amber_tree", "v85_loop_amber_tree", max_height=160, sample_indices=(0, 1, 3, 4, 6, 7))
-    sg_loop = build_video_loop_frames("sun_gate", "v85_loop_sun_gate", max_height=180, sample_indices=(0, 1, 3, 4, 6, 7))
-    for item in wf_loop + at_loop + sg_loop:
-        item["image"] = quantize_preserve_alpha(item["image"], colors=32)
-    loops_env_atlas, loops_env_tiles, loops_env_h = pack_frames_tight(wf_loop + at_loop, width=1024, max_h=512)
-    packed_atlases.append(("a16_loops_env", loops_env_atlas, loops_env_tiles, loops_env_h))
-    loops_gate_atlas, loops_gate_tiles, loops_gate_h = pack_frames_tight(sg_loop, width=1024, max_h=512)
-    packed_atlases.append(("a16_loops_gate", loops_gate_atlas, loops_gate_tiles, loops_gate_h))
+    # V9.3 Real-Pixel Nano Banana Environment Kit (A-J + real bridge layers + 6f animated waterfall!)
+    v93_h = ART_DIR / "v93" / "harmonized"
+    v93_kit_frames: list[dict] = []
+    for k in (
+        "v93_waterfall_cliff",
+        "v93_mossy_rocks",
+        "v93_river_reeds",
+        "v93_pine_cluster",
+        "v93_cottage_garden",
+        "v93_terrain_ledge",
+        "v93_bridge_deck",
+        "v93_bridge_rail_back",
+        "v93_bridge_rail_front",
+    ):
+        with Image.open(v93_h / f"{k}.png") as im_k:
+            img_k = im_k.convert("RGBA")
+        v93_kit_frames.append({"key": k, "index": 0, "image": img_k, "x": 0, "y": 0, "w": img_k.width, "h": img_k.height})
+    for fidx in range(4):
+        src_i = (0, 1, 3, 5)[fidx]
+        with Image.open(v93_h / f"v93_waterfall_anim_f{src_i}.png") as im_wf:
+            img_wf = im_wf.convert("RGBA")
+        v93_kit_frames.append({"key": "v93_waterfall_anim", "index": fidx, "image": img_wf, "x": 0, "y": 0, "w": img_wf.width, "h": img_wf.height})
+    kit_atlas, kit_tiles, kit_h = pack_frames_tight(v93_kit_frames, width=1024, max_h=768)
+    packed_atlases.append(("v93_kit", kit_atlas, kit_tiles, kit_h))
 
-    # V9.2 scalable sparse alpha-masked overlays + modular tiled meadow (128x128 quantized 20 colors!)
-    v92_dir = ART_DIR / "v92"
-    with Image.open(v92_dir / "plaza_overlay.png") as im_p:
+    # Compact amber tree (4f) + sun gate (4f) loops (waterfall now uses sharper v93_waterfall_anim!)
+    at_loop = build_video_loop_frames("amber_tree", "v85_loop_amber_tree", max_height=148, sample_indices=(0, 2, 4, 6))
+    sg_loop = build_video_loop_frames("sun_gate", "v85_loop_sun_gate", max_height=164, sample_indices=(0, 2, 4, 6))
+    for item in at_loop + sg_loop:
+        item["image"] = quantize_preserve_alpha(item["image"], colors=28)
+    loops_atlas, loops_tiles, loops_h = pack_frames_tight(at_loop + sg_loop, width=1024, max_h=512)
+    packed_atlases.append(("a16_loops_env", loops_atlas, loops_tiles, loops_h))
+
+    # V9.3 real-pixel backdrop + overlays + macro meadow tile
+    with Image.open(v93_h / "v93_valley_backdrop.png") as im_bg:
+        bg_ov = im_bg.convert("RGBA")
+    with Image.open(v93_h / "v93_plaza_overlay.png") as im_p:
         plaza_ov = im_p.convert("RGBA")
-    with Image.open(v92_dir / "river_water.png") as im_r:
+    with Image.open(v93_h / "v93_river_sheet.png") as im_r:
         river_ov = im_r.convert("RGBA")
-    with Image.open(v92_dir / "east_yard_overlay.png") as im_y:
+    with Image.open(v93_h / "v93_east_yard_overlay.png") as im_y:
         yard_ov = im_y.convert("RGBA")
-    with Image.open(ART_W2_DIR / "ground_meadow_tile.png") as mt_im:
-        meadow_tile_img = quantize_preserve_alpha(mt_im.convert("RGBA"), colors=20)
+    with Image.open(v93_h / "meadow_tile_v93.png") as mt_im:
+        meadow_tile_img = mt_im.convert("RGBA")
 
+    packed_atlases.append(("v93_valley_backdrop", bg_ov, {"v93_valley_backdrop": [[0, 0, bg_ov.width, bg_ov.height]]}, bg_ov.height))
     packed_atlases.append(("v92_plaza_overlay", plaza_ov, {"v92_plaza_overlay": [[0, 0, plaza_ov.width, plaza_ov.height]]}, plaza_ov.height))
     packed_atlases.append(("v92_river_sheet", river_ov, {"v92_river_sheet": [[0, 0, river_ov.width, river_ov.height]]}, river_ov.height))
     packed_atlases.append(("v92_east_yard_overlay", yard_ov, {"v92_east_yard_overlay": [[0, 0, yard_ov.width, yard_ov.height]]}, yard_ov.height))
