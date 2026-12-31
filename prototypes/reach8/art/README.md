@@ -1,6 +1,6 @@
 # A-016 · Emberfall Village — Wave 1 + Wave 2 Art Slice (16 px/stud)
 
-Bộ **28 PNG** chuẩn hóa mật độ **16 px / stud** theo phong cách `emberfall.png`:
+Bộ **28 PNG** thiết kế theo phong cách `emberfall.png` với chuẩn **16 px / stud** (**`24/28` file đúng `16 px/stud`**, **`4` asset Đợt 2 chủ ý chỉnh `studSize` theo bố cục V8.1b** — loader ưu tiên `studSize` khai báo trong [manifest.json](manifest.json)):
 - **Đợt 1 (16 PNG nền trong tách lớp):** Cây lá vàng, Vòm Mặt Trời 3 lớp nguyên vẹn, 3 bộ vách rêu (`stair`, `forge`, `creek`) và Tiệm may 2 lớp.
 - **Đợt 2 (`wave2/`, 12 PNG đồng bộ toàn làng):** `forge_pavilion`, `guild_hall`, `dock_bell_hoist`, `footbridge_east`, `east_waterfall`, `camp_tent`, `pine_tree_hero`, `cliff_side_east`, 2 tile nền liền mạch (`ground_meadow_tile`, `ground_cobble_tile`) và cặp nền làng thật `16 px/stud` (`ground_west` + `ground_east`, mỗi nửa `800×768` nằm gọn dưới giới hạn `1024×1024` của `EditableImage`).
 
@@ -60,7 +60,15 @@ Bộ **28 PNG** chuẩn hóa mật độ **16 px / stud** theo phong cách `embe
 - **Bảng tóm tắt Đợt 2** (chi tiết đầy đủ tại [manifest.json](manifest.json)):
   - Công trình & đạo cụ: `wave2/forge_pavilion.png` (`272×224`, `17×14s`), `wave2/guild_hall.png` (`304×240`, `19×15s`), `wave2/dock_bell_hoist.png` (`96×112`, `5.2×6.1s`), `wave2/footbridge_east.png` (`192×112`, `13.8×8s`), `wave2/east_waterfall.png` (`112×192`, `8.8×15s`), `wave2/camp_tent.png` (`112×96`, `6.8×5.8s`), `wave2/pine_tree_hero.png` (`112×160`, `7×10s`), `wave2/cliff_side_east.png` (`48×64`, `3×4s`).
   - Nền làng 16 px/stud: `wave2/ground_meadow_tile.png` (`128×128`), `wave2/ground_cobble_tile.png` (`128×128`), `wave2/ground_west.png` (`800×768`), `wave2/ground_east.png` (`800×768`).
-- **Tách EditableImage khi Mentor tích hợp vào `World.client.luau`:** dùng thêm `a16_w2` (`1024×1024`) cho 8 sprite Đợt 2 và cặp `ground_w` / `ground_e` (`800×768`) để không vượt trần `1024×1024` của Roblox Studio.
+- **Tách EditableImage khi Mentor tích hợp vào `World.client.luau`:** dùng thêm `a16_w2` (`1024×1024`) cho 8 sprite Đợt 2 và cặp `ground_w` / `ground_e` (`800×768`) để không vượt trần `1024×1024` của Roblox Studio. **Quy ước ưu tiên kích thước (`sizePrecedence: "studSize"`):** loader luôn đọc trực tiếp `studSize` trong `manifest.json` (không tự tính `pixelSize / 16`).
+- **4 ngoại lệ `studSize` chỉnh theo bố cục V8.1b trong Đợt 2** (`24/28` PNG còn lại đúng `16 px/stud`):
+
+| Asset | PNG (px) | Theo `16 px/stud` | `studSize` đang dùng | Mật độ thực (px/stud) | Lý do bố cục |
+| --- | --- | --- | --- | --- | --- |
+| `dock_bell_hoist` | `96×112` | `6.0 × 7.0` | `5.2 × 6.1` | `18.46 × 18.36` | Thu gọn khớp chân bến nam (`studio_w2_4_dock_outfitter.jpg`) |
+| `footbridge_east` | `192×112` | `12.0 × 7.0` | `13.8 × 8.0` | `13.91 × 14.00` | Nới nhịp bắc qua khe nước đông (`studio_w2_3_guild_bridge.jpg`) |
+| `east_waterfall` | `112×192` | `7.0 × 12.0` | `8.8 × 15.0` | `12.73 × 12.80` | Kéo phủ trọn vách đá xuống mặt nước; có thể render lại gốc `144×240` nếu muốn đúng `16 px/stud` ở Đợt 3 |
+| `camp_tent` | `112×96` | `7.0 × 6.0` | `6.8 × 5.8` | `16.47 × 16.55` | Thu nhẹ ~3% tránh rễ cây lá vàng và bậc thang sân rèn (`studio_w2_2_forge.jpg`) |
 - **Các điểm còn mở ghi nhận trung thực từ 4 ảnh Studio Đợt 2 (chờ chốt Đợt 3 nếu cần):**
   1. Bên phải `east_waterfall` vẫn còn sprite `r_ridge` V7 cũ nổi cạnh cắt thẳng trên mặt nước (`studio_w2_3_guild_bridge.jpg`) — nên bỏ hoặc thay bằng cụm đá/sương rìa thác khi tích hợp.
   2. Mép nước phía đông quanh Nhà hội / chân cầu gỗ và các đạo cụ nhỏ V7 còn lại (`training_dummy`, `r_records`, `r_desk`, `hearth_base`) vẫn dùng bản cũ, chưa phủ đủ viền đá bờ đông.
