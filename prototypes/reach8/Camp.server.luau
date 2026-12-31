@@ -122,23 +122,23 @@ end
 rampN("LowerRamp", -1.5, 0, 2, -10.5, -14.5, 10.0)
 rampN("UpperRamp", 1.5, 2, 4, -20.5, -24.5, 10.0)
 
--- Stepped Northern Mountain Shoulders wrapping Sun Gate (leaves Canyon Vista Gap x in [-5, +8] open!)
-box("MountainNW_Low", -28.0, 2.2, -37.0, 32.0, 4.4, 18.0, ridgeCol)
-box("MountainNW_Mid", -32.0, 4.6, -46.0, 36.0, 9.2, 16.0, ridgeHighCol)
-box("MountainNW_Peak", -20.0, 6.0, -52.0, 26.0, 12.0, 18.0, ridgeHighCol)
-box("MountainN_GapFloor", 1.5, 1.0, -54.0, 19.0, 2.0, 26.0, Color3.fromRGB(40, 48, 66))
-box("MountainNE_Low", 28.0, 2.0, -34.0, 26.0, 4.0, 18.0, ridgeCol)
-box("MountainNE_Mid", 32.0, 4.2, -45.0, 34.0, 8.4, 18.0, ridgeHighCol)
-box("MountainNE_Peak", 22.0, 5.8, -53.0, 24.0, 11.6, 16.0, ridgeHighCol)
-box("MountainGorgeE", 42.0, 2.8, -33.0, 24.0, 5.6, 17.0, ridgeCol)
+-- Invisible mountain boundary colliders (visuals use L0 v93_valley_backdrop + v93_pine_cluster — zero untextured boxes!)
+box("MountainNW_Low", -28.0, 2.2, -37.0, 32.0, 4.4, 18.0, ridgeCol, true)
+box("MountainNW_Mid", -32.0, 4.6, -46.0, 36.0, 9.2, 16.0, ridgeHighCol, true)
+box("MountainNW_Peak", -20.0, 6.0, -52.0, 26.0, 12.0, 18.0, ridgeHighCol, true)
+box("MountainN_GapFloor", 1.5, 1.0, -54.0, 19.0, 2.0, 26.0, Color3.fromRGB(40, 48, 66), true)
+box("MountainNE_Low", 28.0, 2.0, -34.0, 26.0, 4.0, 18.0, ridgeCol, true)
+box("MountainNE_Mid", 32.0, 4.2, -45.0, 34.0, 8.4, 18.0, ridgeHighCol, true)
+box("MountainNE_Peak", 22.0, 5.8, -53.0, 24.0, 11.6, 16.0, ridgeHighCol, true)
+box("MountainGorgeE", 42.0, 2.8, -33.0, 24.0, 5.6, 17.0, ridgeCol, true)
 -- Irregular waterfall cliff collision footprint (visuals use real v93_waterfall_cliff sprite — zero rectangular boxes!)
 local wfCap = box("WaterfallCliffCol", 33.2, 3.0, -21.2, 19.6, 6.0, 5.2, nil, true)
 wfCap.CanQuery = false
 wfCap.CanTouch = false
-box("MountainRimFarW", -68.0, 3.8, -42.0, 54.0, 7.6, 26.0, ridgeCol)
-box("MountainRimFarE", 74.0, 3.5, -40.0, 56.0, 7.0, 26.0, ridgeCol)
+box("MountainRimFarW", -68.0, 3.8, -42.0, 54.0, 7.6, 26.0, ridgeCol, true)
+box("MountainRimFarE", 74.0, 3.5, -40.0, 56.0, 7.0, 26.0, ridgeCol, true)
 
--- === WEST FOOTHILL SHELF (y = +2) & NW ABANDONED MINE BACKDROP ===
+-- === WEST FOOTHILL SHELF (y = +2) ===
 deck("Forge", -29.5, 2, -14.0, 19.0, 14.0, "r_brick", true, Color3.fromRGB(78, 66, 62))
 -- Two natural approaches: South haul ramp toward Training Yard + East ramp from Hearth
 for i = 1, 4 do
@@ -149,9 +149,9 @@ for i = 1, 4 do
 	deck("ForgeStepE", -16.0 - i, i * 0.5, -12.0, 1.0, 7.0, "camp_step", false)
 end
 rampW("ForgeRampE", -16.0, -20.0, 0, 2, -12.0, 7.0)
--- Rocky backdrop ridge behind Forge for the Abandoned Mine portal (clear of Forge frame)
-box("WestMineRidge", -52.5, 2.6, -26.0, 16.0, 5.2, 14.0, ridgeCol)
-box("WestMineRidgeBack", -58.0, 4.0, -26.0, 22.0, 8.0, 24.0, ridgeHighCol)
+-- Invisible ridge colliders behind Forge (zero flat grey boxes protruding left of Forge!)
+box("WestMineRidge", -52.5, 2.6, -26.0, 16.0, 5.2, 14.0, ridgeCol, true)
+box("WestMineRidgeBack", -58.0, 4.0, -26.0, 22.0, 8.0, 24.0, ridgeHighCol, true)
 
 -- === REAL WALKABLE ARCHED EAST BRIDGE (0 -> +0.75 crown -> 0, zero snagging!) ===
 rampE("BridgeRampW", 24.8, 28.0, 0, 0.75, 4.5, 4.4)

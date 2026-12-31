@@ -177,22 +177,6 @@ local loopMotion = {}
 local breezeSway = {}
 local managedLights = {}
 
-local function partRibbon(name, x, y, z, w, h, d, yawDeg, color, material, zBias)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Size = Vector3.new(w, h, d)
-	p.CFrame = CFrame.new(pos(x, y + (zBias or 0), z)) * CFrame.Angles(0, math.rad(yawDeg or 0), 0)
-	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.Parent = world
-	return p
-end
-
 local function floorArt(p, key, repeatTile, stepOverride, zOffOverride, tintOverride)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Top
@@ -645,10 +629,10 @@ end
 local waterfallSpray = {}
 for i = 1, 2 do
 	local sim, sa =
-		sprite("v93_splash", 32.0 + i * 1.1, 0.05, -16.4 + (i % 2) * 0.4, 3.6, false, 0.25, 1.8)
+		sprite("v93_splash", 32.0 + i * 1.1, 0.05, -18.1 + (i % 2) * 0.35, 4.8, false, 0.18, 2.3)
 	table.insert(
 		waterfallSpray,
-		{ im = sim, a = sa, phase = i * 0.45, lastF = -1, lastAlpha = 0.25 }
+		{ im = sim, a = sa, phase = i * 0.45, lastF = -1, lastAlpha = 0.18 }
 	)
 end
 
@@ -758,19 +742,13 @@ prop("v86_fence", -12.8, 0, 26.2, 4.0)
 prop("v86_firewood", -23.4, 0, 24.0, 2.8)
 prop("barrel", -13.6, 0, 24.4, 2.0)
 
--- Abandoned Mine NW Backdrop (pure lore & visual link to Forge foothill — ZERO interactive station!)
-partRibbon("MineFrameL", -41.5, 3.6, -21.0, 0.9, 3.6, 0.9, 12, Color3.fromRGB(64, 46, 36))
-partRibbon("MineFrameR", -37.8, 3.6, -22.0, 0.9, 3.6, 0.9, 12, Color3.fromRGB(64, 46, 36))
-partRibbon("MineBeam", -39.65, 5.4, -21.5, 4.9, 0.85, 1.1, 12, Color3.fromRGB(58, 42, 32))
-partRibbon("MineMouth", -39.65, 3.5, -22.1, 3.0, 3.2, 0.8, 12, Color3.fromRGB(16, 18, 28))
-partRibbon("MineTrack", -37.4, 2.06, -18.0, 1.2, 0.08, 7.6, 26, Color3.fromRGB(72, 76, 86))
-
 -- === 4. L0/L1 REAL-PIXEL TWILIGHT VALLEY BACKDROP, DISTANT RUINS & SUN GATE CANYON VISTA ===
+-- (Untextured mountain box colliders hidden in Camp.server so real L0 twilight backdrop shines cleanly!)
 local valleyBgs = {}
-for _, bx in ipairs({ -44, 0, 44 }) do
-	local bgIm, bgA = sprite("v93_valley_backdrop", bx, -1.5, -58, 68, false, 0.04, 21.5)
-	bgIm.ImageColor3 = Color3.fromRGB(196, 206, 232)
-	table.insert(valleyBgs, { im = bgIm, a = bgA, bx = bx, by = -1.5, bz = -58 })
+for _, bx in ipairs({ -48, 0, 48 }) do
+	local bgIm, bgA = sprite("v93_valley_backdrop", bx, 0.0, -44, 78, false, 0.02, 24.4)
+	bgIm.ImageColor3 = Color3.fromRGB(204, 214, 238)
+	table.insert(valleyBgs, { im = bgIm, a = bgA, bx = bx, by = 0.0, bz = -44 })
 end
 -- L1 desaturated ancient civilization ruins tucked in hills behind waterfall & valley rim
 local dr1 = sprite("distant_ruin", 42.5, 4.2, -31.0, 14.0, false, 0.14, 9.2)
@@ -810,8 +788,8 @@ stairCheek(6.7, 2.0, 4.05, -20.5, -24.5)
 -- ZERO rectangular cliff boxes! Single cohesive mossy cliff with central cleft feeding waterfall into plunge pool.
 floorFx("v85_cast_shadow", 33.2, 0.04, -19.2, 22.0, 4.8, -8, 0.26)
 sprite("v93_waterfall_cliff", 33.2, -0.35, -20.8, 24.0, false, 0, 13.5)
--- Continuous cascading 2-tier real-pixel waterfall (upper stream -> rock basin -> lower curtain -> plunge pool!)
-local wfAnimIm = sprite("v93_waterfall_anim", 33.2, -0.25, -19.2, 7.6, false, 0, 11.4)
+-- Continuous cascading 2-tier real-pixel waterfall (lowered slightly forward into plunge pool foam!)
+local wfAnimIm = sprite("v93_waterfall_anim", 33.2, -0.60, -18.4, 8.4, false, 0, 12.2)
 for mIdx = #motion, 1, -1 do
 	if motion[mIdx].im == wfAnimIm then
 		table.remove(motion, mIdx)
@@ -823,19 +801,22 @@ table.insert(loopMotion, {
 	fps = 8,
 	last = -1,
 	x = 33.2,
-	z = -19.2,
+	z = -18.4,
 	y = 4.0,
 })
--- Natural grassy-lip terrain ledges softening stair & Forge foothill transitions
-sprite("v93_terrain_ledge", -29.5, -0.2, -7.2, 11.5, false, 0, 5.2)
+-- Natural grassy-lip terrain ledges flanking stairs (clear of brick Forge floor!)
+sprite("v93_terrain_ledge", -36.4, -0.1, -6.9, 6.8, false, 0, 3.8)
+sprite("v93_terrain_ledge", -22.2, -0.1, -6.9, 5.6, false, 0, 3.6)
 sprite("v93_terrain_ledge", -9.2, -0.1, -24.1, 8.8, false, 0, 4.4)
 sprite("v93_terrain_ledge", 12.2, -0.1, -24.1, 9.6, false, 0, 4.6)
 
--- Real-pixel mossy rock clusters anchoring rapids & cliff rim
+-- Real-pixel mossy rock clusters anchoring rapids, cliff rim & Training Yard trail mouth
 prop("v93_mossy_rocks", 25.0, 0, -17.6, 3.4)
 prop("v93_mossy_rocks", 39.2, 0, -16.8, 3.6)
 prop("v93_mossy_rocks", 24.6, 0, -6.2, 2.8)
 prop("v93_mossy_rocks", 36.8, 0, -1.2, 2.8)
+prop("v93_river_reeds", -24.4, 0, 4.0, 2.4)
+prop("v93_mossy_rocks", -24.0, 0, 8.2, 2.6)
 
 -- Cliff faces wrapping stairs, GateCourt & Forge foothill cleanly
 for _, cf in
@@ -865,8 +846,9 @@ for _, pc in ipairs({
 	{ -48, -24, 18.0, true },
 	{ -48, 0, 17.5, false },
 	{ -44, 22, 17.0, false },
-	{ -24, 34, 17.5, true },
-	{ 16, 34, 17.5, true },
+	{ -24, 30, 16.5, true },
+	{ 14, 30, 16.5, true },
+	{ 34, 22, 15.5, false },
 	{ 26, -34, 18.0, true },
 	{ 46, -20, 17.0, true },
 	{ 54, -4, 16.5, false },

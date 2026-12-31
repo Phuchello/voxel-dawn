@@ -30,7 +30,12 @@ local function catmull(a, b, c, d, t)
 	local t2 = t * t
 	local t3 = t2 * t
 	return 0.5
-		* ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
+		* (
+			(2 * b)
+			+ (-a + c) * t
+			+ (2 * a - 5 * b + 4 * c - d) * t2
+			+ (-a + 3 * b - 3 * c + d) * t3
+		)
 end
 
 -- Returns (xCenter, westHalfWidth, eastHalfWidth, xWestBank, xEastBank) at local world Z.
@@ -79,11 +84,7 @@ end
 
 function RiverShape.sampleFast(z)
 	local lut = RiverShape.Lut
-	local idx = math.clamp(
-		math.floor((z - RiverShape.LutZMin) / RiverShape.LutStep) + 1,
-		1,
-		#lut
-	)
+	local idx = math.clamp(math.floor((z - RiverShape.LutZMin) / RiverShape.LutStep) + 1, 1, #lut)
 	local entry = lut[idx]
 	return entry.xc, entry.whw, entry.ehw, entry.xw, entry.xe
 end

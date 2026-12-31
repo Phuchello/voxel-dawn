@@ -338,5 +338,22 @@
       },
       "status": "harmonized"
     }
-  ]
+  ],
+  "v93_environment_kit": {
+    "license": "Project-Owned (non-CC0, AI-assisted via Nano Banana / image-generator)",
+    "pipeline": "prototypes/reach8/harmonize_v93_kit.py (zero PIL.ImageDraw artwork)",
+    "shared_geometry": "prototypes/reach8/river_shape.json + RiverShape.luau",
+    "assets": [
+      { "id": "v93_waterfall_cliff", "path": "art/v93/harmonized/v93_waterfall_cliff.png", "size": [256, 144], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_waterfall_curtain", "path": "art/v93/harmonized/v93_waterfall_curtain.png", "size": [96, 144], "anim_frames": 6, "source": "image-generator", "status": "integrated" },
+      { "id": "v93_plunge_pool", "path": "art/v93/harmonized/v93_plunge_pool.png", "size": [192, 160], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_riverbank_segment", "path": "art/v93/harmonized/v93_riverbank_segment.png", "size": [64, 96], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_mossy_rocks", "path": "art/v93/harmonized/v93_mossy_rocks.png", "size": [48, 40], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_river_reeds", "path": "art/v93/harmonized/v93_river_reeds.png", "size": [48, 48], "anim_frames": 4, "source": "image-generator", "status": "integrated" },
+      { "id": "v93_pine_cluster", "path": "art/v93/harmonized/v93_pine_cluster.png", "size": [160, 160], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_cottage_garden", "path": "art/v93/harmonized/v93_cottage_garden.png", "size": [96, 64], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_terrain_ledge", "path": "art/v93/harmonized/v93_terrain_ledge.png", "size": [128, 64], "source": "image-generator", "status": "integrated" },
+      { "id": "v93_valley_backdrop", "path": "art/v93/harmonized/v93_valley_backdrop.png", "size": [512, 160], "source": "image-generator", "status": "integrated" }
+    ]
+  }
 }
