@@ -76,4 +76,4 @@ function stride(p,back,{use,box,row,edge,pixel}){
  }
  edge()
 }
-module.exports={stride,nearLeg,farLeg}
+module.exports={stride,nearLeg,farLeg,nearArm,farArm}
