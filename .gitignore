@@ -21,3 +21,6 @@ desktop.ini
 *~
 
 # Note: Lightweight voxel source assets (.bbmodel, .vox, .png) are intentionally tracked.
+
+# Local Python preview cache
+__pycache__/
