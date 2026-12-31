@@ -38,7 +38,12 @@ local manual = v(0, 0, -18)
 local function noop() end
 local function client(start)
 	local clock = 10
-	local input = { InputBegan = signal(), InputEnded = signal(), WindowFocusReleased = signal() }
+	local input = {
+		InputBegan = signal(),
+		InputChanged = signal(),
+		InputEnded = signal(),
+		WindowFocusReleased = signal(),
+	}
 	input.GetMouseLocation = function()
 		return r.Vector2.new(0, -18)
 	end
@@ -343,15 +348,35 @@ assert(not a.placing() and #a.placements == 0 and #b.shots == other + 2)
 resumes(a, west)
 a.toggle()
 a.input.InputBegan.fire(touch, false)
-a.input.InputBegan.fire({ UserInputType = types.Touch, Position = v(9, 12, 0) }, true)
 quiet(a)
 a.input.WindowFocusReleased.fire()
 assert(not a.placing() and #a.placements == 0)
 resumes(a, west)
 a.toggle()
+a.input.InputEnded.fire(touch, false) -- stale release after focus loss
+a.toggle()
+assert(#a.placements == 0 and not a.placing())
+a.toggle()
+a.input.InputBegan.fire(stick, true)
 a.input.InputBegan.fire(touch, false)
-a.input.InputBegan.fire({ UserInputType = types.Touch, Position = v(9, 12, 0) }, true)
+a.input.InputChanged.fire(stick, true)
+a.input.InputEnded.fire(touch, false)
+a.input.InputEnded.fire(stick, true)
+local swipe = { UserInputType = types.Touch, Position = v(9, 12, 0) }
+a.input.InputBegan.fire(swipe, false)
+swipe.Position = v(40, 60, 0)
+a.input.InputChanged.fire(swipe, false)
+swipe.Position = v(9, 12, 0)
+a.input.InputEnded.fire(swipe, false)
+a.input.InputBegan.fire(swipe, false)
+a.input.InputEnded.fire(swipe, true)
+a.input.InputBegan.fire(swipe, false)
+swipe.UserInputState = r.Enum.UserInputState.Cancel
+a.input.InputEnded.fire(swipe, false)
+a.root.AssemblyLinearVelocity = v(0, 4, 0)
+a.dash()
 quiet(a)
+assert(a.root.AssemblyLinearVelocity == v(0, 4, 0))
 a.toggle()
 assert(#a.placements == 1 and a.placements[1] == v(4, 1, 10))
 resumes(a, west)
@@ -369,3 +394,22 @@ b.wave("Active")
 resumes(b, west)
 assert(last(a) == west.Position)
 print("PASS: replay clears placement, no intermission shots, reacquires a living target")
+
+for x = -1, 1 do
+	for z = -1, 1 do
+		if x == 0 and z == 0 then
+			continue
+		end
+		local dir = v(x, 0, z).Unit
+		for _ = 1, math.ceil(config.DASH_COOLDOWN / 0.15) do
+			both()
+		end
+		a.humanoid.MoveDirection = dir
+		a.dash()
+		resumes(a, west)
+		assert(
+			(a.root.AssemblyLinearVelocity - v(0, 4, 0) - dir * config.DASH_SPEED).Magnitude < 0.001
+		)
+	end
+end
+print("PASS: eight simulated movement directions with auto aim after replay")

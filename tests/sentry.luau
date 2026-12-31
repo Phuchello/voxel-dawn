@@ -330,6 +330,7 @@ players.LocalPlayer = user
 services.Workspace = clientWorld
 local input = {
 	InputBegan = signal(),
+	InputChanged = signal(),
 	InputEnded = signal(),
 	WindowFocusReleased = signal(),
 	GetMouseLocation = function()
@@ -399,10 +400,9 @@ input.InputBegan.fire({ UserInputType = rbx.Enum.UserInputType.MouseButton2 }, f
 assert(not controller.IsPlacing() and #calls == 1)
 button.Activated.fire()
 frame()
-input.InputBegan.fire(
-	{ UserInputType = rbx.Enum.UserInputType.Touch, Position = v(6, 10, 0) },
-	false
-)
+local finger = { UserInputType = rbx.Enum.UserInputType.Touch, Position = v(6, 10, 0) }
+input.InputBegan.fire(finger, false)
+input.InputEnded.fire(finger, false)
 frame()
 button.Activated.fire()
 assert(#calls == 2 and calls[2] == v(6, 1, 10))
