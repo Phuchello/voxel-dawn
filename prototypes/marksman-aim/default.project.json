@@ -1,0 +1,6 @@
+{
+ "name":"MarksmanTest",
+ "tree":{"$className":"DataModel","StarterPlayer":{"StarterPlayerScripts":{
+ "Test":{"$path":"Test.client.luau","Marksman":{"$path":"Marksman.luau"},"Sprites":{"$path":"Sprites.luau"}}
+ }}}
+}
