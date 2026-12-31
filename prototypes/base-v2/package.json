@@ -1,0 +1,1 @@
+{"name":"voxel-base-v2","private":true,"scripts":{"build":"node build.cjs"},"dependencies":{"pngjs":"7.0.0","gifenc":"1.0.3"}}

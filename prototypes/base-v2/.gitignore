@@ -1,0 +1,6 @@
+node_modules/
+*.rbxl
+Rig.luau
+export/
+preview.luau
+camp.project.json
