@@ -37,6 +37,7 @@ Remotes.GetEvent("BossStateChanged")
 Remotes.GetEvent("BossTelegraph")
 Remotes.GetEvent("BossIntroState")
 
+require(script:WaitForChild("AdaptiveQuality")).Init()
 CombatVFX.Init()
 TopDownCamera.Init()
 WeaponController.Init()

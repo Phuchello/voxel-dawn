@@ -1,4 +1,5 @@
 --!strict
+local Quality = require(script.Parent.AdaptiveQuality)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1380,7 +1381,14 @@ local function spawnWolfAfterimages(origin: Vector3, dir: Vector3)
 	end)
 end
 
+local lastMobTick = -1
 local function stepSprites(dt: number)
+	local profile = Quality.current()
+	local tickId = math.floor(os.clock() * profile.mob)
+	local refresh = profile.name == "High" or lastMobTick ~= tickId
+	lastMobTick = tickId
+	local hideSecondaryVfx = profile.name == "Low"
+		or Workspace:GetAttribute("HideSecondaryVFX") == true
 	local now = Workspace:GetServerTimeNow()
 	local reduceFlashes = localPlayer:GetAttribute("ReduceFlashes") ~= false
 
@@ -1425,7 +1433,6 @@ local function stepSprites(dt: number)
 			entry.WalkDist += delta.Magnitude
 		end
 
-		local hideSecondaryVfx = Workspace:GetAttribute("HideSecondaryVFX") == true
 		local clipName = "idle"
 		local frameIdx1 = 1
 		local targetNudgeX = 0.0
@@ -2216,18 +2223,25 @@ local function stepSprites(dt: number)
 			end
 			entry.Scale = scale
 		end
-		entry.LastAtlas, entry.LastClip, entry.LastFrame, entry.RenderedFlip = applyFrame(
-			entry.Image,
-			entry.EntityId,
-			clipName,
-			frameIdx1,
-			flip,
-			entry.LastAtlas,
-			entry.LastClip,
-			entry.LastFrame,
-			entry.RenderedFlip
-		)
-
+		if
+			refresh
+			or entry.IsBoss
+			or entry.LastClip ~= clipName
+			or entry.RenderedFlip ~= flip
+			or (clipName ~= "idle" and clipName ~= "run")
+		then
+			entry.LastAtlas, entry.LastClip, entry.LastFrame, entry.RenderedFlip = applyFrame(
+				entry.Image,
+				entry.EntityId,
+				clipName,
+				frameIdx1,
+				flip,
+				entry.LastAtlas,
+				entry.LastClip,
+				entry.LastFrame,
+				entry.RenderedFlip
+			)
+		end
 		-- Articulated Combat-01 / De-AI Warden sprites carry real frame-by-frame motion:
 		-- keep sx=1, sy=1, yLift=0, rot=0 and steady contact shadows (no fake jelly bounce).
 		local sx = 1.0
