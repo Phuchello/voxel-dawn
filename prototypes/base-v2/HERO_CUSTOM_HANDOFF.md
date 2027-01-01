@@ -1,5 +1,18 @@
 # B · Hero Custom motion study (#67 / #68)
 
+## B review checklist for this prototype
+
+- [ ] Check AGENTS.md, collaboration, A/B/Mentor responses, A-010, M-001 and the [A-017 draft](https://github.com/Phuchello/voxel-dawn/blob/4bf1e96f35d39e8bb9065635d3db62fc5c0285e0/docs/DESIGN_CONSTITUTION_25D.md). Flag unresolved proposals and shared-file conflicts before changing the prototype.
+- [ ] Keep Base V2 and the six-frame reference intact. Check 64-to-80 registration below, one fixed scale, Emberfall perspective and English player-facing text.
+- [ ] Inspect the 16-frame side run at 1×, including wrap, each supporting foot against the ground, one mid-step shoe and coat change, hair, mirrored grip and muzzle.
+- [ ] Bundle SHA, sample PNG, matched camera and speed A/B footage, measurements and remaining limitations in one review. Separate simulation, Studio and physical device observations.
+
+### Contact experiment
+
+Run `node contact-study.cjs`. On the #67 guide, sampling the closest of 16 poses by distance reduces the maximum absolute horizontal stance error from 1.999 px (previous held-frame simulation) to 1 px. An optional integer render offset reduces this to 0.5 px per foot. The test samples two 32 px cycles every 0.001 px in both directions and checks the seam. The offset may introduce visible body jitter and is not enabled in gameplay.
+
+These are synthetic pivot coordinates. A real test needs measured ground travel at the actual camera scale, individually marked sole positions on the approved frames, and footage checking the head and torso during correction. Do not infer sole position from a coat hem.
+
 Reference: #68 at a9761f9, #67 at e0446ad. Preserve both original samples. This is a data-only follow-up inside #67. No generated artwork, video, game runtime or published asset changes.
 
 ## Local verification
