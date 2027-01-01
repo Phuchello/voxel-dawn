@@ -14,6 +14,19 @@ rebase(project.tree)
 // Solo QA only. Pass "inherit" to preserve the source place's spawn speed.
 const qaSpeed=process.argv[5]??'5.6'
 const starter=project.tree.StarterPlayer
+starter.$properties={...starter.$properties,AutoJumpEnabled:false,CharacterJumpPower:0,CharacterJumpHeight:0}
+// Optional solo test ledges. Leave both original maps untouched.
+if(process.argv.includes('--fall-qa')){
+  const campScript=project.tree.ServerScriptService.Camp
+  const source=fs.readFileSync(path.resolve(out,campScript.$path),'utf8')
+  const marker='deck("Plaza", 0, 0, 2, 38, 32)'
+  if(!source.includes(marker))throw Error('Unexpected QA camp layout')
+  fs.writeFileSync(path.join(out,'FallQA.server.luau'),source.replace(marker,marker+`
+deck("FallQA", -10, 8, 2, 8, 6, "r_brick")
+deck("FallArenaQA", -8, 8, -104, 8, 6, "r_brick")
+`))
+  campScript.$path='FallQA.server.luau'
+}
 if(qaSpeed!=='inherit'){
   const speed=Number(qaSpeed)
   if(!Number.isFinite(speed)||speed<=0)throw Error('Expected a positive QA speed or inherit')

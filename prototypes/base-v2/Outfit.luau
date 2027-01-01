@@ -6,6 +6,15 @@ local input = game:GetService("UserInputService")
 local rig = require(script.Data)
 local aim = require(script.Aim)
 local dash = require(script.Dash)
+local function disableJump(character)
+	local hum = character:WaitForChild("Humanoid")
+	hum.AutoJumpEnabled = false
+	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+end
+player.CharacterAdded:Connect(disableJump)
+if player.Character then
+	task.spawn(disableJump, player.Character)
+end
 local size = Vector2.new(64, 64)
 local tex = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }))
 local content = Content.fromObject(tex)
@@ -117,10 +126,41 @@ do
 	refresh()
 end
 text("TextLabel", "RMB Aim • LMB Use", 398, 26).TextSize = 12
-local dashHint = text("TextLabel", "SHIFT • DASH", 422, 24)
+local dashHint = text("TextButton", "SHIFT • DASH", 422, 32)
+-- Check support on press, even if the finger stays down until landing.
+dashHint.InputBegan:Connect(function(key)
+	if
+		key.UserInputType == Enum.UserInputType.Touch
+		or key.UserInputType == Enum.UserInputType.MouseButton1
+	then
+		dash.start()
+	end
+end)
 dashHint.TextColor3 = mint
 dashHint.TextSize = 12
 actions[Enum.KeyCode.LeftShift] = dash.start
+local deck = workspace:FindFirstChild("EmberReach")
+	and workspace.EmberReach:FindFirstChild("FallQA")
+if deck then
+	local function returnToDeck()
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not root or dash.pose() then
+			return
+		end
+		local arena = player:GetAttribute("LocationZone") == "Arena"
+		local platform = if arena then workspace.EmberReach.FallArenaQA else deck
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = platform.CFrame + Vector3.new(1, platform.Size.Y / 2 + 3.1, 0)
+	end
+	local reset = text("TextButton", "B • BỤC THỬ", 0, 30)
+	reset.Position = at(10, -34)
+	reset.BackgroundColor3 = dark
+	reset.BackgroundTransparency = 0
+	round(reset)
+	reset.Activated:Connect(returnToDeck)
+	actions[Enum.KeyCode.B] = returnToDeck
+end
 input.InputBegan:Connect(function(key, processed)
 	if processed or input:GetFocusedTextBox() then
 		return
@@ -239,7 +279,7 @@ local function eyelid(view, x, y, value)
 	return if y == 25 then 0xff93bafa else 0xffa2cefd
 end
 
-local lean, dip = 0, 0
+local lean, dip, tuck = 0, 0, 0
 local function paint(f, left, view, stage, foot, dx, dyFoot)
 	buffer.fill(pixels, 0, 0)
 	local bob = if stage and f <= 16 then rig.lifts[(f - 1) % 8 + 1] else 0
@@ -247,6 +287,9 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		if visible(layer[1], view == "side" and f == 17) then
 			local spans = layer[2]
 			local name = layer[1]
+			if tuck > 0 and (name:match("Leg$") or name:match("Foot$") or name:match("Shoe$")) then
+				dy -= tuck
+			end
 			local sideBase = view == "side" and (name == "body" or name == "carry_body")
 			local face = lid > 0 and (name == "head" or sideBase)
 			local torso = chest ~= 0
@@ -378,6 +421,54 @@ local view = "front"
 local width = 5.6
 local lastAim, lastKick, lastFlip
 local lastX, lastY = 0, 0
+local airborne, impact, settle, lead = false, 0, 0, 0
+local function fallPose(im, vy, now)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if
+		not hum
+		or hum.Health <= 0
+		or hum.Sit
+		or hum:GetState() == Enum.HumanoidStateType.Swimming
+	then
+		airborne, impact, settle = false, 0, 0
+		return nil, 0, 0
+	end
+	if not dash.grounded(hum) then
+		if not airborne then
+			dirty = true
+			lead = if travel < 16 then 0 else 8
+			impact, settle = 0, 0
+		end
+		airborne = true
+		impact = math.max(impact, -vy)
+		-- Leave the ledge on the current stride, tuck briefly, then extend to land.
+		if impact < 5 then
+			return math.round(travel / 2) % 16 + 1, 0, 0
+		end
+		if impact < 22 then
+			return 7 + lead, 0, 2
+		end
+		return 1 + lead, 0, if impact < 34 then 1 else 0
+	end
+	if airborne then
+		airborne = false
+		dirty = true
+		if impact > 8 then
+			settle = now + (if impact > 32 then 0.18 elseif impact > 18 then 0.13 else 0.07)
+		end
+		if impact > 18 then
+			dash.touchdown(im.Parent.Adornee.WorldPosition, math.clamp(impact / 65, 0.32, 1))
+		end
+	end
+	local remaining = settle - now
+	if remaining > 0 then
+		return nil,
+			if remaining > 0.12 and impact > 32 then 3 elseif remaining > 0.07 then 2 else 1,
+			0
+	end
+	return nil, 0, 0
+end
 local function update(im, pos, vel)
 	if art ~= im then
 		art = im
@@ -390,12 +481,15 @@ local function update(im, pos, vel)
 		dash.init(im, dashHint)
 		previous = pos
 		travel = 0
+		airborne, impact, settle = false, 0, 0
 		idleSince = nil
 		dirty = true
 	end
 	local d = pos - previous
 	previous = pos
 	local distance = Vector2.new(d.X, d.Z).Magnitude
+	local now = os.clock()
+	local airFrame, compression, knees = fallPose(im, vel.Y, now)
 	local dashDir, progress = dash.pose()
 	if dashDir then
 		vel = dashDir
@@ -403,7 +497,7 @@ local function update(im, pos, vel)
 	local moving = vel.X * vel.X + vel.Z * vel.Z > 0.5
 	local index, kick, flip, shot = aim.step(im, states.rifle or states.staff, states.staff)
 	local bank = (if states.staff then rig.magic.banks else rig.aim)[index]
-	if moving and distance < width then
+	if moving and not airFrame and distance < width then
 		local reverse = false
 		if bank then
 			local angle = math.rad((index - 19) * 5)
@@ -423,26 +517,39 @@ local function update(im, pos, vel)
 		end
 	end
 	local f = if moving then math.round(travel / 2) % 16 + 1 else 17
-	local nextLean, nextDip = 0, 0
-	if dashDir then
+	local nextLean, nextDip = 0, compression
+	if airFrame then
+		f = airFrame
+	end
+	if dashDir and not airFrame and compression == 0 then
 		nextDip = if progress < 0.25 then 3 elseif progress < 0.8 then 2 else 1
 		-- The carried rifle already reaches column 61 of the 64px cell.
 		local allowance = if bank then 1 elseif states.rifle then 2 else 3
 		nextLean = math.round(dashDir.X * allowance)
 		f = if progress < 0.2 then 5 elseif progress < 0.78 then 7 else 9
+		knees = 0
 	end
-	if lean ~= nextLean or dip ~= nextDip then
-		lean, dip = nextLean, nextDip
+	if lean ~= nextLean or dip ~= nextDip or knees ~= tuck then
+		lean, dip, tuck = nextLean, nextDip, knees
 		dirty = true
-		gui:SetAttribute("Dashing", dip > 0)
 	end
-	local torsoY, headY, blink = rest(os.clock(), not moving and not bank, view)
+	if gui:GetAttribute("Dashing") ~= (dashDir ~= nil) then
+		gui:SetAttribute("Dashing", dashDir ~= nil)
+	end
+	local torsoY, headY, blink =
+		rest(now, not moving and not bank and not airborne and compression == 0, view)
 	if torsoY ~= chest or headY ~= headLift or blink ~= lid then
 		chest, headLift, lid = torsoY, headY, blink
 		dirty = true
 	end
-	local foot, dx, dy =
-		support(f, travel, view, left, Vector2.new(d.X, d.Z), bank or dashDir or distance >= width)
+	local foot, dx, dy = support(
+		f,
+		travel,
+		view,
+		left,
+		Vector2.new(d.X, d.Z),
+		bank or dashDir or airborne or distance >= width
+	)
 	if
 		dirty
 		or f ~= lastFrame
@@ -467,6 +574,9 @@ local function update(im, pos, vel)
 		lastAim, lastKick, lastFlip = index, kick, flip
 		gui:SetAttribute("Aim", index)
 		gui:SetAttribute("Kick", kick)
+		gui:SetAttribute("Airborne", airborne)
+		gui:SetAttribute("Tuck", tuck)
+		gui:SetAttribute("Landing", compression)
 		lastFrame = f
 		dirty = false
 	end

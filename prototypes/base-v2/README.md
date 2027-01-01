@@ -2,6 +2,12 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+### Rơi và tiếp đất trong camp QA
+
+Thêm `5.6 --fall-qa` sau thư mục đầu ra khi chạy `studio68.cjs` với camp M02/F02 để tạo bục thử ở sảnh và Arena. Nhấn **B** hoặc chọn **BỤC THỬ** trên Wardrobe để trở lại bục của khu hiện tại. Giữ **D** để đi khỏi mép. Bản dựng thường không có bục.
+
+Nhảy chủ động và tự nhảy đều tắt. Khi rơi, chân co rồi duỗi theo tốc độ rơi. Khi chân có điểm tựa trở lại, nhân vật khuỵu gối theo lực đáp. Bậc thấp chỉ nhún nhẹ. Cú rơi mạnh tạo một đợt bụi hai bên chân. Thử Shift trái hoặc nút Dash lúc đang rơi rồi nhấn lại ngay khi đáp. Lần nhấn trên không phải bị bỏ qua, không xếp hàng và không tính hồi chiêu.
+
 ### Dash trong camp QA
 
 Giữ WASD và nhấn Shift trái. Khi đứng yên, Dash lấy hướng của HumanoidRootPart. Thử ngắm ngược chiều, bật hoặc cất Rifle và Staff bằng 6/7. Thanh chữ dưới Wardrobe báo khi hồi xong. Tốc độ, thời gian và hồi chiêu lấy từ GameConfig của repo. Camp thử riêng dùng vận tốc ngang như TopDownCamera, giữ vận tốc dọc. Không chạy thêm module này trong game chính.

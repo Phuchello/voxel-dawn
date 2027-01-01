@@ -75,6 +75,11 @@ local function clear()
 	end
 end
 player.CharacterRemoving:Connect(clear)
+function dash.grounded(h)
+	return h.FloorMaterial ~= Enum.Material.Air
+		and h:GetState() ~= Enum.HumanoidStateType.Freefall
+		and h:GetState() ~= Enum.HumanoidStateType.Jumping
+end
 function dash.start()
 	local char = player.Character
 	local r = char and char:FindFirstChild("HumanoidRootPart")
@@ -87,6 +92,7 @@ function dash.start()
 		or not h
 		or h.Health <= 0
 		or h.Sit
+		or not dash.grounded(h)
 		or r.Anchored
 	then
 		return
@@ -100,7 +106,8 @@ function dash.start()
 	started, root, humanoid = now, r, h
 	dash.count = 0
 	dash.last = nil
-	dash.landed = false
+	dash.leftGround = false
+	label:SetAttribute("Starts", (label:GetAttribute("Starts") or 0) + 1)
 	label.Text = "DASH • RECHARGING"
 end
 run.PreSimulation:Connect(function()
@@ -114,21 +121,29 @@ run.PreSimulation:Connect(function()
 	root.AssemblyLinearVelocity = direction * config.DASH_SPEED
 		+ Vector3.yAxis * root.AssemblyLinearVelocity.Y
 end)
-local function puff(index, pos, now)
-	if humanoid.FloorMaterial == Enum.Material.Air then
-		return
-	end
-	local side = Vector3.new(-direction.Z, 0, direction.X)
+local dustUntil = 0
+local function puff(index, pos, now, travel, strength)
+	dustUntil = now + 0.45
+	local side = Vector3.new(-travel.Z, 0, travel.X)
 	for i = 1, 7 do
 		local p = dust[index + i]
 		p.start = now
 		p.origin = pos + side * ((i % 3 - 1) * 0.23)
-		p.drift = side * ((i % 2 == 0 and 1 or -1) * i * 0.15)
-			- direction * (0.25 + (i * 3 % 7) * 0.21)
-		p.height = 0.18 + (i * 5 % 7) * 0.12
+		p.drift = (
+			side * ((i % 2 == 0 and 1 or -1) * i * 0.15) - travel * (0.25 + (i * 3 % 7) * 0.21)
+		) * strength
+		p.height = (0.18 + (i * 5 % 7) * 0.12) * strength
 		p.life = 0.24 + 0.025 * i
 		p.gui.Enabled = true
 	end
+end
+-- Split the existing pool between both sides of the feet on real ground contact.
+function dash.touchdown(pos, strength)
+	label:SetAttribute("Landings", (label:GetAttribute("Landings") or 0) + 1)
+	local now = os.clock()
+	local diagonal = Vector3.new(1, 0, 0.35).Unit
+	puff(0, pos, now, diagonal, strength)
+	puff(7, pos, now, -diagonal, strength)
 end
 function dash.pose()
 	local age = os.clock() - started
@@ -137,11 +152,7 @@ function dash.pose()
 	end
 	return direction, age / duration
 end
-function dash.render(im, pixels)
-	if not root then
-		return
-	end
-	local now = os.clock()
+local function updateTrail(im, pixels, now)
 	local age = now - started
 	if not root.Parent or humanoid.Health <= 0 then
 		clear()
@@ -149,15 +160,18 @@ function dash.render(im, pixels)
 	end
 	if age >= config.DASH_COOLDOWN then
 		label.Text = "SHIFT • DASH"
-		clear()
+		root, humanoid, direction = nil, nil, nil
 		return
 	end
 	local pos = im.Parent.Adornee.WorldPosition
+	if not dash.grounded(humanoid) then
+		dash.leftGround = true
+	end
 	if age < duration then
 		local n = dash.count
 		if n < 3 and (not dash.last or (pos - dash.last).Magnitude >= 2.1) then
-			if n == 0 then
-				puff(0, pos, now)
+			if n == 0 and not dash.leftGround then
+				puff(0, pos, now, direction, 1)
 			end
 			dash.last = pos
 			dash.count += 1
@@ -169,11 +183,12 @@ function dash.render(im, pixels)
 				g.gui.Enabled = true
 			end
 		end
-	elseif not dash.landed then
-		dash.landed = true
-		if dash.last and (pos - dash.last).Magnitude < 10 then
-			puff(7, pos, now)
+	elseif dash.last then
+		-- Braking on flat ground is separate from landing after a fall.
+		if not dash.leftGround and (pos - dash.last).Magnitude < 10 then
+			puff(7, pos, now, direction, 1)
 		end
+		dash.last = nil
 	end
 	for _, g in ghosts do
 		if g.gui.Enabled then
@@ -181,6 +196,18 @@ function dash.render(im, pixels)
 			g.sprite.ImageTransparency = 1 - 0.52 * (1 - t) ^ 2
 			g.gui.Enabled = t < 1
 		end
+	end
+end
+function dash.render(im, pixels)
+	local now = os.clock()
+	if root then
+		updateTrail(im, pixels, now)
+	end
+	if dustUntil == 0 then
+		return
+	end
+	if now >= dustUntil then
+		dustUntil = 0
 	end
 	for _, p in dust do
 		if p.gui.Enabled then
