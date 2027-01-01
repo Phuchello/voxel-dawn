@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Emberfall | Hero motion review</title>
+<style>body{background:#111827;color:#ede7d7;font:16px system-ui;margin:4vw}canvas{image-rendering:pixelated;background:#223042}button,label{padding:8px;margin:4px}section{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0}h1,output{color:#ffc779}</style>
+<h1>Emberfall / Side run</h1>
+<p>NB base · NB with static gear · Veo base. Red line marks the foot boundary at y=62.</p>
+<section id="views"></section>
+<p><button id="prev">Previous</button><button id="play">Pause</button><button id="next">Next</button><output id="frame"></output></p>
+<div id="slots"></div>
+<p>10 fps · Gear uses the original head offsets. Shoes stay visible here to expose alignment issues. Compare with gear off.</p>
+<script>
+const el=id=>document.getElementById(id), images={}, slots=['back_pack','shoes_socks','bottom_skirt','top_hoodie','hair_bob'];
+const offsets=[[0,-2],[-1,2],[-1,-4],[-1,-2],[0,2],[0,3]];
+let i=0,playing=true;
+const panels=['NB','NB + gear','Veo'].map(name=>{
+ const box=document.createElement('figure');box.innerHTML='<figcaption>'+name+'</figcaption><canvas width="64" height="64" style="width:256px"></canvas> <canvas width="64" height="64"></canvas>';el('views').append(box);return [...box.querySelectorAll('canvas')].map(c=>c.getContext('2d'));
+});
+for(const s of slots){const label=document.createElement('label');label.innerHTML='<input type="checkbox" checked id="'+s+'">'+s.replace('_',' ');el('slots').append(label);label.onchange=draw}
+function draw(){
+ el('frame').value='Frame '+(i+1)+' / 6';
+ panels.forEach((pair,k)=>pair.forEach(c=>{
+ c.clearRect(0,0,64,64);c.fillStyle='#b65b58';c.fillRect(0,62,64,1);
+ const gear=(s,y)=>{if(k===1&&el(s).checked)c.drawImage(images[s+'_side'],offsets[i][0],offsets[i][1]+y)};
+ gear('back_pack',1);c.drawImage(images[(k===2?'veo_run_':'run_side_')+(i+1)],0,0);
+ if(k===1&&el('shoes_socks').checked)c.drawImage(images.shoes_socks_side,0,0);
+ gear('bottom_skirt',2);gear('top_hoodie',2);gear('hair_bob',0);
+ }));
+}
+const files=slots.map(s=>s+'_side');for(let j=1;j<=6;j++)files.push('run_side_'+j,'veo_run_'+j);
+Promise.all(files.map(n=>{const pic=images[n]=new Image();pic.src='art/'+n+'.png';return pic.decode()})).then(()=>{
+ function pause(v){playing=!v;el('play').textContent=v?'Play':'Pause'}
+ function step(d){i=(i+d+6)%6;draw()}
+ el('play').onclick=()=>pause(playing);el('prev').onclick=()=>{pause(true);step(-1)};el('next').onclick=()=>{pause(true);step(1)};
+ draw();setInterval(()=>{if(playing)step(1)},100);
+}).catch(()=>el('frame').value='Missing PNG. Keep the art folder next to this file.');
+</script></html>

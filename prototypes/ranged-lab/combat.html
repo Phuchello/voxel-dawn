@@ -1,0 +1,35 @@
+<style>
+nav{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0}nav button{flex:1;min-width:150px}nav .on,#combat .on{background:#473929;color:#ffda99}#combat select{font-size:15px}#combat [hidden],[hidden]{display:none!important}#combat h2{margin:10px 0}#combat main{margin:14px 0}#combat p{margin:7px 0 12px;font-size:15px}#combat .hint{color:#8edbcf}#combat section{overflow-wrap:anywhere}#combat textarea{height:360px;font-size:14px}#picks{display:flex;gap:6px;flex-wrap:wrap}#picks button{flex:auto;font-size:14px;text-align:left}#wepRefs img{width:96px;vertical-align:middle;background:#33435b;border-radius:6px;margin:5px}#wepRefs a{display:inline-block;text-align:center;font-size:13px}#wepRefs span{display:block}.sample{border-left:3px solid #66bda9;padding:4px 12px;margin:15px 0}#combat details{padding:10px 0}#combat summary{cursor:pointer;color:#ffd090}#combat ol{padding-left:20px}#combat li{margin-bottom:8px}.dirs{display:grid;grid-template-columns:repeat(3,1fr)}.dirs button{padding:6px}#steps button{font-size:14px;padding:7px}#combat .file{font:16px monospace;color:#ffda99}#proof{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#proof img{background:#1c2130}#proof .zoom{width:256px}
+</style>
+<nav><button id="combatTab" class="on">01　Vũ khí & chiến đấu</button><button id="oldTab">02　Hero & tủ đồ</button></nav>
+<div id="combat">
+<section><small>BẮT ĐẦU　/　VŨ KHÍ TẦM XA · V4</small>
+<p>Chọn từng bước dưới đây. Tạo một PNG mỗi lượt, giữ lại bản đã duyệt để đính kèm vào lượt sau. Hai khẩu đầu có trong game. Mười mẫu còn lại là ý tưởng mỹ thuật.</p>
+<p>Chọn mẫu gốc → xoay hướng → ngắm → phát → giữ hoặc ngắt. Với cung và trượng hãy giữ trước khi phát. Với sách hãy giữ sau khi mở tia. Với đĩa hãy đợi bắt lại. Phím tắt bên dưới chỉ chọn nhanh một khung.</p><div id="picks"></div></section>
+<main><section><small>THIẾT LẬP　/　ART DIRECTION</small>
+<label>Vũ khí<select id="weapon"></select></label><p class="hint" id="spec"></p>
+<label>Nhóm hình<select id="group"></select></label>
+<label>Động tác hoặc lớp ảnh<select id="act"></select></label>
+<div id="aimPanel"><p>Hướng trên màn hình</p><div class="dirs" id="compass"></div></div>
+<label id="movePanel">Chân chạy theo hướng<select id="move"></select></label>
+<p class="hint" id="marker"></p><div id="stepPanel"><p>Chọn khung hình</p><div id="steps"></div></div>
+<p id="phase" class="hint"></p>
+<label id="clothesPanel">Bản mẫu nhân vật<select id="clothes"><option value="basic">Đồ tập · kiểm tra dáng</option><option value="gear">Bộ đồ đã duyệt · kiểm tra va chạm</option></select></label>
+</section><section><small>PNG　/　NANO BANANA</small><h2 class="file" id="fname"></h2>
+<div id="wepRefs"></div><div class="sample" id="attach"></div>
+<button id="copyC" class="primary">Chép prompt</button><button id="batch">Tải chuỗi đang chọn</button><span id="feedback" class="hint"></span>
+<textarea readonly id="combatText" spellcheck="false"></textarea>
+<p id="accept"></p></section></main>
+<section><small>KIỂM TRA　/　TRƯỚC KHI GIAO GÓI B</small>
+<details open><summary>Thứ tự dựng để tránh tạo thừa ảnh</summary><ol>
+<li>Duyệt từng vũ khí rời ở kích thước thật. Chốt hướng E trước. Dùng bốn hướng chéo và dọc để kiểm tra độ ngắn theo phối cảnh. Chỉ lật trái khi không có chữ hoặc chi tiết bất đối xứng.</li>
+<li>Tạo dáng ngắm chuẩn trước chuỗi bắn. Dùng cùng ảnh chuẩn làm mốc xuyên suốt. Bắt đầu với khung đầu, mốc phát và cuối. Chỉ bù khung giữa nếu thấy khựng. Riêng với vũ khí tự động lấy thời điểm phát đạn làm F01.</li>
+<li>Ảnh ghép cả người chỉ để đối chiếu. Tách tay xa, thân, vũ khí, tay gần, VFX. Hướng Bắc đặt vũ khí sau thân, hướng Nam đặt trước dưới cằm. Khi thay đồ chỉ đổi lớp tương ứng, giữ nguyên pha chân. Tách hướng chân và hướng ngắm.</li>
+<li>Giữ canvas Hero 64×64. Ảnh thử ghép chiến đấu 96×96 có viền đệm 16 px mỗi cạnh, tâm ngang 48 và đường đất y78. Không kéo giãn người để vừa canvas. Vũ khí riêng 64×64, tay cầm tại (24,36) là mốc đề xuất. Đo lại HandGrip, SupportHand, điểm phát (nòng, hạt phép, bệ tì tên) trên từng PNG, không tin tuyệt đối tọa độ Gemini.</li>
+<li>Thời gian trong prompt là mốc chọn dáng. Không phát thêm đạn, cấp đạn, đổi tốc độ, hitbox hay tự kéo dài Dash theo số ảnh. Giữ nguyên tín hiệu từ game. Hiệu ứng giảm chớp chỉ tác động trang trí.</li></ol></details>
+<details><summary>Kiểm tra trên nền sảnh và Arena</summary>
+<p>Đổi giày và áo khi đang chạy ngang bắn về phía sau. Thử xoay qua N, NW, W khi ở sát tường. Kiểm tra tay không rơi khỏi tay cầm, hiệu ứng xuất phát đúng điểm phát, tóc không che mắt và vũ khí không xuyên mặt. Giữ tốc độ thật, quay lại ở 30 và 60 FPS, cả P1 và P2. Với Shotgun, kiểm tra từng phát chỉ có một nhịp giật. Giữ PNG trong suốt, không dùng nền caro giả.</p></details>
+<details><summary>Xem thử chuỗi PNG cùng kích thước</summary><p>Chọn các file của một thao tác đã đặt tên theo F01, F02… Tốc độ xem dùng thời lượng của thao tác đang chọn. Hình từ máy chỉ được xem cục bộ.</p>
+<input type="file" multiple accept="image/png" id="cfiles"><button id="pauseC">Dừng / Chạy</button><button id="nextC">Tiến 1 khung</button><button id="changeC">Đổi nền</button>
+<div id="proof"><img id="csmall" alt=""><img id="cbig" class="zoom" alt=""><span id="cinfo"></span></div></details>
+</section></div>

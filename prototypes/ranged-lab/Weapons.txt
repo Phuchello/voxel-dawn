@@ -1,0 +1,129 @@
+rifle_master_E.png
+A · Rifle gốc bên dưới.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Refine the same weapon as A. Slender graphite silhouette with a warm walnut stock, slim brass seam, two icy-blue sight pixels and a long thin straight barrel. Preserve the supplied rifle silhouette. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 34 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+shotgun_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. A distinct broad blunt muzzle, squat indigo body, chunky amber front block and a low wedge-shaped mahogany stock. A tiny split-sun carving. Shorter, heavier and wider than the rifle. Do not recolor the rifle. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 29 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+pistol_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. A short square sun-brass cap over a midnight enamel grip, one bright notch, compact one-hand silhouette. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 17 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+smg_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. Compact rectangular charcoal body, short stock, burnt-orange vent stripes and one asymmetric brass loop. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 24 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+carbine_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. Rounded teal casing with dark wood fore-end, olive wrapping and a tiny leaf-shaped brass inlay. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 30 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+long_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. Long taper, slim blue-black stock, one oval moonstone lens low above the spine, restrained silver inlay. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 39 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+arc_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. A horseshoe-shaped brass emitter framing a turquoise floating prism, compact dark handle. Clearly magical. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 26 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+ember_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. A thick bell-shaped ceramic emitter, burgundy shell, three brass ribs and a small orange ember core. Chunky fantasy silhouette. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 32 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+staff_master_E.png
+Tạo mẫu độc lập, không cần ảnh súng.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A slender twisted rowan staff cradling a floating amber sun seed between two asymmetrical branches, indigo binding and a bronze foot. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 46 pixels before foreshortening.
+
+Single isolated master in side view. Aim right. Keep the whole silhouette visible, string or branch gaps clearly readable.
+
+---
+
+bow_master_E.png
+Tạo mẫu độc lập, không cần ảnh súng.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A vertical recurved ash bow with swept leaf tips, a taut ivory string and a central green leather grip. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 42 pixels before foreshortening.
+
+Single isolated master in side view. Aim right. Keep the whole silhouette visible, string or branch gaps clearly readable.
+
+---
+
+tome_master_E.png
+Tạo mẫu độc lập, không cần ảnh súng.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A palm-sized open midnight atlas, ivory pages, brass sunrise clasp, one coral ribbon and blank page planes. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 30 pixels before foreshortening.
+
+Single isolated master in side view. Aim right. Keep the whole silhouette visible, string or branch gaps clearly readable.
+
+---
+
+disc_master_E.png
+Tạo mẫu độc lập, không cần ảnh súng.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+An asymmetrical teal crescent with a wrapped center grip, brass leading tip and a single amber trailing notch. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 25 pixels before foreshortening.
+
+Single isolated master in side view. Aim right. Keep the whole silhouette visible, string or branch gaps clearly readable.
