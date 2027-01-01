@@ -8,6 +8,9 @@ local aim = require(script.Aim)
 local dash = require(script.Dash)
 local life = require(script.Life)
 local stride = require(script.Stride)
+local idle = require(script.Idle)
+local idleSince, nextBlink
+local look, gaze, reach = 0, 0, 0
 local function disableJump(character)
 	local hum = character:WaitForChild("Humanoid")
 	hum.AutoJumpEnabled = false
@@ -210,6 +213,7 @@ do
 	end
 	refreshers[key] = refresh
 	local function toggle()
+		idleSince = nil
 		states[key] = not states[key]
 		if key == "rifle" or key == "staff" then
 			cancelReload()
@@ -295,9 +299,9 @@ local function visible(k, sideIdle)
 		return armed
 	end
 	if k:match("^carry_") then
-		return armed and states[k:sub(7)] ~= false
+		return (armed or reach > 0) and states[k:sub(7)] ~= false
 	end
-	if sideIdle and armed and (k == "body" or k == "coat") then
+	if sideIdle and (armed or reach > 0) and (k == "body" or k == "coat") then
 		return false
 	end
 	if k:match("^hold") then
@@ -352,13 +356,12 @@ local function support(f, travel, view, left, d, bank)
 	return prefix, math.clamp(math.round(x), -3, 3), math.clamp(math.round(y), -2, 2)
 end
 -- Only redraw on changes of the integer pose. Never advance the stride during rest.
-local idleSince, nextBlink
 local rng = Random.new()
 local chest, headLift, lid = 0, 0, 0
 local function rest(now, active, facing)
 	if not active then
 		idleSince = nil
-		return 0, 0, 0
+		return 0, 0, 0, "Rest", 0, 0, 0
 	end
 	if not idleSince then
 		idleSince = now
@@ -372,10 +375,25 @@ local function rest(now, active, facing)
 	elseif age >= 0 and facing ~= "back" then
 		blink = if age < 0.045 or age >= 0.12 then 1 else 2
 	end
+	local action, turn, eyes, arms, lift, stretchLid, head =
+		idle.pose(now - idleSince, states.rifle or states.staff)
+	if action == "Stretch" then
+		return -lift,
+			-head,
+			if facing == "back" then 0 else math.max(blink, stretchLid),
+			action,
+			turn,
+			eyes,
+			arms
+	end
 	-- Shoulders rise first and settle last. One source pixel at native scale.
 	return if phase >= 0.72 and phase < 2.2 then -1 else 0,
 		if phase >= 0.91 and phase < 2.02 then -1 else 0,
-		blink
+		blink,
+		action,
+		turn,
+		if facing == "back" then 0 else eyes,
+		arms
 end
 
 -- Coordinates in the idle base after the source's -1 row offset, before mirroring.
@@ -449,6 +467,12 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 				local value = rig.palette[spans[i + 2]]
 				for p = spans[i], spans[i] + spans[i + 1] - 1 do
 					local result = (if left then p + 63 - 2 * (p % 64) else p) + dy * 64
+					if
+						look ~= 0
+						and (name == "head" or name == "hair" or (sideBase and p < 31 * 64))
+					then
+						result += if left then -look else look
+					end
 					if leg and shift ~= 0 then
 						local weight = math.clamp((math.floor(p / 64) - 50) / 5, 0, 1)
 						result += math.round(weight * dx)
@@ -466,9 +490,11 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 						color = eyelid(view, p % 64, math.floor(p / 64), value)
 					end
 					if torso and p < 41 * 64 then
-						-- Bridge the stretched row at the waist, leaving the lower body fixed.
+						-- Bridge each exposed waist row, leaving the lower body fixed.
 						if p >= 40 * 64 then
-							buffer.writeu32(pixels, 4 * result, color)
+							for row = 0, -chest - 1 do
+								buffer.writeu32(pixels, 4 * (result - row * 64), color)
+							end
 						end
 						result += 64 * (if sideBase and p < 32 * 64 then headLift else chest)
 					end
@@ -477,10 +503,54 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 					end
 				end
 			end
+			-- Move the finished eye strips together, before drawing the fringe.
+			if gaze ~= 0 and lid == 0 and (name == "head" or sideBase) then
+				local side = view == "side"
+				local sign = if left then -1 else 1
+				local function glance(x, w)
+					local start = if left then 64 - x - w - look else x + look
+					local delta = sign * gaze
+					for y = 21, 25 do
+						local row = (y + dy + (if sideBase then headLift else 0)) * 64 + start
+						buffer.copy(pixels, 4 * (row + delta), pixels, 4 * row, w * 4)
+						buffer.writeu32(
+							pixels,
+							4 * (if delta > 0 then row else row + w - 1),
+							if y == 25 then 0xff93bafa else 0xffa2cefd
+						)
+					end
+				end
+				glance(if side then 28 else 24, 6)
+				if not side then
+					glance(35, 6)
+				end
+			end
 		end
 	end
 	local inserted = false
+	local raised = if reach > 0 then idle.arms(rig, view, reach) else nil
+	if raised and view == "side" then
+		-- The farther hand passes behind the cheek, not across the face.
+		for _, arm in raised do
+			if arm[1]:sub(1, 1) == "r" then
+				draw(arm, 0)
+			end
+		end
+	end
 	for _, layer in rig.views[view][f] do
+		if raised then
+			if layer[1]:match("Arm$") or layer[1]:match("Sleeve$") then
+				continue
+			end
+			if not inserted and (layer[1] == "head" or layer[1] == "hair") then
+				for _, arm in raised do
+					if view ~= "side" or arm[1]:sub(1, 1) == "l" then
+						draw(arm, 0)
+					end
+				end
+				inserted = true
+			end
+		end
 		if stage and (layer[1] == "rifle" or layer[1]:match("^hold")) then
 			if not inserted then
 				for _, part in stage.parts do
@@ -643,6 +713,8 @@ local function update(im, pos, vel)
 		idleSince = nil
 		if life.phase ~= "Alive" then
 			stride.reset()
+			look, gaze, reach = 0, 0, 0
+			gui:SetAttribute("IdleAction", "Rest")
 			gui:SetAttribute("Stride", "Normal")
 			cancelReload()
 			stopSwap()
@@ -786,12 +858,29 @@ local function update(im, pos, vel)
 	if gui:GetAttribute("Dashing") ~= (dashDir ~= nil) then
 		gui:SetAttribute("Dashing", dashDir ~= nil)
 	end
-	local torsoY, headY, blink = rest(
+	local torsoY, headY, blink, action, turn, eyes, arms = rest(
 		now,
-		swap == 0 and not reacting and not moving and not bank and not airborne and compression == 0,
+		swap == 0
+			and not reacting
+			and not moving
+			and not bank
+			and not airborne
+			and compression == 0
+			and gait == "Normal",
 		view
 	)
-	if torsoY ~= chest or headY ~= headLift or blink ~= lid then
+	if gui:GetAttribute("IdleAction") ~= action then
+		gui:SetAttribute("IdleAction", action)
+	end
+	if
+		torsoY ~= chest
+		or headY ~= headLift
+		or blink ~= lid
+		or turn ~= look
+		or eyes ~= gaze
+		or arms ~= reach
+	then
+		look, gaze, reach = turn, eyes, arms
 		chest, headLift, lid = torsoY, headY, blink
 		dirty = true
 	end
