@@ -7,7 +7,8 @@ local outfit = rb.deserializePlace(
 	:GetService("StarterPlayer").StarterPlayerScripts.World.Outfit
 local rig = require("@lune/serde").decode("json", outfit.Data.Source:match("%[=%[(.*)%]=%]"))
 local paint = luau.load([[
-local rig,idle,Vector2=...
+local rig,idle,Vector2,pickup=...
+local pickupFrame=0
 local life={phase="Alive"}
 local states={}
 local pixels=buffer.create(16384)
@@ -17,13 +18,25 @@ local Random={new=function() return {NextNumber=function() return 99 end} end}
 local gui={SetAttribute=function(self,k,v) self[k]=v end}
 local tex={WritePixelsBuffer=function() end}
 ]] .. outfit.Source:match("(local function visible.-)local previous, art") .. [[
-return function(view,left,armed,coat,time)
+return function(view,left,armed,coat,time,frame,mask)
  states={coat=coat,shoes=coat,pack=coat,hair=coat,skirt=false,rifle=armed==1,staff=armed==2}
+ if mask then
+ for i,k in {"hair","coat","skirt","shoes","pack"} do states[k]=bit32.btest(mask,2^(i-1)) end
+ assert(pickup.useSheet(rig,states))
+ end
  idleSince,nextBlink=0,99
  local action
  chest,headLift,lid,action,look,gaze,reach=rest(time,true,view)
  local stage=if states.staff then rig.magic.banks[if view=="back" then 8 elseif view=="front" then 26 else 19].stages[5] else nil
+ pickupFrame=frame or 0
+ if frame then
+  stage=if rig.pickupWear and frame<=26 then nil else pickup.stage(rig,view,frame,if armed==1 then "rifle" elseif armed==2 then "staff" else nil)
+ end
  paint(17,left,view,stage,"",0,0)
+ if frame then
+  assert(not gui.grip and not gui.seed and not gui.muzzle)
+  return buffer.tostring(pixels)
+ end
  assert(action==(if time>=18 and time<20.6 then "Stretch" elseif time>=8 and time<10.16 then "Look" else "Rest"))
  assert(armed==0 or reach==0)
  if time==19.35 then assert(chest==-2 and headLift==-2 and (armed~=0 or reach>0)) end
@@ -32,7 +45,12 @@ return function(view,left,armed,coat,time)
  assert(reach==0 and look==0 and gaze==0 and chest==0 and lid==0 and idleSince==nil)
  return result
 end
-]])(rig, luau.load(outfit.Idle.Source)(), rb.Vector2)
+]])(
+	rig,
+	luau.load(outfit.Idle.Source)(),
+	rb.Vector2,
+	if outfit:FindFirstChild("Pickup") then luau.load(outfit.Pickup.Source)() else nil
+)
 
 local n = 0
 for _, v in { "front", "side", "back", "left" } do
@@ -56,3 +74,117 @@ for _, v in { "front", "side", "back", "left" } do
 end
 
 print("PASS", n)
+
+if outfit:FindFirstChild("Pickup") then
+	local controller = luau.load(outfit.Pickup.Source)()
+	for _, fps in { 30, 60, 120 } do
+		for cut = 1, fps do
+			controller.start()
+			local start = os.clock()
+			assert(controller.step(start, true) > 0)
+			assert(controller.step(start + cut / fps, false) == 0)
+			assert(controller.step(start + (cut + 1) / fps, true) == 0)
+		end
+		controller.start()
+		assert(controller.step(os.clock() + 1.1, true) == 0)
+	end
+	controller.start()
+	local now = os.clock()
+	assert(controller.step(now + 1.3, true, true) == 26)
+	assert(controller.step(now + 1.43, true, true) == 0)
+	local frames = {}
+	local count = 0
+	for _, view in { "front", "side", "back", "left" } do
+		for a = 0, 2 do
+			for _, coat in { false, true } do
+				local left = view == "left"
+				local facing = if left then "side" else view
+				local soles = paint(facing, left, a, coat, 0):sub(61 * 256 + 1)
+				for i = 1, 26 do
+					local result = paint(facing, left, a, coat, 0, i)
+					if rig.pickupWear or rig.pickupEast and a == 0 and not coat then
+						local buf = buffer.fromstring(result)
+						local function sample(x, y)
+							return buffer.readu32(buf, 4 * (y * 64 + (if left then 63 - x else x)))
+						end
+						assert(sample(28, 61) ~= 0 and sample(28, 62) == 0)
+						local gemY = if i <= 14
+							then 59
+							elseif i <= 18 then 52
+							elseif i <= 21 then 42
+							else 40
+						local found = false
+						for x = 44, 50 do
+							local c = sample(x, gemY)
+							if bit32.extract(c, 8, 8) > bit32.extract(c, 0, 8) + 48 then
+								found = true
+							end
+						end
+						assert(found)
+					else
+						assert(result:sub(61 * 256 + 1) == soles)
+						if i == 13 then
+							local center = (58 * 64 + (if left then 16 else 47)) * 4
+							assert(buffer.readu32(buffer.fromstring(result), center) == 0xffb0f35d)
+						end
+					end
+					if require("@lune/process").args[2] then
+						table.insert(frames, result)
+					end
+					count += 1
+				end
+			end
+		end
+	end
+	if #frames > 0 then
+		fs.writeFile(require("@lune/process").args[2], table.concat(frames))
+	end
+	print("PASS pickup", count)
+end
+
+if rig.pickupWear then
+	local ctl = luau.load(outfit.Pickup.Source)()
+	local results = {}
+	local n = 0
+	for mask = 0, 31 do
+		for _, left in { false, true } do
+			for weapon = 0, 2 do
+				ctl.start()
+				local now = os.clock()
+				local seen = {}
+				for step = 1, (if weapon == 0 then 34 else 40) do
+					local f = ctl.step(now + (step - 0.5) / 24, true, true, weapon ~= 0)
+					local expected = if weapon == 0
+						then math.min(step, 26)
+						elseif step <= 3 then 26 + step
+						elseif step >= 38 then step - 8
+						else math.min(26, step - 3)
+					assert(f == expected)
+					if not seen[f] then
+						local image = paint("side", left, weapon, true, 0, f, mask)
+						seen[f] = image
+						if f == 13 then
+							local buf = buffer.fromstring(image)
+							local center =
+								buffer.readu32(buf, 4 * (59 * 64 + (if left then 16 else 47)))
+							assert(bit32.extract(center, 8, 8) > bit32.extract(center, 0, 8) + 40)
+						end
+						n += 1
+					end
+					if require("@lune/process").args[3] and (mask == 27 or mask == 31) then
+						table.insert(results, seen[f])
+					end
+				end
+				assert(ctl.step(now + 2, true, true, weapon ~= 0) == 0)
+				if weapon > 0 then
+					assert(seen[27] == seen[32] and seen[28] == seen[31] and seen[29] == seen[30])
+					assert(seen[27] ~= seen[29] and seen[27] ~= seen[28])
+				end
+			end
+		end
+	end
+	if #results > 0 then
+		fs.writeFile(require("@lune/process").args[3], table.concat(results))
+	end
+	print("PASS wardrobe", n)
+end

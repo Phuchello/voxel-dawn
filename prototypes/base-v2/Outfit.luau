@@ -9,6 +9,8 @@ local dash = require(script.Dash)
 local life = require(script.Life)
 local stride = require(script.Stride)
 local idle = require(script.Idle)
+local pickup = require(script.Pickup)
+local pickupFrame = 0
 local idleSince, nextBlink
 local look, gaze, reach = 0, 0, 0
 local function disableJump(character)
@@ -44,7 +46,7 @@ local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = at(160, 458),
+	Size = at(160, 486),
 	BackgroundColor3 = dark,
 	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
@@ -56,7 +58,7 @@ round(panel)
 local scale = make("UIScale", panel, {})
 local function resize()
 	scale.Scale =
-		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 458, gui.AbsoluteSize.X / 560), 0.45, 1)
+		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 486, gui.AbsoluteSize.X / 560), 0.45, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -82,13 +84,14 @@ local preview = make("ImageButton", panel, {
 	ImageContent = content,
 	ResampleMode = Enum.ResamplerMode.Pixelated,
 })
+local sheetPreview = rig.pickupEast ~= nil
 local states = {
-	hair = true,
-	coat = true,
+	hair = not sheetPreview or rig.pickupWear ~= nil,
+	coat = not sheetPreview or rig.pickupWear ~= nil,
 	skirt = false,
-	shoes = true,
-	pack = true,
-	rifle = true,
+	shoes = not sheetPreview or rig.pickupWear ~= nil,
+	pack = not sheetPreview or rig.pickupWear ~= nil,
+	rifle = not sheetPreview or rig.pickupWear ~= nil,
 	staff = false,
 }
 local actions, refreshers = {}, {}
@@ -213,6 +216,7 @@ do
 	end
 	refreshers[key] = refresh
 	local function toggle()
+		pickup.cancel()
 		idleSince = nil
 		states[key] = not states[key]
 		if key == "rifle" or key == "staff" then
@@ -243,6 +247,16 @@ local reloadButton = text("TextButton", "T • RELOAD", 398, 26)
 reloadButton.TextSize = 12
 reloadButton.TextColor3 = mint
 reloadButton.Activated:Connect(reload)
+local pickupButton = text("TextButton", "F • PICK UP", 455, 26)
+pickupButton.TextSize = 12
+if sheetPreview then
+	pickupButton.Text = "F • PICK UP (7)"
+end
+pickupButton.TextColor3 = mint
+pickupButton.Activated:Connect(pickup.start)
+actions[Enum.KeyCode.F] = pickup.start
+input.WindowFocusReleased:Connect(pickup.cancel)
+input.TextBoxFocused:Connect(pickup.cancel)
 local dashHint = text("TextButton", "SHIFT • DASH", 422, 32)
 -- Check support on press, even if the finger stays down until landing.
 dashHint.InputBegan:Connect(function(key)
@@ -294,14 +308,18 @@ input.InputBegan:Connect(function(key, processed)
 	end
 end)
 local function visible(k, sideIdle)
-	local armed = life.phase == "Alive" and (states.rifle or states.staff)
+	local picking = pickupFrame > 0 and pickup.reaching(pickupFrame)
+	if picking and (k:match("Arm$") or k:match("Sleeve$")) then
+		return false
+	end
+	local armed = not picking and life.phase == "Alive" and (states.rifle or states.staff)
 	if k == "rifle" or k == "staff" then
 		return armed
 	end
 	if k:match("^carry_") then
-		return (armed or reach > 0) and states[k:sub(7)] ~= false
+		return (armed or picking or reach > 0) and states[k:sub(7)] ~= false
 	end
-	if sideIdle and (armed or reach > 0) and (k == "body" or k == "coat") then
+	if sideIdle and (armed or picking or reach > 0) and (k == "body" or k == "coat") then
 		return false
 	end
 	if k:match("^hold") then
@@ -585,7 +603,13 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		end
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
-	if life.phase ~= "Alive" then
+	if pickupFrame > 0 then
+		if pickup.useSheet(rig, states) then
+			pickup.drawEast(pixels, rig, left, pickupFrame, states)
+		else
+			pickup.draw(pixels, rig, idle, view, left, states.coat, pickupFrame)
+		end
+	elseif life.phase ~= "Alive" then
 		life.draw(pixels)
 	end
 	tex:WritePixelsBuffer(Vector2.zero, size, pixels)
@@ -594,7 +618,9 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		local weight = math.clamp((58 - y) / 13, 0, 1)
 		gui:SetAttribute(
 			key,
-			if life.phase == "Alive" and (states.rifle or states.staff)
+			if life.phase == "Alive"
+					and pickupFrame == 0
+					and (states.rifle or states.staff)
 				then Vector2.new(
 					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
 					y + math.round(dip * weight)
@@ -622,7 +648,7 @@ end
 local previous, art, lastFrame
 local lastLivingAnchor
 local travel, left = 0, false
-local view = "front"
+local view = if sheetPreview then "side" else "front"
 local width = 5.6
 local lastAim, lastKick, lastFlip
 local lastX, lastY = 0, 0
@@ -676,6 +702,7 @@ local function fallPose(im, vy, now)
 end
 local function update(im, pos, vel)
 	if art ~= im then
+		pickup.cancel()
 		art = im
 		stride.reset()
 		lastLivingAnchor = nil
@@ -714,6 +741,9 @@ local function update(im, pos, vel)
 		if life.phase ~= "Alive" then
 			stride.reset()
 			look, gaze, reach = 0, 0, 0
+			pickup.cancel()
+			pickupFrame = 0
+			gui:SetAttribute("PickupFrame", 0)
 			gui:SetAttribute("IdleAction", "Rest")
 			gui:SetAttribute("Stride", "Normal")
 			cancelReload()
@@ -858,17 +888,35 @@ local function update(im, pos, vel)
 	if gui:GetAttribute("Dashing") ~= (dashDir ~= nil) then
 		gui:SetAttribute("Dashing", dashDir ~= nil)
 	end
-	local torsoY, headY, blink, action, turn, eyes, arms = rest(
+	local resting = swap == 0
+		and not reacting
+		and not moving
+		and not bank
+		and not airborne
+		and compression == 0
+		and gait == "Normal"
+	local sheet = pickup.useSheet(rig, states)
+	if sheetPreview and gui:GetAttribute("SevenPose") ~= sheet then
+		gui:SetAttribute("SevenPose", sheet)
+		pickupButton.Text = if sheet then "F • PICK UP (7)" else "F • PICK UP"
+	end
+	local nextPickup = pickup.step(
 		now,
-		swap == 0
-			and not reacting
-			and not moving
-			and not bank
-			and not airborne
-			and compression == 0
-			and gait == "Normal",
-		view
+		resting and not dashDir and not reloadAt and distance < width,
+		sheet,
+		states.rifle or states.staff
 	)
+	if nextPickup > 0 and sheet then
+		-- Only the horizontal sheet exists. Face the gem, even after W/S.
+		view = "side"
+	end
+	if pickupFrame ~= nextPickup then
+		pickupFrame = nextPickup
+		gui:SetAttribute("PickupFrame", pickupFrame)
+		dirty = true
+	end
+	local torsoY, headY, blink, action, turn, eyes, arms =
+		rest(now, resting and pickupFrame == 0, view)
 	if gui:GetAttribute("IdleAction") ~= action then
 		gui:SetAttribute("IdleAction", action)
 	end
@@ -901,7 +949,20 @@ local function update(im, pos, vel)
 		or dx ~= lastX
 		or dy ~= lastY
 	then
-		if swap > 0 and swap < 6 then
+		if pickupFrame > 0 then
+			local weapon = if states.staff then "staff" elseif states.rifle then "rifle" else nil
+			paint(
+				17,
+				left,
+				view,
+				if sheet and pickupFrame <= 26
+					then nil
+					else pickup.stage(rig, view, pickupFrame, weapon),
+				"",
+				0,
+				0
+			)
+		elseif swap > 0 and swap < 6 then
 			local facing = if bank then bank.view else view
 			local poses = rig.swap[facing]
 			local target = if states.staff then "staff" else "rifle"
