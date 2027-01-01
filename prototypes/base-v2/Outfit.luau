@@ -4,6 +4,7 @@ assert(run:IsStudio())
 local player = game.Players.LocalPlayer
 local input = game:GetService("UserInputService")
 local rig = require(script.Data)
+local aim = require(script.Aim)
 local size = Vector2.new(64, 64)
 local tex = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }))
 local content = Content.fromObject(tex)
@@ -98,7 +99,7 @@ do
 	button.Activated:Connect(toggle)
 	refresh()
 end
-text("TextLabel", "WASD   •   Move", 364, 26).TextSize = 12
+text("TextLabel", "RMB Aim  •  LMB Fire", 364, 26).TextSize = 12
 input.InputBegan:Connect(function(key, processed)
 	if processed or input:GetFocusedTextBox() then
 		return
@@ -136,25 +137,42 @@ local function visible(k, sideIdle)
 	end
 	return states[k] ~= false
 end
-local function paint(f, left, view)
+local function paint(f, left, view, stage)
 	buffer.fill(pixels, 0, 0)
-	for _, layer in rig.views[view][f] do
+	local bob = if stage and f <= 16 then rig.lifts[(f - 1) % 8 + 1] else 0
+	local function draw(layer, dy)
 		if visible(layer[1], view == "side" and f == 17) then
 			local spans = layer[2]
 			for i = 1, #spans, 3 do
 				local value = rig.palette[spans[i + 2]]
 				for p = spans[i], spans[i] + spans[i + 1] - 1 do
-					buffer.writeu32(pixels, 4 * (if left then p + 63 - 2 * (p % 64) else p), value)
+					local result = (if left then p + 63 - 2 * (p % 64) else p) + dy * 64
+					if result >= 0 and result < 4096 then
+						buffer.writeu32(pixels, 4 * result, value)
+					end
 				end
 			end
 		end
 	end
+	local inserted = false
+	for _, layer in rig.views[view][f] do
+		if stage and (layer[1] == "rifle" or layer[1]:match("^hold")) then
+			if not inserted then
+				for _, part in stage.parts do
+					draw(part, bob)
+				end
+				inserted = true
+			end
+		else
+			draw(layer, 0)
+		end
+	end
 	tex:WritePixelsBuffer(Vector2.zero, size, pixels)
-	for key, point in rig.mounts[view][f] do
+	for key, point in (if stage then stage.mount else rig.mounts[view][f]) do
 		gui:SetAttribute(
 			key,
 			if states.rifle
-				then Vector2.new(if left then 63 - point[1] else point[1], point[2])
+				then Vector2.new(if left then 63 - point[1] else point[1], point[2] + bob)
 				else nil
 		)
 	end
@@ -166,6 +184,7 @@ local previous, art, lastFrame
 local travel, left = 0, false
 local view = "front"
 local width = 5.6
+local lastAim, lastKick, lastFlip
 local function update(im, pos, vel)
 	if art ~= im then
 		art = im
@@ -186,8 +205,16 @@ local function update(im, pos, vel)
 	previous = pos
 	local distance = Vector2.new(d.X, d.Z).Magnitude
 	local moving = vel.X * vel.X + vel.Z * vel.Z > 0.5
+	local index, kick, flip, shot = aim.step(im, states.rifle)
+	local bank = rig.aim[index]
 	if moving and distance < width then
-		travel = (travel + distance * 64 / width) % 32
+		local reverse = false
+		if bank then
+			local angle = math.rad((index - 19) * 5)
+			local dot = d.X * math.cos(angle) * (if flip then -1 else 1) + d.Z * math.sin(angle)
+			reverse = dot < -distance * 0.25
+		end
+		travel = (travel + (if reverse then -1 else 1) * distance * 64 / width) % 32
 	end
 	if moving then
 		-- Hysteresis keeps the view stable on diagonals. Never restart the stride.
@@ -200,10 +227,18 @@ local function update(im, pos, vel)
 		end
 	end
 	local f = if moving then math.round(travel / 2) % 16 + 1 else 17
-	if dirty or f ~= lastFrame then
-		paint(f, left, view)
+	if dirty or f ~= lastFrame or index ~= lastAim or kick ~= lastKick or flip ~= lastFlip then
+		if bank then
+			paint(f, flip, bank.view, bank.stages[kick + 1])
+		else
+			paint(f, left, view)
+		end
+		lastAim, lastKick, lastFlip = index, kick, flip
+		gui:SetAttribute("Aim", index)
+		gui:SetAttribute("Kick", kick)
 		lastFrame = f
 		dirty = false
 	end
+	aim.effects(shot, gui:GetAttribute("muzzle"))
 end
 return { update = update }

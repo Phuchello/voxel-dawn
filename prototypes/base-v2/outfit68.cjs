@@ -244,7 +244,7 @@ if(process.argv.includes('--studio')){
     }
     fs.writeFileSync(path.join(dest,view+'-16.png'),PNG.sync.write(preview))
   }
-  function drawArms({view,grip,support,bob,sway,body,coat}){
+  function drawArms({view,grip,support,bob,sway,body,coat,aiming}){
     frame=0
     layers={}
     const side=view==='side',back=view==='back'
@@ -252,6 +252,10 @@ if(process.argv.includes('--studio')){
       const hand=far?support:grip
       const shoulder=[(far?39:side?27:25)+sway,36+bob]
       const elbow=[(far?side?42:43:side?26:22)+sway,(back?43:45)+bob]
+      if(aiming){
+        elbow[0]=Math.round((shoulder[0]+hand[0])/2)+(far?2:-3)
+        elbow[1]=Math.round((shoulder[1]+hand[1])/2)+5
+      }
       for(const dressed of [false,true]){
         layer((far?'holdFar':'holdNear')+(dressed?'Sleeve':'Arm'))
         const src=dressed?coat:body
@@ -267,7 +271,8 @@ if(process.argv.includes('--studio')){
     return layers
   }
   const mounts=require('./rifle68.cjs')({views,read,spans,lifts,drawArms})
-  const rig={palette:[...palette.keys()],views,mounts}
+  const aim=require('./rifle68.cjs').aim({read,spans,drawArms})
+  const rig={palette:[...palette.keys()],views,mounts,aim,lifts}
   const moduleText='return game:GetService("HttpService"):JSONDecode([=['+JSON.stringify(rig)+']=])'
   fs.writeFileSync(path.join(dest,'OutfitData.luau'),moduleText)
 }

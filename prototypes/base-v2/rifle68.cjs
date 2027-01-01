@@ -7,9 +7,8 @@ const assert=require('node:assert/strict')
 const rifle=PNG.sync.read(fs.readFileSync(path.join(__dirname,
   '../../assets/sprites/hero_marksman_female/chuan_80px/rifle.png')))
 assert.equal(rifle.width,80)
-const scale=.55
 const pitch=[0,0,2,2,2,0,0,0]
-const drawGun=(gx,gy,degrees)=>{
+const drawGun=(gx,gy,degrees,scale=.55)=>{
   const r=degrees*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
   function socket(x,y){
     const dx=x-28,dy=y-46
@@ -81,4 +80,34 @@ module.exports=function equip({views,read,spans,lifts,drawArms}){
     })
   }
   return mounts
+}
+
+// One pose per angle and kick stage. The locomotion cycle supplies bob at runtime.
+module.exports.aim=function({read,spans,drawArms}){
+  const banks=[]
+  for(let deg=-90;deg<=90;deg+=5){
+    const view=deg<-35?'back':deg>35?'front':'side'
+    const body=read('base_'+view),coat=read('top_hoodie_'+view)
+    // Rear projection carries the barrel past the hair on the leading shoulder.
+    const projected=deg < -35 ? -35+(deg+35)*.48 : deg
+    const r=projected*Math.PI/180,sy=Math.sin(r),cx=Math.cos(r)
+    const scale=.54-.08*Math.max(sy,0)**2
+    const stages=[]
+    for(const kick of [0,1,2]){
+      const angle=projected-kick*2*cx
+      // Lift the barrel to shoulder level. Offset vertical aim beside the head.
+      const offset=view==='back'?Math.max(0,23-26*cx):0
+      const gx=Math.round(32+offset-sy*scale*10-kick*cx)
+      const gy=Math.round(36+cx*scale*10-kick*sy+(view==='back'?2:0))
+      const {img,grip,support,muzzle}=drawGun(gx,gy,angle,scale)
+      if(view==='back')assert(muzzle[0]>=51,'rear muzzle occluded')
+      const arms=drawArms({view,grip,support,bob:0,sway:0,body,coat,aiming:true})
+      const parts=Object.entries(arms).map(([k,v])=>[k,spans(v,0)])
+      parts.splice(2,0,['rifle',spans(img,0)])
+      for(const [x,y] of [grip,support])assert(arms.holdHands.data[4*(arms.holdHands.width*y+x)+3])
+      stages.push({parts,mount:{grip,support,muzzle}})
+    }
+    banks.push({view,stages})
+  }
+  return banks
 }
