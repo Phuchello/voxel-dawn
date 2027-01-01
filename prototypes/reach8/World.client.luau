@@ -187,6 +187,7 @@ local function floorArt(p, key, repeatTile, stepOverride, zOffOverride, tintOver
 		math.max(16, math.min(512, math.round(p.Size.X * 16)))
 	)
 	gui.LightInfluence = 0
+	gui.ClipsDescendants = true
 	gui.Parent = p
 	local canvas = Instance.new("Frame")
 	canvas.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -265,6 +266,7 @@ local function floorFx(k, x, y, z, w, d, zOff, alpha, tint)
 		math.max(16, math.min(256, math.round(w * 16)))
 	)
 	gui.LightInfluence = 0
+	gui.ClipsDescendants = true
 	gui.Parent = p
 	local canvas = Instance.new("Frame")
 	canvas.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -293,7 +295,8 @@ local function dress(p)
 		p.Material = Enum.Material.SmoothPlastic
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Top
-		gui.ZOffset = -20
+		-- Push 230x190 valley floor SurfaceGui far back in Roblox 3D-GUI sort depth so north backdrop/vista/ruins render cleanly in front of it.
+		gui.ZOffset = -120
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 		gui.CanvasSize = Vector2.new(
 			math.max(16, math.round(p.Size.Z * 8)),
@@ -490,7 +493,7 @@ local function stoneCurbH(x, y, z, w)
 	local p = Instance.new("Part")
 	p.Name = "CurbH"
 	p.Anchored = true
-	p.Size = Vector3.new(w, 0.02, 0.65)
+	p.Size = Vector3.new(w, 0.02, 1.0)
 	p.Transparency = 1
 	p.Position = pos(x, y + 0.03, z)
 	p.CanCollide = false
@@ -504,7 +507,7 @@ local function stoneCurbV(x, y, z, d)
 	local p = Instance.new("Part")
 	p.Name = "CurbV"
 	p.Anchored = true
-	p.Size = Vector3.new(0.65, 0.02, d)
+	p.Size = Vector3.new(1.0, 0.02, d)
 	p.Transparency = 1
 	p.Position = pos(x, y + 0.03, z)
 	p.CanCollide = false
@@ -515,7 +518,7 @@ local function stoneCurbV(x, y, z, d)
 end
 
 local function stairCheek(x, yBottom, yTop, zSouth, zNorth)
-	local p = Instance.new("Part")
+	local p = Instance.new("WedgePart")
 	p.Name = "StairCheek"
 	p.Anchored = true
 	p.CanCollide = false
@@ -524,8 +527,9 @@ local function stairCheek(x, yBottom, yTop, zSouth, zNorth)
 	p.CastShadow = false
 	p.Color = Color3.fromRGB(82, 92, 114)
 	p.Material = Enum.Material.Slate
-	p.Size = Vector3.new(0.55, yTop - yBottom + 0.12, math.abs(zSouth - zNorth) + 0.1)
-	p.Position = pos(x, (yBottom + yTop) / 2, (zSouth + zNorth) / 2)
+	p.Size = Vector3.new(0.55, yTop - yBottom + 0.06, math.abs(zSouth - zNorth) + 0.06)
+	p.CFrame = CFrame.new(pos(x, (yBottom + yTop) / 2, (zSouth + zNorth) / 2))
+		* CFrame.Angles(0, math.pi, 0)
 	p.Parent = world
 end
 
@@ -662,6 +666,7 @@ local function overlaySurface(name, key, x0, x1, z0, z1, y, zOff, tint)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(math.round(d * 16), math.round(w * 16))
 	gui.LightInfluence = 0
+	gui.ClipsDescendants = true
 	gui.Parent = p
 	local canvas = Instance.new("Frame")
 	canvas.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -816,17 +821,36 @@ prop("v86_firewood", -23.4, 0, 24.0, 2.8)
 prop("barrel", -13.6, 0, 24.4, 2.0)
 
 -- === 4. L0/L1 REAL-PIXEL TWILIGHT VALLEY BACKDROP, DISTANT RUINS & SUN GATE CANYON VISTA ===
--- (Untextured mountain box colliders hidden in Camp.server so real L0 twilight backdrop shines cleanly!)
+-- Vertical SurfaceGuis (ZOffset -25 / -18) sort cleanly ABOVE ValleyFloor (-120) and BELOW GateCourt (-12) / distant ruins.
 local valleyBgs = {}
-for _, bx in ipairs({ -48, 0, 48 }) do
-	local bgIm, bgA = sprite("v93_valley_backdrop", bx, 0.0, -44, 78, false, 0.02, 24.4)
+for _, bx in ipairs({ -64, 0, 64 }) do
+	local bp = Instance.new("Part")
+	bp.Name = "V93ValleyBackdrop"
+	bp.Anchored = true
+	bp.CanCollide = false
+	bp.CanQuery = false
+	bp.CanTouch = false
+	bp.CastShadow = false
+	bp.Transparency = 1
+	bp.Size = Vector3.new(72, 22.5, 0.06)
+	bp.Position = pos(bx, 11.25, -43.5)
+	bp.Parent = world
+	local bgGui = Instance.new("SurfaceGui")
+	bgGui.Face = Enum.NormalId.Back
+	bgGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	bgGui.CanvasSize = Vector2.new(512, 160)
+	bgGui.LightInfluence = 0
+	bgGui.ZOffset = -25
+	bgGui.Parent = bp
+	local bgIm = image(bgGui, "v93_valley_backdrop")
 	bgIm.ImageColor3 = Color3.fromRGB(204, 214, 238)
-	table.insert(valleyBgs, { im = bgIm, a = bgA, bx = bx, by = 0.0, bz = -44 })
+	bgIm.ImageTransparency = 0.02
+	table.insert(valleyBgs, { part = bp, im = bgIm, bx = bx, by = 11.25, bz = -43.5, lastX = bx })
 end
--- L1 desaturated ancient civilization ruins tucked in hills behind waterfall & valley rim
-local dr1 = sprite("distant_ruin", 42.5, 4.2, -31.0, 14.0, false, 0.14, 9.2)
+-- L1 desaturated ancient civilization ruins anchored on waterfall cliff crest & NW Gate terrace shoulder
+local dr1 = sprite("distant_ruin", 34.5, 7.0, -24.5, 13.5, false, 0.14, 8.6)
 dr1.ImageColor3 = Color3.fromRGB(128, 142, 182)
-local dr2 = sprite("distant_ruin", -34.0, 4.0, -34.0, 13.0, false, 0.16, 8.6)
+local dr2 = sprite("distant_ruin", -15.5, 3.6, -37.2, 13.0, false, 0.16, 8.2)
 dr2.ImageColor3 = Color3.fromRGB(124, 138, 178)
 sprite("fallen_arch", 23.0, 0, -21.5, 5.8, false, 0.06, 4.0).ImageColor3 =
 	Color3.fromRGB(156, 168, 198)
@@ -835,23 +859,45 @@ prop("broken_column", -14.8, 0, -14.2, 2.2)
 prop("beacon_dark", -12.6, 0, -13.6, 3.4)
 prop("rubble", -13.6, 0, -12.8, 2.0)
 prop("moss", -11.4, 0, -13.2, 1.8)
-local gateVista = sprite("v86_valley_vista", 1.5, -1.0, -49.5, 34, false, 0.06, 14)
-gateVista.ImageColor3 = Color3.fromRGB(224, 232, 250)
+local gateVista
+do
+	local vp = Instance.new("Part")
+	vp.Name = "V86GateVista"
+	vp.Anchored = true
+	vp.CanCollide = false
+	vp.CanQuery = false
+	vp.CanTouch = false
+	vp.CastShadow = false
+	vp.Transparency = 1
+	vp.Size = Vector3.new(30, 15, 0.06)
+	vp.Position = pos(1.5, 7.5, -41.5)
+	vp.Parent = world
+	local vgui = Instance.new("SurfaceGui")
+	vgui.Face = Enum.NormalId.Back
+	vgui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	vgui.CanvasSize = Vector2.new(320, 160)
+	vgui.LightInfluence = 0
+	vgui.ZOffset = -18
+	vgui.Parent = vp
+	gateVista = image(vgui, "v86_valley_vista")
+	gateVista.ImageColor3 = Color3.fromRGB(224, 232, 250)
+	gateVista.ImageTransparency = 0.06
+end
 
 -- === 5. ARCHITECTURAL CURBS, TERRACED WATERFALL CLIFFS & GROUNDING ===
-stoneCurbV(-38.7, 2.0, -14.0, 13.2)
-stoneCurbV(-20.2, 2.0, -18.2, 5.2)
-stoneCurbH(-29.5, 2.0, -20.7, 18.4)
-stoneCurbH(-36.0, 2.0, -7.25, 5.8)
-stoneCurbH(-22.5, 2.0, -7.25, 4.6)
+stoneCurbV(-38.5, 2.0, -14.0, 13.0)
+stoneCurbV(-20.5, 2.0, -18.25, 5.5)
+stoneCurbH(-29.5, 2.0, -20.5, 18.8)
+stoneCurbH(-36.0, 2.0, -7.5, 5.8)
+stoneCurbH(-22.5, 2.0, -7.5, 4.6)
 stairCheek(-33.2, 0.0, 2.05, -3.0, -7.0)
 stairCheek(-24.8, 0.0, 2.05, -3.0, -7.0)
 
-stoneCurbV(-12.2, 4.0, -31.0, 14.0)
-stoneCurbV(18.8, 4.0, -33.5, 9.0)
-stoneCurbH(2.0, 4.0, -37.7, 29.0)
-stoneCurbH(-8.0, 4.0, -24.25, 9.2)
-stoneCurbH(11.6, 4.0, -24.25, 10.6)
+stoneCurbV(-12.0, 4.0, -31.0, 13.8)
+stoneCurbV(18.5, 4.0, -33.5, 8.8)
+stoneCurbH(3.25, 4.0, -37.5, 31.2)
+stoneCurbH(-8.0, 4.0, -24.5, 8.8)
+stoneCurbH(11.5, 4.0, -24.5, 9.8)
 stairCheek(-6.7, 0.0, 2.05, -10.5, -14.5)
 stairCheek(3.7, 0.0, 2.05, -10.5, -14.5)
 stairCheek(-3.7, 2.0, 4.05, -20.5, -24.5)
@@ -898,6 +944,12 @@ sprite("v93_terrain_ledge", -36.4, -0.1, -6.9, 6.8, false, 0, 3.8)
 sprite("v93_terrain_ledge", -22.2, -0.1, -6.9, 5.6, false, 0, 3.6)
 sprite("v93_terrain_ledge", -9.2, -0.1, -24.1, 8.8, false, 0, 4.4)
 sprite("v93_terrain_ledge", 12.2, -0.1, -24.1, 9.6, false, 0, 4.6)
+-- Rocky shoulder linking GateCourt East Wing (X=16.5..19.0) seamlessly into Waterfall Cliff (X=21..45)
+sprite("v93_terrain_ledge", 19.6, 1.4, -27.2, 8.6, false, 0, 4.4)
+sprite("v93_terrain_ledge", 22.8, 0.2, -23.4, 7.4, false, 0, 3.8)
+prop("v93_mossy_rocks", 19.2, 4.0, -32.2, 2.8)
+prop("v93_mossy_rocks", 22.4, 0, -21.2, 3.4)
+prop("rubble", 17.6, 4.0, -30.6, 2.2)
 
 -- Real-pixel mossy rock clusters anchoring rapids, cliff rim & Training Yard trail mouth
 prop("v93_mossy_rocks", 25.0, 0, -17.6, 3.4)
@@ -979,10 +1031,10 @@ prop("guide_sign", 2.8, 0, 19.2, 2.6, 0.55)
 local stairBrazierLights = {}
 local landingLampLights = {}
 for _, side in { -1, 1 } do
-	local bx = if side == -1 then -7.0 else 4.2
-	prop("burning_bowl", bx, 0, -10.5, 2.8, 0.65)
-	softGlow(bx, 2.8, -10.5, 5.6, 0.54)
-	local bl = addLight(bx, 2.6, -10.5, Color3.fromRGB(255, 184, 108), 1.0, 18, "brazier", 3)
+	local bx = if side == -1 then -7.8 else 4.8
+	prop("burning_bowl", bx, 0, -10.1, 2.8, 0.65)
+	softGlow(bx, 2.8, -10.1, 5.6, 0.54)
+	local bl = addLight(bx, 2.6, -10.1, Color3.fromRGB(255, 184, 108), 1.0, 18, "brazier", 3)
 	table.insert(stairBrazierLights, bl)
 	local lx = if side == -1 then -5.2 else 6.2
 	prop("lamp_light", lx, 2, -17.5, 1.8, 0.65)
@@ -1029,11 +1081,11 @@ for i, rc in ipairs({ { -2.3, -27.3 }, { 0.1, -28.8 }, { 2.9, -28.8 }, { 5.3, -2
 end
 
 local gateSignAnchor = Instance.new("Attachment")
-gateSignAnchor.Position = Vector3.new(1.5, 20.5, -30.9)
+gateSignAnchor.Position = Vector3.new(1.5, 4.7, -26.8)
 gateSignAnchor.Parent = anchors
 local gateSignGui = Instance.new("BillboardGui")
 gateSignGui.Name = "SunGateSign"
-gateSignGui.Size = UDim2.fromScale(7.6, 1.35)
+gateSignGui.Size = UDim2.fromScale(5.2, 0.90)
 gateSignGui.Adornee = gateSignAnchor
 gateSignGui.LightInfluence = 0
 gateSignGui.MaxDistance = 88
@@ -1604,13 +1656,15 @@ local function pauseCampForArena()
 	for _, bg in ipairs(valleyBgs) do
 		bg.im.ImageTransparency = 1
 	end
+	gateVista.ImageTransparency = 1
 	world:SetAttribute("V92ActiveParticles", 0)
 end
 
 local function resumeCampFromArena()
 	for _, bg in ipairs(valleyBgs) do
-		bg.im.ImageTransparency = 0.04
+		bg.im.ImageTransparency = 0.02
 	end
+	gateVista.ImageTransparency = 0.06
 	foliageAccum = 0
 	waterAccum = 0
 end
@@ -1987,8 +2041,10 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		-- Tier-scaled L0 valley backdrop parallax + dusk mist ribbons & cloud banks
 		local camOffX = (camAt and (camAt.X - L.Origin.X) or 0)
 		for _, bg in ipairs(valleyBgs) do
-			if profile.parallax >= 1 then
-				bg.a.Position = Vector3.new(bg.bx - camOffX * 0.08, bg.by, bg.bz)
+			local targetX = if profile.parallax >= 1 then bg.bx - camOffX * 0.08 else bg.bx
+			if math.abs(targetX - bg.lastX) > 0.02 then
+				bg.lastX = targetX
+				bg.part.Position = pos(targetX, bg.by, bg.bz)
 			end
 		end
 		for _, ms in ipairs(mistRibbons) do
@@ -2388,9 +2444,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 
-	gateSignGui.Enabled = not hideHud
-		and not arena
-		and (v.Z < -12 or n > 0 or deadline > 0 or start > 0)
+	gateSignGui.Enabled = not hideHud and not arena and (n > 0 or deadline > 0 or start > 0)
 	if deadline > 0 then
 		gateSignText.Text = string.format("ENTERING IN %ds", math.max(0, math.ceil(deadline - t)))
 	elseif start > 0 then
