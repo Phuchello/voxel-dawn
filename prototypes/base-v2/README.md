@@ -1,5 +1,35 @@
 # Voxel Dawn · Base V2
 
+## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
+
+Phúc xem giúp nhịp chuyển giữa chạy ngang và chạy dọc, chân phía xa khi bật váy, vị trí giày lúc tiếp đất và tay áo có che tay quá nhiều không nhé. Bản thử riêng cho Studio solo, chưa thay Base V2 trong game. Dùng ảnh gốc của Phúc ở #68, tách lớp và dựng 16 tư thế theo từng góc. Trái và phải dùng chung bộ ngang lật hình. Hai hàng trước và sau cho thấy dáng mặc và tháo đồ.
+
+![Chạy xuống](review/front-16.png)
+![Chạy lên](review/back-16.png)
+![Chạy ngang](review/Outfit-16.png)
+
+### Dựng bản thử
+
+Từ gốc nhánh #67, dùng Node.js, npm, Git và Rojo trên PATH. Hai worktree dưới đây chỉ cung cấp nguồn cho build. Giữ chúng và thư mục đầu ra trên cùng ổ đĩa.
+
+```sh
+git fetch origin refs/pull/68/head refs/pull/36/head
+git worktree add --detach ../hero68-art a9761f9103a80f14fe9945c97043cd6650b003eb
+git worktree add --detach ../hero68-camp cc1274d5e5ae1d2d24dba3bd15b90a0f1a9aa65d
+npm --prefix ../hero68-camp/prototypes/reach7 ci
+npm --prefix ../hero68-camp/prototypes/reach7 run build
+npm --prefix prototypes/base-v2 install --no-package-lock
+node prototypes/base-v2/studio68.cjs ../hero68-art/prototypes/hero-custom-reference/art ../hero68-camp/prototypes/reach7 build/hero68
+```
+
+Mở `build/hero68/EmberReach-Hero68.rbxl` trong Studio, bấm Play. W chạy lên, S xuống, A/D ngang. Giữ phím di chuyển khi bấm 1 tóc, 2 hoodie, 3 váy, 4 giày, 5 ba lô hoặc bấm Wardrobe. Thử đảo chiều, chạy chéo, dừng và chạy lại. Bản HTML trong thư mục build chỉ xem được góc ngang.
+
+### Đã kiểm tra
+
+- Studio solo trên sảnh M02/F02 cục bộ ghi nhận đủ 16 frame mỗi hướng, đứng yên ở frame 17. Đã đổi giày và áo khi chạy lên, mặc lại áo, váy và giày khi chạy xuống.
+- Sảnh gốc từ #36 đã build bằng Rojo từ nguồn Git, cho dữ liệu nhân vật trùng từng byte với bản Studio trên. Chưa Play riêng bản sảnh gốc này.
+- Nhân vật 64×64, mốc chân y=62, chiều rộng 5,6 studs. Một vòng 32 px theo quãng đường tương ứng 2,8 studs. Ở 5,6 studs/s một vòng dài 0,5 giây. Mô phỏng khớp trong [handoff](HERO_CUSTOM_HANDOFF.md) dùng nhịp khác, chưa đo độ trượt thật trong Studio. Chưa có clip A/B, súng, đồng bộ trang phục nhiều người hoặc kiểm tra trên điện thoại. Chỉ dùng nội bộ.
+
 ## Classic Run
 
 ![Vòng chạy qua vạch nền](review/Classic-run.gif)

@@ -1,0 +1,50 @@
+// node studio68.cjs <#68 art folder> <reach7 folder> <output folder>
+const fs=require('node:fs'), path=require('node:path'), cp=require('node:child_process')
+const [art,camp,out]=process.argv.slice(2).map(p=>path.resolve(p))
+cp.execFileSync(process.execPath,[path.join(__dirname,'outfit68.cjs'),art,out,'--studio'],{stdio:'inherit'})
+const project=JSON.parse(fs.readFileSync(path.join(camp,'generated.project.json')))
+const rel=file=>path.relative(out,file).replaceAll('\\','/')
+function rebase(o){
+  for(const [key,v] of Object.entries(o)){
+    if(key==='$path')o[key]=rel(path.resolve(camp,v))
+    else if(v && typeof v==='object') rebase(v)
+  }
+}
+rebase(project.tree)
+// Match the 32px stride to a half-second cycle from the first spawn.
+const starter=project.tree.StarterPlayer
+starter.$properties={...starter.$properties,CharacterWalkSpeed:5.6}
+const world=project.tree.StarterPlayer.StarterPlayerScripts.World
+let code=fs.readFileSync(path.resolve(out,world.$path),'utf8')
+// Allow a clean checkout of the original camp (#36) as well as M02/F02.
+const edits=world.Marksman ? [
+  ['if key ~= h.key or index ~= h.index then','if p==me then outfit.update(h.art,r.Position,vel) elseif key ~= h.key or index ~= h.index then'],
+  ['style.Visible = not arena and not ready','style.Visible = false']
+] : [
+  ['if key ~= h.key then','if p==me then outfit.update(h.art,r.Position,vel) elseif key ~= h.key then'],
+  ['h.art.Rotation = walking and math.sin(h.walk) * 3 or 0',
+   `if p == me then
+       local hum = c:FindFirstChildOfClass("Humanoid")
+       local hip = if hum then hum.HipHeight else 2
+       if hum and hum.RigType == Enum.HumanoidRigType.R6 then
+         local leg = c:FindFirstChild("Left Leg")
+         hip += if leg then leg.Size.Y else 2
+       end
+       local sole = r.Position - Vector3.new(0, hip + r.Size.Y/2, 0)
+       local ground = if floor then floor.Position else sole
+       h.anchor.Position = ground - L.Origin + Vector3.new(0, 0.12 + math.max(0,sole.Y-ground.Y), 0)
+     else
+       h.art.Rotation = walking and math.sin(h.walk) * 3 or 0
+     end`]
+]
+edits.push(['local heroes = {}','local outfit=require(script.Outfit)\nlocal heroes = {}'])
+for(const [from,to] of edits){
+  if(code.split(from).length!==2)throw Error('Unexpected camp version: '+from)
+  code=code.replace(from,to)
+}
+fs.writeFileSync(path.join(out,'Camp68.client.luau'),code)
+world.$path='Camp68.client.luau'
+world.Outfit={$path:rel(path.join(__dirname,'Outfit.luau')),Data:{$path:'OutfitData.luau'}}
+const file=path.join(out,'hero.project.json')
+fs.writeFileSync(file,JSON.stringify(project))
+cp.execFileSync('rojo',['build',file,'-o',path.join(out,'EmberReach-Hero68.rbxl')],{stdio:'inherit'})
