@@ -97,3 +97,33 @@ Route looped continuously for `60.0s` per tier: `Spawn (-2.5, 5.5) → Plaza (-8
   - **`REAL_STUDIO_2P: BLOCKED`** — single-client Studio MCP session.
   - **Pre-existing Audio Warnings:** `3` engine warnings for `rbxassetid://203785492` (unchanged since V9.1).
   - **Local Walkthrough Video:** `emberfall_v934_walkthrough.mp4` recorded cleanly (`status: completed`, `warnings: []`), kept local and excluded from Git to avoid bloating the repository.
+
+---
+
+## 7. V9.3.4b Arena Camera Isolation & Roof Readability Closing Pass (`#50#issuecomment-8269734860`)
+
+**Scope:** Tight closing patch on `feat/a-emberfall-v93-environment-rebuild` (base `5654fa2`). Zero added assets, props, lights, or particles. Zero edits to `src/`, Package B, or Claude files.
+
+### Fixes Verified
+1. **P0 — Arena Camera Isolated + External Handoff (`World.client.luau`):**
+   - Split `RenderStepped` into explicit branches:
+     - `externalArenaCam` (`arena and (world:GetAttribute("ExternalArenaCamera") == true or me:GetAttribute("ArenaCameraOwner") == "B")`): yields camera cleanly without writing `CameraType`, `FieldOfView`, or `CFrame` (`V934CamMode = "External"`).
+     - `arena` (standalone prototype): uses ONLY the original pre-V9.3.4 formula on real `cam.ViewportSize` (`FOV = 26°`, `arenaZoom = math.max(1, 1.26 * realVp.Y / math.max(1, realVp.X))`), ignoring `DebugViewportSize`, the `1.55` clamp, and `solveCampCamBounds` (`V934CamMode = "Arena"`).
+     - `Camp`: keeps the exact V9.3.4 ray–ground-plane solver and `1.55` portrait zoom clamp (`V934CamMode = "Camp"`).
+2. **P1 — Building Roof Occlusion Alpha (`0.42 → 0.72`):**
+   - Found all 4 `splitBuilding(...)` call sites (`v86_distant_cottage` East & SW, `a16_w2_guild_hall`, `v86_outfitter_shop`) still passed explicit `0.42`, overriding the default. Updated all 4 calls and default to **`0.72`**, making Hero clearly readable behind Tailor and Guild Hall roofs while keeping front walls/awnings solid.
+
+### Before / After Arena Camera Verification (`Camp → Arena → Camp`)
+
+| Check | Tag | Before (`5654fa2`) | After (`V9.3.4b`) | Notes |
+|---|---|---:|---:|---|
+| `360×640` Arena (`FOV=26°`) | `SIMULATED_FORMULA` | `zoom 1.55` (`142.6 st`) | **`zoom 2.24` (`206.1 st`)** | `+44.5%` restored (`0%` regression vs V9.3.3) |
+| `640×360` Arena (`FOV=26°`) | `SIMULATED_FORMULA` | `zoom 1.00` (`92.0 st`) | **`zoom 1.00` (`92.0 st`)** | Unchanged |
+| Real Portrait **`454×752`** Arena | `REAL_STUDIO_WINDOW` | Clamped `1.55` (`142.6 st`) | **`zoom 2.087` (`192.05 st`)** | Ignored `DebugViewportSize=360×640`; all 4 Beacons & HUD visible |
+| Real Landscape **`1734×804`** Arena | `REAL_STUDIO_WINDOW` | `zoom 1.00` (`92.02 st`) | **`zoom 1.000` (`92.02 st`)** | Smooth `Camp → Arena → Camp` (`Camp FOV=23, zoom=1.000`) |
+| `ExternalArenaCamera = true` | `REAL_STUDIO_WINDOW` | Not supported | **`PASS` (`mode="External"`)** | Sentinel `CFrame.new(0, 50, 0)` stayed untouched |
+
+- **Static Checks & Console:** `stylua --check` EXIT `0` · `selene` `0/0` · `rojo build` EXIT `0` · `git diff --check 1e0abd0..HEAD` EXIT `0` · `0` Luau errors (`3` pre-existing `rbxassetid://203785492` warnings).
+- **Texture Budget:** Unchanged (`Textures.luau = 7.772 MiB ≤ 8.5`, `Decoded RGBA = 13.223 MiB ≤ 16.0`).
+- **Proof Sheet:** `docs/art/v934_qa/v934b_arena_cam_and_roofs.jpg` (Portrait Arena, Landscape Arena, Tailor `0.72`, Guild Hall `0.72`).
+- **Note for Integration QA v6:** In the standalone prototype only, `ValleyFloor` (`Z ∈ [-95, +95]`) visually overlaps the very front edge (`Z = -94`) of the placeholder `Trial` Arena. Real Arena integration uses Claude's separate Arena layout & camera handoff (`ExternalArenaCamera = true` / `ArenaCameraOwner = "B"`).

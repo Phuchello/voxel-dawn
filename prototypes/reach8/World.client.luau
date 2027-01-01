@@ -569,7 +569,7 @@ local function splitBuilding(key, x, y, z, w, h, roofFadeAlpha)
 		h = h,
 		topFrac = 0.52,
 		kind = "roof",
-		fadeAlpha = roofFadeAlpha or 0.68,
+		fadeAlpha = roofFadeAlpha or 0.72,
 		current = 0,
 		tag = key,
 	})
@@ -796,7 +796,7 @@ end
 -- === 3. PROPERLY SCALED INHABITED HOMESTEADS (13.0 x 11.2 studs vs 5.0-stud Hero, ROOF-ONLY OCCLUSION!) ===
 -- 1) Eastern Cottage Compound across the arched stone bridge (REAL v93_cottage_garden!)
 floorFx("v85_cast_shadow", 45.2, 0.05, 10.6, 13.6, 4.0, -8, 0.24)
-splitBuilding("v86_distant_cottage", 44.5, -0.2, 9.5, 13.0, 11.2, 0.42)
+splitBuilding("v86_distant_cottage", 44.5, -0.2, 9.5, 13.0, 11.2, 0.72)
 softGlow(46.2, 2.8, 11.4, 4.2, 0.50)
 addLight(46.2, 3.0, 11.4, Color3.fromRGB(255, 202, 126), 0.72, 14, "lamp", 3)
 prop("v93_cottage_garden", 48.2, 0, 12.6, 6.2, 0.55)
@@ -809,7 +809,7 @@ prop("rope", 41.6, 0, 11.8, 1.8)
 
 -- 2) SW Village Homestead framing Old South Village Road
 floorFx("v85_cast_shadow", -17.8, 0.05, 24.0, 13.6, 4.0, -8, 0.24)
-splitBuilding("v86_distant_cottage", -18.5, -0.2, 23.0, 13.0, 11.2, 0.42)
+splitBuilding("v86_distant_cottage", -18.5, -0.2, 23.0, 13.0, 11.2, 0.72)
 softGlow(-16.8, 2.8, 24.8, 4.2, 0.50)
 prop("v86_fence", -12.8, 0, 26.2, 4.0)
 prop("v86_firewood", -23.4, 0, 24.0, 2.8)
@@ -1167,7 +1167,7 @@ end
 
 -- === 11. GUILD HALL, TAILOR SHOP, ARCHED BRIDGE & TWO-TIER WATERFALL (ROOF-ONLY OCCLUSION!) ===
 floorFx("v85_cast_shadow", 18.8, 0.05, -13.5, 17.5, 4.8, -8, 0.24)
-splitBuilding("a16_w2_guild_hall", 18.0, -0.2, -14.8, 17.5, 13.8, 0.42)
+splitBuilding("a16_w2_guild_hall", 18.0, -0.2, -14.8, 17.5, 13.8, 0.72)
 addLight(18.0, 3.2, -12.6, Color3.fromRGB(255, 206, 138), 0.85, 16, "lamp", 3)
 prop("r_records", 13.8, 0, -11.6, 3.4)
 prop("r_desk", 22.8, 0, -11.4, 5.6)
@@ -1175,7 +1175,7 @@ prop("mode_board", 11.2, 0, -10.8, 3.4)
 prop("banner_torn", 10.2, 0, -12.4, 2.0, 0.65)
 
 floorFx("v85_cast_shadow", 14.1, 0.05, 6.8, 11.4, 3.4, -8, 0.24)
-splitBuilding("v86_outfitter_shop", 13.5, -0.25, 6.2, 10.8, 8.8, 0.42)
+splitBuilding("v86_outfitter_shop", 13.5, -0.25, 6.2, 10.8, 8.8, 0.72)
 sprite("wardrobe", 16.2, -0.05, 6.6, 2.6, false, 0)
 softGlow(13.2, 2.2, 6.6, 4.0, 0.52)
 -- Doorway lamp shifted clearly off the walking lane!
@@ -1504,6 +1504,7 @@ local inArenaPaused = false
 local renderCpuUs = 0
 local cachedHeated, cachedForged = false, false
 local lastCamZoom, lastHitZMax, lastHitZMin, lastHitXMin, lastHitXMax = 1.0, 0, 0, 0, 0
+local lastCamMode = "Camp"
 
 -- Exact 3D frustum corner ray intersection with ground plane Y=0 for responsive Camp camera.
 local CAM_BASE_OFFSET = Vector3.new(0, 68, 62)
@@ -1638,20 +1639,41 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	-- Support instant camera override for Gate 1 overview captures (no effect during normal play)
 	local camOverridePos = world:GetAttribute("DebugCamPos")
 	local camOverrideLook = world:GetAttribute("DebugCamLook")
-	if typeof(camOverridePos) == "Vector3" and typeof(camOverrideLook) == "Vector3" then
+	local externalArenaCam = arena
+		and (
+			world:GetAttribute("ExternalArenaCamera") == true
+			or me:GetAttribute("ArenaCameraOwner") == "B"
+		)
+	if externalArenaCam then
+		-- Yield camera control cleanly to Package B / Claude when Arena camera ownership is handed off
+		lastCamMode = "External"
+	elseif typeof(camOverridePos) == "Vector3" and typeof(camOverrideLook) == "Vector3" then
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = world:GetAttribute("DebugCamFov") or 36
 		cam.CFrame = CFrame.lookAt(camOverridePos, camOverrideLook)
+		lastCamMode = "Debug"
+	elseif arena then
+		-- Strictly preserve original pre-V9.3.4 Arena camera formula using REAL ViewportSize (zero 1.55 clamp, zero Camp solver!)
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = 26
+		local arenaFocus = pos(0, 0, -110)
+		if not camAt or (camAt - arenaFocus).Magnitude > 42 then
+			camAt = arenaFocus
+		end
+		camAt = camAt:Lerp(arenaFocus, 1 - math.exp(-dt * 8))
+		local realVp = cam.ViewportSize
+		local arenaZoom = math.max(1, 1.26 * realVp.Y / math.max(1, realVp.X))
+		lastCamZoom = arenaZoom
+		lastCamMode = "Arena"
+		cam.CFrame = CFrame.lookAt(camAt + CAM_BASE_OFFSET * arenaZoom, camAt)
 	else
 		cam.CameraType = Enum.CameraType.Scriptable
-		cam.FieldOfView = arena and 26 or 23
+		cam.FieldOfView = 23
 		local disableBias = world:GetAttribute("DisableSpawnBias") == true
 		local myVel = root.AssemblyLinearVelocity
 		local mySpeed = Vector3.new(myVel.X, 0, myVel.Z).Magnitude
 		local distFromSpawn = Vector2.new(v.X + 2.5, v.Z - 5.5).Magnitude
-		local biasTarget = (not disableBias and not arena and distFromSpawn < 5.0 and mySpeed < 1.0)
-				and -4.0
-			or 0
+		local biasTarget = (not disableBias and distFromSpawn < 5.0 and mySpeed < 1.0) and -4.0 or 0
 		camNorthBias += (biasTarget - camNorthBias) * (1 - math.exp(-dt * 4.5))
 		if disableBias then
 			camNorthBias = 0
@@ -1665,27 +1687,25 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 			solveCampCamBounds(aspect, zoom, focusY)
 		local gateShift = v.Z < -18 and -2.5 or 0
 		-- Ray-ground-plane clamped inside Valley [-108..+108] x [-88..+47] => ZERO map edges on portrait & ultrawide!
-		local focus = arena and pos(0, 0, -110)
-			or pos(
-				math.clamp(v.X, minFX, maxFX),
-				focusY,
-				math.clamp(v.Z - 6 + gateShift + camNorthBias, minFZ, maxFZ)
-			)
+		local focus = pos(
+			math.clamp(v.X, minFX, maxFX),
+			focusY,
+			math.clamp(v.Z - 6 + gateShift + camNorthBias, minFZ, maxFZ)
+		)
 		if not camAt or (camAt - focus).Magnitude > 42 then
 			camAt = focus
 		end
 		camAt = camAt:Lerp(focus, 1 - math.exp(-dt * 8))
-		if not arena then
-			-- Re-clamp after lerp so camera lag, resize, or rotation never overshoots overlay bounds!
-			local lx = math.clamp(camAt.X - L.Origin.X, minFX, maxFX)
-			local lz = math.clamp(camAt.Z - L.Origin.Z, minFZ, maxFZ)
-			camAt = Vector3.new(L.Origin.X + lx, camAt.Y, L.Origin.Z + lz)
-			lastCamZoom = zoom
-			lastHitXMin = lx + minRelX
-			lastHitXMax = lx + maxRelX
-			lastHitZMin = lz + minRelZ
-			lastHitZMax = lz + maxRelZ
-		end
+		-- Re-clamp after lerp so camera lag, resize, or rotation never overshoots overlay bounds!
+		local lx = math.clamp(camAt.X - L.Origin.X, minFX, maxFX)
+		local lz = math.clamp(camAt.Z - L.Origin.Z, minFZ, maxFZ)
+		camAt = Vector3.new(L.Origin.X + lx, camAt.Y, L.Origin.Z + lz)
+		lastCamZoom = zoom
+		lastCamMode = "Camp"
+		lastHitXMin = lx + minRelX
+		lastHitXMax = lx + maxRelX
+		lastHitZMin = lz + minRelZ
+		lastHitZMax = lz + maxRelZ
 		cam.CFrame = CFrame.lookAt(camAt + CAM_BASE_OFFSET * zoom, camAt)
 	end
 
@@ -1810,7 +1830,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 				local baseA = if useTest then testAlpha else (a.fadeAlpha or 0.75)
 				target = if stackedCanopy then math.min(0.90, baseA + 0.11) else baseA
 			elseif a.kind == "roof" then
-				target = if useTest then testAlpha else (a.fadeAlpha or 0.68)
+				target = if useTest then testAlpha else (a.fadeAlpha or 0.72)
 			else
 				target = a.fadeAlpha or 0.62
 			end
@@ -2249,6 +2269,7 @@ Run:BindToRenderStep("ReachCamera", Enum.RenderPriority.Camera.Value + 1, functi
 	world:SetAttribute("V93DynamicConnections", dynamicConns)
 	world:SetAttribute("V93CleanedConnections", cleanedConns)
 	world:SetAttribute("V934CamZoom", math.round(lastCamZoom * 1000) / 1000)
+	world:SetAttribute("V934CamMode", lastCamMode)
 	world:SetAttribute("V934CamHitZMax", math.round(lastHitZMax * 100) / 100)
 	world:SetAttribute("V934CamHitZMin", math.round(lastHitZMin * 100) / 100)
 	world:SetAttribute("V934CamHitXMin", math.round(lastHitXMin * 100) / 100)
