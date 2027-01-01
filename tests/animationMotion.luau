@@ -4,7 +4,7 @@ local luau = require("@lune/luau")
 local r = require("@lune/roblox")
 local motion = require("../src/shared/AnimationMotion")
 local rigging = luau.load(fs.readFile("src/server/HeroMotionRig.luau"), {
-	environment = { Instance = r.Instance, Vector3 = r.Vector3, CFrame = r.CFrame },
+	environment = { Instance = r.Instance, Vector3 = r.Vector3, CFrame = r.CFrame, Enum = r.Enum },
 })()
 
 local function close(a, b, epsilon)
@@ -27,6 +27,7 @@ local kit = if path
 for _, name in { "hero_marksman", "hero_engineer", "hero_mech_gunner" } do
 	local rig = kit[name]:Clone()
 	local root = rig.PrimaryPart
+	close(rigging.GroundOffset(rig, 3), -0.5)
 	local mount = rig.WeaponMount
 	local mountWeld = assert(mount:FindFirstChildWhichIsA("Weld"))
 	local before = {}
@@ -109,3 +110,27 @@ print("PASS: imported animation joints retain ownership")
 childWeld:Destroy()
 rigging.Configure(custom)
 assert(leg:FindFirstChildWhichIsA("Motor6D"), "fallback constraint should animate")
+
+local character = r.Instance.new("Model")
+local hrp = r.Instance.new("Part")
+hrp.Size = r.Vector3.new(2, 2, 1)
+hrp.Parent = character
+assert(rigging.RootHeight(character, hrp) == nil)
+local humanoid = r.Instance.new("Humanoid")
+humanoid.RigType = r.Enum.HumanoidRigType.R6
+humanoid.HipHeight = 0.25
+humanoid.Parent = character
+assert(rigging.RootHeight(character, hrp) == nil, "R6 must wait for Left Leg")
+local late = r.Instance.new("Part")
+late.Name = "Left Leg"
+late.Size = r.Vector3.new(1, 2.5, 1)
+late.Parent = character
+close(rigging.RootHeight(character, hrp), 3.75)
+humanoid.RigType = r.Enum.HumanoidRigType.R15
+close(rigging.RootHeight(character, hrp), 1.25)
+late:Destroy()
+close(rigging.RootHeight(character, hrp), 1.25)
+close(rigging.GroundOffset(character, 3), 0.2)
+character.PrimaryPart = hrp
+close(rigging.GroundOffset(character, 3), 0.2)
+print("PASS: late Humanoid, late R6 leg, R15, no Boot and no primary part")

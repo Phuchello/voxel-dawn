@@ -34,6 +34,45 @@ local HEAD = {
 }
 local CLOTH = { Cape = true, Tail = true, CapeTail = true }
 
+-- R6's root height includes the leg. A partial height would sink the rig.
+function HeroMotionRig.RootHeight(character: Model, root: BasePart): number?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return nil
+	end
+	local height = humanoid.HipHeight + root.Size.Y / 2
+	if humanoid.RigType == Enum.HumanoidRigType.R6 then
+		local leg = character:FindFirstChild("Left Leg")
+		if not leg or not leg:IsA("BasePart") then
+			return nil
+		end
+		height += leg.Size.Y
+	end
+	return height
+end
+
+function HeroMotionRig.GroundOffset(rig: Model, rootToGround: number): number
+	local root = rig.PrimaryPart
+	if not root then
+		return 0.2
+	end
+	local sole = math.huge
+	for _, part in ipairs(rig:GetChildren()) do
+		if
+			part:IsA("BasePart")
+			and (part.Name == "Boot" or part.Name == "BootL" or part.Name == "BootR")
+		then
+			local cf = root.CFrame:ToObjectSpace(part.CFrame)
+			local half = part.Size / 2
+			local extent = math.abs(cf.RightVector.Y) * half.X
+				+ math.abs(cf.UpVector.Y) * half.Y
+				+ math.abs(cf.LookVector.Y) * half.Z
+			sole = math.min(sole, cf.Y - extent)
+		end
+	end
+	return if sole < math.huge then -rootToGround - sole else 0.2
+end
+
 function HeroMotionRig.Configure(rig: Model)
 	local root = rig.PrimaryPart
 	if not root then
