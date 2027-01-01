@@ -1,0 +1,129 @@
+rifle_master_E.png
+A · Rifle gốc bên dưới.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Refine the same weapon as A. Slender graphite silhouette with a warm walnut stock, slim brass seam, two icy-blue sight pixels and a long thin straight barrel. Preserve the supplied rifle silhouette. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 34 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+shotgun_master_E.png
+A · Rifle bên dưới chỉ để tham chiếu nét vẽ và mật độ pixel.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A sets pixel density only. Invent a distinct silhouette. A distinct broad blunt muzzle, squat indigo body, chunky amber front block and a low wedge-shaped mahogany stock. A tiny split-sun carving. Shorter, heavier and wider than the rifle. Do not recolor the rifle. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 29 pixels before foreshortening.
+
+True right-facing profile. Isolated weapon only, no hand or character. Design the approved master. Keep a readable gap under the stock and separate the grip from the main body.
+
+---
+
+rifle_turn_E.png
+A · rifle_master_E.png đã duyệt.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Lock material, proportion and silhouette to A. Barrel points screen right.  No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 34 pixels before foreshortening.
+
+Rotate the approved weapon to the given direction. Keep the same grip pivot. Show a little of the upper plane from above. Foreshorten along screen depth. Preserve design details without distorting the stock.
+
+---
+
+rifle_aim_E.png
+A · Hero side đã duyệt mặc đồ tập. B · rifle_turn_E.png.  PNG dưới đây là gốc #68 để đối chiếu.
+
+Original Emberfall pixel art. Produce one fully clothed chibi hero with the approved game weapon in ONE square transparent PNG. One instant only. Target 96 by 96 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Keep A face, hair, outfit, proportions and original logical pixel scale. Keep plain training shirt, trousers and shoes. Center the 64px hero cell inside 96px with 16px padding. Root x48, standing baseline y78. Keep airborne feet above it. No limb duplication or resizing. Preserve hand contact and keep muzzle clear of face. Use two clearly separated hands on the weapon when aiming. No embedded flashes, trails or projectiles. B is the fixed Voxel Rifle sprite. Screen direction E (right). Readable side view, shoulder and elbow overlap cleanly.
+
+Neutral alert aiming key. Feet apart with soft knees. Lower shoulders. Leave a clear gap under the chin. The weapon line and gaze agree.
+
+---
+
+rifle_fire_E_F03.png
+A · Hero side đã duyệt mặc đồ tập. B · rifle_turn_E.png. C · ảnh ngắm chuẩn cùng hướng nếu có. PNG dưới đây là gốc #68 để đối chiếu.
+
+Original Emberfall pixel art. Produce one fully clothed chibi hero with the approved game weapon in ONE square transparent PNG. One instant only. Target 96 by 96 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Keep A face, hair, outfit, proportions and original logical pixel scale. Keep plain training shirt, trousers and shoes. Center the 64px hero cell inside 96px with 16px padding. Root x48, standing baseline y78. Keep airborne feet above it. No limb duplication or resizing. Preserve hand contact and keep muzzle clear of face. Use two clearly separated hands on the weapon when aiming. No embedded flashes, trails or projectiles. B is the fixed Voxel Rifle sprite. Screen direction E (right). Readable side view, shoulder and elbow overlap cleanly.Restrained quick one-pixel shoulder impulse. No head kick.
+
+Single frame 3 of 6 at 42 ms. Peak recoil, compress elbows and lift muzzle subtly, keep face visible
+
+---
+
+rifle_flash_E_F02.png
+Không cần ảnh Hero. Từ F02 có thể đính kèm F01 để giữ bảng màu.
+
+Original Emberfall pixel art. Produce one isolated game VFX element in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Use gold #FFE05A as the accent, cool shadows. Origin (32,32), axis screen right. Keep the same pivot and radius budget across frames. Sparse hard-edged particles, no full-frame flash or white veil. No character, weapon, environment or damage numbers. Narrow directional spark, low visual noise.
+
+Single frame 2 of 4 at 21 ms. Short uneven starburst with a pale center
+
+---
+
+staff_master_E.png
+Tạo mẫu độc lập, không cần ảnh súng.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A slender twisted rowan staff cradling a floating amber sun seed between two asymmetrical branches, indigo binding and a bronze foot. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 46 pixels before foreshortening.
+
+Single isolated master in side view. Aim right. Keep the whole silhouette visible, string or branch gaps clearly readable.
+
+---
+
+staff_fire_E_F05.png
+A · Hero side đã duyệt mặc đồ tập. B · staff_turn_E.png. C · ảnh ngắm chuẩn cùng hướng nếu có. PNG dưới đây là gốc #68 để đối chiếu.
+
+Original Emberfall pixel art. Produce one fully clothed chibi hero with the approved game weapon in ONE square transparent PNG. One instant only. Target 96 by 96 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Keep A face, hair, outfit, proportions and original logical pixel scale. Keep plain training shirt, trousers and shoes. Center the 64px hero cell inside 96px with 16px padding. Root x48, standing baseline y78. Keep airborne feet above it. No limb duplication or resizing.  Ready pose reference only, override for release, interruption, switching or empty hands. Hold the shaft in one hand, free palm shaping magic below chin level. Preserve a rigid shaft. Direct the spell from the floating seed along aim. Keep the face clear. No embedded effects. B defines the design of the Dawnroot Staff sprite. Screen direction E (right). Readable side view, shoulder and elbow overlap cleanly. Visual release or channel start is F05. Follow the requested phase only. Never bake a projectile into the character.
+
+Single frame 5 of 8 at 450 ms. Extend palm, single cast release at seed
+
+---
+
+bow_master_E.png
+Tạo mẫu độc lập, không cần ảnh súng.
+
+Original Emberfall pixel art. Produce one isolated fantasy game weapon in ONE square transparent PNG. One instant only. Target 64 by 64 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+A vertical recurved ash bow with swept leaf tips, a taut ivory string and a central green leather grip. No hands, no character, no VFX. Main grip pivot at (24,36) on the logical grid. Keep all tips inside two pixels of safe padding. Target overall profile length 42 pixels before foreshortening.
+
+Single isolated master in side view. Aim right. Keep the whole silhouette visible, string or branch gaps clearly readable.
+
+---
+
+bow_fire_E_F06.png
+A · Hero side đã duyệt mặc đồ tập. B · bow_turn_E.png. C · ảnh ngắm chuẩn cùng hướng nếu có. PNG dưới đây là gốc #68 để đối chiếu.
+
+Original Emberfall pixel art. Produce one fully clothed chibi hero with the approved game weapon in ONE square transparent PNG. One instant only. Target 96 by 96 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Keep A face, hair, outfit, proportions and original logical pixel scale. Keep plain training shirt, trousers and shoes. Center the 64px hero cell inside 96px with 16px padding. Root x48, standing baseline y78. Keep airborne feet above it. No limb duplication or resizing.  Ready pose reference only, override for release, interruption, switching or empty hands. Keep the front hand on the central grip, rear fingers controlling the string until release. Bend limbs with draw tension. Keep the arrow below the face and aligned with aim. Loaded arrow belongs on a separate layer. Keep the face clear. No embedded effects. B defines the design of the Briar Recurve sprite. Screen direction E (right). Readable side view, shoulder and elbow overlap cleanly. Visual release or channel start is F06. Follow the requested phase only. Never bake a projectile into the character.
+
+Single frame 6 of 8 at 475 ms. Release once, string snaps straight and arrow clears
+
+---
+
+tome_hold_E_F01.png
+A · Hero side đã duyệt mặc đồ tập. B · tome_turn_E.png. C · ảnh ngắm chuẩn cùng hướng nếu có. PNG dưới đây là gốc #68 để đối chiếu.
+
+Original Emberfall pixel art. Produce one fully clothed chibi hero with the approved game weapon in ONE square transparent PNG. One instant only. Target 96 by 96 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Keep A face, hair, outfit, proportions and original logical pixel scale. Keep plain training shirt, trousers and shoes. Center the 64px hero cell inside 96px with 16px padding. Root x48, standing baseline y78. Keep airborne feet above it. No limb duplication or resizing.  Ready pose reference only, override for release, interruption, switching or empty hands. Cradle an open book below the chin, spine level. Aim from its outer page edge. Separate the continuous beam from the character. Keep the face clear. No embedded effects. B defines the design of the Lantern Codex sprite. Screen direction E (right). Readable side view, shoulder and elbow overlap cleanly.
+
+Single frame 1 of 2 at 0 ms. Keep palms under the book, left page lifts slightly
+
+---
+
+disc_reload_E_F03.png
+A · Hero side đã duyệt mặc đồ tập. B · disc_turn_E.png. C · ảnh ngắm chuẩn cùng hướng nếu có. PNG dưới đây là gốc #68 để đối chiếu.
+
+Original Emberfall pixel art. Produce one fully clothed chibi hero with the approved game weapon in ONE square transparent PNG. One instant only. Target 96 by 96 logical pixels, crisp square clusters, transparent negative space, exact integer enlargement only. Shallow elevated 2.5D view. Dark plum selective outline, three flat values per material, upper-left warm highlights and cool slate shadows. Clear at native scale over #1C2130. No text, marks, grid, annotation arrows, labels, scene, UI, cast shadow, smears, blur, gradients, photorealism or multi-panel sheet.
+
+Keep A face, hair, outfit, proportions and original logical pixel scale. Keep plain training shirt, trousers and shoes. Center the 64px hero cell inside 96px with 16px padding. Root x48, standing baseline y78. Keep airborne feet above it. No limb duplication or resizing.  Ready pose reference only, override for release, interruption, switching or empty hands. One throwing arm. Show the crescent only during hand contact. While away leave the hand visibly empty. The flight arc and world disc are separate. Keep the face clear. No embedded effects. B defines the design of the Briar Crescent sprite. Screen direction E (right). Readable side view, shoulder and elbow overlap cleanly.
+
+Single frame 3 of 5 at 136 ms. Catch exactly one crescent at grip
