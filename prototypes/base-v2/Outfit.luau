@@ -184,12 +184,87 @@ local function support(f, travel, view, left, d, bank)
 	-- Keep the ankle connected during diagonal turns and within the 64px cell.
 	return prefix, math.clamp(math.round(x), -3, 3), math.clamp(math.round(y), -2, 2)
 end
+-- Only redraw on changes of the integer pose. Never advance the stride during rest.
+local idleSince, nextBlink
+local rng = Random.new()
+local chest, headLift, lid = 0, 0, 0
+local function rest(now, active, facing)
+	if not active then
+		idleSince = nil
+		return 0, 0, 0
+	end
+	if not idleSince then
+		idleSince = now
+		nextBlink = now + rng:NextNumber(1.1, 2.4)
+	end
+	local phase = (now - idleSince) % 3.8
+	local age = now - nextBlink
+	local blink = 0
+	if age >= 0.18 then
+		nextBlink = now + rng:NextNumber(2.8, 5.3)
+	elseif age >= 0 and facing ~= "back" then
+		blink = if age < 0.045 or age >= 0.12 then 1 else 2
+	end
+	-- Shoulders rise first and settle last. One source pixel at native scale.
+	return if phase >= 0.72 and phase < 2.2 then -1 else 0,
+		if phase >= 0.91 and phase < 2.02 then -1 else 0,
+		blink
+end
+
+-- Coordinates in the idle base after the source's -1 row offset, before mirroring.
+-- Edit only the two eye regions, below the fringe and above the cheek shading.
+local function eyelid(view, x, y, value)
+	local side = view == "side"
+	local first = if side then 28 else 24
+	local second = if side then 40 else 35
+	local start = if x >= second then second else first
+	local width = if side and start == second then 3 else 6
+	local u = x - start
+	if u < 0 or u >= width then
+		return value
+	end
+	local edge = u == 0 or u == width - 1
+	local line = if lid == 1 then 23 else 24
+	if y == line then
+		return if edge then 0xff504071 else 0xff372333
+	end
+	if lid == 1 and y > line then
+		return value
+	end
+	return if y == 25 then 0xff93bafa else 0xffa2cefd
+end
+
 local function paint(f, left, view, stage, foot, dx, dyFoot)
 	buffer.fill(pixels, 0, 0)
 	local bob = if stage and f <= 16 then rig.lifts[(f - 1) % 8 + 1] else 0
 	local function draw(layer, dy)
 		if visible(layer[1], view == "side" and f == 17) then
 			local spans = layer[2]
+			local name = layer[1]
+			local sideBase = view == "side" and (name == "body" or name == "carry_body")
+			local face = lid > 0 and (name == "head" or sideBase)
+			local torso = chest ~= 0
+				and (
+					name == "body"
+					or name == "coat"
+					or name == "carry_body"
+					or name == "carry_coat"
+				)
+			if name == "head" or name == "hair" then
+				dy += headLift
+			elseif
+				chest ~= 0
+				and (
+					name == "pack"
+					or name == "rifle"
+					or name == "staff"
+					or name:match("^hold")
+					or name:match("Arm$")
+					or name:match("Sleeve$")
+				)
+			then
+				dy += chest
+			end
 			local shift = 0
 			local leg = false
 			if foot ~= "" then
@@ -215,8 +290,19 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 					else
 						result += shift
 					end
+					local color = value
+					if face and p >= 21 * 64 and p < 26 * 64 then
+						color = eyelid(view, p % 64, math.floor(p / 64), value)
+					end
+					if torso and p < 41 * 64 then
+						-- Bridge the stretched row at the waist, leaving the lower body fixed.
+						if p >= 40 * 64 then
+							buffer.writeu32(pixels, 4 * result, color)
+						end
+						result += 64 * (if sideBase and p < 32 * 64 then headLift else chest)
+					end
 					if result >= 0 and result < 4096 then
-						buffer.writeu32(pixels, 4 * result, value)
+						buffer.writeu32(pixels, 4 * result, color)
 					end
 				end
 			end
@@ -240,12 +326,15 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		gui:SetAttribute(
 			key,
 			if states.rifle or states.staff
-				then Vector2.new(if left then 63 - point[1] else point[1], point[2] + bob)
+				then Vector2.new(if left then 63 - point[1] else point[1], point[2] + bob + chest)
 				else nil
 		)
 	end
 	gui:SetAttribute(if states.staff then "muzzle" else "seed", nil)
 	gui:SetAttribute("Frame", f)
+	gui:SetAttribute("Breath", -chest)
+	gui:SetAttribute("HeadLift", -headLift)
+	gui:SetAttribute("Blink", lid)
 	gui:SetAttribute("Left", left)
 	gui:SetAttribute("Facing", if view == "side" then (if left then "left" else "right") else view)
 end
@@ -266,6 +355,7 @@ local function update(im, pos, vel)
 		im.ResampleMode = Enum.ResamplerMode.Pixelated
 		previous = pos
 		travel = 0
+		idleSince = nil
 		dirty = true
 	end
 	local d = pos - previous
@@ -294,6 +384,11 @@ local function update(im, pos, vel)
 		end
 	end
 	local f = if moving then math.round(travel / 2) % 16 + 1 else 17
+	local torsoY, headY, blink = rest(os.clock(), not moving and not bank, view)
+	if torsoY ~= chest or headY ~= headLift or blink ~= lid then
+		chest, headLift, lid = torsoY, headY, blink
+		dirty = true
+	end
 	local foot, dx, dy =
 		support(f, travel, view, left, Vector2.new(d.X, d.Z), bank or distance >= width)
 	if

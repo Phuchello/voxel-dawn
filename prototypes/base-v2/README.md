@@ -2,6 +2,14 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+### Đứng yên · cần Phúc xem nhịp thở và chớp mắt
+
+![Các khung đứng yên trong Studio phóng 3×](review/Idle-3x.png)
+
+Hai hàng đầu lần lượt là mở mắt, khép nửa và nhắm mắt. Hàng cuối kiểm tra trượng khi nhìn trái và quay lưng. Ảnh ghép từ pixel trong Studio solo. Vai nâng trước đầu, biên độ 1 px, chu kỳ 3,8 giây. Mỗi lần chớp kéo dài 0,18 giây. Khi chạy hoặc ngắm, nhân vật trở về tư thế hoạt động ngay.
+
+Đã kiểm tra chân đứng yên và mốc vũ khí theo nhịp thở trong các mẫu tay trống, Rifle và Staff. Phúc xem giúp mắt ở góc ngang có tự nhiên và vai có giật khi chuyển từ thở sang ngắm không nhé. Clip bên dưới quay trước khi thêm hoạt ảnh đứng yên.
+
 [Clip Studio solo · 9e12bd2](review/Studio-9e12bd2.mp4) — Chạy trái bắn phải, đổi áo và váy, chuyển sang trượng, chạy phải ngắm trái rồi quay Bắc. Quay trực tiếp trong Play ở camp M02/F02, không âm thanh.
 
 **Studio solo · Rifle và Dawnroot Staff** — Chọn 6 hoặc 7 để đổi vũ khí, bấm lại để cất. Giữ chuột phải để ngắm. Giữ chuột trái để bắn Rifle liên tục hoặc giữ 0,28 giây để phóng một hạt phép. Nhả sớm để hủy. Bấm lại cho mỗi lần thi triển. Chỉ mô phỏng phía client, không đổi combat, đạn, sát thương hoặc tốc độ game. Bia sân tập hoạt động riêng.
