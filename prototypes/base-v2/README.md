@@ -2,6 +2,10 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+### Chết và hồi sinh · Grove solo
+
+Đứng yên và nhấn **K** hoặc chọn **K • REVIVE** để thử. Nhân vật khuỵu xuống, tan thành đốm sáng rồi hiện lại trong vòng sáng. Nhấn K lần nữa hoặc di chuyển để dừng xem thử. Thao tác này không đổi máu. Khi chết thật, nhân vật chỉ hiện lại sau khi Roblox tạo nhân vật mới. Giữ lựa chọn trang phục và vũ khí, hủy phép đang tụ. Bật `ReduceFlashes` để ẩn tia sáng, vòng sáng và hạt trang trí.
+
 ### Phản ứng trúng đòn trong camp QA
 
 Nhấn **H** hoặc chạm hình nhân vật trong Wardrobe để xem thử mà không mất máu. Khi Humanoid còn sống và máu giảm, cùng động tác sẽ tự phát. Nhân vật giật nhẹ, khuỵu gối rồi hồi tư thế sau 0,31 giây. Bật `ReduceFlashes` để bỏ nháy đỏ. Lúc Dash ưu tiên tư thế lướt, trên không giữ dáng chân rơi. Thử khi cầm Rifle và Staff để kiểm tra vị trí tay. Hiệu ứng chỉ chạy trên máy người chơi, giữ nguyên vị trí thật, sát thương và thời gian hồi.

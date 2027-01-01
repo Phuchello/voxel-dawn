@@ -6,6 +6,7 @@ local input = game:GetService("UserInputService")
 local rig = require(script.Data)
 local aim = require(script.Aim)
 local dash = require(script.Dash)
+local life = require(script.Life)
 local function disableJump(character)
 	local hum = character:WaitForChild("Humanoid")
 	hum.AutoJumpEnabled = false
@@ -91,6 +92,9 @@ local dirty = true
 -- Solo visual preview. Never change health, velocity or the weapon clock.
 local hitAt, hitSide = -1, 0
 local function hit()
+	if life.phase ~= "Alive" then
+		return
+	end
 	local now = os.clock()
 	if now - hitAt < 0.18 then
 		return
@@ -110,9 +114,13 @@ local function watchHealth(char)
 	end
 	hitAt = -1
 	local last = hum.Health
+	if last <= 0 then
+		life.ko()
+	end
 	healthConnection = hum.HealthChanged:Connect(function(hp)
 		if hp <= 0 then
 			hitAt = -1
+			life.ko()
 		elseif hp < last then
 			hit()
 		end
@@ -125,7 +133,15 @@ if player.Character then
 end
 actions[Enum.KeyCode.H] = hit
 preview.Activated:Connect(hit)
-local testHit = text("TextButton", "H • THỬ TRÚNG ĐÒN", 143, 16)
+local testHit = text("TextButton", "H • HIT", 141, 18)
+testHit.Size = at(60, 18)
+local testLife = text("TextButton", "K • REVIVE", 141, 18)
+testLife.Position = at(72, 141)
+testLife.Size = at(78, 18)
+testLife.TextColor3 = mint
+testLife.TextSize = 11
+actions[Enum.KeyCode.K] = life.preview
+testLife.Activated:Connect(life.preview)
 testHit.TextSize = 11
 testHit.TextColor3 = rgb(255, 164, 144)
 testHit.Activated:Connect(hit)
@@ -175,12 +191,18 @@ dashHint.InputBegan:Connect(function(key)
 		key.UserInputType == Enum.UserInputType.Touch
 		or key.UserInputType == Enum.UserInputType.MouseButton1
 	then
-		dash.start()
+		if life.phase == "Alive" then
+			dash.start()
+		end
 	end
 end)
 dashHint.TextColor3 = mint
 dashHint.TextSize = 12
-actions[Enum.KeyCode.LeftShift] = dash.start
+actions[Enum.KeyCode.LeftShift] = function()
+	if life.phase == "Alive" then
+		dash.start()
+	end
+end
 local deck = workspace:FindFirstChild("EmberReach")
 	and workspace.EmberReach:FindFirstChild("FallQA")
 if deck then
@@ -213,7 +235,10 @@ input.InputBegan:Connect(function(key, processed)
 	end
 end)
 local function visible(k, sideIdle)
-	local armed = states.rifle or states.staff
+	local armed = life.phase == "Alive" and (states.rifle or states.staff)
+	if k == "rifle" and not armed then
+		return false
+	end
 	if k:match("^carry_") then
 		return armed and states[k:sub(7)] ~= false
 	end
@@ -435,13 +460,16 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		end
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
+	if life.phase ~= "Alive" then
+		life.draw(pixels)
+	end
 	tex:WritePixelsBuffer(Vector2.zero, size, pixels)
 	for key, point in (if stage then stage.mount else rig.mounts[view][f]) do
 		local y = point[2] + bob + chest
 		local weight = math.clamp((58 - y) / 13, 0, 1)
 		gui:SetAttribute(
 			key,
-			if states.rifle or states.staff
+			if life.phase == "Alive" and (states.rifle or states.staff)
 				then Vector2.new(
 					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
 					y + math.round(dip * weight)
@@ -458,6 +486,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 	gui:SetAttribute("Facing", if view == "side" then (if left then "left" else "right") else view)
 end
 local previous, art, lastFrame
+local lastLivingAnchor
 local travel, left = 0, false
 local view = "front"
 local width = 5.6
@@ -514,6 +543,7 @@ end
 local function update(im, pos, vel)
 	if art ~= im then
 		art = im
+		lastLivingAnchor = nil
 		im.Parent.Size = UDim2.fromScale(width, width)
 		im.Parent.SizeOffset = Vector2.new(0, 62 / 64 - 0.5)
 		im.ImageContent = content
@@ -531,6 +561,47 @@ local function update(im, pos, vel)
 	previous = pos
 	local distance = Vector2.new(d.X, d.Z).Magnitude
 	local now = os.clock()
+	local redraw, bend = life.step(now, vel.X * vel.X + vel.Z * vel.Z > 0.5)
+	-- The hidden Roblox body can tumble when its joints break. Keep the
+	-- dissolving sprite at its last living position without moving the root.
+	local anchor = im.Parent.Adornee
+	if life.phase == "Falling" or life.phase == "Down" then
+		if lastLivingAnchor then
+			anchor.WorldPosition = lastLivingAnchor
+		end
+	else
+		lastLivingAnchor = anchor.WorldPosition
+	end
+	if gui:GetAttribute("LifePhase") ~= life.phase then
+		gui:SetAttribute("LifePhase", life.phase)
+		dirty = true
+		idleSince = nil
+		if life.phase ~= "Alive" then
+			hitAt = -1
+			airborne, impact, settle = false, 0, 0
+			gui:SetAttribute("Reacting", false)
+			gui:SetAttribute("Dashing", false)
+			gui:SetAttribute("Airborne", false)
+			gui:SetAttribute("Landing", 0)
+			gui:SetAttribute("Tuck", 0)
+			gui:SetAttribute("Aim", 0)
+			gui:SetAttribute("Kick", 0)
+		end
+	end
+	if life.phase ~= "Alive" then
+		aim.reset()
+		im.ImageColor3 = Color3.new(1, 1, 1)
+		preview.ImageColor3 = im.ImageColor3
+		if redraw or dirty then
+			chest, headLift, lid = 0, 0, if view ~= "back" and bend >= 3 then 2 else 0
+			lean, dip, tuck =
+				if life.phase == "Falling" then (if left then -2 else 2) else 0, bend, 0
+			paint(17, left, view, nil, "", 0, 0)
+			dirty = false
+		end
+		dash.render(im, pixels)
+		return
+	end
 	local airFrame, compression, knees = fallPose(im, vel.Y, now)
 	local dashDir, progress = dash.pose()
 	if dashDir then
@@ -587,12 +658,12 @@ local function update(im, pos, vel)
 		local recoil = if age < 0.075 then 2 elseif age < 0.15 then 1 else 0
 		nextLean = hitSide * math.min(recoil, if bank then 1 else 2)
 		if not airborne then
-			local bend = if age < 0.075
+			local hitBend = if age < 0.075
 				then 1
 				elseif age < 0.17 then 3
 				elseif age < 0.23 then 2
 				else 1
-			nextDip = math.max(nextDip, bend)
+			nextDip = math.max(nextDip, hitBend)
 		end
 	end
 	if lean ~= nextLean or dip ~= nextDip or knees ~= tuck then

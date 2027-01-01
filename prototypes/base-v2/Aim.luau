@@ -86,6 +86,7 @@ local function reset()
 	aiming, firing, queued = false, false, false
 	hold, nextShot, lastShot, charge, cancelUntil, shotStart = 0, 0, -1, nil, 0, nil
 	bolt.Visible = false
+	cross.Visible = false
 	flare.Visible = false
 	trace.Visible = false
 	chargeStep, unwind = 0, 0
