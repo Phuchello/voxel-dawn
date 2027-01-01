@@ -2,6 +2,8 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+[Clip Studio solo · 9e12bd2](review/Studio-9e12bd2.mp4) — Chạy trái bắn phải, đổi áo và váy, chuyển sang trượng, chạy phải ngắm trái rồi quay Bắc. Quay trực tiếp trong Play ở camp M02/F02, không âm thanh.
+
 **Studio solo · Rifle và Dawnroot Staff** — Chọn 6 hoặc 7 để đổi vũ khí, bấm lại để cất. Giữ chuột phải để ngắm. Giữ chuột trái để bắn Rifle liên tục hoặc giữ 0,28 giây để phóng một hạt phép. Nhả sớm để hủy. Bấm lại cho mỗi lần thi triển. Chỉ mô phỏng phía client, không đổi combat, đạn, sát thương hoặc tốc độ game. Bia sân tập hoạt động riêng.
 
 ![Rifle và trượng ở hướng E/N trên hai nền](review/Weapons-contrast.png)
