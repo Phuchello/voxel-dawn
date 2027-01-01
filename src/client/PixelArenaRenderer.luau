@@ -1,5 +1,7 @@
 --!strict
+local Players = game:GetService("Players")
 local Quality = require(script.Parent.AdaptiveQuality)
+local QualityPolicy = require(script.Parent.QualityPolicy)
 -- Renders Voxel Dawn's cohesive Solar Sanctuary pixel art arena directly over
 -- ArenaBootstrap's exact server colliders using atlas_env_package_a.png (1024x1024).
 -- Zero changes to physics, collision, or raycast geometry.
@@ -40,6 +42,143 @@ local glowImages: { ImageLabel } = {}
 local currentPhase: Phase = "Night"
 local visualFolder: Folder? = nil
 local animConn: RBXScriptConnection? = nil
+local cloudDrifts: { { Anchor: Part, BaseX: number, BaseY: number, BaseZ: number, Phase: number } } =
+	{}
+local managedLights: { { Light: PointLight, Priority: number, BaseBrightness: number, BaseShadows: boolean } } =
+	{}
+local managedEmitters: { { Emitter: ParticleEmitter, BaseRate: number } } = {}
+local localPlayer = Players.LocalPlayer
+
+local function getTierBudget(): (string, number, number, boolean)
+	local attr = localPlayer:GetAttribute("VDGraphicsTier")
+	local name = if typeof(attr) == "string" then attr else Quality.current().name
+	local level = QualityPolicy.levels[2]
+	for _, entry in ipairs(QualityPolicy.levels) do
+		if entry.name == name then
+			level = entry
+			break
+		end
+	end
+	local maxLights = if level.name == "Low" then 3 elseif level.name == "Medium" then 6 else 10
+	return level.name, level.particles, maxLights, level.name == "Low"
+end
+
+local function isInCamp(): boolean
+	return localPlayer:GetAttribute("LocationZone") == "Camp"
+end
+
+local function registerLight(light: PointLight, defaultPriority: number)
+	for _, entry in ipairs(managedLights) do
+		if entry.Light == light then
+			return
+		end
+	end
+	local attrPrio = light:GetAttribute("VDArenaLightPriority")
+	local prio = if typeof(attrPrio) == "number" then attrPrio else defaultPriority
+	table.insert(managedLights, {
+		Light = light,
+		Priority = prio,
+		BaseBrightness = light.Brightness,
+		BaseShadows = light.Shadows,
+	})
+end
+
+local function registerEmitter(emitter: ParticleEmitter, baseRate: number?)
+	for _, entry in ipairs(managedEmitters) do
+		if entry.Emitter == emitter then
+			return
+		end
+	end
+	table.insert(managedEmitters, {
+		Emitter = emitter,
+		BaseRate = baseRate or math.max(1, emitter.Rate),
+	})
+end
+
+local function syncArenaBudgets(inCamp: boolean)
+	local tierName, pScale, maxLights, isLow = getTierBudget()
+	local hideSec = inCamp or Workspace:GetAttribute("HideSecondaryVFX") == true
+	local reduceFlashes = localPlayer:GetAttribute("ReduceFlashes") ~= false
+
+	-- Drop destroyed instances
+	for i = #managedLights, 1, -1 do
+		if not managedLights[i].Light.Parent then
+			table.remove(managedLights, i)
+		end
+	end
+	for i = #managedEmitters, 1, -1 do
+		if not managedEmitters[i].Emitter.Parent then
+			table.remove(managedEmitters, i)
+		end
+	end
+
+	local activeLights = 0
+	if inCamp then
+		for _, entry in ipairs(managedLights) do
+			entry.Light.Enabled = false
+		end
+	else
+		local lpChar = localPlayer.Character
+		local lpRoot = lpChar and lpChar:FindFirstChild("HumanoidRootPart")
+		local heroPos = if lpRoot and lpRoot:IsA("BasePart") then lpRoot.Position else Vector3.zero
+		local ranked: { { Entry: typeof(managedLights[1]), Prio: number, DistSq: number } } = {}
+		for _, entry in ipairs(managedLights) do
+			local parent = entry.Light.Parent
+			local pPos = if parent and parent:IsA("BasePart") then parent.Position else Vector3.zero
+			local d = pPos - heroPos
+			local prio = entry.Priority
+			if entry.Light.Name == "BossBodyLight" then
+				prio = 1
+			elseif parent and parent:FindFirstAncestor("VoxelDawnBeacons") then
+				local model = parent:FindFirstAncestorOfClass("Model")
+				prio = if model and model:GetAttribute("BeaconActive") == true then 2 else 4
+			end
+			table.insert(ranked, {
+				Entry = entry,
+				Prio = prio,
+				DistSq = d.X * d.X + d.Z * d.Z,
+			})
+		end
+		table.sort(ranked, function(a, b)
+			if a.Prio ~= b.Prio then
+				return a.Prio < b.Prio
+			end
+			return a.DistSq < b.DistSq
+		end)
+		for idx, item in ipairs(ranked) do
+			local allow = idx <= maxLights and item.Prio <= 3
+			item.Entry.Light.Enabled = allow
+			if allow then
+				activeLights += 1
+				item.Entry.Light.Shadows = (tierName == "High") and item.Entry.BaseShadows
+				local phaseScale = if currentPhase == "Dawn"
+					then 1.15
+					elseif currentPhase == "BloodMoon" then 0.95
+					else 0.88
+				if reduceFlashes then
+					phaseScale *= 0.85
+				end
+				item.Entry.Light.Brightness = item.Entry.BaseBrightness * phaseScale
+			end
+		end
+	end
+
+	local activeEmitters = 0
+	for _, entry in ipairs(managedEmitters) do
+		local allow = not hideSec and (not isLow or entry.Emitter.Name ~= "ParallaxMotes")
+		if allow then
+			local rateScale = pScale * (if reduceFlashes then 0.8 else 1.0)
+			entry.Emitter.Rate = math.max(1, math.round(entry.BaseRate * rateScale))
+			entry.Emitter.Enabled = true
+			activeEmitters += 1
+		else
+			entry.Emitter.Enabled = false
+		end
+	end
+
+	Workspace:SetAttribute("VDArenaActiveLights", activeLights)
+	Workspace:SetAttribute("VDArenaActiveEmitters", activeEmitters)
+end
 
 local function getClip(entityId: string, clipName: string)
 	local entity = PixelAtlasData.Entities[entityId]
@@ -206,6 +345,8 @@ local function shouldHideWireframe(part: BasePart): boolean
 		or n:match("^GridLine") ~= nil
 		or n:match("^CoverCrate") ~= nil
 		or n:match("^BossAltar") ~= nil
+		or n:match("^Curb") ~= nil
+		or n:match("^Lip") ~= nil
 		or n == "StoneTile"
 		or n == "EclipseMedallion"
 		or n == "EclipseCrack"
@@ -222,27 +363,28 @@ local function applyPhaseTint(phase: Phase)
 	local floorTint: Color3
 	local outerTint: Color3
 
+	-- Restful Fallen Solar Sanctuary palette (V 26-44% floor) aligned with Emberfall twilight
 	if phase == "BloodMoon" then
-		sealCol = Color3.fromRGB(215, 149, 152)
-		sealAlpha = 0.50
-		glowCol = Color3.fromRGB(238, 128, 92)
-		glowAlpha = 0.48
-		floorTint = Color3.fromRGB(218, 188, 202)
-		outerTint = Color3.fromRGB(192, 160, 178)
+		sealCol = Color3.fromRGB(196, 152, 168)
+		sealAlpha = 0.52
+		glowCol = Color3.fromRGB(224, 152, 86)
+		glowAlpha = 0.56
+		floorTint = Color3.fromRGB(190, 158, 178)
+		outerTint = Color3.fromRGB(168, 140, 164)
 	elseif phase == "Dawn" then
-		sealCol = Color3.fromRGB(255, 218, 108)
-		sealAlpha = 0.24
+		sealCol = Color3.fromRGB(245, 208, 108)
+		sealAlpha = 0.28
 		glowCol = Color3.fromRGB(255, 218, 112)
-		glowAlpha = 0.36
-		floorTint = Color3.fromRGB(255, 238, 206)
-		outerTint = Color3.fromRGB(255, 232, 198)
+		glowAlpha = 0.38
+		floorTint = Color3.fromRGB(236, 214, 184)
+		outerTint = Color3.fromRGB(224, 202, 176)
 	else
-		sealCol = Color3.fromRGB(204, 211, 243)
-		sealAlpha = 0.50
-		glowCol = Color3.fromRGB(255, 178, 92)
-		glowAlpha = 0.52
-		floorTint = Color3.fromRGB(216, 224, 248)
-		outerTint = Color3.fromRGB(192, 202, 232)
+		sealCol = Color3.fromRGB(184, 196, 228)
+		sealAlpha = 0.56
+		glowCol = Color3.fromRGB(245, 178, 92)
+		glowAlpha = 0.58
+		floorTint = Color3.fromRGB(174, 186, 214)
+		outerTint = Color3.fromRGB(154, 168, 200)
 	end
 
 	local info = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -303,7 +445,18 @@ local function buildTiledFloor(deck: BasePart, outFolder: Folder)
 	for gy = 0, gridCount - 1 do
 		for gx = 0, gridCount - 1 do
 			local isBorder = gx == 0 or gx == gridCount - 1 or gy == 0 or gy == gridCount - 1
-			local clipName = if isBorder then "border" else `stone_{rng:NextInteger(0, 3)}`
+			local distCenter = math.sqrt((gx - 5.5) ^ 2 + (gy - 5.5) ^ 2)
+			local clipName: string
+			if isBorder then
+				clipName = "border"
+			elseif distCenter >= 3.2 and rng:NextNumber() < 0.28 then
+				-- Break 12x12 repetition on outer perimeter while keeping combat center calm
+				clipName = if rng:NextNumber() < 0.65 then "arena_worn" else "arena_crack"
+			elseif distCenter < 2.5 then
+				clipName = `stone_{rng:NextInteger(0, 1)}`
+			else
+				clipName = `stone_{rng:NextInteger(0, 3)}`
+			end
 			local img = makeEnvImage(sg, "env_arena_pack", clipName, 1)
 			if img then
 				img.Size = UDim2.fromOffset(tilePx + 1, tilePx + 1)
@@ -311,6 +464,65 @@ local function buildTiledFloor(deck: BasePart, outFolder: Folder)
 				table.insert(floorTileImages, img)
 			end
 		end
+	end
+
+	-- Pixel-art stone lip trim along hidden 3D curbs so walls match sanctuary palette (zero raw brown boxes)
+	local lipTint = Color3.fromRGB(172, 182, 212)
+	for x = -42, 42, 12 do
+		addFloorDecal(
+			outFolder,
+			"camp_parapet",
+			x,
+			-49.2,
+			12.2,
+			2.6,
+			FLOOR_TOP_Y + 0.015,
+			-162,
+			lipTint,
+			0.04,
+			0
+		)
+		addFloorDecal(
+			outFolder,
+			"camp_parapet",
+			x,
+			49.2,
+			12.2,
+			2.6,
+			FLOOR_TOP_Y + 0.015,
+			-162,
+			lipTint,
+			0.06,
+			math.pi
+		)
+	end
+	for z = -42, 42, 12 do
+		addFloorDecal(
+			outFolder,
+			"camp_parapet",
+			-49.2,
+			z,
+			12.2,
+			2.6,
+			FLOOR_TOP_Y + 0.015,
+			-162,
+			lipTint,
+			0.04,
+			math.pi * 0.5
+		)
+		addFloorDecal(
+			outFolder,
+			"camp_parapet",
+			49.2,
+			z,
+			12.2,
+			2.6,
+			FLOOR_TOP_Y + 0.015,
+			-162,
+			lipTint,
+			0.04,
+			-math.pi * 0.5
+		)
 	end
 
 	-- Processional stone path leading North from center toward Boss Altar (0, 1, -34)
@@ -383,27 +595,32 @@ local function buildTiledFloor(deck: BasePart, outFolder: Folder)
 		-math.pi * 0.5
 	)
 
-	-- Deterministic weathered temple floor decals kept outside center clarity zone
+	-- Deterministic Fallen Solar Sanctuary battle-scar clusters (kept clear of center clarity zone)
 	local scatterDefs = {
-		{ "crack_decal", -30, -28, 4.4, 2.6, 0.25, 0.4 },
-		{ "crack_decal", 28, -22, 4.2, 2.5, 0.30, 1.9 },
-		{ "crack_decal", -26, 28, 4.6, 2.7, 0.26, 2.6 },
-		{ "crack_decal", 32, 24, 4.2, 2.5, 0.28, 0.9 },
-		{ "dial_shard", -12, -26, 3.6, 2.6, 0.14, 0.3 },
-		{ "dial_shard", 24, 30, 3.4, 2.4, 0.16, 2.1 },
-		{ "rubble", -36, -12, 3.4, 2.0, 0.12, 0.2 },
-		{ "rubble", 36, -18, 3.2, 1.9, 0.14, 1.4 },
-		{ "rubble", -34, 32, 3.5, 2.0, 0.12, 2.5 },
-		{ "rubble", 34, 36, 3.2, 1.9, 0.14, 0.8 },
-		{ "ash", -16, -34, 3.8, 2.0, 0.20, 0.5 },
-		{ "ash", 18, -32, 3.6, 1.9, 0.22, 1.8 },
-		{ "ash", 6, -40, 3.8, 2.0, 0.24, 2.9 },
-		{ "moss", -40, -34, 3.0, 1.5, 0.16, 0.1 },
-		{ "moss", 38, -36, 2.8, 1.4, 0.18, 1.2 },
-		{ "moss", -41, 14, 3.0, 1.5, 0.18, 2.4 },
-		{ "moss", 41, 10, 2.8, 1.4, 0.18, 0.6 },
-		{ "grass", -38, 38, 2.2, 1.7, 0.18, 0.0 },
-		{ "grass", 40, 38, 2.2, 1.7, 0.18, 0.5 },
+		{ "crack_decal", -31, -29, 4.6, 2.8, 0.20, 0.4 },
+		{ "crack_decal", 29, -23, 4.2, 2.5, 0.26, 1.9 },
+		{ "crack_decal", -25, 29, 4.8, 2.8, 0.22, 2.6 },
+		{ "crack_decal", 33, 25, 4.2, 2.5, 0.24, 0.9 },
+		{ "dial_shard", -14, -27, 4.0, 2.8, 0.12, 0.3 },
+		{ "dial_shard", 25, 31, 3.6, 2.5, 0.14, 2.1 },
+		{ "dial_shard", 11, -33, 3.2, 2.2, 0.16, 1.1 },
+		{ "rubble", -37, -13, 3.6, 2.2, 0.10, 0.2 },
+		{ "rubble", 35, -19, 3.4, 2.0, 0.12, 1.4 },
+		{ "rubble", -33, 33, 3.8, 2.2, 0.10, 2.5 },
+		{ "rubble", 36, 37, 3.4, 2.0, 0.12, 0.8 },
+		{ "rubble", -8, -42, 3.4, 2.0, 0.14, 2.0 },
+		{ "ash", -16, -34, 4.2, 2.2, 0.16, 0.5 },
+		{ "ash", 18, -32, 3.8, 2.0, 0.18, 1.8 },
+		{ "ash", 4, -39, 4.4, 2.3, 0.18, 2.9 },
+		{ "ash", -26, -6, 3.6, 1.9, 0.24, 1.2 },
+		{ "moss", -41, -35, 3.4, 1.8, 0.14, 0.1 },
+		{ "moss", 39, -37, 3.2, 1.6, 0.16, 1.2 },
+		{ "moss", -42, 15, 3.2, 1.6, 0.16, 2.4 },
+		{ "moss", 42, 9, 3.0, 1.5, 0.16, 0.6 },
+		{ "moss", -24, 42, 3.4, 1.8, 0.18, 0.9 },
+		{ "grass", -39, 39, 2.6, 1.9, 0.16, 0.0 },
+		{ "grass", 41, 39, 2.4, 1.8, 0.16, 0.5 },
+		{ "grass", 38, -42, 2.4, 1.8, 0.18, 1.5 },
 	}
 	for _, d in ipairs(scatterDefs) do
 		addFloorDecal(
@@ -534,29 +751,31 @@ local function attachCrateSprite(cratePart: BasePart, crateIdx: number, outFolde
 		shImg.ImageTransparency = 0.36
 	end
 
-	-- Asymmetric ground wear around each crate so the 4 covers feel natural
-	local decalName = if crateIdx == 1
-		then "moss"
-		elseif crateIdx == 2 then "rubble"
-		elseif crateIdx == 3 then "ash"
-		else "dial_shard"
-	local ox = if crateIdx % 2 == 0 then 3.2 else -3.3
-	local oz = if crateIdx <= 2 then -2.4 else 2.5
-	addFloorDecal(
-		outFolder,
-		decalName,
-		cratePart.Position.X + ox,
-		cratePart.Position.Z + oz,
-		3.2,
-		2.0,
-		FLOOR_TOP_Y + 0.004,
-		-170,
-		Color3.fromRGB(220, 224, 240),
-		0.14,
-		crateIdx * 0.7
-	)
+	-- Asymmetric Fallen Solar Sanctuary storytelling wear around each crate (exact collider untouched)
+	local crateWear = {
+		{ { "moss", -3.4, -2.5, 3.4, 2.1, 0.3 }, { "rubble", 3.1, 2.4, 2.4, 1.5, 1.6 } },
+		{ { "rubble", 3.5, -2.2, 3.6, 2.2, 0.9 }, { "ash", -2.8, 2.6, 3.0, 1.6, 2.4 } },
+		{ { "ash", -3.1, 2.8, 3.8, 2.1, 2.1 }, { "grass", 3.2, -2.3, 2.2, 1.7, 0.2 } },
+		{ { "dial_shard", 3.3, 2.5, 3.5, 2.3, 2.8 }, { "moss", -3.0, -2.4, 2.8, 1.6, 1.1 } },
+	}
+	local wearList = crateWear[crateIdx] or crateWear[1]
+	for _, wd in ipairs(wearList) do
+		addFloorDecal(
+			outFolder,
+			wd[1] :: string,
+			cratePart.Position.X + (wd[2] :: number),
+			cratePart.Position.Z + (wd[3] :: number),
+			wd[4] :: number,
+			wd[5] :: number,
+			FLOOR_TOP_Y + 0.004,
+			-170,
+			Color3.fromRGB(192, 200, 224),
+			0.14,
+			wd[6] :: number
+		)
+	end
 
-	-- Native 12 px/stud billboard sprite (66x60 px -> 5.5 x 5.0 studs grounded cleanly on floor)
+	-- Native 12 px/stud billboard sprite with subtle per-crate weathering tint
 	local existingBb = cratePart:FindFirstChild("Sprite_Crate")
 	if existingBb then
 		existingBb:Destroy()
@@ -572,9 +791,16 @@ local function attachCrateSprite(cratePart: BasePart, crateIdx: number, outFolde
 	bb.ResetOnSpawn = false
 	bb.Parent = cratePart
 
+	local crateTints = {
+		Color3.fromRGB(224, 228, 240),
+		Color3.fromRGB(204, 202, 220),
+		Color3.fromRGB(214, 210, 222),
+		Color3.fromRGB(196, 208, 228),
+	}
 	local img = makeEnvImage(bb, "env_prop_crate", clipName, 2)
 	if img then
 		img.Size = UDim2.fromScale(1, 1)
+		img.ImageColor3 = crateTints[crateIdx] or Color3.fromRGB(216, 220, 236)
 	end
 end
 
@@ -639,7 +865,6 @@ end
 local function buildOuterSanctuary(outFolder: Folder)
 	local wallTint = Color3.fromRGB(184, 192, 224)
 	local ruinTint = Color3.fromRGB(168, 178, 212)
-	local mistTint = Color3.fromRGB(128, 138, 178)
 
 	-- Parapet / cliff rim skirts so the arena never drops starkly into pure black
 	local edgeTiles = { -42, -30, -18, -6, 6, 18, 30, 42 }
@@ -758,22 +983,33 @@ local function buildOuterSanctuary(outFolder: Folder)
 	)
 	addWorldBillboard(outFolder, "NorthColR", "broken_column", 40, 1.0, -53.5, 1.45, ruinTint, 0, 1)
 
-	-- Layered Outer Sanctuary Ruins, Pines & Eclipse Abyss Cloud Banks
+	-- Layered Outer Sanctuary Ruins, Pines, Foregrounds & Eclipse Abyss Cloud Banks (L0/L1 + L4!)
 	local outerProps = {
-		{ "distant_ruin", -46, -0.5, -67, 1.85, 0.22 },
-		{ "distant_ruin", 44, -0.5, -68, 1.95, 0.24 },
-		{ "distant_ruin", -68, -2.0, -28, 1.75, 0.28 },
-		{ "distant_ruin", 68, -2.0, -24, 1.80, 0.28 },
-		{ "pine", -56, 0.5, -38, 1.45, 0.08 },
-		{ "pine", 56, 0.5, -36, 1.40, 0.08 },
-		{ "pine", -57, 0.2, 20, 1.35, 0.12 },
-		{ "pine", 57, 0.2, 24, 1.42, 0.12 },
-		{ "broken_column", -55, 0.8, 38, 1.35, 0.06 },
-		{ "broken_column", 55, 0.8, 36, 1.35, 0.06 },
-		{ "fallen_arch", -58, 0.5, -8, 1.4, 0.12 },
-		{ "fallen_arch", 58, 0.5, 6, 1.4, 0.12 },
+		-- L0/L1 Background silhouettes (staggered asymmetrically)
+		{ "distant_ruin", -48, -0.5, -68, 1.90, 0.20 },
+		{ "distant_ruin", 42, -0.5, -70, 2.00, 0.22 },
+		{ "distant_ruin", -70, -2.0, -29, 1.80, 0.24 },
+		{ "distant_ruin", 72, -2.0, -21, 1.85, 0.24 },
+		{ "pine", -58, 0.5, -40, 1.50, 0.08 },
+		{ "pine", -53, 0.4, -22, 1.25, 0.14 },
+		{ "pine", 57, 0.5, -36, 1.45, 0.08 },
+		{ "pine", 61, 0.4, -14, 1.30, 0.14 },
+		{ "pine", -58, 0.2, 19, 1.38, 0.12 },
+		{ "pine", 58, 0.2, 25, 1.46, 0.12 },
+		{ "broken_column", -56, 0.8, 36, 1.38, 0.06 },
+		{ "broken_column", 56, 0.8, 33, 1.30, 0.06 },
+		{ "fallen_arch", -59, 0.5, -9, 1.45, 0.12 },
+		{ "fallen_arch", 60, 0.5, 8, 1.40, 0.12 },
+		{ "banner_torn", -22, 1.2, -51.5, 1.25, 0.04 },
+		{ "camp_banner", 24, 1.2, -51.5, 1.22, 0.04 },
+		-- L4 Subtle Foreground silhouette framing along South rim (outside playable 96x96!)
+		{ "broken_column", -44, -2.5, 56, 1.35, 0.30 },
+		{ "fallen_arch", 42, -2.8, 57, 1.35, 0.32 },
+		{ "pine", -52, -3.5, 58, 1.35, 0.28 },
+		{ "pine", 53, -3.5, 58, 1.32, 0.28 },
 	}
 	for i, op in ipairs(outerProps) do
+		local isFg = (op[4] :: number) > 54
 		addWorldBillboard(
 			outFolder,
 			`Outer_{op[1]}_{i}`,
@@ -782,9 +1018,9 @@ local function buildOuterSanctuary(outFolder: Folder)
 			op[3] :: number,
 			op[4] :: number,
 			op[5] :: number,
-			ruinTint,
+			if isFg then Color3.fromRGB(118, 128, 158) else ruinTint,
 			op[6] :: number,
-			-1
+			if isFg then 3 else -1
 		)
 	end
 
@@ -810,17 +1046,18 @@ local function buildOuterSanctuary(outFolder: Folder)
 		)
 	end
 
+	local cloudTint = Color3.fromRGB(142, 156, 198)
 	local clouds = {
-		{ -34, -5.0, -76, 2.4 },
-		{ 14, -5.0, -78, 2.6 },
-		{ 54, -5.0, -74, 2.2 },
-		{ -76, -5.5, 4, 2.3 },
-		{ 76, -5.5, -4, 2.3 },
-		{ -24, -5.5, 64, 2.2 },
-		{ 28, -5.5, 66, 2.3 },
+		{ -38, -3.8, -74, 2.5 },
+		{ 12, -3.5, -76, 2.7 },
+		{ 56, -3.8, -72, 2.3 },
+		{ -74, -4.2, 6, 2.4 },
+		{ 74, -4.2, -6, 2.4 },
+		{ -24, -4.5, 64, 2.2 },
+		{ 28, -4.5, 66, 2.3 },
 	}
 	for i, cl in ipairs(clouds) do
-		addWorldBillboard(
+		local cImg = addWorldBillboard(
 			outFolder,
 			`AbyssCloud_{i}`,
 			"cloud_bank",
@@ -828,10 +1065,19 @@ local function buildOuterSanctuary(outFolder: Folder)
 			cl[2],
 			cl[3],
 			cl[4],
-			mistTint,
-			0.45,
+			cloudTint,
+			0.28,
 			-4
 		)
+		if cImg and cImg.Parent and cImg.Parent.Parent and cImg.Parent.Parent:IsA("Part") then
+			table.insert(cloudDrifts, {
+				Anchor = cImg.Parent.Parent :: Part,
+				BaseX = cl[1],
+				BaseY = cl[2] + ((52 / 12) * cl[4]) * 0.5,
+				BaseZ = cl[3],
+				Phase = i * 1.37,
+			})
+		end
 	end
 end
 
@@ -863,6 +1109,9 @@ function PixelArenaRenderer.Init()
 	table.clear(animSprites)
 	table.clear(seenGlowPositions)
 	table.clear(glowImages)
+	table.clear(cloudDrifts)
+	table.clear(managedLights)
+	table.clear(managedEmitters)
 	if animConn then
 		animConn:Disconnect()
 		animConn = nil
@@ -947,39 +1196,88 @@ function PixelArenaRenderer.Init()
 	pEm.Speed = NumberRange.new(0.8, 2.2)
 	pEm.Acceleration = Vector3.new(0.3, 0.6, -0.2)
 	pEm.SpreadAngle = Vector2.new(180, 180)
-	pEm.LightEmission = 0.60
+	pEm.LightEmission = 0.55
 	pEm.Enabled = Workspace:GetAttribute("HideSecondaryVFX") ~= true
 	pEm.Parent = parallaxPart
+	registerEmitter(pEm, 10)
+
+	-- Register all server-created Arena brazier PointLights & ParticleEmitters into M-001 client budget
+	for _, d in ipairs(arena:GetDescendants()) do
+		if d:IsA("PointLight") then
+			registerLight(d, 3)
+		elseif d:IsA("ParticleEmitter") then
+			registerEmitter(d, math.max(1, d.Rate))
+		end
+	end
+	arena.DescendantAdded:Connect(function(d)
+		if d:IsA("PointLight") then
+			registerLight(d, 3)
+		elseif d:IsA("ParticleEmitter") then
+			registerEmitter(d, math.max(1, d.Rate))
+		end
+	end)
 
 	-- 3. Mount weathered sanctuary floor, low-contrast sundial & outer ruins
 	buildTiledFloor(deck, folder)
 	buildSundialSeal(folder)
 	buildOuterSanctuary(folder)
 
-	-- 4. Ground glow pools under Dawn Beacons
+	-- 4. Ground glow pools & lights under Dawn Beacons + BossBodyLight discovery
 	task.spawn(function()
 		local beacons = Workspace:WaitForChild("VoxelDawnBeacons", 10)
-		if not beacons then
-			return
-		end
-		for _, pad in ipairs(beacons:GetChildren()) do
-			local ped = pad:FindFirstChild("Pedestal")
-			if ped and ped:IsA("BasePart") then
-				addGlowPoolAt(folder, ped.Position, 9)
+		if beacons then
+			for _, d in ipairs(beacons:GetDescendants()) do
+				if d:IsA("PointLight") then
+					registerLight(d, 2)
+				end
+			end
+			beacons.DescendantAdded:Connect(function(d)
+				if d:IsA("PointLight") then
+					registerLight(d, 2)
+				end
+			end)
+			for _, pad in ipairs(beacons:GetChildren()) do
+				local ped = pad:FindFirstChild("Pedestal")
+				if ped and ped:IsA("BasePart") then
+					addGlowPoolAt(folder, ped.Position, 9)
+				end
 			end
 		end
 	end)
+	task.spawn(function()
+		local ghosts = Workspace:WaitForChild("VoxelDawnPixelGhosts", 10)
+		if ghosts then
+			for _, d in ipairs(ghosts:GetDescendants()) do
+				if d:IsA("PointLight") then
+					registerLight(d, 1)
+				end
+			end
+			ghosts.DescendantAdded:Connect(function(d)
+				if d:IsA("PointLight") then
+					registerLight(d, 1)
+				end
+			end)
+		end
+	end)
 
-	-- 5. Single shared 8-FPS clock driving all sanctuary flames, lamps, gate light & sundial drift
+	-- 5. Single shared clock driving flames, lamps, clouds, sundial & M-001 light/emitter budgets
 	local lastTick = -1
 	local nextAmbient = 0
-	local player = game:GetService("Players").LocalPlayer
+	local lastBudgetAt = -1
+	local lastCamp = false
 	local t0 = os.clock()
 	animConn = RunService.RenderStepped:Connect(function()
 		local elapsed = os.clock() - t0
-		if elapsed < nextAmbient or player:GetAttribute("LocationZone") == "Camp" then
+		local inCamp = isInCamp()
+		if inCamp ~= lastCamp or (elapsed - lastBudgetAt) >= 0.25 then
+			lastCamp = inCamp
+			lastBudgetAt = elapsed
+			syncArenaBudgets(inCamp)
+		end
+		if inCamp or elapsed < nextAmbient then
 			return
 		end
+		local tierName, _, _, isLow = getTierBudget()
 		local profile = Quality.current()
 		nextAmbient = elapsed + 0.9 / profile.ambient
 		local tickIndex = math.floor(elapsed * profile.environment)
@@ -996,21 +1294,32 @@ function PixelArenaRenderer.Init()
 				end
 			end
 		end
+		if not isLow then
+			for _, cd in ipairs(cloudDrifts) do
+				if cd.Anchor.Parent then
+					local dx = math.sin(elapsed * 0.08 + cd.Phase)
+						* (if tierName == "High" then 3.2 else 1.8)
+					cd.Anchor.Position = Vector3.new(cd.BaseX + dx, cd.BaseY, cd.BaseZ)
+				end
+			end
+		end
 		if sealImage and sealImage.Parent then
 			local rotSpeed = if currentPhase == "BloodMoon"
-				then 1.8
-				elseif currentPhase == "Dawn" then 1.2
-				else 0.5
+				then 1.6
+				elseif currentPhase == "Dawn" then 1.0
+				else 0.45
 			sealImage.Rotation = (elapsed * rotSpeed) % 360
 		end
 		if sealSurface then
 			local baseBright = if currentPhase == "BloodMoon"
-				then 1.08
-				elseif currentPhase == "Dawn" then 1.28
-				else 1.02
-			sealSurface.Brightness = baseBright + math.sin(elapsed * 1.8) * 0.05
+				then 1.04
+				elseif currentPhase == "Dawn" then 1.22
+				else 0.98
+			sealSurface.Brightness = baseBright + math.sin(elapsed * 1.6) * 0.04
 		end
 	end)
+
+	syncArenaBudgets(isInCamp())
 
 	-- 6. Sync sanctuary palette cleanly with wave phase transitions
 	Remotes.GetEvent("BossIntroState").OnClientEvent:Connect(function(state: any)

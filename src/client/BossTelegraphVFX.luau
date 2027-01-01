@@ -7,7 +7,9 @@ local Workspace = game:GetService("Workspace")
 
 local PixelAtlasData = require(ReplicatedStorage.Shared.Config.PixelAtlasData)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local AdaptiveQuality = require(script.Parent.AdaptiveQuality)
 local PixelSpriteAssets = require(script.Parent.PixelSpriteAssets)
+local QualityPolicy = require(script.Parent.QualityPolicy)
 local ScreenParticle2D = require(script.Parent.ScreenParticle2D)
 
 type CameraApi = {
@@ -15,17 +17,56 @@ type CameraApi = {
 	ShakePreset: ((string) -> ())?,
 }
 
+type ScheduledTask = {
+	Decorative: boolean,
+	Epoch: number,
+	Step: (number) -> boolean,
+	Cleanup: () -> (),
+}
+
+type TierBudget = {
+	Name: string,
+	Particles: number,
+	HideSecondary: boolean,
+}
+
 local BossTelegraphVFX = {}
+
+local DANGER_RED = Color3.fromRGB(255, 64, 72)
+local ECLIPSE_GOLD = Color3.fromRGB(245, 201, 107)
+local ECLIPSE_GOLD_SOFT = Color3.fromRGB(255, 224, 138)
+local DEEP_VIOLET = Color3.fromRGB(116, 62, 168)
+local BOSS_INTRO_POS = Vector3.new(0, 1.06, -34)
 
 local localPlayer = Players.LocalPlayer
 local vfxFolder: Folder? = nil
 local cameraApi: CameraApi? = nil
 local actionEpoch = 0
 local bossPhase = 1
-local activeIntroConn: RBXScriptConnection? = nil
-local activeIntroParts: { BasePart } = {}
+local activeTasks: { ScheduledTask } = {}
+local schedulerConn: RBXScriptConnection? = nil
+local inited = false
 
-local BOSS_INTRO_POS = Vector3.new(0, 1.06, -34)
+local function getTierBudget(): TierBudget
+	local attr = localPlayer:GetAttribute("VDGraphicsTier")
+	local name = if typeof(attr) == "string" then attr else AdaptiveQuality.current().name
+	local level = QualityPolicy.levels[2]
+	for _, entry in ipairs(QualityPolicy.levels) do
+		if entry.name == name then
+			level = entry
+			break
+		end
+	end
+	return {
+		Name = level.name,
+		Particles = level.particles,
+		HideSecondary = level.name == "Low",
+	}
+end
+
+local function isInCamp(): boolean
+	return localPlayer:GetAttribute("LocationZone") == "Camp"
+end
 
 local function shouldReduceFlashes(): boolean
 	return localPlayer:GetAttribute("ReduceFlashes") ~= false
@@ -35,6 +76,72 @@ local function shouldReduceShake(): boolean
 	return localPlayer:GetAttribute("ReduceCameraShake") == true
 end
 
+local function shouldHideSecondaryVFX(): boolean
+	return isInCamp()
+		or getTierBudget().HideSecondary
+		or Workspace:GetAttribute("HideSecondaryVFX") == true
+end
+
+local function publishTelemetry()
+	Workspace:SetAttribute("VDBossVfxConnections", if schedulerConn then 1 else 0)
+	Workspace:SetAttribute("VDBossVfxTasks", #activeTasks)
+end
+
+local function scheduleTask(
+	decorative: boolean,
+	epoch: number,
+	step: (number) -> boolean,
+	cleanup: () -> ()
+)
+	table.insert(activeTasks, {
+		Decorative = decorative,
+		Epoch = epoch,
+		Step = step,
+		Cleanup = cleanup,
+	})
+	publishTelemetry()
+end
+
+local function clearTasks(decorativeOnly: boolean?)
+	for i = #activeTasks, 1, -1 do
+		local t = activeTasks[i]
+		if not decorativeOnly or t.Decorative then
+			table.remove(activeTasks, i)
+			t.Cleanup()
+		end
+	end
+	publishTelemetry()
+end
+
+local function startScheduler()
+	if schedulerConn then
+		return
+	end
+	schedulerConn = RunService.RenderStepped:Connect(function(dt: number)
+		local camp = isInCamp()
+		local hideSec = camp or getTierBudget().HideSecondary
+		if camp and #activeTasks > 0 then
+			clearTasks(false)
+			return
+		end
+		for i = #activeTasks, 1, -1 do
+			local taskItem = activeTasks[i]
+			if taskItem.Epoch ~= actionEpoch or (taskItem.Decorative and hideSec) then
+				table.remove(activeTasks, i)
+				taskItem.Cleanup()
+			else
+				local done = taskItem.Step(dt)
+				if done then
+					table.remove(activeTasks, i)
+					taskItem.Cleanup()
+				end
+			end
+		end
+		Workspace:SetAttribute("VDBossVfxTasks", #activeTasks)
+	end)
+	publishTelemetry()
+end
+
 local function addSafeShake(intensity: number, preset: string?)
 	if cameraApi and not shouldReduceShake() then
 		if preset and cameraApi.ShakePreset then
@@ -42,6 +149,12 @@ local function addSafeShake(intensity: number, preset: string?)
 		else
 			cameraApi.AddShake(intensity)
 		end
+	end
+end
+
+local function destroyIfAlive(inst: Instance?)
+	if inst and inst.Parent then
+		inst:Destroy()
 	end
 end
 
@@ -77,7 +190,7 @@ local function makePixelFloorDecal(
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 		sg.CanvasSize = Vector2.new(r[3], r[4])
 		sg.LightInfluence = 0
-		sg.Brightness = 1.4
+		sg.Brightness = 1.45
 		sg.ZOffset = zOffset
 		sg.AlwaysOnTop = false
 		sg.ResetOnSpawn = false
@@ -105,46 +218,59 @@ local function makePixelFloorDecal(
 	part.Size = Vector3.new(0.06, sizeX, sizeZ)
 	part.CFrame = CFrame.new(center.X, y, center.Z) * CFrame.Angles(0, 0, math.rad(90))
 	part.Color = tintColor
-	part.Material = Enum.Material.Neon
+	part.Material = Enum.Material.SmoothPlastic
 	part.Transparency = transparency
 	return part, nil
 end
 
-local function makeFloorCircle(
+local function makeFloorRing(
 	center: Vector3,
 	radius: number,
 	color: Color3,
-	transparency: number
-): Part
+	transparency: number,
+	zOffset: number
+): (Part, Frame, UIStroke)
 	local part = Instance.new("Part")
-	part.Shape = Enum.PartType.Cylinder
-	part.Size = Vector3.new(0.08, radius * 2, radius * 2)
-	part.CFrame = CFrame.new(center.X, 1.06, center.Z) * CFrame.Angles(0, 0, math.rad(90))
-	part.Color = color
-	part.Material = Enum.Material.Neon
-	part.Transparency = transparency
+	part.Name = "BossFloorRing"
+	part.Size = Vector3.new(radius * 2, 0.04, radius * 2)
+	part.CFrame = CFrame.new(center.X, 1.056, center.Z)
+	part.Transparency = 1
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Parent = vfxFolder
-	return part
-end
 
-local function clearIntroVFX()
-	if activeIntroConn then
-		activeIntroConn:Disconnect()
-		activeIntroConn = nil
-	end
-	for _, p in ipairs(activeIntroParts) do
-		p:Destroy()
-	end
-	table.clear(activeIntroParts)
-end
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Top
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	sg.CanvasSize = Vector2.new(128, 128)
+	sg.LightInfluence = 0
+	sg.Brightness = 1.35
+	sg.ZOffset = zOffset
+	sg.AlwaysOnTop = false
+	sg.ResetOnSpawn = false
+	sg.Adornee = part
+	sg.Parent = part
 
-local function shouldHideSecondaryVFX(): boolean
-	return Workspace:GetAttribute("HideSecondaryVFX") == true
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.Parent = sg
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = frame
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = 4
+	stroke.Transparency = transparency
+	stroke.Parent = frame
+
+	return part, frame, stroke
 end
 
 local function spawnPixelBurst(
@@ -157,6 +283,7 @@ local function spawnPixelBurst(
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
+	local scaledCount = math.max(1, math.round(count * getTierBudget().Particles))
 	local anchor = Instance.new("Part")
 	anchor.Size = Vector3.new(0.4, 0.4, 0.4)
 	anchor.Position = pos
@@ -172,23 +299,21 @@ local function spawnPixelBurst(
 	em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	em.Color = ColorSequence.new(color1, color2)
 	em.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.55),
-		NumberSequenceKeypoint.new(0.6, 0.35),
+		NumberSequenceKeypoint.new(0, 0.48),
+		NumberSequenceKeypoint.new(0.6, 0.28),
 		NumberSequenceKeypoint.new(1, 0),
 	})
-	em.Lifetime = NumberRange.new(0.28, 0.58)
-	em.Speed = NumberRange.new(speed * 0.55, speed)
+	em.Lifetime = NumberRange.new(0.24, 0.50)
+	em.Speed = NumberRange.new(speed * 0.5, speed)
 	em.SpreadAngle = Vector2.new(82, 82)
 	em.Drag = 3.5
-	em.LightEmission = if shouldReduceFlashes() then 0.55 else 0.9
+	em.LightEmission = if shouldReduceFlashes() then 0.42 else 0.72
 	em.Rate = 0
 	em.Parent = anchor
-	em:Emit(count)
+	em:Emit(scaledCount)
 
-	task.delay(0.85, function()
-		if anchor.Parent then
-			anchor:Destroy()
-		end
+	task.delay(0.75, function()
+		destroyIfAlive(anchor)
 	end)
 end
 
@@ -205,21 +330,23 @@ local function spawnGroundFissures(center: Vector3, radius: number, isGold: bool
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
-	local hotColor = if isGold then Color3.fromRGB(255, 224, 96) else Color3.fromRGB(255, 86, 56)
-	local coolColor = Color3.fromRGB(36, 18, 22)
+	local tier = getTierBudget()
+	local fissureCount = if tier.Name == "Medium" then 4 else 6
+	local hotColor = if isGold then ECLIPSE_GOLD_SOFT else DEEP_VIOLET
+	local coolColor = Color3.fromRGB(32, 22, 42)
 	local cracks: { Part } = {}
-	for i = 1, 6 do
-		local ang = (i - 1) * (math.pi / 3) + (if i % 2 == 0 then 0.22 else -0.14)
-		local len = radius * (if i % 2 == 0 then 1.08 else 0.86)
+	for i = 1, fissureCount do
+		local ang = (i - 1) * (math.pi * 2 / fissureCount) + (if i % 2 == 0 then 0.22 else -0.14)
+		local len = radius * (if i % 2 == 0 then 1.02 else 0.82)
 		local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
 		local p = Instance.new("Part")
 		p.Name = "SlamGroundFissure"
-		p.Size = Vector3.new(0.42, 0.04, len)
+		p.Size = Vector3.new(0.32, 0.04, len)
 		local mid = Vector3.new(center.X, 1.045, center.Z) + dir * (len * 0.45)
 		p.CFrame = CFrame.lookAt(mid, mid + dir)
 		p.Color = hotColor
-		p.Material = Enum.Material.Neon
-		p.Transparency = if shouldReduceFlashes() then 0.42 else 0.16
+		p.Material = Enum.Material.SmoothPlastic
+		p.Transparency = if shouldReduceFlashes() then 0.52 else 0.34
 		p.Anchored = true
 		p.CanCollide = false
 		p.CanQuery = false
@@ -229,10 +356,10 @@ local function spawnGroundFissures(center: Vector3, radius: number, isGold: bool
 		table.insert(cracks, p)
 	end
 	local startT = os.clock()
-	local dur = 3.2
-	local baseTrans = if shouldReduceFlashes() then 0.42 else 0.16
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	local dur = 2.6
+	local baseTrans = if shouldReduceFlashes() then 0.52 else 0.34
+	local epoch = actionEpoch
+	scheduleTask(true, epoch, function()
 		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
 		for _, p in ipairs(cracks) do
 			if p.Parent then
@@ -240,11 +367,10 @@ local function spawnGroundFissures(center: Vector3, radius: number, isGold: bool
 				p.Transparency = baseTrans + u * (1 - baseTrans)
 			end
 		end
-		if u >= 1 then
-			conn:Disconnect()
-			for _, p in ipairs(cracks) do
-				p:Destroy()
-			end
+		return u >= 1
+	end, function()
+		for _, p in ipairs(cracks) do
+			destroyIfAlive(p)
 		end
 	end)
 end
@@ -256,13 +382,11 @@ local function spawnPhase2Pillar(center: Vector3)
 	local pillar = Instance.new("Part")
 	pillar.Name = "Phase2SolarPillar"
 	pillar.Shape = Enum.PartType.Cylinder
-	pillar.Size = Vector3.new(72, 10, 10)
-	pillar.CFrame = CFrame.new(center.X, 37, center.Z) * CFrame.Angles(0, 0, math.rad(90))
-	pillar.Color = if shouldReduceFlashes()
-		then Color3.fromRGB(240, 192, 68)
-		else Color3.fromRGB(255, 238, 152)
-	pillar.Material = Enum.Material.Neon
-	pillar.Transparency = if shouldReduceFlashes() then 0.48 else 0.14
+	pillar.Size = Vector3.new(58, 7.2, 7.2)
+	pillar.CFrame = CFrame.new(center.X, 30, center.Z) * CFrame.Angles(0, 0, math.rad(90))
+	pillar.Color = if shouldReduceFlashes() then ECLIPSE_GOLD else ECLIPSE_GOLD_SOFT
+	pillar.Material = Enum.Material.SmoothPlastic
+	pillar.Transparency = if shouldReduceFlashes() then 0.58 else 0.38
 	pillar.Anchored = true
 	pillar.CanCollide = false
 	pillar.CanQuery = false
@@ -271,18 +395,16 @@ local function spawnPhase2Pillar(center: Vector3)
 	pillar.Parent = vfxFolder
 
 	local startT = os.clock()
-	local dur = 0.50
-	local baseTrans = if shouldReduceFlashes() then 0.48 else 0.14
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	local dur = 0.44
+	local baseTrans = if shouldReduceFlashes() then 0.58 else 0.38
+	scheduleTask(true, actionEpoch, function()
 		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
-		local w = math.max(0.5, 10 * (1 + u * 0.85))
-		pillar.Size = Vector3.new(72, w, w)
+		local w = math.max(0.5, 7.2 * (1 + u * 0.7))
+		pillar.Size = Vector3.new(58, w, w)
 		pillar.Transparency = baseTrans + u * (1 - baseTrans)
-		if u >= 1 then
-			conn:Disconnect()
-			pillar:Destroy()
-		end
+		return u >= 1
+	end, function()
+		destroyIfAlive(pillar)
 	end)
 end
 
@@ -290,38 +412,38 @@ local function spawnRainChannelHalo(center: Vector3, duration: number)
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
-	local baseTrans = if shouldReduceFlashes() then 0.42 else 0.16
+	local baseTrans = if shouldReduceFlashes() then 0.54 else 0.36
 	local ring, ringImg = makePixelFloorDecal(
 		center,
-		13.5,
-		13.5,
-		1.055,
+		11.0,
+		11.0,
+		1.052,
 		"decal_rain_sigil",
-		Color3.new(1, 1, 1),
+		ECLIPSE_GOLD,
 		baseTrans,
-		-80,
+		-92,
 		0
 	)
 	local startT = os.clock()
 	local epoch = actionEpoch
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	scheduleTask(true, epoch, function()
 		local elapsed = os.clock() - startT
-		if epoch ~= actionEpoch or elapsed >= duration or not ring.Parent then
-			conn:Disconnect()
-			ring:Destroy()
-			return
+		if elapsed >= duration or not ring.Parent then
+			return true
 		end
 		local u = elapsed / math.max(0.05, duration)
-		local pulse = 1 + math.sin(elapsed * 10) * 0.10
-		local d = (13.5 + u * 4.5) * pulse
+		local pulse = 1 + math.sin(elapsed * 8) * 0.06
+		local d = (11.0 + u * 2.8) * pulse
 		ring.Size = Vector3.new(d, 0.04, d)
 		if ringImg then
-			ringImg.Rotation = (elapsed * 65) % 360
-			ringImg.ImageTransparency = baseTrans + u * 0.35
+			ringImg.Rotation = (elapsed * 52) % 360
+			ringImg.ImageTransparency = baseTrans + u * 0.38
 		else
-			ring.Transparency = baseTrans + u * 0.35
+			ring.Transparency = baseTrans + u * 0.38
 		end
+		return false
+	end, function()
+		destroyIfAlive(ring)
 	end)
 end
 
@@ -335,6 +457,7 @@ local function spawnChargeAfterimages(
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
+	local tier = getTierBudget()
 	local bossDef = PixelAtlasData.Entities["mob_boss_crimson_warden"]
 	local atkClip = bossDef
 		and (
@@ -347,30 +470,21 @@ local function spawnChargeAfterimages(
 		and #atkClip.Frames > 0
 		and PixelSpriteAssets.ready(atkClip.Atlas)
 	local flipX = flatDir.X < -0.05
-	local ghostCount = 6
-	local startTrans = if shouldReduceFlashes() then 0.62 else 0.42
-	local fadeDur = 0.34
-	local ghostTint = if bossPhase == 2
-		then Color3.fromRGB(255, 198, 72)
-		else Color3.fromRGB(246, 62, 82)
+	local ghostCount = if tier.Name == "Medium" then 3 else 4
+	local startTrans = if shouldReduceFlashes() then 0.68 else 0.54
+	local fadeDur = 0.28
+	local ghostTint = if bossPhase == 2 then ECLIPSE_GOLD else DEEP_VIOLET
 
 	for i = 1, ghostCount do
 		local frac = (i - 0.5) / ghostCount
 		local delaySec = travelDuration * frac
 		task.delay(delaySec, function()
-			if not vfxFolder or epoch ~= actionEpoch then
+			if not vfxFolder or epoch ~= actionEpoch or shouldHideSecondaryVFX() then
 				return
 			end
 			local pos = origin + flatDir * (length * frac)
-			-- Ground-skid ember trail along dash path
-			if i == 1 or i == 3 or i == 5 then
-				spawnPixelBurst(
-					Vector3.new(pos.X, 1.35, pos.Z),
-					ghostTint,
-					Color3.fromRGB(255, 212, 112),
-					6,
-					9
-				)
+			if i == 1 or i == ghostCount then
+				spawnPixelBurst(Vector3.new(pos.X, 1.35, pos.Z), ghostTint, ECLIPSE_GOLD_SOFT, 4, 8)
 			end
 			if useSprite and bossDef and atkClip then
 				local unit = getBossDisplayScale() / PixelAtlasData.Metadata.TargetTexelDensity
@@ -410,7 +524,6 @@ local function spawnChargeAfterimages(
 				img.ResampleMode = Enum.ResamplerMode.Pixelated
 				img.ImageColor3 = ghostTint
 				img.ImageTransparency = startTrans
-				-- Prefer blazing dash loop frames F4..F6 on charge_windup
 				local frameIdx = if #atkClip.Frames >= 6
 					then 4 + ((i - 1) % 3)
 					else math.clamp(((i - 1) % #atkClip.Frames) + 1, 1, #atkClip.Frames)
@@ -426,43 +539,15 @@ local function spawnChargeAfterimages(
 				img.Parent = bb
 
 				local startT = os.clock()
-				local c: RBXScriptConnection
-				c = RunService.RenderStepped:Connect(function()
+				scheduleTask(true, epoch, function()
 					local u = (os.clock() - startT) / fadeDur
 					if u >= 1 or not anchor.Parent then
-						c:Disconnect()
-						anchor:Destroy()
-						return
+						return true
 					end
 					img.ImageTransparency = startTrans + u * (1 - startTrans)
-				end)
-			else
-				local sil = Instance.new("Part")
-				sil.Size = Vector3.new(3.2, 5.2, 1.4)
-				sil.CFrame = CFrame.lookAt(
-					Vector3.new(pos.X, 3.6, pos.Z),
-					Vector3.new(pos.X, 3.6, pos.Z) + flatDir
-				)
-				sil.Color = ghostTint
-				sil.Material = Enum.Material.Neon
-				sil.Transparency = startTrans
-				sil.Anchored = true
-				sil.CanCollide = false
-				sil.CanQuery = false
-				sil.CanTouch = false
-				sil.CastShadow = false
-				sil.Parent = vfxFolder
-
-				local startT = os.clock()
-				local c: RBXScriptConnection
-				c = RunService.RenderStepped:Connect(function()
-					local u = (os.clock() - startT) / fadeDur
-					if u >= 1 or not sil.Parent then
-						c:Disconnect()
-						sil:Destroy()
-						return
-					end
-					sil.Transparency = startTrans + u * (1 - startTrans)
+					return false
+				end, function()
+					destroyIfAlive(anchor)
 				end)
 			end
 		end)
@@ -470,57 +555,57 @@ local function spawnChargeAfterimages(
 end
 
 local function spawnScorchMark(center: Vector3, radius: number)
-	if not vfxFolder then
+	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
-	local hotTint = if bossPhase == 2 then Color3.fromRGB(255, 224, 128) else Color3.new(1, 1, 1)
-	local coolTint = Color3.fromRGB(92, 68, 76)
+	local hotTint = if bossPhase == 2 then ECLIPSE_GOLD_SOFT else DEEP_VIOLET
+	local coolTint = Color3.fromRGB(58, 46, 68)
 	local scar, scarImg = makePixelFloorDecal(
 		center,
-		radius * 1.65,
-		radius * 1.65,
+		radius * 1.45,
+		radius * 1.45,
 		1.038,
 		"decal_slam_crater",
 		hotTint,
-		0.05,
-		-110,
-		(math.random() * math.pi * 2)
+		0.18,
+		-115,
+		math.random() * math.pi * 2
 	)
 	local startTime = os.clock()
-	local duration = 4.6
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	local duration = 3.8
+	scheduleTask(true, actionEpoch, function()
 		local t = (os.clock() - startTime) / duration
 		if t >= 1 then
-			conn:Disconnect()
-			scar:Destroy()
-			return
+			return true
 		end
 		if scarImg then
 			scarImg.ImageColor3 = hotTint:Lerp(coolTint, math.min(1, t * 1.35))
-			scarImg.ImageTransparency = 0.05 + t * 0.95
+			scarImg.ImageTransparency = 0.18 + t * 0.82
 		else
-			scar.Transparency = 0.35 + t * 0.65
+			scar.Transparency = 0.45 + t * 0.55
 		end
+		return false
+	end, function()
+		destroyIfAlive(scar)
 	end)
 end
 
 local function playIntroPillarVFX(startedAt: number, endsAt: number)
-	clearIntroVFX()
-	if not vfxFolder or Workspace:GetServerTimeNow() >= endsAt then
+	if not vfxFolder or isInCamp() or Workspace:GetServerTimeNow() >= endsAt then
 		return
 	end
+	local epoch = actionEpoch
+	local hideSec = shouldHideSecondaryVFX()
+	local reduce = shouldReduceFlashes()
 
-	-- Multi-layered sky pillar (bright inner core + wide outer crimson aura)
 	local pillar = Instance.new("Part")
+	pillar.Name = "BossIntroPillar"
 	pillar.Shape = Enum.PartType.Cylinder
-	pillar.Size = Vector3.new(72, 6, 6)
-	pillar.CFrame = CFrame.new(BOSS_INTRO_POS.X, 37, BOSS_INTRO_POS.Z)
+	pillar.Size = Vector3.new(58, 4.8, 4.8)
+	pillar.CFrame = CFrame.new(BOSS_INTRO_POS.X, 30, BOSS_INTRO_POS.Z)
 		* CFrame.Angles(0, 0, math.rad(90))
-	pillar.Color = if shouldReduceFlashes()
-		then Color3.fromRGB(224, 52, 68)
-		else Color3.fromRGB(255, 168, 174)
-	pillar.Material = Enum.Material.Neon
+	pillar.Color = if reduce then ECLIPSE_GOLD else ECLIPSE_GOLD_SOFT
+	pillar.Material = Enum.Material.SmoothPlastic
 	pillar.Transparency = 1
 	pillar.Anchored = true
 	pillar.CanCollide = false
@@ -528,159 +613,96 @@ local function playIntroPillarVFX(startedAt: number, endsAt: number)
 	pillar.CanTouch = false
 	pillar.CastShadow = false
 	pillar.Parent = vfxFolder
-	table.insert(activeIntroParts, pillar)
 
-	local outerAura = Instance.new("Part")
-	outerAura.Shape = Enum.PartType.Cylinder
-	outerAura.Size = Vector3.new(72, 12, 12)
-	outerAura.CFrame = pillar.CFrame
-	outerAura.Color = Color3.fromRGB(210, 26, 48)
-	outerAura.Material = Enum.Material.Neon
-	outerAura.Transparency = 1
-	outerAura.Anchored = true
-	outerAura.CanCollide = false
-	outerAura.CanQuery = false
-	outerAura.CanTouch = false
-	outerAura.CastShadow = false
-	outerAura.Parent = vfxFolder
-	table.insert(activeIntroParts, outerAura)
-
-	local ring = makeFloorCircle(BOSS_INTRO_POS, 2.0, Color3.fromRGB(238, 54, 72), 0.72)
-	table.insert(activeIntroParts, ring)
-
-	local ringInner = makeFloorCircle(
-		Vector3.new(BOSS_INTRO_POS.X, 1.10, BOSS_INTRO_POS.Z),
-		1.2,
-		Color3.fromRGB(255, 198, 96),
-		0.85
-	)
-	table.insert(activeIntroParts, ringInner)
+	local ring, _, ringStroke = makeFloorRing(BOSS_INTRO_POS, 2.0, DANGER_RED, 0.35, -88)
+	local ringInner, _, ringInnerStroke =
+		makeFloorRing(BOSS_INTRO_POS, 1.2, ECLIPSE_GOLD, 0.65, -86)
 
 	local duration = math.max(0.001, endsAt - startedAt)
 	local initialProgress = math.clamp((Workspace:GetServerTimeNow() - startedAt) / duration, 0, 1)
 	local impactTriggered = initialProgress > 0.56
-	local hideSec = shouldHideSecondaryVFX()
 
-	activeIntroConn = RunService.RenderStepped:Connect(function()
+	scheduleTask(false, epoch, function()
 		local progress = math.clamp((Workspace:GetServerTimeNow() - startedAt) / duration, 0, 1)
-
-		-- 0.40-0.90s (~progress 0.22..0.50): multi-layered sky-pillar slams onto (0, 1, -34)
 		if progress >= 0.20 and progress <= 0.56 then
 			local pT = (progress - 0.20) / 0.36
 			local pulse = math.sin(pT * math.pi)
-			local coreW = if shouldReduceFlashes() then 4.5 + 3.0 * pulse else 6.0 + 4.5 * pulse
-			pillar.Size = Vector3.new(72, coreW, coreW)
-			pillar.Transparency = if shouldReduceFlashes() then 0.36 else 0.10
+			local coreW = if reduce then 3.6 + 2.4 * pulse else 4.8 + 3.2 * pulse
+			pillar.Size = Vector3.new(58, coreW, coreW)
+			pillar.Transparency = if reduce then 0.52 else 0.32
+			local rD = 4 + 22 * pT
+			ring.Size = Vector3.new(rD, 0.04, rD)
+			ringStroke.Transparency = 0.22 + 0.55 * pT
 			if not hideSec then
-				outerAura.Size = Vector3.new(72, coreW * 2.1, coreW * 2.1)
-				outerAura.Transparency = if shouldReduceFlashes() then 0.72 else 0.56
-				local rIn = 2 + 16 * pT
-				ringInner.Size = Vector3.new(0.08, rIn, rIn)
-				ringInner.Transparency = 0.35 + 0.55 * pT
+				local rIn = 2 + 14 * pT
+				ringInner.Size = Vector3.new(rIn, 0.04, rIn)
+				ringInnerStroke.Transparency = 0.42 + 0.50 * pT
 			else
-				outerAura.Transparency = 1
-				ringInner.Transparency = 1
+				ringInnerStroke.Transparency = 1
 			end
-			local rD = 4 + 26 * pT
-			ring.Size = Vector3.new(0.08, rD, rD)
-			ring.Transparency = 0.24 + 0.55 * pT
 
 			if not impactTriggered and progress >= 0.46 then
 				impactTriggered = true
 				addSafeShake(0.9, "Intro")
 				if not hideSec then
 					ScreenParticle2D.Burst("Intro")
-					spawnScorchMark(BOSS_INTRO_POS, 9.5)
+					spawnScorchMark(BOSS_INTRO_POS, 9.0)
 					spawnPixelBurst(
 						Vector3.new(BOSS_INTRO_POS.X, 2.0, BOSS_INTRO_POS.Z),
-						Color3.fromRGB(255, 86, 94),
-						Color3.fromRGB(255, 212, 118),
-						26,
-						16
+						DEEP_VIOLET,
+						ECLIPSE_GOLD,
+						22,
+						15
 					)
 				end
 			end
 		elseif progress > 0.56 and progress < 0.78 then
 			local fadeT = (progress - 0.56) / 0.22
-			pillar.Transparency = math.min(1, 0.36 + fadeT * 0.64)
-			outerAura.Transparency = math.min(1, 0.72 + fadeT * 0.28)
-			ring.Transparency = math.min(1, 0.55 + fadeT * 0.45)
-			ringInner.Transparency = math.min(1, 0.72 + fadeT * 0.28)
+			pillar.Transparency = math.min(1, 0.52 + fadeT * 0.48)
+			ringStroke.Transparency = math.min(1, 0.55 + fadeT * 0.45)
+			ringInnerStroke.Transparency = math.min(1, 0.72 + fadeT * 0.28)
 		else
 			pillar.Transparency = 1
-			outerAura.Transparency = 1
-			ring.Transparency = if progress < 0.20 then 0.72 - progress * 2.2 else 1
-			ringInner.Transparency = if progress < 0.20 then 0.85 - progress * 1.6 else 1
+			ringStroke.Transparency = if progress < 0.20 then 0.72 - progress * 2.0 else 1
+			ringInnerStroke.Transparency = 1
 		end
-
-		if progress >= 1 then
-			clearIntroVFX()
-		end
+		return progress >= 1
+	end, function()
+		destroyIfAlive(pillar)
+		destroyIfAlive(ring)
+		destroyIfAlive(ringInner)
 	end)
 end
 
 local function playBossDefeatBurst(center: Vector3, radius: number, duration: number)
-	if not vfxFolder then
+	if not vfxFolder or isInCamp() then
 		return
 	end
-	addSafeShake(1.1, "Death")
-	ScreenParticle2D.Burst("Dawn")
-	-- Rising golden ash & ember shower synced with Boss dissolution ghost
-	spawnPixelBurst(
-		Vector3.new(center.X, 2.8, center.Z),
-		Color3.fromRGB(255, 224, 96),
-		Color3.fromRGB(255, 118, 64),
-		34,
-		18
-	)
-
-	local flashColor = if shouldReduceFlashes()
-		then Color3.fromRGB(224, 162, 92)
-		else Color3.fromRGB(255, 248, 220)
-	local startTrans = if shouldReduceFlashes() then 0.35 else 0.05
-	local flash = makeFloorCircle(center, 1.0, flashColor, startTrans)
-	local rays: { { Part: Part, Angle: number } } = {}
-	for i = 1, 8 do
-		local angle = (i - 1) * (math.pi / 4)
-		local ray = Instance.new("Part")
-		ray.Size = Vector3.new(0.45, 0.25, 4)
-		ray.Color = Color3.fromRGB(255, 214, 128)
-		ray.Material = Enum.Material.Neon
-		ray.Transparency = startTrans
-		ray.Anchored = true
-		ray.CanCollide = false
-		ray.CanQuery = false
-		ray.CanTouch = false
-		ray.CastShadow = false
-		ray.Parent = vfxFolder
-		table.insert(rays, { Part = ray, Angle = angle })
+	addSafeShake(1.0, "Death")
+	if not shouldHideSecondaryVFX() then
+		ScreenParticle2D.Burst("Dawn")
+		spawnPixelBurst(
+			Vector3.new(center.X, 2.8, center.Z),
+			ECLIPSE_GOLD_SOFT,
+			DEEP_VIOLET,
+			28,
+			16
+		)
 	end
 
-	local burstDur = math.min(0.65, duration)
+	local startTrans = if shouldReduceFlashes() then 0.48 else 0.22
+	local flash, _, flashStroke = makeFloorRing(center, 1.0, ECLIPSE_GOLD_SOFT, startTrans, -72)
+	local burstDur = math.min(0.60, duration)
 	local startTime = os.clock()
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	local epoch = actionEpoch
+	scheduleTask(true, epoch, function()
 		local t = math.clamp((os.clock() - startTime) / burstDur, 0, 1)
 		local d = math.max(1, radius * 2 * t)
-		flash.Size = Vector3.new(0.12, d, d)
-		flash.Transparency = startTrans + t * (1 - startTrans)
-
-		for _, item in ipairs(rays) do
-			local dist = 2 + radius * 1.15 * t
-			local dir = Vector3.new(math.cos(item.Angle), 0, math.sin(item.Angle))
-			local pos = Vector3.new(center.X, 2.2, center.Z) + dir * dist
-			item.Part.CFrame = CFrame.lookAt(pos, pos + dir)
-			item.Part.Size = Vector3.new(0.45 * (1 - t * 0.5), 0.25, 4 + 6 * t)
-			item.Part.Transparency = startTrans + t * (1 - startTrans)
-		end
-
-		if t >= 1 then
-			conn:Disconnect()
-			flash:Destroy()
-			for _, item in ipairs(rays) do
-				item.Part:Destroy()
-			end
-		end
+		flash.Size = Vector3.new(d, 0.04, d)
+		flashStroke.Transparency = startTrans + t * (1 - startTrans)
+		return t >= 1
+	end, function()
+		destroyIfAlive(flash)
 	end)
 end
 
@@ -688,10 +710,10 @@ local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: bo
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
-	local colOuter = if isGold then Color3.fromRGB(255, 212, 82) else Color3.fromRGB(246, 52, 72)
-	local colInner = if isGold then Color3.fromRGB(255, 248, 198) else Color3.fromRGB(255, 196, 98)
-	local baseO = if shouldReduceFlashes() then 0.42 else 0.10
-	local baseI = if shouldReduceFlashes() then 0.50 else 0.18
+	local colOuter = if isGold then ECLIPSE_GOLD else DEEP_VIOLET
+	local colInner = if isGold then ECLIPSE_GOLD_SOFT else ECLIPSE_GOLD
+	local baseO = if shouldReduceFlashes() then 0.50 else 0.24
+	local baseI = if shouldReduceFlashes() then 0.58 else 0.34
 	local outer, outerImg = makePixelFloorDecal(
 		center,
 		2.0,
@@ -700,7 +722,7 @@ local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: bo
 		"decal_shockwave_ring",
 		colOuter,
 		baseO,
-		-70,
+		-76,
 		0
 	)
 	local inner, innerImg = makePixelFloorDecal(
@@ -711,17 +733,16 @@ local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: bo
 		"decal_shockwave_ring",
 		colInner,
 		baseI,
-		-65,
+		-72,
 		math.rad(22.5)
 	)
 	local startT = os.clock()
-	local dur = 0.34
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	local dur = 0.32
+	scheduleTask(true, actionEpoch, function()
 		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
 		local ease = 1 - (1 - u) * (1 - u)
-		local d1 = math.max(1.2, maxRadius * 2 * ease)
-		local d2 = math.max(0.8, maxRadius * 1.48 * ease)
+		local d1 = math.max(1.2, maxRadius * 1.9 * ease)
+		local d2 = math.max(0.8, maxRadius * 1.4 * ease)
 		outer.Size = Vector3.new(d1, 0.04, d1)
 		inner.Size = Vector3.new(d2, 0.04, d2)
 		if outerImg then
@@ -736,11 +757,10 @@ local function spawnTwinShockwave(center: Vector3, maxRadius: number, isGold: bo
 		else
 			inner.Transparency = baseI + u * (1 - baseI)
 		end
-		if u >= 1 then
-			conn:Disconnect()
-			outer:Destroy()
-			inner:Destroy()
-		end
+		return u >= 1
+	end, function()
+		destroyIfAlive(outer)
+		destroyIfAlive(inner)
 	end)
 end
 
@@ -748,19 +768,16 @@ local function spawnRainSkyLance(center: Vector3)
 	if not vfxFolder or shouldHideSecondaryVFX() then
 		return
 	end
-	-- Diagonal 45-degree falling comet streak matching the pixel meteor angle
-	local startPt = Vector3.new(center.X + 12.0, 23.0, center.Z - 7.0)
+	local startPt = Vector3.new(center.X + 10.0, 20.0, center.Z - 6.0)
 	local endPt = Vector3.new(center.X, 1.3, center.Z)
-	local baseTrans = if shouldReduceFlashes() then 0.44 else 0.16
+	local baseTrans = if shouldReduceFlashes() then 0.56 else 0.34
 
 	local lance = Instance.new("Part")
 	lance.Name = "RainCometStreak"
-	lance.Size = Vector3.new(0.45, 0.45, 7.5)
+	lance.Size = Vector3.new(0.32, 0.32, 6.2)
 	lance.CFrame = CFrame.lookAt(startPt, endPt)
-	lance.Color = if shouldReduceFlashes()
-		then Color3.fromRGB(224, 58, 72)
-		else Color3.fromRGB(255, 118, 62)
-	lance.Material = Enum.Material.Neon
+	lance.Color = DANGER_RED
+	lance.Material = Enum.Material.SmoothPlastic
 	lance.Transparency = baseTrans
 	lance.Anchored = true
 	lance.CanCollide = false
@@ -769,47 +786,22 @@ local function spawnRainSkyLance(center: Vector3)
 	lance.CastShadow = false
 	lance.Parent = vfxFolder
 
-	local core = Instance.new("Part")
-	core.Name = "RainCometCore"
-	core.Size = Vector3.new(0.22, 0.22, 5.2)
-	core.CFrame = lance.CFrame
-	core.Color = Color3.fromRGB(255, 226, 138)
-	core.Material = Enum.Material.Neon
-	core.Transparency = baseTrans
-	core.Anchored = true
-	core.CanCollide = false
-	core.CanQuery = false
-	core.CanTouch = false
-	core.CastShadow = false
-	core.Parent = vfxFolder
-
 	local startT = os.clock()
-	local dur = 0.24
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
+	local dur = 0.22
+	scheduleTask(true, actionEpoch, function()
 		local u = math.clamp((os.clock() - startT) / dur, 0, 1)
 		local pos = startPt:Lerp(endPt, u)
-		local scale = 1 - u * 0.60
-		local cf = CFrame.lookAt(pos, endPt)
-		lance.CFrame = cf
+		local scale = 1 - u * 0.55
+		lance.CFrame = CFrame.lookAt(pos, endPt)
 		lance.Size = Vector3.new(
-			math.max(0.08, 0.45 * scale),
-			math.max(0.08, 0.45 * scale),
-			7.5 * (1 - u * 0.35)
+			math.max(0.08, 0.32 * scale),
+			math.max(0.08, 0.32 * scale),
+			6.2 * (1 - u * 0.35)
 		)
 		lance.Transparency = baseTrans + u * (1 - baseTrans)
-		core.CFrame = cf
-		core.Size = Vector3.new(
-			math.max(0.05, 0.22 * scale),
-			math.max(0.05, 0.22 * scale),
-			5.2 * (1 - u * 0.4)
-		)
-		core.Transparency = baseTrans + u * (1 - baseTrans)
-		if u >= 1 then
-			conn:Disconnect()
-			lance:Destroy()
-			core:Destroy()
-		end
+		return u >= 1
+	end, function()
+		destroyIfAlive(lance)
 	end)
 end
 
@@ -821,12 +813,13 @@ local function playCircleTelegraph(
 	leaveScorch: boolean,
 	startTime: number
 )
-	if not vfxFolder then
+	if not vfxFolder or isInCamp() then
 		return
 	end
 
-	local outerColor = if isPhaseShift then Color3.fromRGB(255, 224, 96) else Color3.new(1, 1, 1)
-	local innerColor = if isPhaseShift then Color3.fromRGB(255, 232, 120) else Color3.new(1, 1, 1)
+	-- Danger telegraphs stay bright Danger Red #FF4048 across ALL tiers & ReduceFlashes
+	local outerColor = if isPhaseShift then ECLIPSE_GOLD else DANGER_RED
+	local innerColor = if isPhaseShift then ECLIPSE_GOLD_SOFT else DANGER_RED
 
 	local outer, outerImg = makePixelFloorDecal(
 		center,
@@ -835,7 +828,7 @@ local function playCircleTelegraph(
 		1.058,
 		"telegraph_ring_outer",
 		outerColor,
-		0.12,
+		0.08,
 		-88,
 		0
 	)
@@ -846,21 +839,14 @@ local function playCircleTelegraph(
 		1.070,
 		"telegraph_ring_fill",
 		innerColor,
-		0.38,
+		0.42,
 		-84,
 		0
 	)
 	local lanceFired = false
-
 	local epoch = actionEpoch
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
-		if epoch ~= actionEpoch then
-			conn:Disconnect()
-			outer:Destroy()
-			inner:Destroy()
-			return
-		end
+
+	scheduleTask(false, epoch, function()
 		local t = math.clamp((Workspace:GetServerTimeNow() - startTime) / duration, 0, 1)
 		local d = math.max(0.8, radius * 2 * t)
 		inner.Size = Vector3.new(d, 0.04, d)
@@ -868,9 +854,9 @@ local function playCircleTelegraph(
 			outerImg.Rotation = t * 42
 		end
 		if innerImg then
-			innerImg.ImageTransparency = 0.42 - t * 0.22
+			innerImg.ImageTransparency = 0.44 - t * 0.24
 		else
-			inner.Transparency = 0.45 - t * 0.25
+			inner.Transparency = 0.46 - t * 0.26
 		end
 
 		if not lanceFired and not isPhaseShift and not leaveScorch and t >= 0.72 then
@@ -879,59 +865,66 @@ local function playCircleTelegraph(
 		end
 
 		if t >= 1 then
-			conn:Disconnect()
 			if outerImg then
-				outerImg.ImageTransparency = if shouldReduceFlashes() then 0.30 else 0.08
+				outerImg.ImageTransparency = if shouldReduceFlashes() then 0.26 else 0.06
 			else
 				outer.Transparency = if shouldReduceFlashes() then 0.28 else 0.1
 			end
 			if innerImg then
-				innerImg.ImageTransparency = if shouldReduceFlashes() then 0.28 else 0.05
+				innerImg.ImageTransparency = if shouldReduceFlashes() then 0.28 else 0.08
 			else
-				inner.Transparency = if shouldReduceFlashes() then 0.25 else 0.05
+				inner.Transparency = if shouldReduceFlashes() then 0.28 else 0.08
 			end
 			addSafeShake(
-				if isPhaseShift then 0.95 else (if leaveScorch then 0.7 else 0.35),
+				if isPhaseShift then 0.85 else (if leaveScorch then 0.65 else 0.30),
 				if isPhaseShift then "PhaseShift" else (if leaveScorch then "Slam" else "Rain")
 			)
 			if isPhaseShift then
-				spawnTwinShockwave(center, radius * 1.45, true)
+				spawnTwinShockwave(center, radius * 1.35, true)
 				spawnPhase2Pillar(center)
-				ScreenParticle2D.Burst("Phase2")
+				if not shouldHideSecondaryVFX() then
+					ScreenParticle2D.Burst("Phase2")
+				end
 				spawnPixelBurst(
 					Vector3.new(center.X, 2.8, center.Z),
-					Color3.fromRGB(255, 224, 96),
-					Color3.fromRGB(242, 62, 74),
-					34,
-					20
+					ECLIPSE_GOLD_SOFT,
+					DEEP_VIOLET,
+					28,
+					18
 				)
 			elseif leaveScorch then
 				local isGold = bossPhase == 2
-				spawnTwinShockwave(center, radius * 1.40, isGold)
+				spawnTwinShockwave(center, radius * 1.30, isGold)
 				spawnGroundFissures(center, radius, isGold)
 				spawnScorchMark(center, radius)
 				spawnPixelBurst(
 					Vector3.new(center.X, 1.8, center.Z),
-					if isGold then Color3.fromRGB(255, 214, 78) else Color3.fromRGB(255, 82, 88),
-					Color3.fromRGB(255, 198, 92),
-					22,
-					15
+					if isGold then ECLIPSE_GOLD_SOFT else ECLIPSE_GOLD,
+					DEEP_VIOLET,
+					18,
+					14
 				)
 			else
-				-- Staggered Blood Rain meteor impact burst & compact shockwave
-				spawnTwinShockwave(center, radius * 1.15, false)
+				spawnTwinShockwave(center, radius * 1.1, false)
 				spawnPixelBurst(
 					Vector3.new(center.X, 1.6, center.Z),
-					Color3.fromRGB(255, 78, 72),
-					Color3.fromRGB(255, 178, 86),
-					10,
-					11
+					DANGER_RED,
+					ECLIPSE_GOLD,
+					8,
+					10
 				)
 			end
 			task.delay(0.14, function()
-				outer:Destroy()
-				inner:Destroy()
+				destroyIfAlive(outer)
+				destroyIfAlive(inner)
 			end)
+			return true
+		end
+		return false
+	end, function()
+		if not (Workspace:GetServerTimeNow() >= startTime + duration) then
+			destroyIfAlive(outer)
+			destroyIfAlive(inner)
 		end
 	end)
 end
@@ -946,7 +939,7 @@ local function playChargeTelegraph(
 	startTime: number,
 	travelDuration: number
 )
-	if not vfxFolder then
+	if not vfxFolder or isInCamp() then
 		return
 	end
 	local flatDir = Vector3.new(dir.X, 0, dir.Z).Unit
@@ -954,26 +947,25 @@ local function playChargeTelegraph(
 	local endPoint = origin + flatDir * length
 	local yaw = math.atan2(-flatDir.X, -flatDir.Z)
 
-	-- Rounded start & end caps match exact swept-circle collision (3.6 stud radius -> 7.2 stud width)
-	local startCap, startCapImg = makePixelFloorDecal(
+	local startCap = makePixelFloorDecal(
 		origin,
 		radius * 2,
 		radius * 2,
 		1.056,
 		"telegraph_ring_outer",
-		Color3.new(1, 1, 1),
-		0.25,
+		DANGER_RED,
+		0.18,
 		-86,
 		yaw
 	)
-	local endCap, endCapImg = makePixelFloorDecal(
+	local endCap = makePixelFloorDecal(
 		endPoint,
 		radius * 2,
 		radius * 2,
 		1.056,
 		"telegraph_ring_outer",
-		Color3.new(1, 1, 1),
-		0.20,
+		DANGER_RED,
+		0.14,
 		-86,
 		yaw
 	)
@@ -984,86 +976,106 @@ local function playChargeTelegraph(
 		math.max(0.2, length),
 		1.058,
 		"telegraph_charge_lane",
-		Color3.new(1, 1, 1),
-		0.14,
+		DANGER_RED,
+		0.10,
 		-84,
 		yaw
 	)
 	if outerImg then
-		-- SurfaceGui Top maps image top (y=0) to local +Z; rotate 180 deg so chevrons point forward along -Z/flatDir
 		outerImg.Rotation = 180
 	end
+
+	-- Pixel-crisp SurfaceGui progress fill (replaces harsh 3D Material.Neon brick)
 	local inner = Instance.new("Part")
-	inner.Size = Vector3.new(width * 0.66, 0.05, 0.5)
+	inner.Name = "ChargeFillPlate"
+	inner.Size = Vector3.new(width * 0.72, 0.04, 0.5)
 	inner.CFrame = CFrame.lookAt(
-		Vector3.new(origin.X, 1.075, origin.Z),
-		Vector3.new(origin.X, 1.075, origin.Z) + flatDir
+		Vector3.new(origin.X, 1.072, origin.Z),
+		Vector3.new(origin.X, 1.072, origin.Z) + flatDir
 	)
-	inner.Color = Color3.fromRGB(255, 168, 56)
-	inner.Material = Enum.Material.Neon
-	inner.Transparency = 0.78
+	inner.Transparency = 1
 	inner.Anchored = true
 	inner.CanCollide = false
 	inner.CanQuery = false
 	inner.CanTouch = false
 	inner.CastShadow = false
 	inner.Parent = vfxFolder
-	local _ = startCapImg
-	local _2 = endCapImg
+	local fillGui = Instance.new("SurfaceGui")
+	fillGui.Face = Enum.NormalId.Top
+	fillGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	fillGui.CanvasSize = Vector2.new(32, 64)
+	fillGui.LightInfluence = 0
+	fillGui.Brightness = 1.25
+	fillGui.ZOffset = -82
+	fillGui.AlwaysOnTop = false
+	fillGui.ResetOnSpawn = false
+	fillGui.Adornee = inner
+	fillGui.Parent = inner
+	local fillFrame = Instance.new("Frame")
+	fillFrame.Size = UDim2.fromScale(1, 1)
+	fillFrame.BackgroundColor3 = DANGER_RED
+	fillFrame.BackgroundTransparency = 0.62
+	fillFrame.BorderSizePixel = 0
+	fillFrame.Parent = fillGui
 
 	local epoch = actionEpoch
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
-		if epoch ~= actionEpoch then
-			conn:Disconnect()
-			startCap:Destroy()
-			endCap:Destroy()
-			outer:Destroy()
-			inner:Destroy()
-			return
-		end
+	local finishedNormally = false
+	scheduleTask(false, epoch, function()
 		local t = math.clamp((Workspace:GetServerTimeNow() - startTime) / duration, 0, 1)
 		local curLen = math.max(0.2, length * t)
 		local fillMid = origin + flatDir * (curLen * 0.5)
-		inner.Size = Vector3.new(width * 0.72, 0.05, curLen)
+		inner.Size = Vector3.new(width * 0.72, 0.04, curLen)
 		inner.CFrame = CFrame.lookAt(
-			Vector3.new(fillMid.X, 1.075, fillMid.Z),
-			Vector3.new(fillMid.X, 1.075, fillMid.Z) + flatDir
+			Vector3.new(fillMid.X, 1.072, fillMid.Z),
+			Vector3.new(fillMid.X, 1.072, fillMid.Z) + flatDir
 		)
 		if outerImg then
-			outerImg.ImageTransparency = 0.24 - math.sin(t * math.pi * 4) * 0.08
+			outerImg.ImageTransparency = 0.16 - math.sin(t * math.pi * 4) * 0.06
 		end
 		if t >= 1 then
-			conn:Disconnect()
-			addSafeShake(0.6, "Charge")
+			finishedNormally = true
+			addSafeShake(0.55, "Charge")
 			spawnChargeAfterimages(origin, flatDir, length, travelDuration, epoch)
 			task.delay(
 				math.max(0, startTime + duration + travelDuration - Workspace:GetServerTimeNow()),
 				function()
 					if epoch == actionEpoch and vfxFolder ~= nil then
-						spawnTwinShockwave(endPoint, 6.5, bossPhase == 2)
+						spawnTwinShockwave(endPoint, 6.0, bossPhase == 2)
 						spawnPixelBurst(
 							Vector3.new(endPoint.X, 2.0, endPoint.Z),
-							if bossPhase == 2
-								then Color3.fromRGB(255, 212, 78)
-								else Color3.fromRGB(255, 92, 88),
-							Color3.fromRGB(255, 214, 112),
-							14,
-							13
+							if bossPhase == 2 then ECLIPSE_GOLD_SOFT else DEEP_VIOLET,
+							ECLIPSE_GOLD,
+							12,
+							12
 						)
 					end
-					outer:Destroy()
-					inner:Destroy()
-					startCap:Destroy()
-					endCap:Destroy()
+					destroyIfAlive(outer)
+					destroyIfAlive(inner)
+					destroyIfAlive(startCap)
+					destroyIfAlive(endCap)
 				end
 			)
+			return true
+		end
+		return false
+	end, function()
+		if not finishedNormally then
+			destroyIfAlive(outer)
+			destroyIfAlive(inner)
+			destroyIfAlive(startCap)
+			destroyIfAlive(endCap)
 		end
 	end)
 end
 
 function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 	cameraApi = topDownCamApi
+
+	if schedulerConn then
+		schedulerConn:Disconnect()
+		schedulerConn = nil
+	end
+	clearTasks(false)
 
 	local existing = Workspace:FindFirstChild("VoxelDawnBossVFX")
 	if existing then
@@ -1073,6 +1085,20 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 	folder.Name = "VoxelDawnBossVFX"
 	folder.Parent = Workspace
 	vfxFolder = folder
+
+	startScheduler()
+
+	if inited then
+		return
+	end
+	inited = true
+
+	localPlayer:GetAttributeChangedSignal("LocationZone"):Connect(function()
+		if isInCamp() then
+			actionEpoch += 1
+			clearTasks(false)
+		end
+	end)
 
 	Remotes.GetEvent("BossStateChanged").OnClientEvent:Connect(function(state: any)
 		if typeof(state.Phase) == "number" then
@@ -1085,7 +1111,7 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 			bossPhase = 1
 			playIntroPillarVFX(state.IntroStartedAt, state.IntroEndsAt)
 		else
-			clearIntroVFX()
+			clearTasks(false)
 		end
 	end)
 
@@ -1093,11 +1119,11 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 		if state.Phase == "GameOver" or state.Phase == "Intermission" then
 			actionEpoch += 1
 			bossPhase = 1
-			clearIntroVFX()
+			clearTasks(false)
 		end
 	end)
-	local event = Remotes.GetEvent("BossTelegraph")
-	event.OnClientEvent:Connect(function(payload: any)
+
+	Remotes.GetEvent("BossTelegraph").OnClientEvent:Connect(function(payload: any)
 		local attackType = payload.AttackType
 		local start = payload.ServerTime or Workspace:GetServerTimeNow()
 		local epoch = actionEpoch
@@ -1158,7 +1184,11 @@ function BossTelegraphVFX.Init(topDownCamApi: CameraApi)
 			for i, spot in ipairs(positions) do
 				local at = start + (i - 1) * stagger
 				task.delay(math.max(0, at - Workspace:GetServerTimeNow()), function()
-					if epoch ~= actionEpoch or Workspace:GetServerTimeNow() >= at + dur then
+					if
+						epoch ~= actionEpoch
+						or isInCamp()
+						or Workspace:GetServerTimeNow() >= at + dur
+					then
 						return
 					end
 					playCircleTelegraph(spot, payload.Radius, dur, false, false, at)
