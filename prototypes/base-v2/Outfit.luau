@@ -5,6 +5,7 @@ local player = game.Players.LocalPlayer
 local input = game:GetService("UserInputService")
 local rig = require(script.Data)
 local aim = require(script.Aim)
+local dash = require(script.Dash)
 local size = Vector2.new(64, 64)
 local tex = assert(game:GetService("AssetService"):CreateEditableImage({ Size = size }))
 local content = Content.fromObject(tex)
@@ -29,7 +30,7 @@ local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = at(160, 434),
+	Size = at(160, 458),
 	BackgroundColor3 = dark,
 	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
@@ -41,7 +42,7 @@ round(panel)
 local scale = make("UIScale", panel, {})
 local function resize()
 	scale.Scale =
-		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 434, gui.AbsoluteSize.X / 560), 0.45, 1)
+		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 458, gui.AbsoluteSize.X / 560), 0.45, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -116,6 +117,10 @@ do
 	refresh()
 end
 text("TextLabel", "RMB Aim • LMB Use", 398, 26).TextSize = 12
+local dashHint = text("TextLabel", "SHIFT • DASH", 422, 24)
+dashHint.TextColor3 = mint
+dashHint.TextSize = 12
+actions[Enum.KeyCode.LeftShift] = dash.start
 input.InputBegan:Connect(function(key, processed)
 	if processed or input:GetFocusedTextBox() then
 		return
@@ -234,6 +239,7 @@ local function eyelid(view, x, y, value)
 	return if y == 25 then 0xff93bafa else 0xffa2cefd
 end
 
+local lean, dip = 0, 0
 local function paint(f, left, view, stage, foot, dx, dyFoot)
 	buffer.fill(pixels, 0, 0)
 	local bob = if stage and f <= 16 then rig.lifts[(f - 1) % 8 + 1] else 0
@@ -321,12 +327,40 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 			draw(layer, 0)
 		end
 	end
+	-- Crouch through the knees and incline the upper body as a single pose.
+	-- Work bottom-up so a lowered row never overwrites an unread source row.
+	if dip > 0 then
+		for y = 60, 0, -1 do
+			local weight = math.clamp((58 - y) / 13, 0, 1)
+			local drop = math.round(dip * weight)
+			local shift = math.round(lean * weight)
+			local row = 64 * y
+			local dest = 64 * (y + drop)
+			buffer.copy(
+				pixels,
+				4 * (dest + math.max(0, shift)),
+				pixels,
+				4 * (row + math.max(0, -shift)),
+				4 * (64 - math.abs(shift))
+			)
+			if shift ~= 0 then
+				local gap = if shift > 0 then 0 else 64 + shift
+				buffer.fill(pixels, 4 * (dest + gap), 0, 4 * math.abs(shift))
+			end
+		end
+		buffer.fill(pixels, 0, 0, 256 * dip)
+	end
 	tex:WritePixelsBuffer(Vector2.zero, size, pixels)
 	for key, point in (if stage then stage.mount else rig.mounts[view][f]) do
+		local y = point[2] + bob + chest
+		local weight = math.clamp((58 - y) / 13, 0, 1)
 		gui:SetAttribute(
 			key,
 			if states.rifle or states.staff
-				then Vector2.new(if left then 63 - point[1] else point[1], point[2] + bob + chest)
+				then Vector2.new(
+					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
+					y + math.round(dip * weight)
+				)
 				else nil
 		)
 	end
@@ -353,6 +387,7 @@ local function update(im, pos, vel)
 		im.ImageRectSize = Vector2.zero
 		im.ImageRectOffset = Vector2.zero
 		im.ResampleMode = Enum.ResamplerMode.Pixelated
+		dash.init(im, dashHint)
 		previous = pos
 		travel = 0
 		idleSince = nil
@@ -361,6 +396,10 @@ local function update(im, pos, vel)
 	local d = pos - previous
 	previous = pos
 	local distance = Vector2.new(d.X, d.Z).Magnitude
+	local dashDir, progress = dash.pose()
+	if dashDir then
+		vel = dashDir
+	end
 	local moving = vel.X * vel.X + vel.Z * vel.Z > 0.5
 	local index, kick, flip, shot = aim.step(im, states.rifle or states.staff, states.staff)
 	local bank = (if states.staff then rig.magic.banks else rig.aim)[index]
@@ -384,13 +423,26 @@ local function update(im, pos, vel)
 		end
 	end
 	local f = if moving then math.round(travel / 2) % 16 + 1 else 17
+	local nextLean, nextDip = 0, 0
+	if dashDir then
+		nextDip = if progress < 0.25 then 3 elseif progress < 0.8 then 2 else 1
+		-- The carried rifle already reaches column 61 of the 64px cell.
+		local allowance = if bank then 1 elseif states.rifle then 2 else 3
+		nextLean = math.round(dashDir.X * allowance)
+		f = if progress < 0.2 then 5 elseif progress < 0.78 then 7 else 9
+	end
+	if lean ~= nextLean or dip ~= nextDip then
+		lean, dip = nextLean, nextDip
+		dirty = true
+		gui:SetAttribute("Dashing", dip > 0)
+	end
 	local torsoY, headY, blink = rest(os.clock(), not moving and not bank, view)
 	if torsoY ~= chest or headY ~= headLift or blink ~= lid then
 		chest, headLift, lid = torsoY, headY, blink
 		dirty = true
 	end
 	local foot, dx, dy =
-		support(f, travel, view, left, Vector2.new(d.X, d.Z), bank or distance >= width)
+		support(f, travel, view, left, Vector2.new(d.X, d.Z), bank or dashDir or distance >= width)
 	if
 		dirty
 		or f ~= lastFrame
@@ -418,6 +470,7 @@ local function update(im, pos, vel)
 		lastFrame = f
 		dirty = false
 	end
+	dash.render(im, pixels)
 	aim.effects(shot, gui:GetAttribute(if states.staff then "seed" else "muzzle"), states.staff)
 end
 return { update = update }

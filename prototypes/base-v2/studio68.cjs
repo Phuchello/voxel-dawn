@@ -52,6 +52,7 @@ for(const [from,to] of edits){
 fs.writeFileSync(path.join(out,'Camp68.client.luau'),code)
 world.$path='Camp68.client.luau'
 world.Outfit={$path:rel(path.join(__dirname,'Outfit.luau')),Data:{$path:'OutfitData.luau'},Aim:{$path:rel(path.join(__dirname,'Aim.luau'))}}
+world.Outfit.Dash={$path:rel(path.join(__dirname,'Dash.luau')),Config:{$path:rel(path.join(__dirname,'../../src/shared/Config/GameConfig.luau'))}}
 const file=path.join(out,'hero.project.json')
 fs.writeFileSync(file,JSON.stringify(project))
 cp.execFileSync('rojo',['build',file,'-o',path.join(out,'EmberReach-Hero68.rbxl')],{stdio:'inherit'})

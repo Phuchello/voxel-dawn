@@ -2,6 +2,14 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+### Dash trong camp QA
+
+Giữ WASD và nhấn Shift trái. Khi đứng yên, Dash lấy hướng của HumanoidRootPart. Thử ngắm ngược chiều, bật hoặc cất Rifle và Staff bằng 6/7. Thanh chữ dưới Wardrobe báo khi hồi xong. Tốc độ, thời gian và hồi chiêu lấy từ GameConfig của repo. Camp thử riêng dùng vận tốc ngang như TopDownCamera, giữ vận tốc dọc. Không chạy thêm module này trong game chính.
+
+Ba bóng lưu tư thế tại vị trí thực trên đường lướt. ReduceFlashes tắt bóng. Bụi chỉ phát khi có mặt đất lúc bắt đầu và kết thúc. Đây là bản thử solo, chưa thêm bất tử, sát thương hay đồng bộ P2.
+
+Phúc xem giúp độ rõ của nhân vật khi bóng chồng lên nhau, bụi lúc tiếp đất và hướng ngắm khi lướt ngược nhé. Trong Studio solo đã thử lướt tay trống, Rifle, Staff và bấm lại khi đang hồi. Sau khi giới hạn độ nghiêng Rifle, hai lượt trái/phải đều giữ đầu nòng trong ô 64×64, ghi nhận 3 bóng và 14 hạt bụi mỗi lượt trên nền phẳng, không còn hiệu ứng sau khi tan. Clip 9e12bd2 bên dưới có trước bản Dash.
+
 ### Đứng yên · cần Phúc xem nhịp thở và chớp mắt
 
 ![Các khung đứng yên trong Studio phóng 3×](review/Idle-3x.png)
