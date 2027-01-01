@@ -42,7 +42,7 @@ const drawGun=(gx,gy,degrees,scale=.55,wand=false)=>{
       source.data.copy(img.data,i*4,src,src+4)
     }
   }
-  if(wand)return {img,grip:[gx,gy],seed:socket(67,40)}
+  if(wand)return {img,grip:[gx,gy],support:socket(47,40),seed:socket(67,40)}
   return {img,grip:socket(28,46),support:socket(53,40),muzzle:socket(76,36)}
 }
 
@@ -131,13 +131,19 @@ module.exports.magic=function({read,spans,drawArms}){
     const view=deg<-35?'back':deg>35?'front':'side'
     const body=read('base_'+view),coat=read('top_hoodie_'+view)
     const stages=[]
-    // Aim, gather, release, cancel, relaxed carry. Palm moves independently of the seed.
-    for(const [tilt,lift,reach,rise] of [[0,0,12,4],[-7,-1,9,-2],[0,0,15,-7],[13,2,10,3],[9,1,11,5]]){
+    // Zero-based Aim.luau poses: tilt, vertical offset and forward push.
+    // Move the entire staff between poses, with both hands fixed in its local space.
+    const gestures=[
+      [0,0,0], [0,-2,2], [0,-2,2], [9,1,0], [6,1,0],
+      [3,0,0], [1,-1,-1], [0,-2,-1], [0,-2,0],
+      [0,-2,2], [0,-2,2], [0,-2,2], [0,-2,1],
+      [0,-1,1], [0,-1,0]
+    ]
+    for(const [tilt,lift,push] of gestures){
       const angle=view==='back'?Math.max(-56,Math.min(-36,deg+tilt)):Math.min(72,deg+tilt)
       const r=angle*Math.PI/180
-      const gx=view==='back'?39:29,gy=42+lift
-      const {img,grip,seed}=drawGun(gx,gy,angle,.55-.17*Math.max(0,Math.sin(r))**2,true)
-      const support=[Math.round(35+reach*Math.cos(r)),Math.round(40+rise+7*Math.sin(r))]
+      const gx=(view==='back'?39:29)+Math.round(push*Math.cos(r)),gy=42+lift+Math.round(push*Math.sin(r))
+      const {img,grip,support,seed}=drawGun(gx,gy,angle,.55-.17*Math.max(0,Math.sin(r))**2,true)
       const arms=drawArms({view,grip,support,bob:0,sway:0,body,coat,aiming:true})
       const parts=Object.entries(arms).map(([k,v])=>[k,spans(v,0)])
       parts.splice(2,0,['staff',spans(img,0)])

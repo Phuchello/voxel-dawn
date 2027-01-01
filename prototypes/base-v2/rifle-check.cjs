@@ -60,7 +60,15 @@ console.log('PASS: 51 poses, 153 rifle mount checks')
 assert(magic.flash.length && magic.bolt.length)
 assert.equal(magic.banks.length,37)
 for(const {stages} of magic.banks){
-  assert.equal(stages.length,5)
+  assert.equal(stages.length,15)
+  const arc=[4,5,6,7,8,1,9,2,10,11,12,13,14,0]
+  for(let i=1;i<arc.length;i++){
+    const a=stages[arc[i-1]].mount,b=stages[arc[i]].mount
+    for(const key of ['support','seed','grip']){
+      assert(Math.hypot(a[key][0]-b[key][0],a[key][1]-b[key][1])<=3.2,key+' jumped')
+    }
+  }
+  for(const pose of [1,9,10,11])assert.deepEqual(stages[pose].mount.seed,stages[2].mount.seed)
   for(const {mount,parts} of stages){
     const hasPixel=(name,[x,y])=>{
       const data=parts.find(([key])=>key===name)[1]
@@ -69,6 +77,7 @@ for(const {stages} of magic.banks){
       return false
     }
     assert(hasPixel('staff',mount.seed) && hasPixel('staff',mount.grip))
+    assert(hasPixel('staff',mount.support),'support hand detached from staff')
     assert(hasPixel('holdHands',mount.grip) && hasPixel('holdHands',mount.support))
     assert(!mount.muzzle)
   }
@@ -99,7 +108,7 @@ for(const [row,dir] of [18,0,18,0].entries()){
   }
 }
 fs.writeFileSync(path.join(dir,'Weapons-1x.png'),PNG.sync.write(review))
-console.log('PASS: 37 staff directions x 5 poses, both palms, grip and seed')
+console.log('PASS: 37 staff directions x 15 poses, palm arc, grip and steady release')
 
 // Keep the source PNGs intact. Export the actual Studio pixels without hands or VFX.
 const contrast=new PNG({width:512,height:512})

@@ -30,8 +30,10 @@ Mỗi nền có bốn hàng Rifle E, Rifle N, Staff E, Staff N. Bốn cột đ�
 |---|---|---|---|---|
 | Rifle | E | 32,41 | 46,38 | 58,36 |
 | Rifle | N | 47,41 | 51,28 | 55,16 |
-| Staff | E | 29,42 | 47,44 | 52,42 |
-| Staff | N | 39,42 | 42,38 | 52,23 |
+| Staff | E | 29,42 | 41,42 | 52,42 |
+| Staff | N | 39,42 | 45,32 | 52,23 |
+
+Khi thử trượng, giữ ngắm sang phải và chạy sang trái. Hai tay phải bám cán khi kéo trượng về, đẩy ra phóng hạt và hạ xuống. Nhả trước 0,28 giây để kiểm tra cả hai tay hạ cùng trượng và không phóng hạt.
 
 Điểm ngắm tĩnh trong ô 64×64, gốc trên trái, đếm từ 0. Khi chạy, mốc cộng nhịp thân và lật theo hướng ngắm. Ảnh Gemini trong AnhVuKhi giữ nguyên để đối chiếu. Lấy màu từ vùng vũ khí hướng E, ngưỡng alpha >160, bỏ vùng ngoài, xoay quanh tay cầm. Hướng N dùng góc chiếu lệch vai để tránh tóc. Ảnh toàn thân, khung giật và hủy chỉ làm mẫu tư thế. Tay và áo được dựng riêng trên Hero #68. Lõi gắn với trượng, hạt bay độc lập. Còn cần duyệt độ ngắn của góc N và nhịp đổi góc khi vượt 35°.
 
