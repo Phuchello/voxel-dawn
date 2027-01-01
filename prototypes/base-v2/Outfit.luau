@@ -7,6 +7,7 @@ local rig = require(script.Data)
 local aim = require(script.Aim)
 local dash = require(script.Dash)
 local life = require(script.Life)
+local stride = require(script.Stride)
 local function disableJump(character)
 	local hum = character:WaitForChild("Humanoid")
 	hum.AutoJumpEnabled = false
@@ -606,6 +607,7 @@ end
 local function update(im, pos, vel)
 	if art ~= im then
 		art = im
+		stride.reset()
 		lastLivingAnchor = nil
 		im.Parent.Size = UDim2.fromScale(width, width)
 		im.Parent.SizeOffset = Vector2.new(0, 62 / 64 - 0.5)
@@ -640,6 +642,8 @@ local function update(im, pos, vel)
 		dirty = true
 		idleSince = nil
 		if life.phase ~= "Alive" then
+			stride.reset()
+			gui:SetAttribute("Stride", "Normal")
 			cancelReload()
 			stopSwap()
 			hitAt = -1
@@ -746,6 +750,34 @@ local function update(im, pos, vel)
 				else 1
 			nextDip = math.max(nextDip, hitBend)
 		end
+	end
+	local gait = "Normal"
+	if
+		dashDir
+		or airFrame
+		or airborne
+		or compression > 0
+		or reacting
+		or swap > 0
+		or reloadAt
+		or distance >= width
+	then
+		stride.reset()
+	else
+		local dust
+		gait, nextLean, nextDip, dust =
+			stride.step(now, Vector2.new(vel.X, vel.Z), game.StarterPlayer.CharacterWalkSpeed)
+		if bank then
+			-- Keep the sight line stable and leave clearance at the muzzle.
+			nextLean = math.clamp(nextLean, -1, 1)
+			nextDip = math.max(0, nextDip - 1)
+		end
+		if dust then
+			dash.brake(anchor.WorldPosition, Vector3.new(dust.X, 0, dust.Y))
+		end
+	end
+	if gui:GetAttribute("Stride") ~= gait then
+		gui:SetAttribute("Stride", gait)
 	end
 	if lean ~= nextLean or dip ~= nextDip or knees ~= tuck then
 		lean, dip, tuck = nextLean, nextDip, knees

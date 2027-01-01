@@ -145,6 +145,9 @@ function dash.touchdown(pos, strength)
 	puff(0, pos, now, diagonal, strength)
 	puff(7, pos, now, -diagonal, strength)
 end
+function dash.brake(pos, directionAtStop)
+	puff(0, pos, os.clock(), -directionAtStop, 0.32)
+end
 function dash.pose()
 	local age = os.clock() - started
 	if not root or age >= duration then
