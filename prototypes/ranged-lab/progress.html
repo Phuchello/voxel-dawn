@@ -1,0 +1,23 @@
+<style>
+#tracker{padding:14px 18px;margin-bottom:16px;background:#172738}
+#tracker .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#tracker select{width:auto}#tracker progress{accent-color:#67d9bb;max-width:100%}
+#trackName{font:14px monospace;overflow-wrap:anywhere;color:#ffe3ad}
+#trackCount,#storeInfo{font-size:14px;color:#bcd7e2}
+#tracker summary{cursor:pointer;color:#91e2cb;margin:6px 0}
+#steps .s3,#strip .s3{background:#194840;color:#b2ffe0}
+.s2{color:#ffb785}.s1{color:#99cdff}
+#steps .on,#strip .on{outline:2px solid #ffcf80}
+button:disabled{opacity:.5;cursor:default}
+</style>
+<section id="tracker">
+<div class="row"><small>TIẾN ĐỘ</small> <span id="trackName"></span></div>
+<div class="row"><progress id="trackBar" aria-label="Tiến độ nhóm"></progress><span id="trackCount" aria-live="polite"></span></div>
+<div class="row"><select id="mark" aria-label="Trạng thái prompt"><option value="0">Chưa làm</option><option value="1">• Đã chép</option><option value="2">↺ Cần sửa</option><option value="3">✓ Đã xong</option></select>
+<button class="primary" id="trackDone">✓ Đã xong</button><button id="pending">Khung chưa xong tiếp theo →</button><button id="hideText">Ẩn prompt</button></div>
+<p id="privacy" hidden>Đang ẩn nội dung và nút tải TXT. Vẫn chép được prompt. Đây chỉ là che trên màn hình, file HTML vẫn chứa nội dung.</p>
+<span id="storeInfo" role="status"></span>
+<details><summary>Sao lưu và chuyển máy</summary>
+<p>Đánh dấu theo tên ảnh. Chép thành công chỉ đánh dấu đã chép. Tải JSON trước khi đổi trình duyệt, đổi đường dẫn hoặc chia sẻ tiến độ. Tệp chỉ chứa mã ảnh, trạng thái và tùy chọn ẩn. Nhập lại chỉ bổ sung mục chưa đánh dấu.</p>
+<button id="backup">Tải tiến độ</button><button id="restore">Nhập tiến độ</button><input type="file" id="progressFile" accept=".json" hidden></details>
+</section>

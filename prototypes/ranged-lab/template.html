@@ -66,9 +66,9 @@ let p=prompt(d,j,i,+e.value);$('name').textContent=p.title+'.png';$('out').value
 $('refs').innerHTML=p.refs.map(x=>'<a download="'+x+'" href="'+images[x]+'"><img src="'+images[x]+'">'+x+'</a>').join('')
 $('old').src=images[(d==='side'?'Outfit':d)+'-16.png']
 $('strip').innerHTML=Array.from({length:16},(_,k)=>'<button class="'+(k+1===i?'on':'')+'" onclick="i='+(k+1)+';render()">F'+pad(k+1)+'</button>').join('')
-$('desc').textContent=['Chạm đất','Nhận lực','Nén thấp','Chân vượt nhau','Đạp đất','Rời mũi chân','Bay','Vươn chân'][(i-1)%8]+' · nửa vòng chân '+(i<=8?'phải':'trái')+' trụ'}
+$('desc').textContent=['Chạm đất','Nhận lực','Nén thấp','Chân vượt nhau','Đạp đất','Rời mũi chân','Bay','Vươn chân'][(i-1)%8]+' · nửa vòng chân '+(i<=8?'phải':'trái')+' trụ';if(tracker&&$('combat').hidden)tracker.show()}
 $('dir').onchange=$('job').onchange=()=>render(true);$('extra').onchange=()=>render();render(true)
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('msg').textContent='Đã chép'}catch{$('out').select();$('msg').textContent='Nhấn Ctrl+C'}}
+
 function all(){let a=[];for(let d of ['side','front','back'])for(let j of ['base','run','idle','layer','gun','fix'])for(let n=1;n<=(['run','gun','layer','fix'].includes(j)?16:1);n++)for(let k=0;k<(d==='back'&&j==='idle'?2:choices[j]?.length||1);k++){let p=prompt(d,j,n,k);a.push(p.title+'.png\n'+p.help+'\n'+p.body)}return a.join('\n\n-----------------------------\n\n')}
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([all()],{type:'text/plain;charset=utf-8'}));a.download='Hero-Banana.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 let frames=[],idx=0,playing=true,last=0,alt=false

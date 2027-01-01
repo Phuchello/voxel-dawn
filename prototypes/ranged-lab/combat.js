@@ -131,7 +131,7 @@ $('marker').textContent=['fire','movingShot'].includes(id)?'Mốc hình tham kh�
 $('phase').textContent=p.count===1?'Một PNG riêng':p.time+' / '+p.ms+' ms · '+p.count+' khung tham chiếu'
 $('fname').textContent=p.tag+'.png';$('attach').textContent=p.attach;$('accept').textContent=a.qa;$('feedback').textContent=''
 $('wepRefs').innerHTML=p.refs.map(x=>'<a download="'+x+'" href="'+images[x]+'"><img src="'+images[x]+'"><span>↓ '+x+'</span></a>').join('')
-$('combatText').value=p.body;duration=p.ms||500
+$('combatText').value=p.body;duration=p.ms||500;if(tracker&&!$('combat').hidden)tracker.show()
 }
 function go(w,id,d='E',n=0){$('weapon').value=w;$('group').value=actions[id].g;setGroup();$('act').value=id;cd=d;cn=n;$('move').value='E';$('clothes').value='basic';fill()}
 const tests=[[0,'master','Rifle'],[1,'master','Shotgun'],[0,'turn','Rifle hướng E'],[0,'aim','Ngắm ngang'],[0,'fire','Đỉnh giật',2],[0,'flash','Chớp nòng',1],[8,'master','Trượng'],[8,'fire','Thi triển',4],[9,'master','Cung'],[9,'fire','Thả tên',5],[10,'hold','Giữ tia'],[11,'reload','Bắt đĩa',2]]
@@ -140,10 +140,10 @@ $('picks').onclick=e=>{let t=tests[e.target.dataset.test];if(t)go(t[0],t[1],'E',
 $('compass').onclick=e=>{if(e.target.dataset.dir){cd=e.target.dataset.dir;fill()}}
 $('steps').onclick=e=>{if(e.target.dataset.n!=null){cn=+e.target.dataset.n;fill()}}
 for(let k of ['weapon','group','act','move','clothes'])$(k).onchange=()=>{if(k==='weapon'){const prev=$('act').value;setGroup();$('act').value=prev;cn=0}if(k==='group')setGroup();if(k==='group'||k==='act')cn=0;fill()}
-$('copyC').onclick=async()=>{try{await navigator.clipboard.writeText($('combatText').value);$('feedback').textContent=' Đã chép'}catch{$('combatText').select();$('feedback').textContent=' Nhấn Ctrl+C'}}
+
 function asText(p){return p.tag+'.png\n'+p.attach+'\n\n'+p.body}
 $('batch').onclick=()=>{let p=current(0),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Array.from({length:p.count},(_,i)=>asText(current(i))).join('\n\n---\n\n')],{type:'text/plain;charset=utf-8'}));a.download=p.tag+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function tab(c){$('combat').hidden=!c;$('legacy').hidden=c;$('combatTab').classList.toggle('on',c);$('oldTab').classList.toggle('on',!c)}
+function tab(c){$('combat').hidden=!c;$('legacy').hidden=c;$('combatTab').classList.toggle('on',c);$('oldTab').classList.toggle('on',!c);if(tracker)tracker.show()}
 $('combatTab').onclick=()=>tab(true);$('oldTab').onclick=()=>tab(false);go(0,'master');tab(true)
 function showC(){if(!sequence.length)return;let f=sequence[active];$('csmall').src=$('cbig').src=f.src;$('cinfo').textContent=f.name+' · '+f.width+' px · '+duration+' ms/vòng'}
 $('cfiles').onchange=async()=>{let batch=await Promise.all(Array.from($('cfiles').files).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(async f=>{let im=new Image;im.name=f.name;im.src=URL.createObjectURL(f);await im.decode();return im}));if(!batch.length)return;if(batch.some(x=>x.width!==x.height||x.width!==batch[0].width||![32,64,96].includes(x.width))){batch.forEach(x=>URL.revokeObjectURL(x.src));return alert('Cần ảnh vuông cùng cỡ 32, 64 hoặc 96 px.')}sequence.forEach(x=>URL.revokeObjectURL(x.src));sequence=batch;active=0;startC=performance.now();showC()}

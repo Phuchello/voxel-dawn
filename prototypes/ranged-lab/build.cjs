@@ -12,14 +12,14 @@ for(const n of ['front-16.png','back-16.png','Outfit-16.png']){
 }
 const combat=read('combat.js').replace('function actionFor',()=>read('families.js')+'\nfunction actionFor')
 const html=read('template.html').replace('/*DATA*/',()=>JSON.stringify(refs))
- .replace('<section><b>Thử',()=>read('combat.html')+'<div id="legacy" hidden><section><b>Thử')
- .replace('<script>','</div><script>').replace('</script>',()=> '\n'+combat+'\n</script>')
+ .replace('<section><b>Thử',()=>read('progress.html')+read('combat.html')+'<div id="legacy" hidden><section><b>Thử')
+ .replace('<script>','</div><script>').replace('</script>',()=> '\n'+combat+'\n'+read('progress.js')+'\n</script>')
 assert(!/file:\/\/|[a-z]:\\Users\\|undefinedpx/i.test(html))
 const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(x=>x[1])
 assert.equal(ids.length,new Set(ids).size)
-const el=Object.fromEntries(ids.map(x=>[x,{value:'',classList:{toggle(){}}}]))
+const el=Object.fromEntries(ids.map(x=>[x,{value:'',before(){},classList:{toggle(){}}}]))
 el.dir.value='side';el.job.value='base'
-const ctx=vm.createContext({document:{getElementById:id=>el[id]},requestAnimationFrame(){},assert})
+const ctx=vm.createContext({localStorage:{getItem(){return null},setItem(k,v){this.last=v}},document:{getElementById:id=>el[id]},requestAnimationFrame(){},assert})
 const run=code=>vm.runInContext(code,ctx)
 run(html.split('<script>')[1].split('</script>')[0])
 console.log(run(`
@@ -57,6 +57,37 @@ for(let d of ['front','side','back'])for(let j of ['base','run','idle','layer','
 }
 [weapons.length,Object.keys(actions).length,checked]
 `),'weapons, actions, frame checks including shared directions')
+run(`
+tab(true);go(8,'fire','E',4)
+const original=tracker.active()
+$('trackDone').onclick()
+assert.equal($('mark').value,'3')
+$('pending').onclick();assert.equal(cn,5)
+assert.equal($('mark').value,'0')
+go(8,'fire','N',4);assert.equal($('mark').value,'0')
+go(8,'fire','E',4);assert.equal($('mark').value,'3')
+$('hideText').onclick();assert($('combatText').hidden&&$('out').hidden)
+tab(false);$('job').value='run';$('extra').value='0';i=1;render(true)
+$('mark').value='2';$('mark').onchange()
+assert.equal($('mark').value,'2')
+$('pending').onclick();assert.equal(i,2)
+assert.equal($('mark').value,'0')
+assert.equal(tracker.decode(localStorage.last).items.length,2)
+assert.throws(()=>tracker.decode('{"version":1,"items":[["invalid",3]]}'))
+assert(!localStorage.last.includes('Original Emberfall'))
+$('hideText').onclick();assert(!$('out').hidden)
+`)
+run(`
+localStorage.getItem=function(){return this.last}
+tracker=undefined
+`)
+run(read('progress.js'))
+run(`
+tab(true);go(8,'fire','E',4);assert.equal($('mark').value,'3')
+$('clothes').value='gear';fill();assert.equal($('mark').value,'0')
+tab(false);i=1;render(true);assert.equal($('mark').value,'2')
+`)
+console.log('Progress checks passed including restore')
 const write=(f,data)=>fs.writeFileSync(f,data.trimEnd()+'\n')
 write('Hero-Banana.html',html)
 write('Weapons.txt',run("weapons.map((v,w)=>asText(buildC(w,'master','E',0,'E',false)))").join('\n\n---\n\n'))

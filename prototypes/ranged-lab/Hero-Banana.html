@@ -5,6 +5,29 @@
 <small>VOXEL DAWN　 /　 ART DIRECTION　 04</small><h1>Emberfall · Hero Motion Lab</h1>
 <p>Gemini / Nano Banana　·　 PNG riêng từng tư thế　·　 Mẫu gốc #68 và bản đối chiếu #67</p>
 <style>
+#tracker{padding:14px 18px;margin-bottom:16px;background:#172738}
+#tracker .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#tracker select{width:auto}#tracker progress{accent-color:#67d9bb;max-width:100%}
+#trackName{font:14px monospace;overflow-wrap:anywhere;color:#ffe3ad}
+#trackCount,#storeInfo{font-size:14px;color:#bcd7e2}
+#tracker summary{cursor:pointer;color:#91e2cb;margin:6px 0}
+#steps .s3,#strip .s3{background:#194840;color:#b2ffe0}
+.s2{color:#ffb785}.s1{color:#99cdff}
+#steps .on,#strip .on{outline:2px solid #ffcf80}
+button:disabled{opacity:.5;cursor:default}
+</style>
+<section id="tracker">
+<div class="row"><small>TIẾN ĐỘ</small> <span id="trackName"></span></div>
+<div class="row"><progress id="trackBar" aria-label="Tiến độ nhóm"></progress><span id="trackCount" aria-live="polite"></span></div>
+<div class="row"><select id="mark" aria-label="Trạng thái prompt"><option value="0">Chưa làm</option><option value="1">• Đã chép</option><option value="2">↺ Cần sửa</option><option value="3">✓ Đã xong</option></select>
+<button class="primary" id="trackDone">✓ Đã xong</button><button id="pending">Khung chưa xong tiếp theo →</button><button id="hideText">Ẩn prompt</button></div>
+<p id="privacy" hidden>Đang ẩn nội dung và nút tải TXT. Vẫn chép được prompt. Đây chỉ là che trên màn hình, file HTML vẫn chứa nội dung.</p>
+<span id="storeInfo" role="status"></span>
+<details><summary>Sao lưu và chuyển máy</summary>
+<p>Đánh dấu theo tên ảnh. Chép thành công chỉ đánh dấu đã chép. Tải JSON trước khi đổi trình duyệt, đổi đường dẫn hoặc chia sẻ tiến độ. Tệp chỉ chứa mã ảnh, trạng thái và tùy chọn ẩn. Nhập lại chỉ bổ sung mục chưa đánh dấu.</p>
+<button id="backup">Tải tiến độ</button><button id="restore">Nhập tiến độ</button><input type="file" id="progressFile" accept=".json" hidden></details>
+</section>
+<style>
 nav{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0}nav button{flex:1;min-width:150px}nav .on,#combat .on{background:#473929;color:#ffda99}#combat select{font-size:15px}#combat [hidden],[hidden]{display:none!important}#combat h2{margin:10px 0}#combat main{margin:14px 0}#combat p{margin:7px 0 12px;font-size:15px}#combat .hint{color:#8edbcf}#combat section{overflow-wrap:anywhere}#combat textarea{height:360px;font-size:14px}#picks{display:flex;gap:6px;flex-wrap:wrap}#picks button{flex:auto;font-size:14px;text-align:left}#wepRefs img{width:96px;vertical-align:middle;background:#33435b;border-radius:6px;margin:5px}#wepRefs a{display:inline-block;text-align:center;font-size:13px}#wepRefs span{display:block}.sample{border-left:3px solid #66bda9;padding:4px 12px;margin:15px 0}#combat details{padding:10px 0}#combat summary{cursor:pointer;color:#ffd090}#combat ol{padding-left:20px}#combat li{margin-bottom:8px}.dirs{display:grid;grid-template-columns:repeat(3,1fr)}.dirs button{padding:6px}#steps button{font-size:14px;padding:7px}#combat .file{font:16px monospace;color:#ffda99}#proof{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#proof img{background:#1c2130}#proof .zoom{width:256px}
 </style>
 <nav><button id="combatTab" class="on">01　Vũ khí & chiến đấu</button><button id="oldTab">02　Hero & tủ đồ</button></nav>
@@ -101,9 +124,9 @@ let p=prompt(d,j,i,+e.value);$('name').textContent=p.title+'.png';$('out').value
 $('refs').innerHTML=p.refs.map(x=>'<a download="'+x+'" href="'+images[x]+'"><img src="'+images[x]+'">'+x+'</a>').join('')
 $('old').src=images[(d==='side'?'Outfit':d)+'-16.png']
 $('strip').innerHTML=Array.from({length:16},(_,k)=>'<button class="'+(k+1===i?'on':'')+'" onclick="i='+(k+1)+';render()">F'+pad(k+1)+'</button>').join('')
-$('desc').textContent=['Chạm đất','Nhận lực','Nén thấp','Chân vượt nhau','Đạp đất','Rời mũi chân','Bay','Vươn chân'][(i-1)%8]+' · nửa vòng chân '+(i<=8?'phải':'trái')+' trụ'}
+$('desc').textContent=['Chạm đất','Nhận lực','Nén thấp','Chân vượt nhau','Đạp đất','Rời mũi chân','Bay','Vươn chân'][(i-1)%8]+' · nửa vòng chân '+(i<=8?'phải':'trái')+' trụ';if(tracker&&$('combat').hidden)tracker.show()}
 $('dir').onchange=$('job').onchange=()=>render(true);$('extra').onchange=()=>render();render(true)
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('msg').textContent='Đã chép'}catch{$('out').select();$('msg').textContent='Nhấn Ctrl+C'}}
+
 function all(){let a=[];for(let d of ['side','front','back'])for(let j of ['base','run','idle','layer','gun','fix'])for(let n=1;n<=(['run','gun','layer','fix'].includes(j)?16:1);n++)for(let k=0;k<(d==='back'&&j==='idle'?2:choices[j]?.length||1);k++){let p=prompt(d,j,n,k);a.push(p.title+'.png\n'+p.help+'\n'+p.body)}return a.join('\n\n-----------------------------\n\n')}
 $('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([all()],{type:'text/plain;charset=utf-8'}));a.download='Hero-Banana.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 let frames=[],idx=0,playing=true,last=0,alt=false
@@ -278,7 +301,7 @@ $('marker').textContent=['fire','movingShot'].includes(id)?'Mốc hình tham kh�
 $('phase').textContent=p.count===1?'Một PNG riêng':p.time+' / '+p.ms+' ms · '+p.count+' khung tham chiếu'
 $('fname').textContent=p.tag+'.png';$('attach').textContent=p.attach;$('accept').textContent=a.qa;$('feedback').textContent=''
 $('wepRefs').innerHTML=p.refs.map(x=>'<a download="'+x+'" href="'+images[x]+'"><img src="'+images[x]+'"><span>↓ '+x+'</span></a>').join('')
-$('combatText').value=p.body;duration=p.ms||500
+$('combatText').value=p.body;duration=p.ms||500;if(tracker&&!$('combat').hidden)tracker.show()
 }
 function go(w,id,d='E',n=0){$('weapon').value=w;$('group').value=actions[id].g;setGroup();$('act').value=id;cd=d;cn=n;$('move').value='E';$('clothes').value='basic';fill()}
 const tests=[[0,'master','Rifle'],[1,'master','Shotgun'],[0,'turn','Rifle hướng E'],[0,'aim','Ngắm ngang'],[0,'fire','Đỉnh giật',2],[0,'flash','Chớp nòng',1],[8,'master','Trượng'],[8,'fire','Thi triển',4],[9,'master','Cung'],[9,'fire','Thả tên',5],[10,'hold','Giữ tia'],[11,'reload','Bắt đĩa',2]]
@@ -287,10 +310,10 @@ $('picks').onclick=e=>{let t=tests[e.target.dataset.test];if(t)go(t[0],t[1],'E',
 $('compass').onclick=e=>{if(e.target.dataset.dir){cd=e.target.dataset.dir;fill()}}
 $('steps').onclick=e=>{if(e.target.dataset.n!=null){cn=+e.target.dataset.n;fill()}}
 for(let k of ['weapon','group','act','move','clothes'])$(k).onchange=()=>{if(k==='weapon'){const prev=$('act').value;setGroup();$('act').value=prev;cn=0}if(k==='group')setGroup();if(k==='group'||k==='act')cn=0;fill()}
-$('copyC').onclick=async()=>{try{await navigator.clipboard.writeText($('combatText').value);$('feedback').textContent=' Đã chép'}catch{$('combatText').select();$('feedback').textContent=' Nhấn Ctrl+C'}}
+
 function asText(p){return p.tag+'.png\n'+p.attach+'\n\n'+p.body}
 $('batch').onclick=()=>{let p=current(0),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Array.from({length:p.count},(_,i)=>asText(current(i))).join('\n\n---\n\n')],{type:'text/plain;charset=utf-8'}));a.download=p.tag+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function tab(c){$('combat').hidden=!c;$('legacy').hidden=c;$('combatTab').classList.toggle('on',c);$('oldTab').classList.toggle('on',!c)}
+function tab(c){$('combat').hidden=!c;$('legacy').hidden=c;$('combatTab').classList.toggle('on',c);$('oldTab').classList.toggle('on',!c);if(tracker)tracker.show()}
 $('combatTab').onclick=()=>tab(true);$('oldTab').onclick=()=>tab(false);go(0,'master');tab(true)
 function showC(){if(!sequence.length)return;let f=sequence[active];$('csmall').src=$('cbig').src=f.src;$('cinfo').textContent=f.name+' · '+f.width+' px · '+duration+' ms/vòng'}
 $('cfiles').onchange=async()=>{let batch=await Promise.all(Array.from($('cfiles').files).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(async f=>{let im=new Image;im.name=f.name;im.src=URL.createObjectURL(f);await im.decode();return im}));if(!batch.length)return;if(batch.some(x=>x.width!==x.height||x.width!==batch[0].width||![32,64,96].includes(x.width))){batch.forEach(x=>URL.revokeObjectURL(x.src));return alert('Cần ảnh vuông cùng cỡ 32, 64 hoặc 96 px.')}sequence.forEach(x=>URL.revokeObjectURL(x.src));sequence=batch;active=0;startC=performance.now();showC()}
@@ -298,5 +321,113 @@ $('pauseC').onclick=()=>{playingC=!playingC;startC=performance.now()-duration*ac
 $('nextC').onclick=()=>{playingC=false;active=(active+1)%(sequence.length||1);showC()}
 $('changeC').onclick=()=>{red=!red;$('csmall').style.background=$('cbig').style.background=red?'#683943':'#1c2130'}
 function loopC(t){if(playingC&&sequence.length&&!$('combat').hidden){let f=Math.floor(Math.max(0,t-startC)%duration/duration*sequence.length);if(f!==active){active=f;showC()}}requestAnimationFrame(loopC)}requestAnimationFrame(loopC)
+
+// Keep progress outside the shared HTML. Only generated filenames and status codes persist.
+var tracker = (() => {
+ const storageKey='vd.hero.progress.1'
+ const states=['Chưa làm','Đã chép','Cần sửa','Đã xong']
+ const symbols=['','•','↺','✓']
+ const entries=new Map()
+ let hide=false
+ function decode(raw){
+  const data=JSON.parse(raw)
+  if(data?.version!==1||!Array.isArray(data.items)||data.items.length>80000||
+    !data.items.every(x=>Array.isArray(x)&&x.length===2&&typeof x[0]==='string'&&
+     /^(hero|combat)\/[\w.-]{1,180}$/.test(x[0])&&[1,2,3].includes(x[1])))throw Error('Invalid progress')
+  return data
+ }
+ function encode(){return JSON.stringify({version:1,hidden:hide,items:[...entries]})}
+ function persist(){
+  try{localStorage.setItem(storageKey,encode());$('storeInfo').textContent='Đã lưu trên trình duyệt này.'}
+  catch{$('storeInfo').textContent='Chỉ lưu tạm. Hãy tải tiến độ trước khi đóng trang.'}
+ }
+ try{
+  const raw=localStorage.getItem(storageKey)
+  if(raw){const data=decode(raw);hide=data.hidden===true;for(const [k,v] of data.items)entries.set(k,v)}
+  $('storeInfo').textContent='Lưu trên trình duyệt này.'
+ }catch{$('storeInfo').textContent='Không đọc được bộ nhớ. Hãy tải tiến độ trước khi đóng.'}
+ function group(){
+  if(!$('combat').hidden){
+   const count=current(0).count
+   return {index:cn,ids:Array.from({length:count},(_,n)=>'combat/'+current(n).tag)}
+  }
+  const d=$('dir').value,j=$('job').value,x=+$('extra').value
+  const frames=!$('frames').hidden
+  const count=frames?16:j==='idle'?(d==='back'?2:choices.idle.length):1
+  return {index:frames?i-1:j==='idle'?x:0,ids:Array.from({length:count},(_,n)=>'hero/'+prompt(d,j,frames?n+1:i,j==='idle'?n:x).title)}
+ }
+ function active(){const g=group();return g.ids[g.index]}
+ function show(){
+  const anchor=$($('combat').hidden?'copy':'copyC')
+  if(anchor.previousElementSibling!==$('tracker'))anchor.before($('tracker'))
+  const {ids,index}=group(),key=ids[index],s=entries.get(key)||0
+  const done=ids.filter(k=>entries.get(k)===3).length
+  $('mark').value=String(s)
+  $('trackName').textContent=key.split('/')[1]+'.png'
+  $('trackCount').textContent=done+' / '+ids.length+' xong trong nhóm · '+[...entries.values()].filter(v=>v===3).length+' xong toàn bộ'
+  $('trackBar').max=ids.length;$('trackBar').value=done
+  $('pending').disabled=ids.length===done||ids.length===1
+  $('trackDone').textContent=s===3?'Bỏ đánh dấu':'✓ Đã xong'
+  $('hideText').textContent=hide?'Hiện prompt':'Ẩn prompt'
+  for(const id of ['out','combatText','batch','save'])$(id).hidden=hide
+  $('privacy').hidden=!hide
+  if(!$('combat').hidden||!$('frames').hidden){
+   const target=$('combat').hidden?'strip':'steps'
+   $(target).innerHTML=ids.map((k,n)=>{
+    const v=entries.get(k)||0
+    return '<button title="'+states[v]+'" data-n="'+n+'" class="s'+v+(n===index?' on':'')+'">'+symbols[v]+'F'+pad(n+1)+'</button>'
+   }).join('')
+  }
+ }
+ function set(k,v){if(v)entries.set(k,v);else entries.delete(k);persist();show()}
+ function jump(){
+  const {ids,index}=group()
+  for(let offset=1;offset<=ids.length;offset++){
+   const n=(index+offset)%ids.length
+   if(entries.get(ids[n])===3)continue
+   if(!$('combat').hidden){cn=n;fill()}
+   else{if($('frames').hidden)$('extra').value=String(n);else i=n+1;render()}
+   break
+  }
+ }
+ $('strip').onclick=e=>{if(e.target.dataset.n!=null){i=Number(e.target.dataset.n)+1;render()}}
+ $('mark').onchange=()=>set(active(),Number($('mark').value))
+ $('trackDone').onclick=()=>set(active(),entries.get(active())===3?0:3)
+ $('pending').onclick=jump
+ $('hideText').onclick=()=>{hide=!hide;persist();show()}
+ for(const [button,box,feedback] of [['copy','out','msg'],['copyC','combatText','feedback']]){
+  $(button).onclick=async()=>{
+   const k=active(),text=$(box).value
+   try{
+    await navigator.clipboard.writeText(text)
+    if(!entries.has(k))set(k,1)
+    if(active()===k)$(feedback).textContent=' Đã chép'
+   }catch{
+    if(active()!==k)return
+    if(!hide)$(box).select()
+    $(feedback).textContent=hide?' Hãy hiện prompt để chép thủ công.':' Nhấn Ctrl+C'
+   }
+  }
+ }
+ $('backup').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([encode()],{type:'application/json'}))
+  a.download='Hero-Lab-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ $('restore').onclick=()=>$('progressFile').click()
+ $('progressFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value=''
+  if(!f)return
+  try{
+   if(f.size>8000000)throw Error()
+   const data=decode(await f.text())
+   let count=0
+   for(const [k,v] of data.items)if(!entries.has(k)){entries.set(k,v);count++}
+   persist();show();$('storeInfo').textContent+=' Đã thêm '+count+' mục, giữ nguyên dấu hiện có.'
+  }catch{$('storeInfo').textContent='Tệp không hợp lệ. Tiến độ vẫn giữ nguyên.'}
+ }
+ show()
+ return {show,active,decode,encode}
+})()
 
 </script></html>
