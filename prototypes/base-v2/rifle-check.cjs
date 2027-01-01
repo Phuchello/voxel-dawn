@@ -2,7 +2,27 @@
 const fs=require('node:fs'),path=require('node:path'),{PNG}=require('pngjs')
 const assert=require('node:assert/strict')
 const dir=process.argv[2]
-const {palette,views,mounts,aim,magic}=JSON.parse(fs.readFileSync(path.join(dir,'OutfitData.luau'),'utf8').split('[=[')[1].split(']=]')[0])
+const {palette,views,mounts,aim,magic,reload}=JSON.parse(fs.readFileSync(path.join(dir,'OutfitData.luau'),'utf8').split('[=[')[1].split(']=]')[0])
+assert.equal(reload.length,12)
+assert.deepEqual(reload[11],aim[18].stages[0])
+const sheet=new PNG({width:768,height:576})
+reload.forEach(({mount,parts},i)=>{
+  const pix=new Uint32Array(4096).fill(0xff30211c)
+  const draw=([,data])=>{
+    for(let j=0;j<data.length;j+=3)pix.fill(palette[data[j+2]-1],data[j],data[j]+data[j+1])
+  }
+  for(const [name,data] of views.side[16]){
+    if(name==='rifle')parts.forEach(draw)
+    else if(!/^hold|Arm$|Sleeve$|Foot$|^(body|coat|skirt)$/.test(name))draw([name,data])
+  }
+  for(const [name,[x,y]] of [['holdHands',mount.support],['holdHands',mount.grip],['rifle',mount.grip]]){
+    const spans=parts.find(([k])=>k===name)[1]
+    assert(spans.some((v,j)=>j%3===0 && v<=64*y+x && v+spans[j+1]>64*y+x),i+' '+name)
+  }
+  for(let y=0;y<192;y++)for(let x=0;x<192;x++)
+    sheet.data.writeUInt32LE(pix[Math.floor(y/3)*64+Math.floor(x/3)],4*((Math.floor(i/4)*192+y)*768+i%4*192+x))
+})
+fs.writeFileSync(path.join(dir,'Reload.png'),PNG.sync.write(sheet))
 assert.equal(aim.length,37)
 for(const bank of aim){
   assert.equal(bank.stages.length,3)

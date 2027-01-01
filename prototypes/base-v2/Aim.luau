@@ -128,7 +128,7 @@ input.InputEnded:Connect(function(key)
 end)
 input.WindowFocusReleased:Connect(reset)
 input.TextBoxFocused:Connect(reset)
-function aim.step(im, equipped, staff)
+function aim.step(im, equipped, staff, reloading)
 	local now = os.clock()
 	local cam = workspace.CurrentCamera
 	local anchor = im.Parent.Adornee
@@ -158,7 +158,7 @@ function aim.step(im, equipped, staff)
 			queued = false
 		end
 	else
-		shot = (queued or firing) and now >= nextShot and not underUI()
+		shot = not reloading and (queued or firing) and now >= nextShot and not underUI()
 		queued = false
 	end
 	if shot then

@@ -145,6 +145,21 @@ testLife.Activated:Connect(life.preview)
 testHit.TextSize = 11
 testHit.TextColor3 = rgb(255, 164, 144)
 testHit.Activated:Connect(hit)
+local reloadTime = require(game.ReplicatedStorage.Weapons).VoxelRifle.ReloadTime
+local reloadAt, reloadLeft
+local function cancelReload()
+	reloadAt = nil
+	gui:SetAttribute("ReloadFrame", 0)
+end
+input.WindowFocusReleased:Connect(cancelReload)
+input.TextBoxFocused:Connect(cancelReload)
+local function reload()
+	if states.rifle and life.phase == "Alive" and not reloadAt and not dash.pose() then
+		reloadAt = os.clock()
+		reloadLeft = gui:GetAttribute("Left") == true
+	end
+end
+actions[Enum.KeyCode.T] = reload
 for i, item in
 	{
 		{ "hair", "Hair", "One" },
@@ -171,6 +186,7 @@ do
 	local function toggle()
 		states[key] = not states[key]
 		if key == "rifle" or key == "staff" then
+			cancelReload()
 			local other = if key == "rifle" then "staff" else "rifle"
 			states[other] = false
 			refreshers[other]()
@@ -183,7 +199,10 @@ do
 	button.Activated:Connect(toggle)
 	refresh()
 end
-text("TextLabel", "RMB Aim • LMB Use", 398, 26).TextSize = 12
+local reloadButton = text("TextButton", "T • RELOAD", 398, 26)
+reloadButton.TextSize = 12
+reloadButton.TextColor3 = mint
+reloadButton.Activated:Connect(reload)
 local dashHint = text("TextButton", "SHIFT • DASH", 422, 32)
 -- Check support on press, even if the finger stays down until landing.
 dashHint.InputBegan:Connect(function(key)
@@ -577,6 +596,7 @@ local function update(im, pos, vel)
 		dirty = true
 		idleSince = nil
 		if life.phase ~= "Alive" then
+			cancelReload()
 			hitAt = -1
 			airborne, impact, settle = false, 0, 0
 			gui:SetAttribute("Reacting", false)
@@ -608,8 +628,19 @@ local function update(im, pos, vel)
 		vel = dashDir
 	end
 	local moving = vel.X * vel.X + vel.Z * vel.Z > 0.5
-	local index, kick, flip, shot = aim.step(im, states.rifle or states.staff, states.staff)
+	if reloadAt and (dashDir or now - reloadAt >= reloadTime) then
+		cancelReload()
+	end
+	local index, kick, flip, shot =
+		aim.step(im, states.rifle or states.staff, states.staff, reloadAt ~= nil)
 	local bank = (if states.staff then rig.magic.banks else rig.aim)[index]
+	if reloadAt then
+		local frame =
+			math.clamp(1 + math.floor((now - reloadAt) * #rig.reload / reloadTime), 1, #rig.reload)
+		index, kick, flip = 19, -frame, reloadLeft
+		bank = rig.aim[index]
+		gui:SetAttribute("ReloadFrame", frame)
+	end
 	if moving and not airFrame and distance < width then
 		local reverse = false
 		if bank then
@@ -700,7 +731,8 @@ local function update(im, pos, vel)
 		or dy ~= lastY
 	then
 		if bank then
-			paint(f, flip, bank.view, bank.stages[kick + 1], "", 0, 0)
+			local pose = if kick < 0 then rig.reload[-kick] else bank.stages[kick + 1]
+			paint(f, flip, bank.view, pose, "", 0, 0)
 		else
 			local carry = if states.staff
 				then rig.magic.banks[if view == "back" then 8 elseif view == "front" then 26 else 19].stages[5]

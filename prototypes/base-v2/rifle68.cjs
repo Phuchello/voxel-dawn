@@ -19,7 +19,7 @@ function sprite(name, size, top, bottom){
 const rifle=sprite('rifle_turn_E',80,28,51)
 const staff=sprite('staff_turn_E',80,31,48)
 const pitch=[0,0,2,2,2,0,0,0]
-const drawGun=(gx,gy,degrees,scale=.55,wand=false)=>{
+const drawGun=(gx,gy,degrees,scale=.55,wand=false,empty=false)=>{
   const r=degrees*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
   const [px,py]=wand?[26,40]:[28,46],source=wand?staff:rifle
   function socket(x,y){
@@ -31,6 +31,7 @@ const drawGun=(gx,gy,degrees,scale=.55,wand=false)=>{
   // single-pixel barrel and sight. No translucent interpolation.
   const best=new Float32Array(4096).fill(Infinity)
   for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++){
+    if(empty && x>=37 && x<=46 && y>=44)continue
     const src=(80*y+x)*4
     if(!source.data[src+3])continue
     const [u,v]=socket(x,y)
@@ -123,6 +124,36 @@ module.exports.aim=function({read,spans,drawArms}){
     banks.push({view,stages})
   }
   return banks
+}
+
+// East-facing QA cycle. The actor's legs, clothes and facing remain runtime layers.
+module.exports.reload=function({read,spans,drawArms,aim}){
+  const view='side',body=read('base_side'),coat=read('top_hoodie_side')
+  // grip x/y, pitch, optional free hand x/y. The last pose is the actual aim sprite.
+  const keys=[
+    [32,42,3],[31,43,9],[31,43,13,42,44],[31,43,13,40,47],
+    [31,43,13,45,50],[31,43,13,41,49],[31,43,13,38,47],
+    [31,44,13,38,48],[31,43,12,42,45],[31,43,9],[32,42,4]
+  ]
+  const frames=keys.map(([x,y,angle,hx,hy],i)=>{
+    const free=i>=3 && i<=5
+    const gun=drawGun(x,y,angle,.54,false,free)
+    const grip=gun.grip,support=hx===undefined?gun.support:[hx,hy]
+    if(free){
+      // A single blue token with a gold stripe travels with the supporting palm.
+      const colors=[0xff291c20,0xff995634,0xffd89f62,0xff51cffa]
+      for(let v=-3;v<=3;v++)for(let u=-2;u<=2;u++){
+        const px=hx+u-Math.round(v*(i===4?.8:.3)),py=hy+v
+        const edge=Math.abs(v)===3||Math.abs(u)===2
+        gun.img.data.writeUInt32LE(colors[edge?0:v===2?3:u===0?2:1],4*(py*64+px))
+      }
+    }
+    const arms=drawArms({view,grip,support,bob:0,sway:0,body,coat,aiming:true})
+    const parts=Object.entries(arms).map(([k,v])=>[k,spans(v,0)])
+    parts.splice(2,0,['rifle',spans(gun.img,0)])
+    return {parts,mount:{grip,support,muzzle:gun.muzzle}}
+  })
+  return [...frames,aim[18].stages[0]]
 }
 
 module.exports.magic=function({read,spans,drawArms}){
