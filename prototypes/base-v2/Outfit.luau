@@ -147,6 +147,25 @@ testHit.TextColor3 = rgb(255, 164, 144)
 testHit.Activated:Connect(hit)
 local reloadTime = require(game.ReplicatedStorage.Weapons).VoxelRifle.ReloadTime
 local reloadAt, reloadLeft
+local swapAt, swapFrom
+local swapDuration = 0.35
+local function swapFrame(now)
+	if not swapAt then
+		return 0
+	end
+	if now - swapAt >= swapDuration then
+		swapAt = nil
+		return 0
+	end
+	return math.clamp(1 + math.floor((now - swapAt) * 6 / swapDuration), 1, 6)
+end
+local function stopSwap()
+	swapAt = nil
+	gui:SetAttribute("SwapFrame", 0)
+	dirty = true
+end
+input.WindowFocusReleased:Connect(stopSwap)
+input.TextBoxFocused:Connect(stopSwap)
 local function cancelReload()
 	reloadAt = nil
 	gui:SetAttribute("ReloadFrame", 0)
@@ -154,7 +173,13 @@ end
 input.WindowFocusReleased:Connect(cancelReload)
 input.TextBoxFocused:Connect(cancelReload)
 local function reload()
-	if states.rifle and life.phase == "Alive" and not reloadAt and not dash.pose() then
+	if
+		states.rifle
+		and life.phase == "Alive"
+		and not swapAt
+		and not reloadAt
+		and not dash.pose()
+	then
 		reloadAt = os.clock()
 		reloadLeft = gui:GetAttribute("Left") == true
 	end
@@ -188,9 +213,19 @@ do
 		if key == "rifle" or key == "staff" then
 			cancelReload()
 			local other = if key == "rifle" then "staff" else "rifle"
+			if states[other] and life.phase == "Alive" then
+				local now = os.clock()
+				local old = swapFrame(now)
+				-- Reverse from the current hand height on rapid re-selection.
+				swapAt = now - math.max(0, if old == 0 then 0 else 5 - old) * swapDuration / 6
+				swapFrom = other
+				aim.swap()
+			else
+				stopSwap()
+				aim.reset()
+			end
 			states[other] = false
 			refreshers[other]()
-			aim.reset()
 		end
 		dirty = true
 		refresh()
@@ -255,8 +290,8 @@ input.InputBegan:Connect(function(key, processed)
 end)
 local function visible(k, sideIdle)
 	local armed = life.phase == "Alive" and (states.rifle or states.staff)
-	if k == "rifle" and not armed then
-		return false
+	if k == "rifle" or k == "staff" then
+		return armed
 	end
 	if k:match("^carry_") then
 		return armed and states[k:sub(7)] ~= false
@@ -496,7 +531,16 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 				else nil
 		)
 	end
-	gui:SetAttribute(if states.staff then "muzzle" else "seed", nil)
+	if stage and not stage.mount.grip then
+		gui:SetAttribute("grip", nil)
+		gui:SetAttribute("support", nil)
+	end
+	if not stage or not stage.mount.seed then
+		gui:SetAttribute("seed", nil)
+	end
+	if stage and not stage.mount.muzzle then
+		gui:SetAttribute("muzzle", nil)
+	end
 	gui:SetAttribute("Frame", f)
 	gui:SetAttribute("Breath", -chest)
 	gui:SetAttribute("HeadLift", -headLift)
@@ -597,6 +641,7 @@ local function update(im, pos, vel)
 		idleSince = nil
 		if life.phase ~= "Alive" then
 			cancelReload()
+			stopSwap()
 			hitAt = -1
 			airborne, impact, settle = false, 0, 0
 			gui:SetAttribute("Reacting", false)
@@ -631,8 +676,13 @@ local function update(im, pos, vel)
 	if reloadAt and (dashDir or now - reloadAt >= reloadTime) then
 		cancelReload()
 	end
+	local swap = swapFrame(now)
+	if gui:GetAttribute("SwapFrame") ~= swap then
+		gui:SetAttribute("SwapFrame", swap)
+		dirty = true
+	end
 	local index, kick, flip, shot =
-		aim.step(im, states.rifle or states.staff, states.staff, reloadAt ~= nil)
+		aim.step(im, states.rifle or states.staff, states.staff, reloadAt ~= nil, swap > 0)
 	local bank = (if states.staff then rig.magic.banks else rig.aim)[index]
 	if reloadAt then
 		local frame =
@@ -706,7 +756,7 @@ local function update(im, pos, vel)
 	end
 	local torsoY, headY, blink = rest(
 		now,
-		not reacting and not moving and not bank and not airborne and compression == 0,
+		swap == 0 and not reacting and not moving and not bank and not airborne and compression == 0,
 		view
 	)
 	if torsoY ~= chest or headY ~= headLift or blink ~= lid then
@@ -730,7 +780,16 @@ local function update(im, pos, vel)
 		or dx ~= lastX
 		or dy ~= lastY
 	then
-		if bank then
+		if swap > 0 and swap < 6 then
+			local facing = if bank then bank.view else view
+			local poses = rig.swap[facing]
+			local target = if states.staff then "staff" else "rifle"
+			local stage = if swap <= 2
+				then poses[swapFrom][swap]
+				elseif swap == 3 then poses.clear
+				else poses[target][6 - swap]
+			paint(f, if bank then flip else left, facing, stage, foot, dx, dy)
+		elseif bank then
 			local pose = if kick < 0 then rig.reload[-kick] else bank.stages[kick + 1]
 			paint(f, flip, bank.view, pose, "", 0, 0)
 		else

@@ -274,7 +274,8 @@ if(process.argv.includes('--studio')){
   const aim=require('./rifle68.cjs').aim({read,spans,drawArms})
   const magic=require('./rifle68.cjs').magic({read,spans,drawArms})
   const reload=require('./rifle68.cjs').reload({read,spans,drawArms,aim})
-  const rig={magic,reload,palette:[...palette.keys()],views,mounts,aim,lifts}
+  const swap=require('./rifle68.cjs').swap({read,spans,drawArms})
+  const rig={magic,reload,swap,palette:[...palette.keys()],views,mounts,aim,lifts}
   const moduleText='return game:GetService("HttpService"):JSONDecode([=['+JSON.stringify(rig)+']=])'
   fs.writeFileSync(path.join(dest,'OutfitData.luau'),moduleText)
 }

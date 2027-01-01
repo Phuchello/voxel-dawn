@@ -96,6 +96,11 @@ local function reset()
 	end
 end
 aim.reset = reset
+function aim.swap()
+	local keepAim = aiming
+	reset()
+	aiming = keepAim
+end
 local function underUI()
 	local m = input:GetMouseLocation()
 	for _, v in player.PlayerGui:GetGuiObjectsAtPosition(m.X, m.Y) do
@@ -128,7 +133,7 @@ input.InputEnded:Connect(function(key)
 end)
 input.WindowFocusReleased:Connect(reset)
 input.TextBoxFocused:Connect(reset)
-function aim.step(im, equipped, staff, reloading)
+function aim.step(im, equipped, staff, reloading, switching)
 	local now = os.clock()
 	local cam = workspace.CurrentCamera
 	local anchor = im.Parent.Adornee
@@ -138,6 +143,9 @@ function aim.step(im, equipped, staff, reloading)
 		reset()
 	end
 	local shot = false
+	if switching then
+		firing, queued = false, false
+	end
 	if staff then
 		-- Keep a fresh press through recovery only while the button stays down.
 		-- Consuming it at windup prevents a long hold from repeating.

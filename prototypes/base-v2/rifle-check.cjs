@@ -2,7 +2,38 @@
 const fs=require('node:fs'),path=require('node:path'),{PNG}=require('pngjs')
 const assert=require('node:assert/strict')
 const dir=process.argv[2]
-const {palette,views,mounts,aim,magic,reload}=JSON.parse(fs.readFileSync(path.join(dir,'OutfitData.luau'),'utf8').split('[=[')[1].split(']=]')[0])
+const {palette,views,mounts,aim,magic,reload,swap}=JSON.parse(fs.readFileSync(path.join(dir,'OutfitData.luau'),'utf8').split('[=[')[1].split(']=]')[0])
+const swaps=new PNG({width:768,height:768})
+for(const [row,view] of ['side','front','back'].entries()){
+  const poses=swap[view]
+  for(const [dir,[from,to]] of [['rifle','staff'],['staff','rifle']].entries()){
+    const ready=(to==='staff'?magic.banks:aim)[[18,29,7][row]].stages[0]
+    const sequence=[...poses[from],poses.clear,poses[to][1],poses[to][0],ready]
+    sequence.forEach(({parts,mount},i)=>{
+      const items=parts.filter(([key])=>key==='rifle'||key==='staff')
+      assert.deepEqual(items.map(([key])=>key),i===2?[]:[i<2?from:to])
+      if(i===2)assert.deepEqual(mount,{})
+      else for(const point of [mount.grip,mount.support]){
+        const p=point[1]*64+point[0]
+        for(const [,data] of [...items,parts.find(([k])=>k==='holdHands')])
+          assert(data.some((s,j)=>j%3===0 && p>=s && p<s+data[j+1]),view+' '+i+' contact')
+      }
+      const draw=([,data])=>{
+        for(let j=0;j<data.length;j+=3)for(let p=data[j];p<data[j]+data[j+1];p++){
+          const dest=2*((64*(2*row+dir)+(p>>6))*swaps.width+64*i+p%64)
+          for(const offset of [0,1,768,769])swaps.data.writeUInt32LE(palette[data[j+2]-1],4*(dest+offset))
+        }
+      }
+      for(const layer of views[view][16]){
+        const k=layer[0]
+        if(k==='rifle')parts.forEach(draw)
+        else if(!/^hold|Arm$|Sleeve$|Foot$|^skirt$/.test(k) && !(view==='side'&&['body','coat'].includes(k)))draw(layer)
+      }
+    })
+  }
+}
+fs.writeFileSync(path.join(dir,'Switch.png'),PNG.sync.write(swaps))
+console.log('PASS: 36 weapon switch poses, hand contacts and layer counts')
 assert.equal(reload.length,12)
 assert.deepEqual(reload[11],aim[18].stages[0])
 const sheet=new PNG({width:768,height:576})

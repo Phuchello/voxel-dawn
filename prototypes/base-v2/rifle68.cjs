@@ -156,6 +156,34 @@ module.exports.reload=function({read,spans,drawArms,aim}){
   return [...frames,aim[18].stages[0]]
 }
 
+// Shared hip poses. Play outward for holstering and inward for drawing.
+module.exports.swap=function({read,spans,drawArms}){
+  const poses={}
+  for(const view of ['side','front','back']){
+    const back=view==='back',front=view==='front'
+    const body=read('base_'+view),coat=read('top_hoodie_'+view)
+    const pose=(weapon,low)=>{
+      const staff=weapon==='staff'
+      const x=back? (low?32:36) : (low?26:staff?28:31)
+      const y=low?47:45
+      const angle=back?(low?-12:-28):front?(low?19:31):(low?22:15)
+      const scale=(staff?.55:.54)-(front?.08:0)
+      const item=weapon?drawGun(x,y,angle,scale,staff):null
+      const grip=item?item.grip:[back?29:26,47]
+      const support=item?item.support:[39,46]
+      const arms=drawArms({view,grip,support,bob:0,sway:0,body,coat,aiming:true})
+      const parts=Object.entries(arms).map(([k,v])=>[k,spans(v,0)])
+      if(!item)return {parts,mount:{}}
+      const {img,...mount}=item
+      parts.splice(2,0,[weapon,spans(img,0)])
+      return {parts,mount}
+    }
+    poses[view]={clear:pose(null,true)}
+    for(const weapon of ['rifle','staff'])poses[view][weapon]=[pose(weapon,false),pose(weapon,true)]
+  }
+  return poses
+}
+
 module.exports.magic=function({read,spans,drawArms}){
   const banks=[]
   for(let deg=-90;deg<=90;deg+=5){
