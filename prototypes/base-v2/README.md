@@ -2,6 +2,10 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+**Thử cầm súng trong Studio** — Bật sẵn Rifle. Phím 6 hoặc nút Rifle chuyển giữa cầm súng và tay trống, giữ quãng đường đã chạy. Dùng ảnh rifle.png của Marksman trong repo. Grip, tay đỡ và đầu nòng cùng đổi hướng với súng. Khi chạy lên, thân và ba lô che phần giữa súng. Đây là tư thế mang súng, chưa có ngắm, bắn hoặc đồng bộ sang máy khác. Bản HTML và các ảnh bên dưới vẫn là đối chứng tay trống.
+
+Sau khi dựng bản Studio, chạy `node prototypes/base-v2/rifle-check.cjs build/hero68` để kiểm tra điểm gắn trên 51 tư thế và xuất Rifle-1x.png cùng Rifle-poses.png. Trong Studio solo trên bản M02/F02, đã ghi nhận 16 frame cầm súng mỗi hướng, thử cất/rút khi chạy ngang và thay áo, ba lô khi chạy dọc.
+
 Phúc xem giúp nhịp chuyển giữa chạy ngang và chạy dọc, chân phía xa khi bật váy, vị trí giày lúc tiếp đất và tay áo có che tay quá nhiều không nhé. Bản thử riêng cho Studio solo, chưa thay Base V2 trong game. Dùng ảnh gốc của Phúc ở #68, tách lớp và dựng 16 tư thế theo từng góc. Trái và phải dùng chung bộ ngang lật hình. Hai hàng trước và sau cho thấy dáng mặc và tháo đồ.
 
 ![Chạy xuống](review/front-16.png)

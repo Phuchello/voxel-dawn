@@ -244,7 +244,30 @@ if(process.argv.includes('--studio')){
     }
     fs.writeFileSync(path.join(dest,view+'-16.png'),PNG.sync.write(preview))
   }
-  const rig={palette:[...palette.keys()],views}
+  function drawArms({view,grip,support,bob,sway,body,coat}){
+    frame=0
+    layers={}
+    const side=view==='side',back=view==='back'
+    for(const far of [true,false]){
+      const hand=far?support:grip
+      const shoulder=[(far?39:side?27:25)+sway,36+bob]
+      const elbow=[(far?side?42:43:side?26:22)+sway,(back?43:45)+bob]
+      for(const dressed of [false,true]){
+        layer((far?'holdFar':'holdNear')+(dressed?'Sleeve':'Arm'))
+        const src=dressed?coat:body
+        const sx=side?(dressed?23:24):back?21:22
+        bone(src,[sx,36,5,6,-.4],shoulder,elbow)
+        bone(src,[sx-2,40,5,5,-.25],elbow,hand)
+      }
+      layer('holdHands')
+      const cx=side?22:back?20:21
+      const cy=side?48:47
+      crop(body,cx-2,cy-1,cx+2,cy+1,hand[0]-cx,hand[1]-cy)
+    }
+    return layers
+  }
+  const mounts=require('./rifle68.cjs')({views,read,spans,lifts,drawArms})
+  const rig={palette:[...palette.keys()],views,mounts}
   const moduleText='return game:GetService("HttpService"):JSONDecode([=['+JSON.stringify(rig)+']=])'
   fs.writeFileSync(path.join(dest,'OutfitData.luau'),moduleText)
 }

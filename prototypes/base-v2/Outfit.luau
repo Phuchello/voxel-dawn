@@ -28,7 +28,7 @@ local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = at(160, 366),
+	Size = at(160, 400),
 	BackgroundColor3 = dark,
 	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
@@ -40,7 +40,7 @@ round(panel)
 local scale = make("UIScale", panel, {})
 local function resize()
 	scale.Scale =
-		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 366, gui.AbsoluteSize.X / 560), 0.45, 1)
+		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 400, gui.AbsoluteSize.X / 560), 0.45, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -65,7 +65,7 @@ make("ImageLabel", panel, {
 	ImageContent = content,
 	ResampleMode = Enum.ResamplerMode.Pixelated,
 })
-local states = { hair = true, coat = true, skirt = false, shoes = true, pack = true }
+local states = { hair = true, coat = true, skirt = false, shoes = true, pack = true, rifle = true }
 local actions = {}
 local dirty = true
 for i, item in
@@ -75,6 +75,7 @@ for i, item in
 		{ "skirt", "Skirt", "Three" },
 		{ "shoes", "Shoes", "Four" },
 		{ "pack", "Backpack", "Five" },
+		{ "rifle", "Rifle", "Six" },
 	}
 do
 	local key, title, hotkey = table.unpack(item)
@@ -97,7 +98,7 @@ do
 	button.Activated:Connect(toggle)
 	refresh()
 end
-text("TextLabel", "WASD   •   Move", 330, 26).TextSize = 12
+text("TextLabel", "WASD   •   Move", 364, 26).TextSize = 12
 input.InputBegan:Connect(function(key, processed)
 	if processed or input:GetFocusedTextBox() then
 		return
@@ -107,7 +108,20 @@ input.InputBegan:Connect(function(key, processed)
 		action()
 	end
 end)
-local function visible(k)
+local function visible(k, sideIdle)
+	if k:match("^carry_") then
+		return states.rifle and states[k:sub(7)] ~= false
+	end
+	if sideIdle and states.rifle and (k == "body" or k == "coat") then
+		return false
+	end
+	if k:match("^hold") then
+		if not states.rifle then
+			return false
+		end
+	elseif states.rifle and (k:match("Arm$") or k:match("Sleeve$")) then
+		return false
+	end
 	if k:match("Shoe$") then
 		return states.shoes
 	end
@@ -125,7 +139,7 @@ end
 local function paint(f, left, view)
 	buffer.fill(pixels, 0, 0)
 	for _, layer in rig.views[view][f] do
-		if visible(layer[1]) then
+		if visible(layer[1], view == "side" and f == 17) then
 			local spans = layer[2]
 			for i = 1, #spans, 3 do
 				local value = rig.palette[spans[i + 2]]
@@ -136,6 +150,14 @@ local function paint(f, left, view)
 		end
 	end
 	tex:WritePixelsBuffer(Vector2.zero, size, pixels)
+	for key, point in rig.mounts[view][f] do
+		gui:SetAttribute(
+			key,
+			if states.rifle
+				then Vector2.new(if left then 63 - point[1] else point[1], point[2])
+				else nil
+		)
+	end
 	gui:SetAttribute("Frame", f)
 	gui:SetAttribute("Left", left)
 	gui:SetAttribute("Facing", if view == "side" then (if left then "left" else "right") else view)
