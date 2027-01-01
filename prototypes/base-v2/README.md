@@ -2,6 +2,10 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
+### Phản ứng trúng đòn trong camp QA
+
+Nhấn **H** hoặc chạm hình nhân vật trong Wardrobe để xem thử mà không mất máu. Khi Humanoid còn sống và máu giảm, cùng động tác sẽ tự phát. Nhân vật giật nhẹ, khuỵu gối rồi hồi tư thế sau 0,31 giây. Bật `ReduceFlashes` để bỏ nháy đỏ. Lúc Dash ưu tiên tư thế lướt, trên không giữ dáng chân rơi. Thử khi cầm Rifle và Staff để kiểm tra vị trí tay. Hiệu ứng chỉ chạy trên máy người chơi, giữ nguyên vị trí thật, sát thương và thời gian hồi.
+
 ### Rơi và tiếp đất trong camp QA
 
 Thêm `5.6 --fall-qa` sau thư mục đầu ra khi chạy `studio68.cjs` với camp M02/F02 để tạo bục thử ở sảnh và Arena. Nhấn **B** hoặc chọn **BỤC THỬ** trên Wardrobe để trở lại bục của khu hiện tại. Giữ **D** để đi khỏi mép. Bản dựng thường không có bục.

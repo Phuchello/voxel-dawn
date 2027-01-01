@@ -68,10 +68,11 @@ local function text(kind, name, y, h)
 	})
 end
 text("TextLabel", "WARDROBE", 5, 24).TextColor3 = mint
-make("ImageLabel", panel, {
+local preview = make("ImageButton", panel, {
 	Name = "Preview",
-	Size = at(128, 128),
-	Position = at(16, 29),
+	AutoButtonColor = false,
+	Size = at(112, 112),
+	Position = at(24, 29),
 	BackgroundTransparency = 1,
 	ImageContent = content,
 	ResampleMode = Enum.ResamplerMode.Pixelated,
@@ -87,6 +88,47 @@ local states = {
 }
 local actions, refreshers = {}, {}
 local dirty = true
+-- Solo visual preview. Never change health, velocity or the weapon clock.
+local hitAt, hitSide = -1, 0
+local function hit()
+	local now = os.clock()
+	if now - hitAt < 0.18 then
+		return
+	end
+	hitAt = now
+	hitSide = if gui:GetAttribute("Left") then 1 else -1
+	gui:SetAttribute("Hits", (gui:GetAttribute("Hits") or 0) + 1)
+end
+local healthConnection
+local function watchHealth(char)
+	local hum = char:WaitForChild("Humanoid")
+	if char ~= player.Character then
+		return
+	end
+	if healthConnection then
+		healthConnection:Disconnect()
+	end
+	hitAt = -1
+	local last = hum.Health
+	healthConnection = hum.HealthChanged:Connect(function(hp)
+		if hp <= 0 then
+			hitAt = -1
+		elseif hp < last then
+			hit()
+		end
+		last = hp
+	end)
+end
+player.CharacterAdded:Connect(watchHealth)
+if player.Character then
+	task.spawn(watchHealth, player.Character)
+end
+actions[Enum.KeyCode.H] = hit
+preview.Activated:Connect(hit)
+local testHit = text("TextButton", "H • THỬ TRÚNG ĐÒN", 143, 16)
+testHit.TextSize = 11
+testHit.TextColor3 = rgb(255, 164, 144)
+testHit.Activated:Connect(hit)
 for i, item in
 	{
 		{ "hair", "Hair", "One" },
@@ -372,7 +414,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 	end
 	-- Crouch through the knees and incline the upper body as a single pose.
 	-- Work bottom-up so a lowered row never overwrites an unread source row.
-	if dip > 0 then
+	if dip > 0 or lean ~= 0 then
 		for y = 60, 0, -1 do
 			local weight = math.clamp((58 - y) / 13, 0, 1)
 			local drop = math.round(dip * weight)
@@ -529,6 +571,30 @@ local function update(im, pos, vel)
 		f = if progress < 0.2 then 5 elseif progress < 0.78 then 7 else 9
 		knees = 0
 	end
+	local age = now - hitAt
+	local reacting = age < 0.31
+	local flash = if age < 0.14 and not player:GetAttribute("ReduceFlashes")
+		then math.clamp((0.14 - age) / 0.09, 0, 1)
+		else 0
+	local tint = Color3.new(1, 1 - flash * 0.68, 1 - flash * 0.74)
+	im.ImageColor3 = tint
+	preview.ImageColor3 = tint
+	if gui:GetAttribute("Reacting") ~= reacting then
+		gui:SetAttribute("Reacting", reacting)
+	end
+	if reacting and not dashDir then
+		-- Shift the whole upper pose, including hand sockets, while feet stay planted.
+		local recoil = if age < 0.075 then 2 elseif age < 0.15 then 1 else 0
+		nextLean = hitSide * math.min(recoil, if bank then 1 else 2)
+		if not airborne then
+			local bend = if age < 0.075
+				then 1
+				elseif age < 0.17 then 3
+				elseif age < 0.23 then 2
+				else 1
+			nextDip = math.max(nextDip, bend)
+		end
+	end
 	if lean ~= nextLean or dip ~= nextDip or knees ~= tuck then
 		lean, dip, tuck = nextLean, nextDip, knees
 		dirty = true
@@ -536,8 +602,11 @@ local function update(im, pos, vel)
 	if gui:GetAttribute("Dashing") ~= (dashDir ~= nil) then
 		gui:SetAttribute("Dashing", dashDir ~= nil)
 	end
-	local torsoY, headY, blink =
-		rest(now, not moving and not bank and not airborne and compression == 0, view)
+	local torsoY, headY, blink = rest(
+		now,
+		not reacting and not moving and not bank and not airborne and compression == 0,
+		view
+	)
 	if torsoY ~= chest or headY ~= headLift or blink ~= lid then
 		chest, headLift, lid = torsoY, headY, blink
 		dirty = true
