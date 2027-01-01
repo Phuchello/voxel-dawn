@@ -29,7 +29,7 @@ local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = at(160, 400),
+	Size = at(160, 434),
 	BackgroundColor3 = dark,
 	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
@@ -41,7 +41,7 @@ round(panel)
 local scale = make("UIScale", panel, {})
 local function resize()
 	scale.Scale =
-		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 400, gui.AbsoluteSize.X / 560), 0.45, 1)
+		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 434, gui.AbsoluteSize.X / 560), 0.45, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -66,8 +66,16 @@ make("ImageLabel", panel, {
 	ImageContent = content,
 	ResampleMode = Enum.ResamplerMode.Pixelated,
 })
-local states = { hair = true, coat = true, skirt = false, shoes = true, pack = true, rifle = true }
-local actions = {}
+local states = {
+	hair = true,
+	coat = true,
+	skirt = false,
+	shoes = true,
+	pack = true,
+	rifle = true,
+	staff = false,
+}
+local actions, refreshers = {}, {}
 local dirty = true
 for i, item in
 	{
@@ -77,6 +85,7 @@ for i, item in
 		{ "shoes", "Shoes", "Four" },
 		{ "pack", "Backpack", "Five" },
 		{ "rifle", "Rifle", "Six" },
+		{ "staff", "Staff", "Seven" },
 	}
 do
 	local key, title, hotkey = table.unpack(item)
@@ -90,8 +99,15 @@ do
 		button.TextColor3 = if active then dark else light
 		gui:SetAttribute(key, active)
 	end
+	refreshers[key] = refresh
 	local function toggle()
 		states[key] = not states[key]
+		if key == "rifle" or key == "staff" then
+			local other = if key == "rifle" then "staff" else "rifle"
+			states[other] = false
+			refreshers[other]()
+			aim.reset()
+		end
 		dirty = true
 		refresh()
 	end
@@ -99,7 +115,7 @@ do
 	button.Activated:Connect(toggle)
 	refresh()
 end
-text("TextLabel", "RMB Aim  •  LMB Fire", 364, 26).TextSize = 12
+text("TextLabel", "RMB Aim • LMB Use", 398, 26).TextSize = 12
 input.InputBegan:Connect(function(key, processed)
 	if processed or input:GetFocusedTextBox() then
 		return
@@ -110,17 +126,18 @@ input.InputBegan:Connect(function(key, processed)
 	end
 end)
 local function visible(k, sideIdle)
+	local armed = states.rifle or states.staff
 	if k:match("^carry_") then
-		return states.rifle and states[k:sub(7)] ~= false
+		return armed and states[k:sub(7)] ~= false
 	end
-	if sideIdle and states.rifle and (k == "body" or k == "coat") then
+	if sideIdle and armed and (k == "body" or k == "coat") then
 		return false
 	end
 	if k:match("^hold") then
-		if not states.rifle then
+		if not armed then
 			return false
 		end
-	elseif states.rifle and (k:match("Arm$") or k:match("Sleeve$")) then
+	elseif armed and (k:match("Arm$") or k:match("Sleeve$")) then
 		return false
 	end
 	if k:match("Shoe$") then
@@ -137,16 +154,67 @@ local function visible(k, sideIdle)
 	end
 	return states[k] ~= false
 end
-local function paint(f, left, view, stage)
+-- The sprite's toe follows a discrete pose, while the root moves continuously.
+-- Align the supporting foot around mid-stance in camera space. Never move the root.
+local function support(f, travel, view, left, d, bank)
+	if f == 17 or bank or d.Magnitude < 0.0001 then
+		return "", 0, 0
+	end
+	local frame = (f - 1) % 8
+	if frame > 4 then
+		return "", 0, 0
+	end
+	local first = f <= 8
+	local phase = (travel + 1) % 16 - 1
+	local side = view == "side"
+	local back = view == "back"
+	local prefix = if side
+		then (if first then "far" else "near")
+		elseif first == back then "l"
+		else "r"
+	local direction = d.Unit
+	local dy = workspace.CurrentCamera.CFrame.UpVector.Z
+	local x = direction.X * (4 - phase)
+	local y = direction.Y * -dy * (4 - phase)
+	if side then
+		x += (if left then -1 else 1) * (frame * 2 - 4)
+	else
+		y += (if back then -1 else 1) * (frame - 2)
+	end
+	-- Keep the ankle connected during diagonal turns and within the 64px cell.
+	return prefix, math.clamp(math.round(x), -3, 3), math.clamp(math.round(y), -2, 2)
+end
+local function paint(f, left, view, stage, foot, dx, dyFoot)
 	buffer.fill(pixels, 0, 0)
 	local bob = if stage and f <= 16 then rig.lifts[(f - 1) % 8 + 1] else 0
 	local function draw(layer, dy)
 		if visible(layer[1], view == "side" and f == 17) then
 			local spans = layer[2]
+			local shift = 0
+			local leg = false
+			if foot ~= "" then
+				local k = layer[1]
+				leg = k == foot .. "Leg"
+				if leg or k == foot .. "Shoe" or k == foot .. "Foot" then
+					shift = dx + dyFoot * 64
+				end
+			end
 			for i = 1, #spans, 3 do
 				local value = rig.palette[spans[i + 2]]
 				for p = spans[i], spans[i] + spans[i + 1] - 1 do
 					local result = (if left then p + 63 - 2 * (p % 64) else p) + dy * 64
+					if leg and shift ~= 0 then
+						local weight = math.clamp((math.floor(p / 64) - 50) / 5, 0, 1)
+						result += math.round(weight * dx)
+						local stretch = math.round(weight * dyFoot)
+						-- Fill any extra shin rows when the planted ankle moves down.
+						for row = 0, stretch - 1 do
+							buffer.writeu32(pixels, 4 * (result + 64 * row), value)
+						end
+						result += 64 * stretch
+					else
+						result += shift
+					end
 					if result >= 0 and result < 4096 then
 						buffer.writeu32(pixels, 4 * result, value)
 					end
@@ -171,11 +239,12 @@ local function paint(f, left, view, stage)
 	for key, point in (if stage then stage.mount else rig.mounts[view][f]) do
 		gui:SetAttribute(
 			key,
-			if states.rifle
+			if states.rifle or states.staff
 				then Vector2.new(if left then 63 - point[1] else point[1], point[2] + bob)
 				else nil
 		)
 	end
+	gui:SetAttribute(if states.staff then "muzzle" else "seed", nil)
 	gui:SetAttribute("Frame", f)
 	gui:SetAttribute("Left", left)
 	gui:SetAttribute("Facing", if view == "side" then (if left then "left" else "right") else view)
@@ -185,6 +254,7 @@ local travel, left = 0, false
 local view = "front"
 local width = 5.6
 local lastAim, lastKick, lastFlip
+local lastX, lastY = 0, 0
 local function update(im, pos, vel)
 	if art ~= im then
 		art = im
@@ -194,19 +264,16 @@ local function update(im, pos, vel)
 		im.ImageRectSize = Vector2.zero
 		im.ImageRectOffset = Vector2.zero
 		im.ResampleMode = Enum.ResamplerMode.Pixelated
-		local hum = player.Character:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.WalkSpeed = width
-		end
 		previous = pos
+		travel = 0
 		dirty = true
 	end
 	local d = pos - previous
 	previous = pos
 	local distance = Vector2.new(d.X, d.Z).Magnitude
 	local moving = vel.X * vel.X + vel.Z * vel.Z > 0.5
-	local index, kick, flip, shot = aim.step(im, states.rifle)
-	local bank = rig.aim[index]
+	local index, kick, flip, shot = aim.step(im, states.rifle or states.staff, states.staff)
+	local bank = (if states.staff then rig.magic.banks else rig.aim)[index]
 	if moving and distance < width then
 		local reverse = false
 		if bank then
@@ -220,25 +287,42 @@ local function update(im, pos, vel)
 		-- Hysteresis keeps the view stable on diagonals. Never restart the stride.
 		local vertical = math.abs(vel.Z) > math.abs(vel.X) * (if view == "side" then 1.18 else 0.85)
 		local nextView = if vertical then (if vel.Z < 0 then "back" else "front") else "side"
-		local flip = not vertical and vel.X < 0
-		if nextView ~= view or flip ~= left then
-			view, left = nextView, flip
+		local facingLeft = not vertical and vel.X < 0
+		if nextView ~= view or facingLeft ~= left then
+			view, left = nextView, facingLeft
 			dirty = true
 		end
 	end
 	local f = if moving then math.round(travel / 2) % 16 + 1 else 17
-	if dirty or f ~= lastFrame or index ~= lastAim or kick ~= lastKick or flip ~= lastFlip then
+	local foot, dx, dy =
+		support(f, travel, view, left, Vector2.new(d.X, d.Z), bank or distance >= width)
+	if
+		dirty
+		or f ~= lastFrame
+		or index ~= lastAim
+		or kick ~= lastKick
+		or flip ~= lastFlip
+		or dx ~= lastX
+		or dy ~= lastY
+	then
 		if bank then
-			paint(f, flip, bank.view, bank.stages[kick + 1])
+			paint(f, flip, bank.view, bank.stages[kick + 1], "", 0, 0)
 		else
-			paint(f, left, view)
+			local carry = if states.staff
+				then rig.magic.banks[if view == "back" then 8 elseif view == "front" then 26 else 19].stages[5]
+				else nil
+			paint(f, left, view, carry, foot, dx, dy)
 		end
+		lastX, lastY = dx, dy
+		gui:SetAttribute("Plant", foot)
+		gui:SetAttribute("PlantX", dx)
+		gui:SetAttribute("PlantY", dy)
 		lastAim, lastKick, lastFlip = index, kick, flip
 		gui:SetAttribute("Aim", index)
 		gui:SetAttribute("Kick", kick)
 		lastFrame = f
 		dirty = false
 	end
-	aim.effects(shot, gui:GetAttribute("muzzle"))
+	aim.effects(shot, gui:GetAttribute(if states.staff then "seed" else "muzzle"), states.staff)
 end
 return { update = update }

@@ -11,9 +11,14 @@ function rebase(o){
   }
 }
 rebase(project.tree)
-// Match the 32px stride to a half-second cycle from the first spawn.
+// Solo QA only. Pass "inherit" to preserve the source place's spawn speed.
+const qaSpeed=process.argv[5]??'5.6'
 const starter=project.tree.StarterPlayer
-starter.$properties={...starter.$properties,CharacterWalkSpeed:5.6}
+if(qaSpeed!=='inherit'){
+  const speed=Number(qaSpeed)
+  if(!Number.isFinite(speed)||speed<=0)throw Error('Expected a positive QA speed or inherit')
+  starter.$properties={...starter.$properties,CharacterWalkSpeed:speed}
+}
 const world=project.tree.StarterPlayer.StarterPlayerScripts.World
 let code=fs.readFileSync(path.resolve(out,world.$path),'utf8')
 // Allow a clean checkout of the original camp (#36) as well as M02/F02.

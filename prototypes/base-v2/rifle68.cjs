@@ -4,32 +4,45 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {PNG}=require('pngjs')
 const assert=require('node:assert/strict')
-const rifle=PNG.sync.read(fs.readFileSync(path.join(__dirname,
-  '../../assets/sprites/hero_marksman_female/chuan_80px/rifle.png')))
-assert.equal(rifle.width,80)
+// Sample only the artwork region on the source pixel grid. Keep source PNGs intact.
+function sprite(name, size, top, bottom){
+  const src=PNG.sync.read(fs.readFileSync(path.join(__dirname,'AnhVuKhi',name+'.png')))
+  assert(src.width===1024 && src.height===1024)
+  const img=new PNG({width:size,height:size})
+  const center=i=>Math.floor((i+.5)*1024/size)
+  for(let y=top;y<=bottom;y++)for(let x=1;x<size-1;x++){
+    const p=(center(y)*1024+center(x))*4
+    if(src.data[p+3]>160)img.data.writeUInt32LE((src.data.readUInt32LE(p)|0xff000000)>>>0,4*(y*size+x))
+  }
+  return img
+}
+const rifle=sprite('rifle_turn_E',80,28,51)
+const staff=sprite('staff_turn_E',80,31,48)
 const pitch=[0,0,2,2,2,0,0,0]
-const drawGun=(gx,gy,degrees,scale=.55)=>{
+const drawGun=(gx,gy,degrees,scale=.55,wand=false)=>{
   const r=degrees*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
+  const [px,py]=wand?[26,40]:[28,46],source=wand?staff:rifle
   function socket(x,y){
-    const dx=x-28,dy=y-46
+    const dx=x-px,dy=y-py
     return [gx+Math.round(scale*(dx*c-dy*s)),gy+Math.round(scale*(dx*s+dy*c))]
   }
   const img=new PNG({width:64,height:64})
   // Nearest opaque texel within the destination footprint preserves the
   // single-pixel barrel and sight. No translucent interpolation.
   const best=new Float32Array(4096).fill(Infinity)
-  for(let y=0;y<rifle.height;y++)for(let x=0;x<rifle.width;x++){
+  for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++){
     const src=(80*y+x)*4
-    if(!rifle.data[src+3])continue
+    if(!source.data[src+3])continue
     const [u,v]=socket(x,y)
     assert(u>=0 && u<64 && v>=0 && v<64,'rifle clipped')
-    const err=(scale*((x-28)*c-(y-46)*s)+gx-u)**2+(scale*((x-28)*s+(y-46)*c)+gy-v)**2
+    const err=(scale*((x-px)*c-(y-py)*s)+gx-u)**2+(scale*((x-px)*s+(y-py)*c)+gy-v)**2
     const i=64*v+u
     if(err<best[i]){
       best[i]=err
-      rifle.data.copy(img.data,i*4,src,src+4)
+      source.data.copy(img.data,i*4,src,src+4)
     }
   }
+  if(wand)return {img,grip:[gx,gy],seed:socket(67,40)}
   return {img,grip:socket(28,46),support:socket(53,40),muzzle:socket(76,36)}
 }
 
@@ -110,4 +123,27 @@ module.exports.aim=function({read,spans,drawArms}){
     banks.push({view,stages})
   }
   return banks
+}
+
+module.exports.magic=function({read,spans,drawArms}){
+  const banks=[]
+  for(let deg=-90;deg<=90;deg+=5){
+    const view=deg<-35?'back':deg>35?'front':'side'
+    const body=read('base_'+view),coat=read('top_hoodie_'+view)
+    const stages=[]
+    // Aim, gather, release, cancel, relaxed carry. Palm moves independently of the seed.
+    for(const [tilt,lift,reach,rise] of [[0,0,12,4],[-7,-1,9,-2],[0,0,15,-7],[13,2,10,3],[9,1,11,5]]){
+      const angle=view==='back'?Math.max(-56,Math.min(-36,deg+tilt)):Math.min(72,deg+tilt)
+      const r=angle*Math.PI/180
+      const gx=view==='back'?39:29,gy=42+lift
+      const {img,grip,seed}=drawGun(gx,gy,angle,.55-.17*Math.max(0,Math.sin(r))**2,true)
+      const support=[Math.round(35+reach*Math.cos(r)),Math.round(40+rise+7*Math.sin(r))]
+      const arms=drawArms({view,grip,support,bob:0,sway:0,body,coat,aiming:true})
+      const parts=Object.entries(arms).map(([k,v])=>[k,spans(v,0)])
+      parts.splice(2,0,['staff',spans(img,0)])
+      stages.push({parts,mount:{grip,support,seed}})
+    }
+    banks.push({view,stages})
+  }
+  return {banks,bolt:spans(sprite('staff_travel_E',64,26,37),0),flash:spans(sprite('rifle_flash_E_F02',64,24,39),0)}
 }

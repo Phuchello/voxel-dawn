@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),{PNG}=require('pngjs')
 const assert=require('node:assert/strict')
 const dir=process.argv[2]
-const {palette,views,mounts,aim}=JSON.parse(fs.readFileSync(path.join(dir,'OutfitData.luau'),'utf8').split('[=[')[1].split(']=]')[0])
+const {palette,views,mounts,aim,magic}=JSON.parse(fs.readFileSync(path.join(dir,'OutfitData.luau'),'utf8').split('[=[')[1].split(']=]')[0])
 assert.equal(aim.length,37)
 for(const bank of aim){
   assert.equal(bank.stages.length,3)
@@ -55,3 +55,69 @@ for(const [row,v] of ['side','front','back'].entries()){
 }
 for(const [name,img] of [['Rifle-poses',zoom],['Rifle-1x',strip]])fs.writeFileSync(path.join(dir,name+'.png'),PNG.sync.write(img))
 console.log('PASS: 51 poses, 153 rifle mount checks')
+
+// Render the same layer order as Outfit.paint with the skirt, shoes and pack enabled.
+assert(magic.flash.length && magic.bolt.length)
+assert.equal(magic.banks.length,37)
+for(const {stages} of magic.banks){
+  assert.equal(stages.length,5)
+  for(const {mount,parts} of stages){
+    const hasPixel=(name,[x,y])=>{
+      const data=parts.find(([key])=>key===name)[1]
+      for(let i=0;i<data.length;i+=3)
+        if(data[i]<=64*y+x && 64*y+x<data[i]+data[i+1])return true
+      return false
+    }
+    assert(hasPixel('staff',mount.seed) && hasPixel('staff',mount.grip))
+    assert(hasPixel('holdHands',mount.grip) && hasPixel('holdHands',mount.support))
+    assert(!mount.muzzle)
+  }
+}
+const review=new PNG({width:8*64,height:4*64})
+for(const [row,dir] of [18,0,18,0].entries()){
+  const banks=row<2?aim:magic.banks
+  const {view,stages}=banks[dir]
+  console.log(row<2?'Rifle':'Dawnroot',view,stages[0].mount)
+  for(const [col,stage] of [0,1,2,row<2?1:3,0,1,2,0].entries()){
+    const pose=views[view][col<4?16:(col-4)*4]
+    let inserted=false
+    const draw=([key,s])=>{
+      if(/Foot$|Arm$/.test(key)||(!key.startsWith('hold')&&key.endsWith('Sleeve')))return
+      if(view==='side'&&col<4&&['body','coat'].includes(key))return
+      for(let i=0;i<s.length;i+=3)for(let p=s[i];p<s[i]+s[i+1];p++){
+        const y=(p>>6)+(key.startsWith('hold')||key==='rifle'||key==='staff'?col<4?0:-1:0)
+        review.data.writeUInt32LE(palette[s[i+2]-1],4*((row*64+y)*review.width+col*64+p%64))
+      }
+    }
+    for(const layer of pose){
+      if(layer[0]==='rifle'||layer[0].startsWith('hold')){
+        if(!inserted)stages[stage].parts.forEach(draw)
+        inserted=true
+      }else draw(layer)
+    }
+    assert(inserted)
+  }
+}
+fs.writeFileSync(path.join(dir,'Weapons-1x.png'),PNG.sync.write(review))
+console.log('PASS: 37 staff directions x 5 poses, both palms, grip and seed')
+
+// Keep the source PNGs intact. Export the actual Studio pixels without hands or VFX.
+const contrast=new PNG({width:512,height:512})
+for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+  const c=review.data.readUInt32LE(4*((y%256)*512+x))
+  contrast.data.writeUInt32LE(c||(y<256?0xff30221c:0xffeeeef4),4*(y*512+x))
+}
+fs.writeFileSync(path.join(dir,'Weapons-contrast.png'),PNG.sync.write(contrast))
+for(const [key,banks,layer] of [['rifle',aim,'rifle'],['staff',magic.banks,'staff']]){
+  for(const [direction,index] of [['E',18],['N',0]]){
+    const pose=banks[index].stages[0]
+    const pixels=new PNG({width:64,height:64})
+    const s=pose.parts.find(([name])=>name===layer)[1]
+    for(let i=0;i<s.length;i+=3)for(let j=0;j<s[i+1];j++){
+      const rgba=palette[s[i+2]-1]
+      assert.equal(rgba>>>24,255)
+      pixels.data.writeUInt32LE(rgba,4*(s[i]+j))
+    }
+    fs.writeFileSync(path.join(dir,key+'-clean-'+direction+'.png'),PNG.sync.write(pixels))
+  }
+}

@@ -2,7 +2,22 @@
 
 ## Hero Custom · chạy bốn hướng và thay đồ (#67 × #68)
 
-**Thử cầm súng trong Studio** — Bật sẵn Rifle. Phím 6 hoặc nút Rifle chuyển giữa cầm súng và tay trống, giữ quãng đường đã chạy. Dùng ảnh rifle.png của Marksman trong repo. Grip, tay đỡ và đầu nòng cùng đổi hướng với súng. Khi chạy lên, thân và ba lô che phần giữa súng. Giữ chuột phải để ngắm theo con trỏ. Bấm hoặc giữ chuột trái để xem phát bắn, giật súng, chớp đầu nòng và đường đạn khi chạy. Đây là hoạt ảnh phía client, chưa có va chạm, sát thương theo con trỏ hay đồng bộ sang máy khác. Tương tác bia trong sân tập vẫn hoạt động riêng. Bản HTML và các ảnh bên dưới vẫn là đối chứng tay trống.
+**Studio solo · Rifle và Dawnroot Staff** — Chọn 6 hoặc 7 để đổi vũ khí, bấm lại để cất. Giữ chuột phải để ngắm. Giữ chuột trái để bắn Rifle liên tục hoặc giữ 0,28 giây để phóng một hạt phép. Nhả sớm để hủy. Bấm lại cho mỗi lần thi triển. Chỉ mô phỏng phía client, không đổi combat, đạn, sát thương hoặc tốc độ game. Bia sân tập hoạt động riêng.
+
+![Rifle và trượng ở hướng E/N trên hai nền](review/Weapons-contrast.png)
+
+Mỗi nền có bốn hàng Rifle E, Rifle N, Staff E, Staff N. Bốn cột đầu so tư thế đứng, bốn cột cuối lấy mẫu chân chạy. Cột 3 của trượng là thi triển F05, cột 4 là hủy F02. [Ảnh trong suốt 1×](review/Weapons-1x.png) và các file *-clean-*.png do rifle-check.cjs dựng từ dữ liệu Studio. Đây là ảnh ghép kiểm tra, không phải ảnh chụp Play.
+
+| Vũ khí | Hướng | HandGrip | Tay phụ | EmissionOrigin |
+|---|---|---|---|---|
+| Rifle | E | 32,41 | 46,38 | 58,36 |
+| Rifle | N | 47,41 | 51,28 | 55,16 |
+| Staff | E | 29,42 | 47,44 | 52,42 |
+| Staff | N | 39,42 | 42,38 | 52,23 |
+
+Điểm ngắm tĩnh trong ô 64×64, gốc trên trái, đếm từ 0. Khi chạy, mốc cộng nhịp thân và lật theo hướng ngắm. Ảnh Gemini trong AnhVuKhi giữ nguyên để đối chiếu. Lấy màu từ vùng vũ khí hướng E, ngưỡng alpha >160, bỏ vùng ngoài, xoay quanh tay cầm. Hướng N dùng góc chiếu lệch vai để tránh tóc. Ảnh toàn thân, khung giật và hủy chỉ làm mẫu tư thế. Tay và áo được dựng riêng trên Hero #68. Lõi gắn với trượng, hạt bay độc lập. Còn cần duyệt độ ngắn của góc N và nhịp đổi góc khi vượt 35°.
+
+Đã thử Play solo trong camp M02/F02 với tốc độ QA 5,6 studs/s. Ghi nhận chạy trái phóng phép sang phải, nhả sớm không tăng số phát, đổi áo/váy/giày khi ngắm và chuyển Rifle bắn lên khi đang chạy. Chưa thử P2, mobile, màu đội hay Grove. Chưa ghép vào game chính.
 
 Sau khi dựng bản Studio, chạy `node prototypes/base-v2/rifle-check.cjs build/hero68` để kiểm tra điểm gắn trên 51 tư thế và xuất Rifle-1x.png cùng Rifle-poses.png. Trong Studio solo trên bản M02/F02, đã ghi nhận 16 frame cầm súng mỗi hướng, thử cất/rút khi chạy ngang và thay áo, ba lô khi chạy dọc.
 
@@ -28,11 +43,21 @@ node prototypes/base-v2/studio68.cjs ../hero68-art/prototypes/hero-custom-refere
 
 Mở `build/hero68/EmberReach-Hero68.rbxl` trong Studio, bấm Play. W chạy lên, S xuống, A/D ngang. Giữ phím di chuyển khi bấm 1 tóc, 2 hoodie, 3 váy, 4 giày, 5 ba lô hoặc bấm Wardrobe. Thử đảo chiều, chạy chéo, dừng và chạy lại. Bản HTML trong thư mục build chỉ xem được góc ngang.
 
+Tham số cuối tùy chọn của `studio68.cjs` sau thư mục xuất là tốc độ spawn QA (mặc định 5,6 studs/s). Dùng `inherit` để giữ nguyên thiết lập của map. Renderer không ghi WalkSpeed. Tốc độ QA mặc định chưa được xác nhận là tốc độ của Grove.
+
+### Kiểm tra chân trụ trong Studio
+
+Chạy [plant-trace.luau](plant-trace.luau) trong Command Bar phía client khi mặc váy và giày, tắt súng. Chạy ngang phải/trái, lên/xuống, đổi chéo SD sang WA, dừng rồi chạy lại trong 12 giây trên mặt phẳng. Đọc `workspace:GetAttribute("FootLog")`. Mỗi mẫu cách nhau bằng dấu chấm phẩy. Script chỉ dùng để đo thủ công.
+
+Với mỗi đoạn liên tục cùng hướng nhìn và chân trụ có ít nhất 3 mẫu, lấy khoảng cách lớn nhất giữa hai vị trí trung điểm hàng đế giày. Tọa độ tính bằng pixel sprite, cộng X và Z của root nhân 64/5,6 và chiếu Z thêm hệ số 75/√(75²+58²) theo camera camp. So sánh cùng quỹ đạo trước và sau khi cộng PlantX/Y. Phép đo không bao gồm lúc đổi chân, khung bay hay bước qua địa hình dốc.
+
+Studio solo 5,6 studs/s, 721 mẫu trong 12,015 giây, 16 lần chuyển 16→1. Trên 35 đoạn, trung vị giảm từ 1,87 xuống 0,86 px, lớn nhất từ 6,08 xuống 0,96 px. Cả 297 mẫu trụ đều có ít nhất một pixel trùng màu đế ở vị trí dự kiến trên ảnh ghép. Kiểm tra màu không phân biệt được hai lớp cùng màu. Lấy mẫu lại ở 30 Hz cho trung vị 0,69 px trên 32 đoạn. Chưa chạy Studio khóa ở 30 FPS hay thử hai người.
+
 ### Đã kiểm tra
 
 - Studio solo trên sảnh M02/F02 cục bộ ghi nhận đủ 16 frame mỗi hướng, đứng yên ở frame 17. Đã đổi giày và áo khi chạy lên, mặc lại áo, váy và giày khi chạy xuống.
 - Sảnh gốc từ #36 đã build bằng Rojo từ nguồn Git, cho dữ liệu nhân vật trùng từng byte với bản Studio trên. Chưa Play riêng bản sảnh gốc này.
-- Nhân vật 64×64, mốc chân y=62, chiều rộng 5,6 studs. Một vòng 32 px theo quãng đường tương ứng 2,8 studs. Ở 5,6 studs/s một vòng dài 0,5 giây. Mô phỏng khớp trong [handoff](HERO_CUSTOM_HANDOFF.md) dùng nhịp khác, chưa đo độ trượt thật trong Studio. Chưa có clip A/B, súng, đồng bộ trang phục nhiều người hoặc kiểm tra trên điện thoại. Chỉ dùng nội bộ.
+- Nhân vật 64×64, mốc chân y=62, chiều rộng 5,6 studs. Một vòng 32 px theo quãng đường tương ứng 2,8 studs. Ở 5,6 studs/s một vòng dài 0,5 giây. Mô phỏng khớp trong [handoff](HERO_CUSTOM_HANDOFF.md) dùng nhịp khác. Chưa có clip A/B, đồng bộ trang phục nhiều người hoặc kiểm tra trên điện thoại. Chỉ dùng nội bộ.
 
 ## Classic Run
 

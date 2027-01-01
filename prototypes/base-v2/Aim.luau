@@ -36,11 +36,32 @@ for i = 0, 3 do
 	edge.Parent = tick
 end
 local trace = bar(sight, "Tracer", gold)
-local flash = bar(sight, "Flash", white)
-local spark = bar(sight, "Spark", gold)
+local rig = require(script.Parent.Data)
+local function effect(name, spans)
+	local image =
+		assert(game:GetService("AssetService"):CreateEditableImage({ Size = Vector2.new(64, 64) }))
+	local data = buffer.create(64 * 64 * 4)
+	for i = 1, #spans, 3 do
+		for p = spans[i], spans[i] + spans[i + 1] - 1 do
+			buffer.writeu32(data, p * 4, rig.palette[spans[i + 2]])
+		end
+	end
+	image:WritePixelsBuffer(Vector2.zero, Vector2.new(64, 64), data)
+	local label = Instance.new("ImageLabel")
+	label.Name = name
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	label.ImageContent = Content.fromObject(image)
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.Visible = false
+	label.Parent = sight
+	return label
+end
+local bolt = effect("SunSeed", rig.magic.bolt)
+local flare = effect("MuzzleFlash", rig.magic.flash)
+local charge, cancelUntil = nil, 0
 trace.Visible = false
-flash.Visible = false
-spark.Visible = false
+
 local aiming, firing, queued = false, false, false
 local nextShot, lastShot, hold = 0, -1, 0
 local seq = 0
@@ -48,8 +69,12 @@ local cursor, origin, px, shotStart, shotEnd
 local left = false
 local function reset()
 	aiming, firing, queued = false, false, false
-	hold = 0
+	hold, nextShot, lastShot, charge, cancelUntil, shotStart = 0, 0, -1, nil, 0, nil
+	bolt.Visible = false
+	flare.Visible = false
+	trace.Visible = false
 end
+aim.reset = reset
 local function underUI()
 	local m = input:GetMouseLocation()
 	for _, v in player.PlayerGui:GetGuiObjectsAtPosition(m.X, m.Y) do
@@ -82,7 +107,7 @@ input.InputEnded:Connect(function(key)
 end)
 input.WindowFocusReleased:Connect(reset)
 input.TextBoxFocused:Connect(reset)
-function aim.step(im, equipped)
+function aim.step(im, equipped, staff)
 	local now = os.clock()
 	local cam = workspace.CurrentCamera
 	local anchor = im.Parent.Adornee
@@ -90,14 +115,28 @@ function aim.step(im, equipped)
 	if not equipped or not onScreen or p.Z <= 0 then
 		reset()
 	end
-	local shot = (queued or firing) and now >= nextShot and not underUI()
+	local shot = false
+	if staff then
+		if charge and (not firing or underUI()) then
+			charge = nil
+			cancelUntil = now + 0.16
+			hold = cancelUntil
+		elseif charge and now - charge >= 0.28 then
+			shot = true
+			charge = nil
+		elseif queued and now >= nextShot and now >= cancelUntil and not underUI() then
+			charge = now
+		end
+	else
+		shot = (queued or firing) and now >= nextShot and not underUI()
+	end
 	queued = false
 	if shot then
-		nextShot = now + period
+		nextShot = now + (if staff then 0.62 else period)
 		lastShot = now
 		hold = now + 0.22
 	end
-	local active = aiming or firing or now < hold
+	local active = aiming or firing or charge ~= nil or now < hold
 	cross.Visible = active
 	if not active then
 		return 0, 0, false, false
@@ -116,9 +155,12 @@ function aim.step(im, equipped)
 	local index = math.clamp(math.round(angle / 5) + 19, 1, 37)
 	local age = now - lastShot
 	local kick = if age < 0.04 then 2 elseif age < 0.085 then 1 else 0
+	if staff then
+		kick = if now < cancelUntil then 3 elseif charge then 1 elseif age < 0.16 then 2 else 0
+	end
 	return index, kick, left, shot
 end
-function aim.effects(shot, muzzle)
+function aim.effects(shot, muzzle, staff)
 	if shot and muzzle then
 		seq += 1
 		sight:SetAttribute("Shots", seq)
@@ -129,14 +171,24 @@ function aim.effects(shot, muzzle)
 	end
 	local age = os.clock() - lastShot
 	local bright = not player:GetAttribute("ReduceFlashes")
-	trace.Visible = shotStart ~= nil and age < 0.085
-	flash.Visible = trace.Visible and age < 0.05 and bright
-	spark.Visible = flash.Visible
-	if not trace.Visible then
+	trace.Visible = not staff and shotStart ~= nil and age < 0.085
+	flare.Visible = trace.Visible and age < 0.05 and bright
+	bolt.Visible = staff and shotStart ~= nil and age < 0.36
+	if not trace.Visible and not bolt.Visible then
 		return
 	end
 	local d = shotEnd - shotStart
 	local rot = math.deg(math.atan2(d.Y, d.X))
+	if staff then
+		local t = age / 0.36
+		local point = shotStart:Lerp(shotEnd, t)
+		bolt.Position = UDim2.fromOffset(point.X, point.Y)
+		bolt.Rotation = rot
+		local size = math.round(math.clamp(px * 38, 32, 100))
+		bolt.Size = UDim2.fromOffset(size, size)
+		bolt.ImageTransparency = math.max(0, (t - 0.8) * 5)
+		return
+	end
 	local u = math.min(age / 0.08, 1)
 	local a = shotStart + d * math.max(0, u * 1.5 - 0.5)
 	local b = shotStart + d * math.min(1, u * 2 + 0.45)
@@ -145,11 +197,9 @@ function aim.effects(shot, muzzle)
 	trace.Rotation = rot
 	trace.Size = UDim2.fromOffset((b - a).Magnitude, 2)
 	trace.BackgroundTransparency = math.min(1, 0.12 + u * 0.8)
-	flash.Position = UDim2.fromOffset(shotStart.X, shotStart.Y)
-	flash.Size = UDim2.fromOffset(15 * (1 - u), 5)
-	flash.Rotation = rot
-	spark.Position = flash.Position
-	spark.Size = UDim2.fromOffset(3, 11 * (1 - u))
-	spark.Rotation = rot
+	flare.Position = UDim2.fromOffset(shotStart.X, shotStart.Y)
+	local size = math.round(math.clamp(px * 44, 36, 105) * (1 - u * 0.6))
+	flare.Size = UDim2.fromOffset(size, size)
+	flare.Rotation = rot
 end
 return aim
