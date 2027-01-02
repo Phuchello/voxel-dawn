@@ -1,10 +1,9 @@
 local fs = require("@lune/fs")
 local rb = require("@lune/roblox")
 local luau = require("@lune/luau")
-local outfit = rb.deserializePlace(
-	fs.readFile(assert(require("@lune/process").args[1], "Pass the Grove QA place path"))
-)
-	:GetService("StarterPlayer").StarterPlayerScripts.World.Outfit
+local outfit =
+	rb.deserializePlace(fs.readFile(assert(require("@lune/process").args[1], "Pass the Grove QA place path")))
+		:GetService("StarterPlayer").StarterPlayerScripts.World.Outfit
 local rig = require("@lune/serde").decode("json", outfit.Data.Source:match("%[=%[(.*)%]=%]"))
 local paint = luau.load([[
 local rig,idle,Vector2,pickup=...
@@ -19,7 +18,9 @@ local idleSince,nextBlink
 local Random={new=function() return {NextNumber=function() return 99 end} end}
 local gui={SetAttribute=function(self,k,v) self[k]=v end}
 local tex={WritePixelsBuffer=function() end}
-]] .. outfit.Source:match("(local function visible.-)local previous, art") .. [[
+]] .. (outfit.Source:match("(local function victoryPoses.-)if rig.victoryEast then") or "") .. outfit.Source:match(
+	"(local function visible.-)local previous, art"
+) .. [[
 return function(view,left,armed,coat,time,frame,mask,chest,tick,victory)
  victoryFrame=victory or 0
  holdTick=tick
@@ -169,9 +170,7 @@ if rig.pickupWear then
 	local chestOut = require("@lune/process").args[4]
 	local n = 0
 	for mask = 0, 31 do
-		for _, direction in
-			(if rig.pickupVertical then { "side", "left", "front", "back" } else { "side", "left" })
-		do
+		for _, direction in (if rig.pickupVertical then { "side", "left", "front", "back" } else { "side", "left" }) do
 			local left = direction == "left"
 			local facing = if left then "side" else direction
 			for weapon = 0, 2 do
@@ -193,11 +192,7 @@ if rig.pickupWear then
 							local buf = buffer.fromstring(image)
 							local center = buffer.readu32(
 								buf,
-								4
-									* (
-										59 * 64
-										+ (if left then 16 elseif facing == "front" then 46 else 47)
-									)
+								4 * (59 * 64 + (if left then 16 elseif facing == "front" then 46 else 47))
 							)
 							assert(bit32.extract(center, 8, 8) > bit32.extract(center, 0, 8) + 40)
 						end
@@ -215,10 +210,7 @@ if rig.pickupWear then
 							end
 							assert(chest ~= seen[f])
 							local x = if left then 16 else 47
-							assert(
-								buffer.readu32(buffer.fromstring(chest), 4 * (56 * 64 + x))
-									== 0xff74dcff
-							)
+							assert(buffer.readu32(buffer.fromstring(chest), 4 * (56 * 64 + x)) == 0xff74dcff)
 							assert(paint(facing, left, weapon, true, 0, f, mask) == seen[f])
 							table.insert(chestFrames, chest)
 						end
@@ -247,15 +239,19 @@ if rig.victoryEast then
 	for i, ms in { 1, 141, 261, 386, 556, 791, 951 } do
 		assert(ctl.victoryKey(ms / 1000) == i % 7)
 	end
-	for mask = 0, 31 do
-		for key = 1, 6 do
-			local right = buffer.fromstring(paint("side", false, 1, true, 0, nil, mask, nil, nil, key))
-			local left = buffer.fromstring(paint("side", true, 1, true, 0, nil, mask, nil, nil, key))
-			for p = 0, 4095 do
-				assert(buffer.readu32(right, p*4) == buffer.readu32(left, (p + 63 - 2*(p%64))*4))
+	local count = 0
+	for _, weapon in (if rig.victoryStaff then { 0, 1, 2 } else { 1 }) do
+		for mask = 0, 31 do
+			for key = 1, 6 do
+				local right = buffer.fromstring(paint("side", false, weapon, true, 0, nil, mask, nil, nil, key))
+				local left = buffer.fromstring(paint("side", true, weapon, true, 0, nil, mask, nil, nil, key))
+				for p = 0, 4095 do
+					assert(buffer.readu32(right, p * 4) == buffer.readu32(left, (p + 63 - 2 * (p % 64)) * 4))
+				end
+				assert(buffer.readu32(right, 4 * (61 * 64 + 25)) ~= 0)
 			end
-			assert(buffer.readu32(right,4*(61*64+25))~=0)
 		end
+		count += 384
 	end
-	print("PASS victory", 384)
+	print("PASS victory", count)
 end

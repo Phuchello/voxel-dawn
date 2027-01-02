@@ -38,4 +38,42 @@ for(let k=0;k<6;k++){
  }
  rig.victoryEast.push(pose)
 }
+// Match the approved paired preview. Anchor the planted foot and reuse
+// a resting pose at the end because the original last cells contain an overlay.
+for(const [name,staff] of [['staff',true],['unarmed',false]]){
+ const img=read(name+'_victory_E.png')
+ assert(img.width===1024&&img.height===1024)
+ const poses=[]
+ for(let k=0;k<5;k++){
+  const ox=Math.round(k%3*1024/3),oy=k>=3?512:0
+  const foot=(staff?[138,138,137,137,138]:[128,123,125,128,131])[k]
+  const ground=staff?(k<3?500:499):504
+  const dip=!staff&&k===1?2:0
+  const pose={body:[],pack:[],hair:[],coat:[],skirt:[],shoes:[]}
+  for(let p=0;p<4096;p++){
+   const x=p%64,y=p>>6
+   const u=foot+(x-25)*8,v=ground+(y-62)*8+4
+   const c=u>=0&&u<341&&v>=0&&v<512?img.data.readUInt32LE(4*((oy+v)*1024+ox+u)):0
+   const add=(key,color)=>{if((color>>>24)>145)pose[key].push(p,color)}
+   const sample=(key,a,b)=>art[key].get(b*64+a)
+   add('body',c)
+   add('hair',sample('hair',x+3-dip,y-1-dip))
+   add('pack',sample('pack',x+4,y-dip))
+   if(y>=53)add('shoes',sample('shoes',x+2,y))
+   const r=c&255,g=c>>>8&255,b=c>>>16&255
+   const shaft=staff&&y>=(k===0?39:46)&&y<=(k===0?45:51)
+   if(y>=46+dip&&x<=39&&!(shaft&&(r>b+12||x<23||y<50)))
+    add('skirt',sample('skirt',x+4,y-dip))
+   const near=x<24&&y>=34+dip&&y<=(staff&&k===0?39:45)
+   const far=x>=36&&y>=34+dip&&y<=(k>=2?39:44)
+   if((near||far)&&r>203&&r>b+32&&g>108)
+    add('coat',r<224?0xff93899c:g<175?0xffc2bcc5:0xffeee9ec)
+   if(y>=33+dip&&y<48+dip&&x>=20&&x<40&&g>100&&Math.abs(r-b)<35)
+    add('coat',sample('carry_coat',x+4,y-dip))
+  }
+  poses.push(pose)
+ }
+ poses.push(poses[staff?1:0])
+ rig[staff?'victoryStaff':'victoryUnarmed']=poses
+}
 fs.writeFileSync(output,raw.slice(0,start)+JSON.stringify(rig)+raw.slice(end))

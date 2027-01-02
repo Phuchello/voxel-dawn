@@ -219,6 +219,9 @@ do
 	end
 	refreshers[key] = refresh
 	local function toggle()
+		if key == "staff" or key == "rifle" then
+			victoryAt = nil
+		end
 		pickup.cancel()
 		idleSince = nil
 		states[key] = not states[key]
@@ -265,12 +268,18 @@ if rig.pickupVertical then
 	chestButton.Activated:Connect(pickup.startChest)
 	actions[Enum.KeyCode.C] = pickup.startChest
 end
+local function victoryPoses()
+	if states.staff then
+		return rig.victoryStaff
+	end
+	return if states.rifle then rig.victoryEast else rig.victoryUnarmed
+end
 if rig.victoryEast then
 	local button = text("TextButton", "V • VICTORY", 509, 26)
 	button.TextSize = 12
 	button.TextColor3 = mint
 	local function cheer()
-		if states.rifle and life.phase == "Alive" and pickupFrame == 0 and not victoryAt then
+		if victoryPoses() and life.phase == "Alive" and pickupFrame == 0 and not victoryAt then
 			victoryAt = os.clock()
 		end
 	end
@@ -631,7 +640,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
 	if victoryFrame > 0 then
-		pickup.drawVictory(pixels, rig.victoryEast[victoryFrame], left, states)
+		pickup.drawVictory(pixels, victoryPoses()[victoryFrame], left, states)
 	elseif pickupFrame > 0 then
 		if pickup.useSheet(rig, states) then
 			pickup.drawSheet(pixels, rig, left, pickupFrame, states, view, holdTick)
@@ -953,7 +962,7 @@ local function update(im, pos, vel)
 		dirty = true
 	end
 	local nextVictory = 0
-	if victoryAt and states.rifle and resting and not dashDir and not reloadAt and pickupFrame == 0 and distance < width then
+	if victoryAt and victoryPoses() and resting and not dashDir and not reloadAt and pickupFrame == 0 and distance < width then
 		nextVictory = pickup.victoryKey(now - victoryAt)
 	end
 	if nextVictory == 0 then
