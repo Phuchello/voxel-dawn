@@ -9,6 +9,7 @@ local rig = require("@lune/serde").decode("json", outfit.Data.Source:match("%[=%
 local paint = luau.load([[
 local rig,idle,Vector2,pickup=...
 local pickupFrame=0
+local holdTick
 local life={phase="Alive"}
 local states={}
 local pixels=buffer.create(16384)
@@ -18,7 +19,8 @@ local Random={new=function() return {NextNumber=function() return 99 end} end}
 local gui={SetAttribute=function(self,k,v) self[k]=v end}
 local tex={WritePixelsBuffer=function() end}
 ]] .. outfit.Source:match("(local function visible.-)local previous, art") .. [[
-return function(view,left,armed,coat,time,frame,mask,chest)
+return function(view,left,armed,coat,time,frame,mask,chest,tick)
+ holdTick=tick
  if chest then pickup.startChest() end
  states={coat=coat,shoes=coat,pack=coat,hair=coat,skirt=false,rifle=armed==1,staff=armed==2}
  if mask then
@@ -198,7 +200,13 @@ if rig.pickupWear then
 					if require("@lune/process").args[3] and (mask == 27 or mask == 31) then
 						table.insert(results, seen[f])
 						if chestOut then
-							local chest = paint(facing, left, weapon, true, 0, f, mask, true)
+							local tick = step - (if weapon == 0 then 26 else 29)
+							local hold = if tick >= 1 and tick <= 8 then tick else nil
+							local chest = paint(facing, left, weapon, true, 0, f, mask, true, hold)
+							if hold then
+								local base = paint(facing, left, weapon, true, 0, f, mask, true)
+								assert((chest == base) == (hold == 8))
+							end
 							assert(chest ~= seen[f])
 							local x = if left then 16 else 47
 							assert(

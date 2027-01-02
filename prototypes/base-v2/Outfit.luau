@@ -11,6 +11,7 @@ local stride = require(script.Stride)
 local idle = require(script.Idle)
 local pickup = require(script.Pickup)
 local pickupFrame = 0
+local holdTick
 local idleSince, nextBlink
 local look, gaze, reach = 0, 0, 0
 local function disableJump(character)
@@ -613,7 +614,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 	end
 	if pickupFrame > 0 then
 		if pickup.useSheet(rig, states) then
-			pickup.drawSheet(pixels, rig, left, pickupFrame, states, view)
+			pickup.drawSheet(pixels, rig, left, pickupFrame, states, view, holdTick)
 		else
 			pickup.draw(pixels, rig, idle, view, left, states.coat, pickupFrame)
 		end
@@ -908,7 +909,7 @@ local function update(im, pos, vel)
 		gui:SetAttribute("SevenPose", sheet)
 		pickupButton.Text = if sheet then "F • PICK UP (7)" else "F • PICK UP"
 	end
-	local nextPickup = pickup.step(
+	local nextPickup, nextHold = pickup.step(
 		now,
 		resting and not dashDir and not reloadAt and distance < width,
 		sheet,
@@ -917,6 +918,10 @@ local function update(im, pos, vel)
 	if nextPickup > 0 and sheet and not rig.pickupVertical then
 		-- Legacy rigs only have a horizontal sheet.
 		view = "side"
+	end
+	if holdTick ~= nextHold then
+		holdTick = nextHold
+		dirty = true
 	end
 	if pickupFrame ~= nextPickup then
 		pickupFrame = nextPickup

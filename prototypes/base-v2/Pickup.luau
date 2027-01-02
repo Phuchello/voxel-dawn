@@ -111,7 +111,7 @@ function pickup.step(now, allowed, sheet, armed)
 		frame -= 3
 	end
 	-- The browser player holds F06 for the eight extra ticks before looping.
-	return math.clamp(frame, 1, 26)
+	return math.clamp(frame, 1, 26), if chest and frame > 26 then frame - 26 else nil
 end
 function pickup.reaching(frame)
 	return frame >= 4 and frame <= 23
@@ -133,7 +133,29 @@ end
 -- Source order F01, F02, F03, F04, F04b, F05, F06. Hold the contact and lift.
 local keys = { 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, 7 }
 local order = { "shoes", "skirt", "coat", "hair" }
-function pickup.drawSheet(pixels, rig, left, frame, states, view)
+-- Imported from AnhVuKhi/Chest/GemGlint.png. Triples: dx, dy, packed RGBA.
+local glintFrames = {
+	{ -1, -1, 0xffe1e6cf, 0, -1, 0xffdfe7ce, -1, 0, 0xffdae0c6, 0, 0, 0xffdfe6cc },
+	{ -1, -3, 0xffb3d447, 0, -3, 0xffb9d95d, -1, -2, 0xffe2f1ac, 0, -2, 0xffdfeeaf, -3, -1, 0xffadd24d, -2, -1, 0xffe3f2ad, -1, -1, 0xffb7ebfe, 0, -1, 0xffbaeefd, 1, -1, 0xff6ac1f5, 2, -1, 0xffadd34a, -3, 0, 0xffdeecaa, -2, 0, 0xffe2f0b8, -1, 0, 0xffb4ecfe, 0, 0, 0xffeafafe, 1, 0, 0xffbeebfc, 2, 0, 0xffdeebaa, -1, 1, 0xff6ac0f7, 0, 1, 0xffb1e2fc, -1, 2, 0xffb3d15b, 0, 2, 0xffd6eaa1 },
+	{ -1, -4, 0xffb7db57, 0, -4, 0xffe4f6b7, -3, -3, 0xffc1d85c, -1, -3, 0xffb7d956, 0, -3, 0xffe5f8b9, 2, -3, 0xffbdd955, -2, -2, 0xffb2d04a, -1, -2, 0xff5db5f2, 0, -2, 0xff9ae0f8, 1, -2, 0xffb2ce3d, -4, -1, 0xffbbe052, -3, -1, 0xffbde356, -2, -1, 0xff56b3f5, -1, -1, 0xffd8f5fe, 0, -1, 0xffe0f8fe, 1, -1, 0xff9ae8ff, 2, -1, 0xff5cb5f3, 3, -1, 0xffbade59, -4, 0, 0xffe3f6bc, -3, 0, 0xffe7f7be, -2, 0, 0xff98e4fe, -1, 0, 0xffe0f8fe, 0, 0, 0xffecfbfd, 1, 0, 0xff93e5ff, 2, 0, 0xff93dffb, 3, 0, 0xffe5f5c0, -2, 1, 0xffb8d247, -1, 1, 0xffa7eaff, 0, 1, 0xffa8eafe, 1, 1, 0xffb0ce39, -3, 2, 0xff5eb7f6, -1, 2, 0xff5bb0ef, 0, 2, 0xff9bdef6, 2, 2, 0xff6cbcf8, -1, 3, 0xffb8d85e, 0, 3, 0xffe1f5bf },
+	{ -1, -4, 0xff64b2f0, -2, -2, 0xffc0d75b, 1, -2, 0xffbcd445, -1, -1, 0xffbed74e, 0, -1, 0xffbbd54e, 3, -1, 0xff6ab7ee, -4, 0, 0xff5db4ea, -1, 0, 0xffb5cd41, 0, 0, 0xffebf9f6, -2, 1, 0xffdee9c1, 1, 1, 0xffdce6cb, 0, 3, 0xff6eb5ea },
+	{ -1, -4, 0xffe2eebf, -3, -3, 0xff6cc1f8, -2, -3, 0xff6bbdf0, 1, -3, 0xffb2ce3f, 2, -3, 0xffb9d246, -3, -2, 0xff6bbff2, 2, -2, 0xffb6ce53, -4, 0, 0xffdeeab7, 3, 0, 0xffe1eec6, 2, 1, 0xff6cbdf8, -3, 2, 0xffaccf36, -2, 2, 0xffb2d751, 1, 2, 0xff65b8f5, 2, 2, 0xffe0f0f9, -3, 3, 0xffb5d45b, 0, 3, 0xffdff0bf },
+	{ -1, -4, 0xff64afe7, 2, -3, 0xffb1d253, -4, -1, 0xff5fafec, 3, 0, 0xff65b1eb, -3, 2, 0xffb6cd58, 0, 3, 0xff67b2e8 },
+	{ -1, -2, 0xffbbd55d, 0, -2, 0xffb5ce57, -1, -1, 0xffd6e3a4, 0, -1, 0xffd3e19d, -2, 0, 0xffb2ca43, -1, 0, 0xffd5e39d, 0, 0, 0xffedfdfc, 1, 0, 0xffadc64a, -1, 1, 0xffafcb51, 0, 1, 0xffadc94a },
+	{  },
+}
+local function glint(pixels, view, left, tick)
+	local x = if view == "front" then 42 elseif view == "back" then 44 else 47
+	local y = if view == "front" then 46 elseif view == "back" then 47 else 40
+	local dots = glintFrames[tick]
+	for i = 1, #dots, 3 do
+		local u = x + dots[i]
+		local v = y + dots[i + 1]
+		buffer.writeu32(pixels, 4 * (v * 64 + (if left then 63 - u else u)), dots[i + 2])
+	end
+end
+
+function pickup.drawSheet(pixels, rig, left, frame, states, view, holdTick)
 	if frame > 26 then
 		if chest then
 			drawChest(pixels, left, frame)
@@ -167,6 +189,7 @@ function pickup.drawSheet(pixels, rig, left, frame, states, view)
 	end
 	if chest then
 		drawChest(pixels, left, frame)
+		if holdTick then glint(pixels, view, left, holdTick) end
 	end
 end
 
