@@ -155,7 +155,22 @@ local function glint(pixels, view, left, tick)
 	end
 end
 
--- The six approved V2 poses use a single horizontal rifle silhouette.
+-- Negative indices select existing weapon stow/draw poses. Visual QA only.
+local potionEnds = { 140, 260, 395, 540, 785, 930, 1055, 1200 }
+function pickup.potionKey(seconds, armed)
+	local ms = math.round(seconds * 1000)
+	if armed then
+		if ms < 60 then return -1 end
+		if ms < 120 then return -2 end
+		ms -= 120
+	end
+	for key, deadline in potionEnds do
+		if ms < deadline then return key end
+	end
+	if armed and ms < 1320 then return if ms < 1260 then -2 else -1 end
+	return 0
+end
+
 local victoryEnds = { 140, 260, 385, 555, 790, 950 }
 function pickup.victoryKey(seconds)
 	for i, deadline in victoryEnds do

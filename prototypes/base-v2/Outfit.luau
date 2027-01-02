@@ -13,6 +13,7 @@ local pickup = require(script.Pickup)
 local rescue = rig.rescue and require(script.Rescue)
 local rescueFrame
 local pickupFrame = 0
+local potionFrame, potionAt = 0, nil
 local victoryFrame, victoryAt = 0, nil
 local holdTick
 local idleSince, nextBlink
@@ -46,7 +47,7 @@ local gui = make(
 	player:WaitForChild("PlayerGui"),
 	{ Name = "HeroWardrobe", ResetOnSpawn = false, DisplayOrder = 40 }
 )
-local panelHeight = if rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
+local panelHeight = if rig.potionEast then 622 elseif rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
 local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -229,6 +230,7 @@ do
 		idleSince = nil
 		states[key] = not states[key]
 		if key == "rifle" or key == "staff" then
+			potionAt = nil
 			cancelReload()
 			local other = if key == "rifle" then "staff" else "rifle"
 			if states[other] and life.phase == "Alive" then
@@ -307,6 +309,23 @@ if rescue then
 	end
 	input.WindowFocusReleased:Connect(rescue.cancel)
 	input.TextBoxFocused:Connect(rescue.cancel)
+end
+if rig.potionEast then
+	local button = text("TextButton", "P • DRINK POTION", 588, 26)
+	button.TextSize = 12
+	button.TextColor3 = mint
+	local function drink()
+		if not potionAt and life.phase == "Alive" and pickupFrame == 0 and not victoryAt and not rescueFrame then
+			potionAt = os.clock()
+		end
+	end
+	local function stopDrink()
+		potionAt = nil
+	end
+	actions[Enum.KeyCode.P] = drink
+	button.Activated:Connect(drink)
+	input.WindowFocusReleased:Connect(stopDrink)
+	input.TextBoxFocused:Connect(stopDrink)
 end
 input.WindowFocusReleased:Connect(pickup.cancel)
 input.TextBoxFocused:Connect(pickup.cancel)
@@ -656,7 +675,9 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		end
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
-	if rescueFrame and rescueFrame.stage == 0 then
+	if potionFrame and potionFrame > 0 then
+		pickup.drawVictory(pixels, rig.potionEast[potionFrame], left, states)
+	elseif rescueFrame and rescueFrame.stage == 0 then
 		rescue.draw(pixels, rig, rescueFrame, states, left, false)
 	elseif victoryFrame > 0 then
 		pickup.drawVictory(pixels, victoryPoses()[victoryFrame], left, states)
@@ -679,6 +700,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 					and pickupFrame == 0
 					and victoryFrame == 0
 					and not rescueFrame
+					and (not potionFrame or potionFrame == 0)
 					and (states.rifle or states.staff)
 				then Vector2.new(
 					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
@@ -761,6 +783,7 @@ local function fallPose(im, vy, now)
 end
 local function update(im, pos, vel)
 	if art ~= im then
+		potionAt = nil
 		if rescue then rescue.cancel() end
 		victoryAt = nil
 		pickup.cancel()
@@ -804,6 +827,8 @@ local function update(im, pos, vel)
 			look, gaze, reach = 0, 0, 0
 			pickup.cancel()
 			pickupFrame = 0
+			potionAt, potionFrame = nil, 0
+			gui:SetAttribute("PotionFrame", 0)
 			victoryAt, victoryFrame = nil, 0
 			gui:SetAttribute("VictoryFrame", 0)
 			gui:SetAttribute("PickupFrame", 0)
@@ -1014,8 +1039,19 @@ local function update(im, pos, vel)
 		end
 		rescueFrame = pair
 	end
+	local nextPotion = 0
+	if potionAt and resting and not dashDir and not reloadAt and pickupFrame == 0
+		and victoryFrame == 0 and not rescueFrame and distance < width then
+		nextPotion = pickup.potionKey(now - potionAt, states.staff or states.rifle)
+	end
+	if nextPotion == 0 then potionAt = nil else view = "side" end
+	if nextPotion ~= potionFrame then
+		potionFrame = nextPotion
+		gui:SetAttribute("PotionFrame", potionFrame)
+		dirty = true
+	end
 	local torsoY, headY, blink, action, turn, eyes, arms =
-		rest(now, resting and pickupFrame == 0 and victoryFrame == 0 and not rescueFrame, view)
+		rest(now, resting and pickupFrame == 0 and victoryFrame == 0 and not rescueFrame and potionFrame == 0, view)
 	if gui:GetAttribute("IdleAction") ~= action then
 		gui:SetAttribute("IdleAction", action)
 	end
@@ -1048,7 +1084,11 @@ local function update(im, pos, vel)
 		or dx ~= lastX
 		or dy ~= lastY
 	then
-		if rescueFrame and rescueFrame.stage > 0 then
+		if potionFrame ~= 0 then
+			local weapon = if states.staff then "staff" else "rifle"
+			local stage = if potionFrame < 0 then rig.swap.side[weapon][-potionFrame] else nil
+			paint(17, left, "side", stage, "", 0, 0)
+		elseif rescueFrame and rescueFrame.stage > 0 then
 			paint(17, left, "side", rescue.carry(rig, rescueFrame, states), "", 0, 0)
 		elseif pickupFrame > 0 then
 			local weapon = if states.staff then "staff" elseif states.rifle then "rifle" else nil
