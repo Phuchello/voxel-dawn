@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hero Custom · Phòng thử đồ</title>
+<style>
+*{box-sizing:border-box}body{background:#101723;color:#edf3ff;font:16px system-ui;margin:0}
+main{max-width:840px;margin:5vh auto;padding:20px}small{color:#80daca;letter-spacing:2px}
+h1{margin:8px 0 24px;font-size:30px}section{border-radius:18px;overflow:hidden;border:1px solid #384558;background:#1a2536}
+.stage{display:flex;align-items:flex-end;justify-content:space-evenly;padding:30px 0;background:linear-gradient(#263854,#344b61)}
+figure{text-align:center;color:#bbcede;margin:0;font-size:13px}
+canvas{display:block;image-rendering:pixelated;border-bottom:2px solid #7499aa;margin-bottom:10px}
+nav,footer{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:15px}
+button,label{color:inherit;background:#2a394d;border-radius:9px;padding:10px 14px;cursor:pointer;border:0;font:inherit}
+button:hover,label:hover{background:#425572}label:has(:checked),#play{color:#102431;background:#86dfcb}
+input{accent-color:#24746a}input[type=range]{flex:1;min-width:80px}output{font-variant-numeric:tabular-nums}
+p{color:#adbed3;line-height:1.6;font-size:14px}
+@media(max-width:440px){#large{width:192px;height:192px}}
+</style>
+<main><small>VOXEL DAWN　/　HERO CUSTOM　68</small>
+<h1>Phòng thử đồ</h1>
+<section>
+<div class="stage"><figure><canvas id="small" width="64" height="64"></canvas>1×</figure>
+<figure><canvas id="large" width="256" height="256"></canvas>Phóng to</figure></div>
+<nav><button id="play">Tạm dừng</button><button id="next">Bước tiếp</button>
+<input aria-label="Tư thế" type="range" id="seek" min="0" max="15" value="0">
+<output id="count">01 / 16</output></nav>
+<footer>
+<label><input type="checkbox" checked id="hair">Tóc bob</label>
+<label><input type="checkbox" checked id="coat">Hoodie</label>
+<label><input type="checkbox" id="skirt">Váy</label>
+<label><input type="checkbox" checked id="shoes">Giày</label>
+<label><input type="checkbox" checked id="pack">Ba lô</label>
+<button id="flip">Đổi hướng</button></footer></section>
+<p>Ảnh gốc của Phúc · Nhịp thử 0,6 giây mỗi vòng. Bật hoặc tắt từng món khi chạy để kiểm tra chuyển động. Kéo thanh thời gian để xem từng tư thế.</p>
+</main>
+<script>
+const layers=/*LAYERS*/
+/*VISIBLE*/
+const el=id=>document.getElementById(id)
+let running=true,dir=1,time=0,last=0
+function playback(on){
+  running=on
+  el('play').textContent=on?'Tạm dừng':'Chạy'
+}
+el('play').onclick=()=>playback(!running)
+el('next').onclick=()=>{playback(false);time=(Math.floor(time)+1)%16}
+el('seek').oninput=()=>{playback(false);time=Number(el('seek').value)}
+el('flip').onclick=()=>{dir*=-1}
+const opts={}
+function render(t){
+  if(last && running)time=(time+(t-last)*16/600)%16
+  last=t
+  const frame=Math.floor(time)
+  el('seek').value=frame
+  el('count').textContent=String(frame+1).padStart(2,'0')+' / 16'
+  for(const item of document.querySelectorAll('input[type=checkbox]'))opts[item.id]=item.checked
+  const ctx=el('small').getContext('2d')
+  ctx.setTransform(dir,0,0,1,dir<0?64:0,0)
+  ctx.clearRect(0,0,64,64)
+  for(const [key,img] of Object.entries(layers)){
+    if(visible(key,opts))ctx.drawImage(img,64*frame,0,64,64,0,0,64,64)
+  }
+  const big=el('large').getContext('2d')
+  big.imageSmoothingEnabled=false
+  big.clearRect(0,0,256,256)
+  big.drawImage(el('small'),0,0,256,256)
+  requestAnimationFrame(render)
+}
+Promise.all(Object.entries(layers).map(async ([k,data])=>{
+  const img=new Image()
+  img.src='data:image/png;base64,'+data
+  await img.decode()
+  layers[k]=img
+})).then(()=>requestAnimationFrame(render))
+</script></html>
