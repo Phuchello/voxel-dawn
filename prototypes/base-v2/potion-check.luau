@@ -5,9 +5,10 @@ local outfit = rb.deserializePlace(fs.readFile(args[1]))
 	:GetService("StarterPlayer").StarterPlayerScripts.World.Outfit
 local r = require("@lune/luau").load(outfit.Pickup.Source)()
 local rig = require("@lune/serde").decode("json", outfit.Data.Source:match("%[=%[(.*)%]=%]"))
+local bow = args[3] == "bow"
 local wave = args[3] == "wave"
 local paint = require("@lune/luau").load([[
-local rig,pickup,idle,Vector2,waving=...
+local rig,pickup,idle,Vector2,waving,drawingBow=...
 local Random={new=function() return {NextNumber=function() return 99 end} end}
 local pickupFrame,victoryFrame=0,0
 local life={phase="Alive"}
@@ -22,17 +23,18 @@ return function(buf,frame,options,mirror)
  paint(17,mirror,"side",stage,"",0,0)
  if frame~=0 then assert(not gui.grip and not gui.seed and not gui.muzzle and not gui.support) end
 end
-]])(rig, r, require("@lune/luau").load(outfit.Idle.Source)(), rb.Vector2, wave)
+]])(rig, r, require("@lune/luau").load(outfit.Idle.Source)(), rb.Vector2, wave, bow)
 local out = {}
 local a, b = buffer.create(16384), buffer.create(16384)
 for w = 0, 2 do
 	local armed = w > 0
 	local keys = { 0, -1, -2, 1, 2, 3, 4, 5, 6, 7, 8, -2, -1 }
-	local times = if wave then { 0, 60, 120, 260, 380, 520, 680, 840, 1000, 1140, 1320, 1380, 1440 } else { 0, 60, 120, 260, 380, 515, 660, 905, 1050, 1175, 1320, 1380, 1440 }
+	local times = if bow then { 0,60,120,220,310,400,490,630,690,770,880,940,1000 } elseif wave then { 0, 60, 120, 260, 380, 520, 680, 840, 1000, 1140, 1320, 1380, 1440 } else { 0, 60, 120, 260, 380, 515, 660, 905, 1050, 1175, 1320, 1380, 1440 }
+	local endPose = times[11]
 	for i, t in times do
-		if armed or t >= 120 and t <= 1320 then
-			local expect = if t == 1440 or not armed and t == 1320 then 0 else keys[i + 1]
-			assert(r.gestureKey((t - (if armed then 0 else 120)) / 1000, armed, wave) == expect)
+		if armed or t >= 120 and t <= endPose then
+			local expect = if t == times[13] or not armed and t == endPose then 0 else keys[i + 1]
+			assert(r.gestureKey((t - (if armed then 0 else 120)) / 1000, armed, wave, bow) == expect)
 		end
 	end
 	for mask = 0, 31 do
@@ -52,7 +54,7 @@ for w = 0, 2 do
 				first = buffer.tostring(a)
 			end
 			if frame == 8 then
-				assert(first == buffer.tostring(a))
+				assert((first == buffer.tostring(a)) ~= bow)
 			end
 			table.insert(out, buffer.tostring(a))
 		end
@@ -61,4 +63,4 @@ end
 if args[2] then
 	fs.writeFile(args[2], table.concat(out))
 end
-print(if wave then "PASS Wave" else "PASS Potion", #out * 2)
+print(if bow then "PASS Longbow" elseif wave then "PASS Wave" else "PASS Potion", #out * 2)

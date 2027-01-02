@@ -158,17 +158,19 @@ end
 -- Negative indices select existing weapon stow/draw poses. Visual QA only.
 local potionEnds = { 140, 260, 395, 540, 785, 930, 1055, 1200 }
 local waveEnds = { 140, 260, 400, 560, 720, 880, 1020, 1200 }
-function pickup.gestureKey(seconds, armed, waving)
+local bowEnds = { 100, 190, 280, 370, 510, 570, 650, 760 }
+function pickup.gestureKey(seconds, armed, waving, bow)
 	local ms = math.round(seconds * 1000)
 	if armed then
 		if ms < 60 then return -1 end
 		if ms < 120 then return -2 end
 		ms -= 120
 	end
-	for key, deadline in (if waving then waveEnds else potionEnds) do
+	local ends = if bow then bowEnds elseif waving then waveEnds else potionEnds
+	for key, deadline in ends do
 		if ms < deadline then return key end
 	end
-	if armed and ms < 1320 then return if ms < 1260 then -2 else -1 end
+	if armed and ms < ends[8] + 120 then return if ms < ends[8] + 60 then -2 else -1 end
 	return 0
 end
 
@@ -184,8 +186,8 @@ end
 
 function pickup.drawVictory(pixels, pose, left, states)
 	buffer.fill(pixels, 0, 0)
-	for _, name in { "pack", "body", "shoes", "skirt", "coat", "hair" } do
-		if name == "body" or states[name] then
+	for _, name in { "pack", "body", "shoes", "skirt", "coat", "hair", "front" } do
+		if name == "body" or states[name] or (name == "front" and pose.front) then
 			local layer = pose[name]
 			for i = 1, #layer, 2 do
 				local p = layer[i]

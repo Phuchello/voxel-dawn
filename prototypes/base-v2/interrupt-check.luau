@@ -34,7 +34,7 @@ local aim={step=function()
  return 0,0,false
 end,effects=function() end}
 local function swapFrame() return 0 end
-local waving=false
+local waving,drawingBow=false,false
 local victoryFrame,pickupFrame,gestureFrame=0,0,0
 local victoryAt,gestureAt,rescueFrame,holdTick,idleSince,nextBlink
 local look,gaze,reach=0,0,0
@@ -46,6 +46,12 @@ return function(time,action)
  if action=="pickup" then pickup.start() end
  if action=="chest" then pickup.startChest() end
  if action=="potion" or action=="wave" then waving=action=="wave"; gestureAt=now end
+ if action=="bow" then drawingBow=true; gestureAt=now end
+ if action=="rifle" or action=="staff" or action=="empty" then
+  states.staff,states.rifle=action=="staff",action=="rifle"
+  gestureAt=nil
+  dirty=true
+ end
  local moving=action=="dash" or action=="move"
  update(im,if moving then direction*0.25 else Vector3.zero,if moving then direction*16 else Vector3.zero)
  return buffer.tostring(pixels),table.clone(gui),pickupFrame,gestureFrame
@@ -116,3 +122,27 @@ for _, dir in { "left", "right", "front", "back" } do
 	end
 end
 print("PASS interruptions", total, "completed drinks", completed)
+
+if rig.longbowEast then
+ local count=0
+ for _,dir in {"left","right"} do
+  for _,weapon in {"staff","rifle","empty"} do
+   for mask=0,31 do
+    for _,mode in {"dash","staff","rifle","empty"} do
+     local run=make(rig,rb,idle,loadPickup,loadStride,dir,weapon,mask)
+     run(0,"bow")
+     local _,before=run(if weapon=="empty" then 0.42 else 0.54,"idle")
+     assert(before.LongbowFrame==5 and before.BowGrip and before.BowNock and before.ArrowRest)
+     local clean=make(rig,rb,idle,loadPickup,loadStride,dir,weapon,mask)
+     clean(0,"idle")
+     local actual,g=run(0.56,mode)
+     local expected,h=clean(0.56,mode)
+     assert(actual==expected and g.LongbowFrame==0 and not g.BowGrip and not g.BowNock and not g.ArrowRest,dir..weapon..mode)
+     for _,key in {"grip","support","seed","muzzle"} do assert(g[key]==h[key],key) end
+     count+=1
+    end
+   end
+  end
+ end
+ print("PASS bow F05 interruptions",count)
+end

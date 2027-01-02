@@ -13,7 +13,7 @@ local pickup = require(script.Pickup)
 local rescue = rig.rescue and require(script.Rescue)
 local rescueFrame
 local pickupFrame = 0
-local waving = false
+local waving, drawingBow = false, false
 local gestureFrame, gestureAt = 0, nil
 local victoryFrame, victoryAt = 0, nil
 local holdTick
@@ -48,7 +48,7 @@ local gui = make(
 	player:WaitForChild("PlayerGui"),
 	{ Name = "HeroWardrobe", ResetOnSpawn = false, DisplayOrder = 40 }
 )
-local panelHeight = if rig.waveEast then 648 elseif rig.potionEast then 622 elseif rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
+local panelHeight = if rig.longbowEast then 674 elseif rig.waveEast then 648 elseif rig.potionEast then 622 elseif rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
 local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -320,13 +320,13 @@ if rescue then
 	input.WindowFocusReleased:Connect(rescue.cancel)
 	input.TextBoxFocused:Connect(rescue.cancel)
 end
-local function gestureButton(key, label, y, wave)
+local function gestureButton(key, label, y, wave, bow)
 	local button = text("TextButton", label, y, 26)
 	button.TextSize = 12
 	button.TextColor3 = mint
 	local function play()
 		if not gestureAt and life.phase == "Alive" and pickupFrame == 0 and not victoryAt and not rescueFrame then
-			waving = wave
+			waving, drawingBow = wave, bow == true
 			gestureAt = os.clock()
 		end
 	end
@@ -338,6 +338,9 @@ if rig.potionEast then
 end
 if rig.waveEast then
 	gestureButton(Enum.KeyCode.G, "G • WAVE", 614, true)
+end
+if rig.longbowEast then
+	gestureButton(Enum.KeyCode.L, "L • TEST LONGBOW", 640, false, true)
 end
 local function stopGesture()
 	gestureAt = nil
@@ -696,7 +699,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
 	if gestureFrame and gestureFrame > 0 then
-		pickup.drawVictory(pixels, (if waving then rig.waveEast else rig.potionEast)[gestureFrame], left, states)
+		pickup.drawVictory(pixels, (if drawingBow then rig.longbowEast elseif waving then rig.waveEast else rig.potionEast)[gestureFrame], left, states)
 	elseif rescueFrame and rescueFrame.stage == 0 then
 		rescue.draw(pixels, rig, rescueFrame, states, left, false)
 	elseif victoryFrame > 0 then
@@ -738,6 +741,13 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 	end
 	if stage and not stage.mount.muzzle then
 		gui:SetAttribute("muzzle", nil)
+	end
+	if rig.longbowEast then
+		local mount = drawingBow and gestureFrame and gestureFrame > 0 and rig.longbowEast[gestureFrame].mount
+		for i, key in { "BowGrip", "BowNock", "ArrowRest" } do
+			local x = mount and mount[2*i-1]
+			gui:SetAttribute(key, if x then Vector2.new(if left then 63-x else x, mount[2*i]) else nil)
+		end
 	end
 	gui:SetAttribute("Frame", f)
 	gui:SetAttribute("Breath", -chest)
@@ -850,6 +860,7 @@ local function update(im, pos, vel)
 			gestureAt, gestureFrame = nil, 0
 			gui:SetAttribute("PotionFrame", 0)
 			gui:SetAttribute("WaveFrame", 0)
+			gui:SetAttribute("LongbowFrame", 0)
 			victoryAt, victoryFrame = nil, 0
 			gui:SetAttribute("VictoryFrame", 0)
 			gui:SetAttribute("PickupFrame", 0)
@@ -1063,7 +1074,7 @@ local function update(im, pos, vel)
 	local nextGesture = 0
 	if gestureAt and resting and not dashDir and not reloadAt and pickupFrame == 0
 		and victoryFrame == 0 and not rescueFrame and distance < width then
-		nextGesture = pickup.gestureKey(now - gestureAt, states.staff or states.rifle, waving)
+		nextGesture = pickup.gestureKey(now - gestureAt, states.staff or states.rifle, waving, drawingBow)
 	end
 	-- Each gesture sheet faces sideways only while painted. Preserve movement facing on exit.
 	if nextGesture == 0 then
@@ -1071,7 +1082,8 @@ local function update(im, pos, vel)
 	end
 	if nextGesture ~= gestureFrame then
 		gestureFrame = nextGesture
-		gui:SetAttribute("PotionFrame", if waving then 0 else gestureFrame)
+		gui:SetAttribute("PotionFrame", if waving or drawingBow then 0 else gestureFrame)
+		gui:SetAttribute("LongbowFrame", if drawingBow then math.max(0, gestureFrame) else 0)
 		gui:SetAttribute("WaveFrame", if waving then gestureFrame else 0)
 		dirty = true
 	end
