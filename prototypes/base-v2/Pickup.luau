@@ -55,25 +55,30 @@ end
 -- Source order F01, F02, F03, F04, F04b, F05, F06. Hold the contact and lift.
 local keys = { 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, 7 }
 local order = { "shoes", "skirt", "coat", "hair" }
-function pickup.drawEast(pixels, rig, left, frame, states)
+function pickup.drawSheet(pixels, rig, left, frame, states, view)
 	if frame > 26 then
 		return
 	end
 	buffer.fill(pixels, 0, 0)
 	local key = keys[frame]
-	local wear = rig.pickupWear and rig.pickupWear[key]
+	local vertical = rig.pickupVertical and rig.pickupVertical[view]
+	local pose = vertical and vertical[key]
+	local wear = if pose then pose.wear else rig.pickupWear and rig.pickupWear[key]
 	local function stamp(spans)
 		for i = 1, #spans, 2 do
 			local p = spans[i]
 			buffer.writeu32(pixels, 4 * (if left then p + 63 - 2 * (p % 64) else p), spans[i + 1])
 		end
 	end
-	if wear and states.pack then
+	if not pose and wear and states.pack then
 		stamp(wear.pack)
 	end
-	stamp(rig.pickupEast[key])
+	stamp(if pose then pose.body else rig.pickupEast[key])
 	if wear then
 		for _, name in order do
+			if pose and name == "hair" and states.pack then
+				stamp(wear.pack)
+			end
 			if states[name] then
 				stamp(wear[name])
 			end

@@ -107,20 +107,30 @@ if outfit:FindFirstChild("Pickup") then
 						local function sample(x, y)
 							return buffer.readu32(buf, 4 * (y * 64 + (if left then 63 - x else x)))
 						end
-						assert(sample(28, 61) ~= 0 and sample(28, 62) == 0)
+						local planted = false
+						for x = 22, 30 do
+							planted = planted or sample(x, 61) ~= 0
+							assert(sample(x, 62) == 0)
+						end
+						assert(planted, view .. i)
+						local vertical = rig.pickupVertical and rig.pickupVertical[facing]
 						local gemY = if i <= 14
 							then 59
+							elseif vertical then (if i <= 18
+								then 53
+								elseif facing == "front" then (if i <= 21 then 49 else 46)
+								else (if i <= 21 then 46 else 47))
 							elseif i <= 18 then 52
 							elseif i <= 21 then 42
 							else 40
 						local found = false
-						for x = 44, 50 do
+						for x = if vertical then 40 else 44, 50 do
 							local c = sample(x, gemY)
 							if bit32.extract(c, 8, 8) > bit32.extract(c, 0, 8) + 48 then
 								found = true
 							end
 						end
-						assert(found)
+						assert(found, view .. i)
 					else
 						assert(result:sub(61 * 256 + 1) == soles)
 						if i == 13 then
@@ -147,7 +157,11 @@ if rig.pickupWear then
 	local results = {}
 	local n = 0
 	for mask = 0, 31 do
-		for _, left in { false, true } do
+		for _, direction in
+			(if rig.pickupVertical then { "side", "left", "front", "back" } else { "side", "left" })
+		do
+			local left = direction == "left"
+			local facing = if left then "side" else direction
 			for weapon = 0, 2 do
 				ctl.start()
 				local now = os.clock()
@@ -161,12 +175,18 @@ if rig.pickupWear then
 						else math.min(26, step - 3)
 					assert(f == expected)
 					if not seen[f] then
-						local image = paint("side", left, weapon, true, 0, f, mask)
+						local image = paint(facing, left, weapon, true, 0, f, mask)
 						seen[f] = image
 						if f == 13 then
 							local buf = buffer.fromstring(image)
-							local center =
-								buffer.readu32(buf, 4 * (59 * 64 + (if left then 16 else 47)))
+							local center = buffer.readu32(
+								buf,
+								4
+									* (
+										59 * 64
+										+ (if left then 16 elseif facing == "front" then 46 else 47)
+									)
+							)
 							assert(bit32.extract(center, 8, 8) > bit32.extract(center, 0, 8) + 40)
 						end
 						n += 1

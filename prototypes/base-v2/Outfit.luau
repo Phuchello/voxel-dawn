@@ -605,7 +605,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 	end
 	if pickupFrame > 0 then
 		if pickup.useSheet(rig, states) then
-			pickup.drawEast(pixels, rig, left, pickupFrame, states)
+			pickup.drawSheet(pixels, rig, left, pickupFrame, states, view)
 		else
 			pickup.draw(pixels, rig, idle, view, left, states.coat, pickupFrame)
 		end
@@ -906,8 +906,8 @@ local function update(im, pos, vel)
 		sheet,
 		states.rifle or states.staff
 	)
-	if nextPickup > 0 and sheet then
-		-- Only the horizontal sheet exists. Face the gem, even after W/S.
+	if nextPickup > 0 and sheet and not rig.pickupVertical then
+		-- Legacy rigs only have a horizontal sheet.
 		view = "side"
 	end
 	if pickupFrame ~= nextPickup then
