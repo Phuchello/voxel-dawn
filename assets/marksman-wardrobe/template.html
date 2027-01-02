@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voxel Dawn · Marksman</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1020;color:#e9efff;font:15px system-ui;display:grid;min-height:100svh;place-items:center}
+main{width:min(100%,440px);padding:16px 18px 22px}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header,footer,label{font:bold 11px monospace;letter-spacing:1.5px;text-transform:uppercase;color:#9daecb}
+header b{color:#ffcc78}
+h1{font:bold 28px Georgia;margin:14px 0}
+figure{position:relative;margin:0;border:1px solid #3d4c6e;border-radius:15px;background:radial-gradient(ellipse at 50% 80%,#375074,#192440 62%,#131a2f);overflow:hidden}
+canvas{display:block;image-rendering:pixelated;width:min(100%,48svh);margin:auto}
+button{cursor:pointer;font:600 14px system-ui;color:#d7deef;background:#1b243d;border:1px solid #333f60;border-radius:9px;min-height:44px;flex:1;touch-action:manipulation}
+button[aria-pressed=true]{background:#293d47;color:#99f5de;border-color:#69c9b7}
+button:focus-visible{outline:2px solid #ffcc78}
+label{display:block;margin:15px 0 7px}
+footer{margin-top:18px}
+footer button{max-width:100px}
+#save{background:#ffcc78;color:#28203a;text-align:center;text-decoration:none;border-radius:9px;padding:14px 15px}
+</style>
+<main>
+<header><b>✦ Voxel Dawn</b> Camp wardrobe</header>
+<h1>Marksman</h1>
+<figure><canvas width="160" height="108" aria-label="Marksman outfit preview"></canvas></figure>
+<div id="choices"></div>
+<footer><button id="reset">Reset</button><a download="Marksman.png" id="save">Save sprite ↓</a></footer>
+</main>
+<script>
+const sheet=new Image(), screenCanvas=document.querySelector('canvas'), ctx=screenCanvas.getContext('2d');
+const hero=document.createElement('canvas');hero.width=hero.height=80;
+const ink=hero.getContext('2d'), state=[0,0,0,0], groups=[];
+const options=[['View','Front','Back'],['Hair','Silver bob','Copper braids'],['Headwear','No hat','Scout cap'],['Outfit','Trail coat','Tide mantle']];
+for(const [i,[title,...items]] of options.entries()){
+ const label=document.createElement('label'), row=document.createElement('section');
+ label.textContent=title;row.setAttribute('role','group');row.setAttribute('aria-label',title);
+ document.querySelector('#choices').append(label,row);
+ groups.push(items.map((item,n)=>{
+  const button=document.createElement('button');button.textContent=item;
+  button.onclick=()=>{state[i]=n;draw()};row.append(button);return button;
+ }));
+}
+function draw(){
+ if(!sheet.naturalWidth)return;
+ groups.forEach((buttons,i)=>buttons.forEach((b,j)=>b.setAttribute('aria-pressed',state[i]===j)));
+ const [back,hair,hat,outfit]=state;
+ ink.clearRect(0,0,80,80);
+ for(const id of [0,1+outfit,3+hair+hat*2,...(hat?[7]:[])])
+  ink.drawImage(sheet,id*80,back*80,80,80,0,0,80,80);
+ ctx.clearRect(0,0,160,108);
+ for(let i=1;i<=60;i++){
+  ctx.fillStyle=i%4?'#657796':'#ffcf88';
+  ctx.fillRect((i*59)%159,(i*i*17+i*13)%83,1,1);
+ }
+ for(const [y,w,h,color] of [[91,54,13,'#11192d'],[88,54,12,'#6c7993'],[88,51,11,'#273854'],[88,42,9,'#506080'],[88,41,8,'#303e5b'],[89,19,4,'#141a30']]){
+  ctx.beginPath();ctx.ellipse(80,y,w,h,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+ }
+ ctx.drawImage(hero,40,12);
+ document.querySelector('#save').href=hero.toDataURL();
+}
+document.querySelector('#reset').onclick=()=>{state.fill(0);draw()};
+sheet.onload=draw;sheet.src='data:image/png;base64,@SHEET@';
+</script></html>
