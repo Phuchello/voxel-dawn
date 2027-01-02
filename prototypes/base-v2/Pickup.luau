@@ -4,7 +4,85 @@ local started
 function pickup.start()
 	started = started or os.clock()
 end
+local chest = false
+function pickup.startChest()
+	if not started then
+		chest = true
+		pickup.start()
+	end
+end
+
+-- The lock sits on the pickup contact. The lid pivots outwards, away from the hand.
+local function drawChest(pixels, left, frame)
+	local ink, wood, red, oak, gold, light, white =
+		0xff352036, 0xff332b71, 0xff394bb2, 0xff537ee0, 0xff4596ed, 0xff74dcff, 0xffdbffff
+	local function box(x, y, w, h, c)
+		if left then
+			x = 64 - x - w
+		end
+		for j = y, y + h - 1 do
+			for i = x, x + w - 1 do
+				buffer.writeu32(pixels, 4 * (j * 64 + i), c)
+			end
+		end
+	end
+	local f = if frame > 29 then 27 elseif frame > 26 then 0 else frame
+	local lift = math.clamp(f - 10, 0, 6)
+	box(41, 55, 14, 7, ink)
+	box(42, 56, 12, 5, wood)
+	box(42, 57, 12, 2, red)
+	box(42, 57, 12, 1, oak)
+	box(42, 60, 12, 1, red)
+	for _, x in { 43, 52 } do
+		box(x, 56, 1, 5, gold)
+		box(x, 57, 1, 1, light)
+	end
+	if lift > 0 then
+		box(42, 55, 12, 1, if f <= 19 then light else gold)
+		box(44, 55, 8, 1, if f <= 17 then white else wood)
+	end
+	local endX = ({ 41, 42, 44, 47, 50, 53, 56 })[lift + 1]
+	local height = ({ 0, 2, 5, 7, 9, 10, 10 })[lift + 1]
+	for i = 0, 13 do
+		local x = 54 + math.round((endX - 54) * i / 13)
+		local y = 54 - math.round(height * i / 13)
+		local w = if lift < 3 then 1 else 4
+		local h = if lift < 3 then 4 else 2
+		box(x, y - h + 1, w, h, ink)
+	end
+	for i = 1, 12 do
+		local x = 54 + math.round((endX - 54) * i / 13)
+		local y = 54 - math.round(height * i / 13)
+		local band = i == 2 or i == 11
+		if lift < 3 then
+			box(x, y - 2, 1, 2, if band then gold else red)
+			box(x, y - 2, 1, 1, if band then light else oak)
+		else
+			box(x + 1, y - 1, 2, 1, if band then light else wood)
+		end
+	end
+	box(46, 56, 4, 4, ink)
+	box(47, 56, 2, 3, gold)
+	box(47, 56, 2, 1, light)
+	box(47, 57, 1, 1, wood)
+	if f >= 13 and f <= 25 then
+		for i, v in { { 51, 48 }, { 58, 53 }, { 49, 44 }, { 53, 51 } } do
+			local age = f - 12 - i
+			if age < 0 or age > 8 then
+				continue
+			end
+			local x, y = v[1], v[2] - math.floor(age * 0.8)
+			if age >= 2 and age <= 4 then
+				box(x - 1, y, 3, 1, light)
+				box(x, y - 1, 1, 3, light)
+			end
+			box(x, y, 1, 1, if age < 6 then white else gold)
+		end
+	end
+end
+
 function pickup.cancel()
+	chest = false
 	started = nil
 end
 function pickup.useSheet(rig, states)
@@ -57,6 +135,9 @@ local keys = { 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7,
 local order = { "shoes", "skirt", "coat", "hair" }
 function pickup.drawSheet(pixels, rig, left, frame, states, view)
 	if frame > 26 then
+		if chest then
+			drawChest(pixels, left, frame)
+		end
 		return
 	end
 	buffer.fill(pixels, 0, 0)
@@ -83,6 +164,9 @@ function pickup.drawSheet(pixels, rig, left, frame, states, view)
 				stamp(wear[name])
 			end
 		end
+	end
+	if chest then
+		drawChest(pixels, left, frame)
 	end
 end
 

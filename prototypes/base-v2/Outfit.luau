@@ -42,11 +42,12 @@ local gui = make(
 	player:WaitForChild("PlayerGui"),
 	{ Name = "HeroWardrobe", ResetOnSpawn = false, DisplayOrder = 40 }
 )
+local panelHeight = if rig.pickupVertical then 514 else 486
 local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -12, 0.5, 0),
-	Size = at(160, 486),
+	Size = at(160, panelHeight),
 	BackgroundColor3 = dark,
 	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
@@ -58,7 +59,7 @@ round(panel)
 local scale = make("UIScale", panel, {})
 local function resize()
 	scale.Scale =
-		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / 486, gui.AbsoluteSize.X / 560), 0.45, 1)
+		math.clamp(math.min((gui.AbsoluteSize.Y - 24) / panelHeight, gui.AbsoluteSize.X / 560), 0.45, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -255,6 +256,13 @@ end
 pickupButton.TextColor3 = mint
 pickupButton.Activated:Connect(pickup.start)
 actions[Enum.KeyCode.F] = pickup.start
+if rig.pickupVertical then
+	local chestButton = text("TextButton", "C • OPEN CHEST", 482, 26)
+	chestButton.TextSize = 12
+	chestButton.TextColor3 = rgb(255, 213, 116)
+	chestButton.Activated:Connect(pickup.startChest)
+	actions[Enum.KeyCode.C] = pickup.startChest
+end
 input.WindowFocusReleased:Connect(pickup.cancel)
 input.TextBoxFocused:Connect(pickup.cancel)
 local dashHint = text("TextButton", "SHIFT • DASH", 422, 32)

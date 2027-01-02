@@ -18,7 +18,8 @@ local Random={new=function() return {NextNumber=function() return 99 end} end}
 local gui={SetAttribute=function(self,k,v) self[k]=v end}
 local tex={WritePixelsBuffer=function() end}
 ]] .. outfit.Source:match("(local function visible.-)local previous, art") .. [[
-return function(view,left,armed,coat,time,frame,mask)
+return function(view,left,armed,coat,time,frame,mask,chest)
+ if chest then pickup.startChest() end
  states={coat=coat,shoes=coat,pack=coat,hair=coat,skirt=false,rifle=armed==1,staff=armed==2}
  if mask then
  for i,k in {"hair","coat","skirt","shoes","pack"} do states[k]=bit32.btest(mask,2^(i-1)) end
@@ -34,6 +35,7 @@ return function(view,left,armed,coat,time,frame,mask)
  end
  paint(17,left,view,stage,"",0,0)
  if frame then
+  if chest then pickup.cancel() end
   assert(not gui.grip and not gui.seed and not gui.muzzle)
   return buffer.tostring(pixels)
  end
@@ -155,6 +157,8 @@ end
 if rig.pickupWear then
 	local ctl = luau.load(outfit.Pickup.Source)()
 	local results = {}
+	local chestFrames = {}
+	local chestOut = require("@lune/process").args[4]
 	local n = 0
 	for mask = 0, 31 do
 		for _, direction in
@@ -193,6 +197,17 @@ if rig.pickupWear then
 					end
 					if require("@lune/process").args[3] and (mask == 27 or mask == 31) then
 						table.insert(results, seen[f])
+						if chestOut then
+							local chest = paint(facing, left, weapon, true, 0, f, mask, true)
+							assert(chest ~= seen[f])
+							local x = if left then 16 else 47
+							assert(
+								buffer.readu32(buffer.fromstring(chest), 4 * (56 * 64 + x))
+									== 0xff74dcff
+							)
+							assert(paint(facing, left, weapon, true, 0, f, mask) == seen[f])
+							table.insert(chestFrames, chest)
+						end
 					end
 				end
 				assert(ctl.step(now + 2, true, true, weapon ~= 0) == 0)
@@ -205,6 +220,10 @@ if rig.pickupWear then
 	end
 	if #results > 0 then
 		fs.writeFile(require("@lune/process").args[3], table.concat(results))
+	end
+	if chestOut then
+		fs.writeFile(chestOut, table.concat(chestFrames))
+		print("PASS chest", #chestFrames)
 	end
 	print("PASS wardrobe", n)
 end
