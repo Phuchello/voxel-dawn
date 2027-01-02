@@ -11,6 +11,7 @@ local stride = require(script.Stride)
 local idle = require(script.Idle)
 local pickup = require(script.Pickup)
 local pickupFrame = 0
+local victoryFrame, victoryAt = 0, nil
 local holdTick
 local idleSince, nextBlink
 local look, gaze, reach = 0, 0, 0
@@ -43,7 +44,7 @@ local gui = make(
 	player:WaitForChild("PlayerGui"),
 	{ Name = "HeroWardrobe", ResetOnSpawn = false, DisplayOrder = 40 }
 )
-local panelHeight = if rig.pickupVertical then 514 else 486
+local panelHeight = if rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
 local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -263,6 +264,23 @@ if rig.pickupVertical then
 	chestButton.TextColor3 = rgb(255, 213, 116)
 	chestButton.Activated:Connect(pickup.startChest)
 	actions[Enum.KeyCode.C] = pickup.startChest
+end
+if rig.victoryEast then
+	local button = text("TextButton", "V • VICTORY", 509, 26)
+	button.TextSize = 12
+	button.TextColor3 = mint
+	local function cheer()
+		if states.rifle and life.phase == "Alive" and pickupFrame == 0 and not victoryAt then
+			victoryAt = os.clock()
+		end
+	end
+	button.Activated:Connect(cheer)
+	actions[Enum.KeyCode.V] = cheer
+	local function cancel()
+		victoryAt = nil
+	end
+	input.WindowFocusReleased:Connect(cancel)
+	input.TextBoxFocused:Connect(cancel)
 end
 input.WindowFocusReleased:Connect(pickup.cancel)
 input.TextBoxFocused:Connect(pickup.cancel)
@@ -612,7 +630,9 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		end
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
-	if pickupFrame > 0 then
+	if victoryFrame > 0 then
+		pickup.drawVictory(pixels, rig.victoryEast[victoryFrame], left, states)
+	elseif pickupFrame > 0 then
 		if pickup.useSheet(rig, states) then
 			pickup.drawSheet(pixels, rig, left, pickupFrame, states, view, holdTick)
 		else
@@ -629,6 +649,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 			key,
 			if life.phase == "Alive"
 					and pickupFrame == 0
+					and victoryFrame == 0
 					and (states.rifle or states.staff)
 				then Vector2.new(
 					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
@@ -711,6 +732,7 @@ local function fallPose(im, vy, now)
 end
 local function update(im, pos, vel)
 	if art ~= im then
+		victoryAt = nil
 		pickup.cancel()
 		art = im
 		stride.reset()
@@ -752,6 +774,8 @@ local function update(im, pos, vel)
 			look, gaze, reach = 0, 0, 0
 			pickup.cancel()
 			pickupFrame = 0
+			victoryAt, victoryFrame = nil, 0
+			gui:SetAttribute("VictoryFrame", 0)
 			gui:SetAttribute("PickupFrame", 0)
 			gui:SetAttribute("IdleAction", "Rest")
 			gui:SetAttribute("Stride", "Normal")
@@ -928,8 +952,22 @@ local function update(im, pos, vel)
 		gui:SetAttribute("PickupFrame", pickupFrame)
 		dirty = true
 	end
+	local nextVictory = 0
+	if victoryAt and states.rifle and resting and not dashDir and not reloadAt and pickupFrame == 0 and distance < width then
+		nextVictory = pickup.victoryKey(now - victoryAt)
+	end
+	if nextVictory == 0 then
+		victoryAt = nil
+	else
+		view = "side"
+	end
+	if nextVictory ~= victoryFrame then
+		victoryFrame = nextVictory
+		gui:SetAttribute("VictoryFrame", victoryFrame)
+		dirty = true
+	end
 	local torsoY, headY, blink, action, turn, eyes, arms =
-		rest(now, resting and pickupFrame == 0, view)
+		rest(now, resting and pickupFrame == 0 and victoryFrame == 0, view)
 	if gui:GetAttribute("IdleAction") ~= action then
 		gui:SetAttribute("IdleAction", action)
 	end

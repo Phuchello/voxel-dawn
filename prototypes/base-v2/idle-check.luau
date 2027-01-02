@@ -9,6 +9,7 @@ local rig = require("@lune/serde").decode("json", outfit.Data.Source:match("%[=%
 local paint = luau.load([[
 local rig,idle,Vector2,pickup=...
 local pickupFrame=0
+local victoryFrame=0
 local holdTick
 local life={phase="Alive"}
 local states={}
@@ -19,7 +20,8 @@ local Random={new=function() return {NextNumber=function() return 99 end} end}
 local gui={SetAttribute=function(self,k,v) self[k]=v end}
 local tex={WritePixelsBuffer=function() end}
 ]] .. outfit.Source:match("(local function visible.-)local previous, art") .. [[
-return function(view,left,armed,coat,time,frame,mask,chest,tick)
+return function(view,left,armed,coat,time,frame,mask,chest,tick,victory)
+ victoryFrame=victory or 0
  holdTick=tick
  if chest then pickup.startChest() end
  states={coat=coat,shoes=coat,pack=coat,hair=coat,skirt=false,rifle=armed==1,staff=armed==2}
@@ -36,6 +38,10 @@ return function(view,left,armed,coat,time,frame,mask,chest,tick)
   stage=if rig.pickupWear and frame<=26 then nil else pickup.stage(rig,view,frame,if armed==1 then "rifle" elseif armed==2 then "staff" else nil)
  end
  paint(17,left,view,stage,"",0,0)
+ if victory then
+  assert(not gui.grip and not gui.muzzle)
+  return buffer.tostring(pixels)
+ end
  if frame then
   if chest then pickup.cancel() end
   assert(not gui.grip and not gui.seed and not gui.muzzle)
@@ -234,4 +240,22 @@ if rig.pickupWear then
 		print("PASS chest", #chestFrames)
 	end
 	print("PASS wardrobe", n)
+end
+
+if rig.victoryEast then
+	local ctl = luau.load(outfit.Pickup.Source)()
+	for i, ms in { 1, 141, 261, 386, 556, 791, 951 } do
+		assert(ctl.victoryKey(ms / 1000) == i % 7)
+	end
+	for mask = 0, 31 do
+		for key = 1, 6 do
+			local right = buffer.fromstring(paint("side", false, 1, true, 0, nil, mask, nil, nil, key))
+			local left = buffer.fromstring(paint("side", true, 1, true, 0, nil, mask, nil, nil, key))
+			for p = 0, 4095 do
+				assert(buffer.readu32(right, p*4) == buffer.readu32(left, (p + 63 - 2*(p%64))*4))
+			end
+			assert(buffer.readu32(right,4*(61*64+25))~=0)
+		end
+	end
+	print("PASS victory", 384)
 end

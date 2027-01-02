@@ -155,6 +155,30 @@ local function glint(pixels, view, left, tick)
 	end
 end
 
+-- The six approved V2 poses use a single horizontal rifle silhouette.
+local victoryEnds = { 140, 260, 385, 555, 790, 950 }
+function pickup.victoryKey(seconds)
+	for i, deadline in victoryEnds do
+		if seconds * 1000 < deadline then
+			return i
+		end
+	end
+	return 0
+end
+
+function pickup.drawVictory(pixels, pose, left, states)
+	buffer.fill(pixels, 0, 0)
+	for _, name in { "pack", "body", "shoes", "skirt", "coat", "hair" } do
+		if name == "body" or states[name] then
+			local layer = pose[name]
+			for i = 1, #layer, 2 do
+				local p = layer[i]
+				buffer.writeu32(pixels, 4 * (if left then p + 63 - 2 * (p % 64) else p), layer[i + 1])
+			end
+		end
+	end
+end
+
 function pickup.drawSheet(pixels, rig, left, frame, states, view, holdTick)
 	if frame > 26 then
 		if chest then
