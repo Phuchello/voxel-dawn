@@ -13,7 +13,8 @@ local pickup = require(script.Pickup)
 local rescue = rig.rescue and require(script.Rescue)
 local rescueFrame
 local pickupFrame = 0
-local potionFrame, potionAt = 0, nil
+local waving = false
+local gestureFrame, gestureAt = 0, nil
 local victoryFrame, victoryAt = 0, nil
 local holdTick
 local idleSince, nextBlink
@@ -47,7 +48,7 @@ local gui = make(
 	player:WaitForChild("PlayerGui"),
 	{ Name = "HeroWardrobe", ResetOnSpawn = false, DisplayOrder = 40 }
 )
-local panelHeight = if rig.potionEast then 622 elseif rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
+local panelHeight = if rig.waveEast then 648 elseif rig.potionEast then 622 elseif rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
 local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -230,7 +231,7 @@ do
 		idleSince = nil
 		states[key] = not states[key]
 		if key == "rifle" or key == "staff" then
-			potionAt = nil
+			gestureAt = nil
 			cancelReload()
 			local other = if key == "rifle" then "staff" else "rifle"
 			if states[other] and life.phase == "Alive" then
@@ -310,23 +311,30 @@ if rescue then
 	input.WindowFocusReleased:Connect(rescue.cancel)
 	input.TextBoxFocused:Connect(rescue.cancel)
 end
-if rig.potionEast then
-	local button = text("TextButton", "P • DRINK POTION", 588, 26)
+local function gestureButton(key, label, y, wave)
+	local button = text("TextButton", label, y, 26)
 	button.TextSize = 12
 	button.TextColor3 = mint
-	local function drink()
-		if not potionAt and life.phase == "Alive" and pickupFrame == 0 and not victoryAt and not rescueFrame then
-			potionAt = os.clock()
+	local function play()
+		if not gestureAt and life.phase == "Alive" and pickupFrame == 0 and not victoryAt and not rescueFrame then
+			waving = wave
+			gestureAt = os.clock()
 		end
 	end
-	local function stopDrink()
-		potionAt = nil
-	end
-	actions[Enum.KeyCode.P] = drink
-	button.Activated:Connect(drink)
-	input.WindowFocusReleased:Connect(stopDrink)
-	input.TextBoxFocused:Connect(stopDrink)
+	actions[key] = play
+	button.Activated:Connect(play)
 end
+if rig.potionEast then
+	gestureButton(Enum.KeyCode.P, "P • DRINK POTION", 588, false)
+end
+if rig.waveEast then
+	gestureButton(Enum.KeyCode.G, "G • WAVE", 614, true)
+end
+local function stopGesture()
+	gestureAt = nil
+end
+input.WindowFocusReleased:Connect(stopGesture)
+input.TextBoxFocused:Connect(stopGesture)
 input.WindowFocusReleased:Connect(pickup.cancel)
 input.TextBoxFocused:Connect(pickup.cancel)
 local dashHint = text("TextButton", "SHIFT • DASH", 422, 32)
@@ -675,8 +683,8 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		end
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
-	if potionFrame and potionFrame > 0 then
-		pickup.drawVictory(pixels, rig.potionEast[potionFrame], left, states)
+	if gestureFrame and gestureFrame > 0 then
+		pickup.drawVictory(pixels, (if waving then rig.waveEast else rig.potionEast)[gestureFrame], left, states)
 	elseif rescueFrame and rescueFrame.stage == 0 then
 		rescue.draw(pixels, rig, rescueFrame, states, left, false)
 	elseif victoryFrame > 0 then
@@ -700,7 +708,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 					and pickupFrame == 0
 					and victoryFrame == 0
 					and not rescueFrame
-					and (not potionFrame or potionFrame == 0)
+					and (not gestureFrame or gestureFrame == 0)
 					and (states.rifle or states.staff)
 				then Vector2.new(
 					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
@@ -783,7 +791,7 @@ local function fallPose(im, vy, now)
 end
 local function update(im, pos, vel)
 	if art ~= im then
-		potionAt = nil
+		gestureAt = nil
 		if rescue then rescue.cancel() end
 		victoryAt = nil
 		pickup.cancel()
@@ -827,8 +835,9 @@ local function update(im, pos, vel)
 			look, gaze, reach = 0, 0, 0
 			pickup.cancel()
 			pickupFrame = 0
-			potionAt, potionFrame = nil, 0
+			gestureAt, gestureFrame = nil, 0
 			gui:SetAttribute("PotionFrame", 0)
+			gui:SetAttribute("WaveFrame", 0)
 			victoryAt, victoryFrame = nil, 0
 			gui:SetAttribute("VictoryFrame", 0)
 			gui:SetAttribute("PickupFrame", 0)
@@ -1039,22 +1048,23 @@ local function update(im, pos, vel)
 		end
 		rescueFrame = pair
 	end
-	local nextPotion = 0
-	if potionAt and resting and not dashDir and not reloadAt and pickupFrame == 0
+	local nextGesture = 0
+	if gestureAt and resting and not dashDir and not reloadAt and pickupFrame == 0
 		and victoryFrame == 0 and not rescueFrame and distance < width then
-		nextPotion = pickup.potionKey(now - potionAt, states.staff or states.rifle)
+		nextGesture = pickup.gestureKey(now - gestureAt, states.staff or states.rifle, waving)
 	end
-	-- The potion sheet faces sideways only while painted. Preserve movement facing on exit.
-	if nextPotion == 0 then
-		potionAt = nil
+	-- Each gesture sheet faces sideways only while painted. Preserve movement facing on exit.
+	if nextGesture == 0 then
+		gestureAt = nil
 	end
-	if nextPotion ~= potionFrame then
-		potionFrame = nextPotion
-		gui:SetAttribute("PotionFrame", potionFrame)
+	if nextGesture ~= gestureFrame then
+		gestureFrame = nextGesture
+		gui:SetAttribute("PotionFrame", if waving then 0 else gestureFrame)
+		gui:SetAttribute("WaveFrame", if waving then gestureFrame else 0)
 		dirty = true
 	end
 	local torsoY, headY, blink, action, turn, eyes, arms =
-		rest(now, resting and pickupFrame == 0 and victoryFrame == 0 and not rescueFrame and potionFrame == 0, view)
+		rest(now, resting and pickupFrame == 0 and victoryFrame == 0 and not rescueFrame and gestureFrame == 0, view)
 	if gui:GetAttribute("IdleAction") ~= action then
 		gui:SetAttribute("IdleAction", action)
 	end
@@ -1087,9 +1097,9 @@ local function update(im, pos, vel)
 		or dx ~= lastX
 		or dy ~= lastY
 	then
-		if potionFrame ~= 0 then
+		if gestureFrame ~= 0 then
 			local weapon = if states.staff then "staff" else "rifle"
-			local stage = if potionFrame < 0 then rig.swap.side[weapon][-potionFrame] else nil
+			local stage = if gestureFrame < 0 then rig.swap.side[weapon][-gestureFrame] else nil
 			paint(17, left, "side", stage, "", 0, 0)
 		elseif rescueFrame and rescueFrame.stage > 0 then
 			paint(17, left, "side", rescue.carry(rig, rescueFrame, states), "", 0, 0)

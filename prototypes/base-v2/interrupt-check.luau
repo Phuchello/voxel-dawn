@@ -34,8 +34,9 @@ local aim={step=function()
  return 0,0,false
 end,effects=function() end}
 local function swapFrame() return 0 end
-local victoryFrame,pickupFrame,potionFrame=0,0,0
-local victoryAt,potionAt,rescueFrame,holdTick,idleSince,nextBlink
+local waving=false
+local victoryFrame,pickupFrame,gestureFrame=0,0,0
+local victoryAt,gestureAt,rescueFrame,holdTick,idleSince,nextBlink
 local look,gaze,reach=0,0,0
 local hitAt,dirty,preview=-1,true,{}
 ]] .. outfit.Source:match("(local function visible.-)return { update = update }") .. [[
@@ -44,10 +45,10 @@ return function(time,action)
  now,mode=time,action
  if action=="pickup" then pickup.start() end
  if action=="chest" then pickup.startChest() end
- if action=="potion" then potionAt=now end
+ if action=="potion" or action=="wave" then waving=action=="wave"; gestureAt=now end
  local moving=action=="dash" or action=="move"
  update(im,if moving then direction*0.25 else Vector3.zero,if moving then direction*16 else Vector3.zero)
- return buffer.tostring(pixels),table.clone(gui),pickupFrame,potionFrame
+ return buffer.tostring(pixels),table.clone(gui),pickupFrame,gestureFrame
 end
 ]])
 local total, completed = 0, 0
@@ -66,8 +67,8 @@ for _, dir in { "left", "right", "front", "back" } do
 			completed += 1
 			for _, mode in { "move", "aim", "dash" } do
 				for _, fps in { 30, 60 } do
-					for _, kind in { "pickup", "chest", "potion" } do
-						local cuts = if kind == "potion"
+					for _, kind in { "pickup", "chest", "potion", "wave" } do
+						local cuts = if kind == "potion" or kind == "wave"
 							then { { 0.72, 5 }, { 1.35, -2 }, { 1.40, -1 } }
 							else { { 0.56, 11 }, { 0.72, 15 }, { 1.55, 30 }, { 1.60, 31 }, {
 								1.63,
@@ -81,7 +82,7 @@ for _, dir in { "left", "right", "front", "back" } do
 							run(0, kind)
 							local _, before, p, d = run(t, "idle")
 							assert(
-								(if kind == "potion" then d else p) == cut[2],
+								(if kind == "potion" or kind == "wave" then d else p) == cut[2],
 								label .. " cut " .. p .. "/" .. d
 							)
 							assert(
