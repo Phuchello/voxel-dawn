@@ -1044,7 +1044,10 @@ local function update(im, pos, vel)
 		and victoryFrame == 0 and not rescueFrame and distance < width then
 		nextPotion = pickup.potionKey(now - potionAt, states.staff or states.rifle)
 	end
-	if nextPotion == 0 then potionAt = nil else view = "side" end
+	-- The potion sheet faces sideways only while painted. Preserve movement facing on exit.
+	if nextPotion == 0 then
+		potionAt = nil
+	end
 	if nextPotion ~= potionFrame then
 		potionFrame = nextPotion
 		gui:SetAttribute("PotionFrame", potionFrame)
