@@ -1,0 +1,332 @@
+{
+  "world": {
+    "i": 6,
+    "ref": true,
+    "source": "Gemini_Generated_Image_06f83920fffdc6b2.png",
+    "sha256": "e36c93fc45adc4629f0d9244a2c5d377d5159bcd033b8196c705b63588731905"
+  },
+  "camp": {
+    "i": 7,
+    "ref": true,
+    "source": "Gemini_Generated_Image_3da30a7ed578c1f1.png",
+    "sha256": "cfe66917e50e241aa8d4d437708c1791f0f69cee3d66c8ef22abb3468beb4887"
+  },
+  "fork": {
+    "i": 8,
+    "ref": true,
+    "source": "Gemini_Generated_Image_7a636bcf7e9f5c57.png",
+    "sha256": "55ab511edd497fa637af1ba5a3f544e9d5d591c09fef926f4366ee8d85962cdf"
+  },
+  "arena": {
+    "i": 9,
+    "ref": true,
+    "source": "Gemini_Generated_Image_9a999c884b642e95.png",
+    "sha256": "522e92fd6258d738bf411ef2743a5ca1ecd38aa4cdc606ad31697a3015f4836c"
+  },
+  "aqueduct": {
+    "i": 10,
+    "ref": true,
+    "source": "Gemini_Generated_Image_802138fc339cc745.png",
+    "sha256": "2cc156504a999ac8929547dcc142d880226f93fa0225e6aae0ee8c69b3e3b95d"
+  },
+  "foundry": {
+    "i": 11,
+    "ref": true,
+    "source": "Gemini_Generated_Image_d93b5ae897e478ee.png",
+    "sha256": "fa93a34fc4770c90f5749dd1237284b9730ebbe7a44dd454b4c415896936836b"
+  },
+  "observatory": {
+    "i": 12,
+    "ref": true,
+    "source": "Gemini_Generated_Image_679c62ce2d9c5a33.png",
+    "sha256": "edf95ba87248a051685d57523e5ad181f4f472ccde9f0c9c68004cffad33ba9f"
+  },
+  "alternate": {
+    "i": 13,
+    "ref": true,
+    "source": "Gemini_Generated_Image_87526ce050313153.png",
+    "sha256": "b2fab51e4fda557fbe1ada94ddac90364a18054b84d1b00d68a13f5da193931e"
+  },
+  "brick": {
+    "i": 14,
+    "ref": false,
+    "source": "Gemini_Generated_Image_221372d28dc70429.png",
+    "sha256": "7b1d6050b7fdaed39160b00d7e13eeb8b0163fabc67c4727c2afe17d4434e975"
+  },
+  "slate": {
+    "i": 15,
+    "ref": false,
+    "source": "Gemini_Generated_Image_e3c5db5398efd3c5.png",
+    "sha256": "2eb95aebf9fe012a3bea8f01a3be503a938000be9c728f200b58647a306d47bd"
+  },
+  "water": {
+    "i": 16,
+    "ref": false,
+    "source": "Gemini_Generated_Image_7668b43801870151.png",
+    "sha256": "bb91189dd8b966aba0771ff3ebb37f3a8f7a5449271af34b8c9a1a3042624a39"
+  },
+  "abyss": {
+    "i": 18,
+    "ref": false,
+    "source": "Gemini_Generated_Image_7b01e9d6fdcb8f40.png",
+    "sha256": "dbe71fb7a790c8ad02ce300fe9863d8eb16b9d7a5c3b11731684455d19d09967"
+  },
+  "bank": {
+    "i": 19,
+    "ref": false,
+    "source": "Gemini_Generated_Image_9411d91ca3a9e379.png",
+    "sha256": "68aa1d7c77a1015bb15b45ecabab09dcc3d2c6fb2579de8fa69fce343a10468b"
+  },
+  "corner": {
+    "i": 20,
+    "ref": false,
+    "source": "Gemini_Generated_Image_bcb67bcbf0406028.png",
+    "sha256": "928ea076084d4cb04c8ef6f2b82f54ea35be677e25af14870c5ee0788c77c84d"
+  },
+  "deck": {
+    "i": 21,
+    "ref": false,
+    "source": "Gemini_Generated_Image_ad5b914545e36f34.png",
+    "sha256": "1c6772ebf492a1126bb5f93cf8e038c8d4dd46f7edd1943e0c7e253cb92d17d5"
+  },
+  "rail": {
+    "i": 22,
+    "ref": false,
+    "source": "Gemini_Generated_Image_fef3ca9ff412d9f2.png",
+    "sha256": "b0806b7cf39e66b28a32d70a232d53b760ff2e8114085604c8de7642bb654614"
+  },
+  "lip": {
+    "i": 23,
+    "ref": false,
+    "source": "Gemini_Generated_Image_fb83f33758795afe.png",
+    "sha256": "00ac6b7d3f0cfd03f047b90788a1d79daebec9d24db6ff3c09db802871dc4b4e"
+  },
+  "stairs": {
+    "i": 24,
+    "ref": false,
+    "source": "Gemini_Generated_Image_0c12590ab60fcb23.png",
+    "sha256": "60abf0adc9fa47500f733ee3e0c8a460e14544e8292c601f9db92f60a86a1ab7"
+  },
+  "cliff": {
+    "i": 25,
+    "ref": false,
+    "source": "Gemini_Generated_Image_ca9f87648fb4d317.png",
+    "sha256": "13884a4a7d3b5f10e0d873a7ae0d4c516ad0082efabdee2f64585d79cd3d0850"
+  },
+  "cap": {
+    "i": 26,
+    "ref": false,
+    "source": "Gemini_Generated_Image_d783ff71921375cf.png",
+    "sha256": "658fedbf5eced5ebec7341482578877c638216fe4b3bfdb372a5440342b46a1e"
+  },
+  "wall": {
+    "i": 27,
+    "ref": false,
+    "source": "Gemini_Generated_Image_b1363a9542a62b54.png",
+    "sha256": "6372646c135e3a32e3d8c61419984f5e41740ab2e1b854f9b3aac85dfae421fc"
+  },
+  "threshold": {
+    "i": 28,
+    "ref": false,
+    "source": "Gemini_Generated_Image_e867e947199e9405.png",
+    "sha256": "a627de06cdff0b09124793e24d38a91fa40dd78f5ec2ae5e90fe5ac87b98eab1"
+  },
+  "cistern": {
+    "i": 29,
+    "ref": false,
+    "source": "Gemini_Generated_Image_1932d58ab63a6a0f.png",
+    "sha256": "1bf9ee11dc35b2c77914bb00bae540d9d362ab3ae74ee7cc4e19309bf8547ab0"
+  },
+  "pier": {
+    "i": 30,
+    "ref": false,
+    "source": "Gemini_Generated_Image_63037fc088dd883a.png",
+    "sha256": "719bf5b8934f0357a1843f75f58a54e601ffa74e6ff35ee33b94e0934af525c0"
+  },
+  "flume": {
+    "i": 31,
+    "ref": false,
+    "source": "Gemini_Generated_Image_3ebc7dd2ca8c2063.png",
+    "sha256": "23eeea6756c74fddbc7f23d299fab7bd05ca97e222b4e6b2cbb8ce24e72eb167"
+  },
+  "trickle": {
+    "i": 32,
+    "ref": false,
+    "source": "Gemini_Generated_Image_3b486764c8e29e53.png",
+    "sha256": "5f3718d31a1f138995212b525de10b649661dbaf2909b0de4dd097de5ca2a148"
+  },
+  "bell": {
+    "i": 33,
+    "ref": false,
+    "source": "Gemini_Generated_Image_ea35a3cb71027456.png",
+    "sha256": "e1bc6f9843459839f7aa8bc9b88f1198308043b52108aab0c99489360c7bb881"
+  },
+  "pit": {
+    "i": 34,
+    "ref": false,
+    "source": "Gemini_Generated_Image_2bdff3800737eddd.png",
+    "sha256": "740084504e28ab0d4d4d7cb1b4a87a5ed706f82b749230b62b40aa82c1a2ce4d"
+  },
+  "hoist": {
+    "i": 35,
+    "ref": false,
+    "source": "Gemini_Generated_Image_210c7c7bbc2929c6.png",
+    "sha256": "2cfc9154c91462c539d46947024f1fd67f268e1d6e676921619897104b0c61d0"
+  },
+  "oven": {
+    "i": 36,
+    "ref": false,
+    "source": "Gemini_Generated_Image_f6cc529e1f932fb4.png",
+    "sha256": "c3117970492af1a093069eb2c0b6fcecf05602fccfef421b70c4d8402cb5c4d1"
+  },
+  "awning": {
+    "i": 37,
+    "ref": false,
+    "source": "Gemini_Generated_Image_6243c22e8fd6aaf8.png",
+    "sha256": "fbebd56527de79ca9d64a59fba5ed70ee3407540a0457ddae64247d185c37b2e"
+  },
+  "base": {
+    "i": 38,
+    "ref": false,
+    "source": "Gemini_Generated_Image_62fe686ece4cf678.png",
+    "sha256": "8c7757f59d86305c69f5917cebebb89d775ad0e841e0a2e5abfc2d0b985facd6"
+  },
+  "ring": {
+    "i": 39,
+    "ref": false,
+    "source": "Gemini_Generated_Image_3917c3c9965bd5ef.png",
+    "sha256": "43438016646c8c989d64b97b3fb485919c04e8abddfb984eac07529243a60325"
+  },
+  "spire": {
+    "i": 40,
+    "ref": false,
+    "source": "Gemini_Generated_Image_11bb1a1eb856db75.png",
+    "sha256": "c0cdbcfbcc920f046735ca3ceadefe5fccf4c0470cdc88ac0d71ac1f3d056105"
+  },
+  "ridge": {
+    "i": 41,
+    "ref": false,
+    "source": "Gemini_Generated_Image_8cf10ef113c277d7.png",
+    "sha256": "b336a0b16225d2f7cbb88e6fa86f67215bf81b9bac5d09860d5107ada0b8c52d"
+  },
+  "pine": {
+    "i": 42,
+    "ref": false,
+    "source": "Gemini_Generated_Image_afae780ca46b6541.png",
+    "sha256": "ec1964efafa95b632c95c3b4572f39fc088a143ae4e4b51e551716516ef0a619"
+  },
+  "seam": {
+    "i": 43,
+    "ref": false,
+    "source": "Gemini_Generated_Image_e60f70d37097af7a.png",
+    "sha256": "ea3f7514af4d06829410004055b58f12bb53ded38131a8d4f19cd648367bc341"
+  },
+  "drain": {
+    "i": 44,
+    "ref": false,
+    "source": "Gemini_Generated_Image_3ed42a2d87f15430.png",
+    "sha256": "3783d74f9508117325e0a8004199bac0fe357dac30dd984ad5a821a73ae4a632"
+  },
+  "post": {
+    "i": 45,
+    "ref": false,
+    "source": "Gemini_Generated_Image_877ac8a224d8e654.png",
+    "sha256": "e75de52d2ae7bec3d5447b22fc97c3a82e5922fca1fcb4fa7b83499eb2d49c1e"
+  },
+  "desk": {
+    "i": 46,
+    "ref": false,
+    "source": "Gemini_Generated_Image_75ec0e16c87ffcf4.png",
+    "sha256": "1e9c6e463b539209f1b9410d0a75e4b3ae0b82794a52f07c51cb4e6b1cfa998a"
+  },
+  "shutter": {
+    "i": 47,
+    "ref": false,
+    "source": "Gemini_Generated_Image_abda7f5e7c529a01.png",
+    "sha256": "83bb6fa597c4f80c718be334935426690c6f557bfc2ab29f1a616377d1f819f0"
+  },
+  "records": {
+    "i": 48,
+    "ref": false,
+    "source": "Gemini_Generated_Image.png",
+    "sha256": "26e1c8b5a6f5889e69a50e24d15e45a68fd3716070d44ebbb650cf6b65cd5212"
+  },
+  "bridge": {
+    "i": 49,
+    "ref": false,
+    "source": "Gemini_Generated_Image_d34df161acd6ab80.png",
+    "sha256": "aab2450b4bec1038ec744861363ff7db7d333dde51c23c9f5000dcb82b529370"
+  },
+  "gate": {
+    "i": 50,
+    "ref": false,
+    "source": "Gemini_Generated_Image_f5ec72c2852e690b.png",
+    "sha256": "ba87592ffef58b3360771030bcd99eaeb4f520ad363c3c09fc502cea495db334"
+  },
+  "hall": {
+    "i": 51,
+    "ref": false,
+    "source": "Gemini_Generated_Image_4a996d5d84dea3f4.png",
+    "sha256": "5411e5459f45aa5f75adbfce92e8fb5eb35b6d9ec99911884f55feb0aa1ff741"
+  },
+  "pavilion": {
+    "i": 52,
+    "ref": false,
+    "source": "Gemini_Generated_Image_e18730d29dbd24b5.png",
+    "sha256": "0ec63bbbcb22f8db29a7f17ef69e4a76d0a67d086e64dcaaa545da488e862a80"
+  },
+  "parapet": {
+    "i": 53,
+    "ref": false,
+    "source": "Gemini_Generated_Image_5822f609e6ef07b3.png",
+    "sha256": "17fb7f6632c5b1b196bedd73ded80ed38b384f5dba45ee5f983be56250b62e1b"
+  },
+  "dial": {
+    "i": 54,
+    "ref": false,
+    "source": "Gemini_Generated_Image_337ab2d196697478.png",
+    "sha256": "586f724502f6f7b6aaf4fcbbf4e9f70f4c0816e82eb49561ba7307d76fdb0c5d"
+  },
+  "furnace": {
+    "i": 55,
+    "ref": false,
+    "source": "Gemini_Generated_Image_467774f03f9e1e70.png",
+    "sha256": "fc71e372d631081bcde0c9d23449046934c90ac670b97e0c45c8b47dee34abc4"
+  },
+  "drop": {
+    "i": 56,
+    "ref": false,
+    "source": "Gemini_Generated_Image_4b2764443c69e20d.png",
+    "sha256": "8fbc3eb2b2158ad3c9562bd6a7922b9a0e1d588b637851d3c1f8d318cf6d2dbd"
+  },
+  "skyline": {
+    "i": 57,
+    "ref": false,
+    "source": "Gemini_Generated_Image_b854c0d9c176d880.png",
+    "sha256": "33a6e4b0284d47c46ef20809f3ad969217b0ed37a33e2ec111d49cfe41856b06"
+  },
+  "steps": {
+    "i": 58,
+    "ref": false,
+    "source": "Gemini_Generated_Image_7883f28fe38e066c.png",
+    "sha256": "476ea473aeaffed019a88313b430aeec49d946b9a142673ba6dcd7c2c3d08833"
+  },
+  "arena_alt": {
+    "i": 59,
+    "ref": true,
+    "source": "Gemini_Generated_Image_fbf66c77bda1d583.png",
+    "sha256": "eb6b836e38d139381e5e43400a5dd84e887d4bb77affdf9b77f89227a41d5062"
+  },
+  "camp_alt": {
+    "i": 60,
+    "ref": true,
+    "source": "Gemini_Generated_Image_e31b1b98437d3c5a.png",
+    "sha256": "3963872fb0fa9da1d53c865edc76c753f0b1d04089fb15f8cc749e4d5b31ff95"
+  },
+  "world_alt": {
+    "i": 61,
+    "ref": true,
+    "source": "Gemini_Generated_Image_f9569c4f26173781.png",
+    "sha256": "df974c6466b2aff7c6129e7de16ce249077404bcff226e7ae28c254f07e356ad"
+  }
+}
