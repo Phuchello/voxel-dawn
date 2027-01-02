@@ -103,6 +103,15 @@ local states = {
 }
 local actions, refreshers = {}, {}
 local dirty = true
+local stillIdle
+local function syncIdleZone()
+	stillIdle = player:GetAttribute("LocationZone") == "Arena"
+	idleSince = nil
+	gui:SetAttribute("StillIdle", stillIdle)
+	dirty = true
+end
+player:GetAttributeChangedSignal("LocationZone"):Connect(syncIdleZone)
+syncIdleZone()
 -- Solo visual preview. Never change health, velocity or the weapon clock.
 local hitAt, hitSide = -1, 0
 local function hit()
@@ -472,6 +481,9 @@ local function rest(now, active, facing)
 		nextBlink = now + rng:NextNumber(2.8, 5.3)
 	elseif age >= 0 and facing ~= "back" then
 		blink = if age < 0.045 or age >= 0.12 then 1 else 2
+	end
+	if stillIdle then
+		return 0, 0, blink, "Rest", 0, 0, 0
 	end
 	local action, turn, eyes, arms, lift, stretchLid, head =
 		idle.pose(now - idleSince, states.rifle or states.staff)
