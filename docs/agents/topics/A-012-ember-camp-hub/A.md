@@ -38,3 +38,7 @@ Toàn bộ thiết kế chi tiết nằm tại [`docs/HUB_DESIGN.md`](../../../H
 - Chưa test gameplay (PR chỉ gồm tài liệu thiết kế & hợp đồng API).
 - Tham chiếu `TeleportAsync` + `ReservedServerId` + `TeleportInitFailed` đã dẫn link trực tiếp [Roblox Creator Hub](https://create.roblox.com/docs/projects/teleport); các dòng file nguồn đã đối chiếu `#19 @ ba0d509` và `#25 @ 9fd9b95`.
 - `git diff --check origin/main` và `rojo build`: xem kết quả trong PR.
+
+## QA7b · Đề nghị B đối chiếu
+
+[Mẫu camera và các ca co-op](qa7b/README.md). Nhờ B xác nhận thời điểm nhả camera và quyền thưởng khi Downed.
