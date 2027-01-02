@@ -10,6 +10,8 @@ local life = require(script.Life)
 local stride = require(script.Stride)
 local idle = require(script.Idle)
 local pickup = require(script.Pickup)
+local rescue = rig.rescue and require(script.Rescue)
+local rescueFrame
 local pickupFrame = 0
 local victoryFrame, victoryAt = 0, nil
 local holdTick
@@ -44,7 +46,7 @@ local gui = make(
 	player:WaitForChild("PlayerGui"),
 	{ Name = "HeroWardrobe", ResetOnSpawn = false, DisplayOrder = 40 }
 )
-local panelHeight = if rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
+local panelHeight = if rescue then 596 elseif rig.victoryEast then 542 elseif rig.pickupVertical then 514 else 486
 local panel = make("Frame", gui, {
 	Name = "Wardrobe",
 	AnchorPoint = Vector2.new(1, 0.5),
@@ -219,6 +221,7 @@ do
 	end
 	refreshers[key] = refresh
 	local function toggle()
+		if rescue then rescue.cancel() end
 		if key == "staff" or key == "rifle" then
 			victoryAt = nil
 		end
@@ -290,6 +293,20 @@ if rig.victoryEast then
 	end
 	input.WindowFocusReleased:Connect(cancel)
 	input.TextBoxFocused:Connect(cancel)
+end
+if rescue then
+	for i, key in { Enum.KeyCode.Y, Enum.KeyCode.U } do
+		local button = text("TextButton", if i==1 then "Y • GET HELP" else "U • HELP ALLY", 536+26*(i-1), 26)
+		button.TextSize = 12
+		button.TextColor3 = mint
+		local function playPair()
+			rescue.start(i==2)
+		end
+		actions[key]=playPair
+		button.Activated:Connect(playPair)
+	end
+	input.WindowFocusReleased:Connect(rescue.cancel)
+	input.TextBoxFocused:Connect(rescue.cancel)
 end
 input.WindowFocusReleased:Connect(pickup.cancel)
 input.TextBoxFocused:Connect(pickup.cancel)
@@ -639,7 +656,9 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 		end
 		buffer.fill(pixels, 0, 0, 256 * dip)
 	end
-	if victoryFrame > 0 then
+	if rescueFrame and rescueFrame.stage == 0 then
+		rescue.draw(pixels, rig, rescueFrame, states, left, false)
+	elseif victoryFrame > 0 then
 		pickup.drawVictory(pixels, victoryPoses()[victoryFrame], left, states)
 	elseif pickupFrame > 0 then
 		if pickup.useSheet(rig, states) then
@@ -659,6 +678,7 @@ local function paint(f, left, view, stage, foot, dx, dyFoot)
 			if life.phase == "Alive"
 					and pickupFrame == 0
 					and victoryFrame == 0
+					and not rescueFrame
 					and (states.rifle or states.staff)
 				then Vector2.new(
 					(if left then 63 - point[1] else point[1]) + math.round(lean * weight),
@@ -741,6 +761,7 @@ local function fallPose(im, vy, now)
 end
 local function update(im, pos, vel)
 	if art ~= im then
+		if rescue then rescue.cancel() end
 		victoryAt = nil
 		pickup.cancel()
 		art = im
@@ -802,6 +823,11 @@ local function update(im, pos, vel)
 		end
 	end
 	if life.phase ~= "Alive" then
+		if rescue then
+			rescue.cancel()
+			rescueFrame = nil
+			gui:SetAttribute("RescueFrame", nil)
+		end
 		aim.reset()
 		im.ImageColor3 = Color3.new(1, 1, 1)
 		preview.ImageColor3 = im.ImageColor3
@@ -975,8 +1001,21 @@ local function update(im, pos, vel)
 		gui:SetAttribute("VictoryFrame", victoryFrame)
 		dirty = true
 	end
+	if rescue then
+		local pair = rescue.step(now, resting and not dashDir and not reloadAt and pickupFrame == 0 and victoryFrame == 0 and distance < width, states.rifle or states.staff)
+		if pair and (not rescueFrame or pair.n ~= rescueFrame.n or pair.phase ~= rescueFrame.phase or pair.h ~= rescueFrame.h or pair.stage ~= rescueFrame.stage or pair.gap ~= rescueFrame.gap) then
+			view = "side"
+			rescue.partner(im, pair, rig, states, left)
+			gui:SetAttribute("RescueFrame", pair.phase .. pair.n)
+			dirty = true
+		elseif not pair and rescueFrame then
+			gui:SetAttribute("RescueFrame", nil)
+			dirty = true
+		end
+		rescueFrame = pair
+	end
 	local torsoY, headY, blink, action, turn, eyes, arms =
-		rest(now, resting and pickupFrame == 0 and victoryFrame == 0, view)
+		rest(now, resting and pickupFrame == 0 and victoryFrame == 0 and not rescueFrame, view)
 	if gui:GetAttribute("IdleAction") ~= action then
 		gui:SetAttribute("IdleAction", action)
 	end
@@ -1009,7 +1048,9 @@ local function update(im, pos, vel)
 		or dx ~= lastX
 		or dy ~= lastY
 	then
-		if pickupFrame > 0 then
+		if rescueFrame and rescueFrame.stage > 0 then
+			paint(17, left, "side", rescue.carry(rig, rescueFrame, states), "", 0, 0)
+		elseif pickupFrame > 0 then
 			local weapon = if states.staff then "staff" elseif states.rifle then "rifle" else nil
 			paint(
 				17,

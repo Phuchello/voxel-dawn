@@ -235,6 +235,33 @@ if rig.pickupWear then
 end
 
 if rig.victoryEast then
+	-- Victory must retain the hem even under a weapon and leave raised fists bare.
+	for _, poses in { rig.victoryEast, rig.victoryStaff, rig.victoryUnarmed } do
+		for key, pose in poses do
+			local hem = 0
+			local dip = if poses == rig.victoryUnarmed and key == 2 then 2 else 0
+			for i = 1, #pose.skirt, 2 do
+				local x, y = pose.skirt[i] % 64, math.floor(pose.skirt[i] / 64)
+				if y == 51 + dip and x >= 29 and x <= 36 then hem += 1 end
+			end
+			assert(hem == 8, "Victory skirt clipped at " .. key)
+			if key == 4 or key == 5 then
+				for i = 1, #pose.coat, 2 do
+					local p = pose.coat[i]
+					assert(p % 64 < 46 or math.floor(p / 64) > 36, "Victory sleeve over fist")
+				end
+			end
+		end
+	end
+	-- Check actual sleeve and fist pixels against the bare-arm render.
+	for key, points in { [3] = { 43, 40, 39, 37 }, [4] = { 44, 38, 46, 32 }, [5] = { 44, 39, 47, 34 } } do
+		local bare = buffer.fromstring(paint("side", false, 1, false, 0, nil, 0, nil, nil, key))
+		local worn = buffer.fromstring(paint("side", false, 1, true, 0, nil, 2, nil, nil, key))
+		local arm = 4 * (64 * points[2] + points[1])
+		local fist = 4 * (64 * points[4] + points[3])
+		assert(buffer.readu32(worn, arm) ~= buffer.readu32(bare, arm), "Missing rifle sleeve " .. key)
+		assert(buffer.readu32(worn, fist) == buffer.readu32(bare, fist), "Covered rifle fist " .. key)
+	end
 	local ctl = luau.load(outfit.Pickup.Source)()
 	for i, ms in { 1, 141, 261, 386, 556, 791, 951 } do
 		assert(ctl.victoryKey(ms / 1000) == i % 7)
@@ -242,13 +269,17 @@ if rig.victoryEast then
 	local count = 0
 	for _, weapon in (if rig.victoryStaff then { 0, 1, 2 } else { 1 }) do
 		for mask = 0, 31 do
+			local standing = paint("side", false, weapon, true, 0, nil, mask)
 			for key = 1, 6 do
 				local right = buffer.fromstring(paint("side", false, weapon, true, 0, nil, mask, nil, nil, key))
 				local left = buffer.fromstring(paint("side", true, weapon, true, 0, nil, mask, nil, nil, key))
 				for p = 0, 4095 do
 					assert(buffer.readu32(right, p * 4) == buffer.readu32(left, (p + 63 - 2 * (p % 64)) * 4))
 				end
-				assert(buffer.readu32(right, 4 * (61 * 64 + 25)) ~= 0)
+				assert(buffer.readu32(right, 4 * (61 * 64 + 28)) ~= 0)
+				if key == 1 or key == 6 then
+					assert(buffer.readstring(right, 55 * 256, 9 * 256) == standing:sub(55 * 256 + 1), "Foot drift")
+				end
 			end
 		end
 		count += 384

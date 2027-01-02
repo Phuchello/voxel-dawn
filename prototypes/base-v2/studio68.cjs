@@ -66,6 +66,7 @@ fs.writeFileSync(path.join(out,'Camp68.client.luau'),code)
 world.$path='Camp68.client.luau'
 world.Outfit={$path:rel(path.join(__dirname,'Outfit.luau')),Data:{$path:'OutfitData.luau'},Aim:{$path:rel(path.join(__dirname,'Aim.luau'))}}
 world.Outfit.Dash={$path:rel(path.join(__dirname,'Dash.luau')),Config:{$path:rel(path.join(__dirname,'../../src/shared/Config/GameConfig.luau'))}}
+world.Outfit.Rescue={$path:rel(path.join(__dirname,'Rescue.luau'))}
 world.Outfit.Pickup={$path:rel(path.join(__dirname,'Pickup.luau'))}
 world.Outfit.Idle={$path:rel(path.join(__dirname,'Idle.luau'))}
 world.Outfit.Stride={$path:rel(path.join(__dirname,'Stride.luau'))}
